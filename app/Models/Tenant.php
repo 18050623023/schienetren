@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Filament\Models\Contracts\HasName;
 use Illuminate\Database\Eloquent\Model;
 use Stancl\Tenancy\Contracts\TenantWithDatabase;
 use Stancl\Tenancy\Database\Models\Tenant as ModelsTenant;
@@ -10,7 +11,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Stancl\Tenancy\Database\Concerns\HasDatabase;
 use Stancl\Tenancy\Database\Concerns\HasDomains;
 
-class Tenant extends ModelsTenant implements TenantWithDatabase
+class Tenant extends ModelsTenant implements TenantWithDatabase, HasName
 {
     use HasDatabase, HasDomains, SoftDeletes;
 
@@ -43,5 +44,11 @@ class Tenant extends ModelsTenant implements TenantWithDatabase
             // 'features',
             'is_active',
         ];
+    }
+
+    public function getFilamentName(): string
+    {
+        // Ganti 'name' dengan nama kolom yang menyimpan nama perusahaan/tenant
+        return $this->name;
     }
 }

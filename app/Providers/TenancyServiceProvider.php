@@ -27,7 +27,7 @@ class TenancyServiceProvider extends ServiceProvider
                 JobPipeline::make([
                     Jobs\CreateDatabase::class,
                     Jobs\MigrateDatabase::class,
-                    // Jobs\SeedDatabase::class,
+                    Jobs\SeedDatabase::class,
 
                     // Your own jobs to prepare the tenant.
                     // Provision API keys, create S3 buckets, anything you want!
@@ -103,6 +103,15 @@ class TenancyServiceProvider extends ServiceProvider
         $this->mapRoutes();
 
         $this->makeTenancyMiddlewareHighestPriority();
+        // \Illuminate\Support\Facades\Event::listen(\Filament\Events\ServingFilament::class, function ()
+        // {
+        //     if (\Filament\Facades\Filament::getCurrentPanel()?->getId() == 'tenant') {
+        //         \Illuminate\Support\Facades\Auth::shouldUse('tenant');
+        //     }
+        //     else {
+        //         \Illuminate\Support\Facades\Auth::shouldUse('web');
+        //     }
+        // });
     }
 
     protected function bootEvents()
