@@ -24,6 +24,17 @@ return [
         'schienetren.test',
     ],
 
+
+    'resolvers' => [
+        // jika resolver Anda berbasis CachedTenantResolver, tambahkan opsi cache
+        App\Tenancy\CustomDomainTenantResolver::class => [
+            'cache' => false,
+        ],
+
+        // atau jika Anda ingin tetap pakai resolver vendor juga:
+        // Stancl\Tenancy\Resolvers\DomainTenantResolver::class => ['cache' => false],
+    ],
+
     /**
      * Tenancy bootstrappers are executed when tenancy is initialized.
      * Their responsibility is making Laravel features tenant-aware.
