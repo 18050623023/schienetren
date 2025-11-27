@@ -4,8 +4,6 @@ namespace App\Providers\Filament;
 
 use App\Filament\Tenant\Pages\Dashboard as PagesDashboard;
 use App\Filament\Tenant\Widgets\WelcomeTenantWidget;
-use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
-use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -66,8 +64,8 @@ class TenantPanelProvider extends PanelProvider
                 Authenticate::class,
             ])
             ->tenantMiddleware([
-                InitializeTenancyByDomain::class,
-                PreventAccessFromCentralDomains::class,
+                \Stancl\Tenancy\Middleware\InitializeTenancyByDomain::class,
+                \Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains::class,
                 ScopeSessions::class,
             ])
 

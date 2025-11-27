@@ -21,6 +21,10 @@ class CreateTenantsTable extends Migration
 
             // your custom columns may go here
             $table->string('business_name')->nullable();
+            $table->foreignId('user_id')
+                  ->constrained() // Membuat foreign key ke tabel 'users' (secara default)
+                  ->unique()      // PENTING: Untuk memastikan relasi One-to-One
+                  ->onDelete('cascade'); // Opsional: Hapus profile jika user dihapus
             $table->boolean('is_active')->default(true);
 
             $table->timestamps();

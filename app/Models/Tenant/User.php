@@ -54,7 +54,7 @@ class User extends Authenticatable implements FilamentUser
     public function canAccessPanel(Panel $panel): bool
     {
         if ($panel->getId() === 'tenant') {
-            return str_ends_with($this->email, '@tenant.com') && $this->hasVerifiedEmail();
+            return $this->hasVerifiedEmail();
         }
 
         return true;

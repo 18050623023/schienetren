@@ -4,12 +4,14 @@ namespace App\Models;
 
 use Filament\Models\Contracts\HasName;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Stancl\Tenancy\Contracts\TenantWithDatabase;
 use Stancl\Tenancy\Database\Models\Tenant as ModelsTenant;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Stancl\Tenancy\Database\Concerns\HasDatabase;
 use Stancl\Tenancy\Database\Concerns\HasDomains;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Tenant extends ModelsTenant implements TenantWithDatabase, HasName
 {
@@ -18,6 +20,7 @@ class Tenant extends ModelsTenant implements TenantWithDatabase, HasName
     protected $fillable = [
         'id',
         'business_name',
+        'user_id',
         'is_active',
     ];
 
@@ -25,16 +28,22 @@ class Tenant extends ModelsTenant implements TenantWithDatabase, HasName
         'is_active' => 'boolean',
     ];
 
+    protected static function booted()
+    {
+        //
+    }
+
     public static function getCustomColumns(): array
     {
         return [
             'id',
             'business_name',
-            'business_type',
-            'owner_name',
-            'owner_email',
-            'phone',
-            'address',
+            'user_id',
+            // 'business_type',
+            // 'owner_name',
+            // 'owner_email',
+            // 'phone',
+            // 'address',
             // 'subscription_plan',
             // 'subscription_status',
             // 'trial_ends_at',
@@ -46,9 +55,14 @@ class Tenant extends ModelsTenant implements TenantWithDatabase, HasName
         ];
     }
 
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
     public function getFilamentName(): string
     {
         // Ganti 'name' dengan nama kolom yang menyimpan nama perusahaan/tenant
-        return $this->name;
+        return $this->business_name;
     }
 }
