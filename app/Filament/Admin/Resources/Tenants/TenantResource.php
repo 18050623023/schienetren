@@ -57,4 +57,15 @@ class TenantResource extends Resource
                 SoftDeletingScope::class,
             ]);
     }
+
+    public static function getEloquentQuery(): Builder
+    {
+        // 1. Ambil query dasar dari model Tenant
+        $query = parent::getEloquentQuery();
+
+        // 2. Gunakan withoutGlobalScope untuk mengabaikan 'active' scope.
+        // Ini memastikan tenant non-aktif juga muncul di daftar admin.
+        return $query->withoutGlobalScope('active');
+
+    }
 }
