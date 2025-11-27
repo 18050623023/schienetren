@@ -12,6 +12,7 @@ use Stancl\Tenancy\Events;
 use Stancl\Tenancy\Jobs;
 use Stancl\Tenancy\Listeners;
 use Stancl\Tenancy\Middleware;
+use Stancl\Tenancy\Tenancy;
 
 class TenancyServiceProvider extends ServiceProvider
 {
@@ -94,7 +95,11 @@ class TenancyServiceProvider extends ServiceProvider
 
     public function register()
     {
-        //
+        // Ganti resolver vendor dengan resolver custom Anda
+        $this->app->bind(
+            \Stancl\Tenancy\Resolvers\DomainTenantResolver::class,
+            \App\Tenancy\CustomDomainTenantResolver::class
+        );
     }
 
     public function boot()
@@ -103,15 +108,15 @@ class TenancyServiceProvider extends ServiceProvider
         $this->mapRoutes();
 
         $this->makeTenancyMiddlewareHighestPriority();
-        // \Illuminate\Support\Facades\Event::listen(\Filament\Events\ServingFilament::class, function ()
-        // {
-        //     if (\Filament\Facades\Filament::getCurrentPanel()?->getId() == 'tenant') {
-        //         \Illuminate\Support\Facades\Auth::shouldUse('tenant');
-        //     }
-        //     else {
-        //         \Illuminate\Support\Facades\Auth::shouldUse('web');
-        //     }
-        // });
+        \Illuminate\Support\Facades\Event::listen(\Filament\Events\ServingFilament::class, function ()
+        {
+            if (\Filament\Facades\Filament::getCurrentPanel()?->getId() == 'tenant') {
+                \Illuminate\Support\Facades\Auth::shouldUse('tenant');
+            }
+            else {
+                \Illuminate\Support\Facades\Auth::shouldUse('web');
+            }
+        });
     }
 
     protected function bootEvents()
