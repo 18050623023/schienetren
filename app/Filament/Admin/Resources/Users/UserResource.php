@@ -47,4 +47,22 @@ class UserResource extends Resource
             'edit' => EditUser::route('/{record}/edit'),
         ];
     }
+
+
+    public static function mutateFormDataBeforeSave(array $data): array
+    {
+        if (isset($data['roles'])) {
+            $roles = $data['roles'];
+            unset($data['roles']);
+        }
+
+        return $data;
+    }
+
+    public static function afterSave(User $record, array $data): void
+    {
+        if (isset($data['roles'])) {
+            $record->syncRoles($data['roles']);
+        }
+    }
 }
