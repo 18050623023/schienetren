@@ -12,6 +12,8 @@ use Stancl\Tenancy\Database\Concerns\HasDatabase;
 use Stancl\Tenancy\Database\Concerns\HasDomains;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\Auth;
+use Stancl\Tenancy\Database\Concerns\CentralConnection;
 
 class Tenant extends ModelsTenant implements TenantWithDatabase, HasName
 {
@@ -30,7 +32,11 @@ class Tenant extends ModelsTenant implements TenantWithDatabase, HasName
 
     protected static function booted()
     {
-        //
+        static::creating(function ($tenant) {
+            if (Auth::check() && !Auth::user()->hasRole('super_admin')) {
+                $tenant->user_id = Auth::id();
+            }
+        });
     }
 
     public static function getCustomColumns(): array
@@ -55,6 +61,12 @@ class Tenant extends ModelsTenant implements TenantWithDatabase, HasName
         ];
     }
 
+    // Relasi Domain custom ke Tenant
+    public function domain(): HasOne
+    {
+        return $this->hasOne(Domain::class);
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
@@ -65,4 +77,5 @@ class Tenant extends ModelsTenant implements TenantWithDatabase, HasName
         // Ganti 'name' dengan nama kolom yang menyimpan nama perusahaan/tenant
         return $this->business_name;
     }
+
 }
