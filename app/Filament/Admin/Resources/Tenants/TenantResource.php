@@ -13,6 +13,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 
@@ -60,12 +61,16 @@ class TenantResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        // 1. Ambil query dasar dari model Tenant
-        $query = parent::getEloquentQuery();
+        // Ambil query dasar
+        $query = parent::getEloquentQuery()->withoutGlobalScope('active');
 
-        // 2. Gunakan withoutGlobalScope untuk mengabaikan 'active' scope.
-        // Ini memastikan tenant non-aktif juga muncul di daftar admin.
-        return $query->withoutGlobalScope('active');
+        // Jika super admin → lihat semua tenant
+        if (Auth::user()->hasRole('super_admin')) {
+            return $query;
+        }
+
+        // Jika user biasa → hanya tenant miliknya
+        return $query->where('user_id', Auth::id());
 
     }
 }

@@ -6,6 +6,7 @@ use App\Filament\Admin\Resources\Tenants\TenantResource;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 
 class CreateTenant extends CreateRecord
@@ -17,6 +18,13 @@ class CreateTenant extends CreateRecord
     {
         // ID = slug dari business_name
         $data['id'] = Str::slug($data['business_name']);
+
+        $user = Auth::user();
+
+        if (! $user->hasRole('super_admin')) {
+            $data['user_id'] = $user->id();
+        }
+
 
         return $data;
     }

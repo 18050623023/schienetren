@@ -7,6 +7,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Facades\Auth;
 
 class TenantForm
 {
@@ -14,7 +15,8 @@ class TenantForm
     {
         return $schema
             ->components([
-                TextInput::make('business_name'),
+                TextInput::make('business_name')
+                    ->required(),
 
                 Fieldset::make('Domains')
                     ->relationship('domain')
@@ -27,6 +29,7 @@ class TenantForm
                 Select::make('user_id')
                     ->label('User Owner Tenant')
                     ->relationship('user', 'name')
+                    ->visible(fn () => Auth::user()->hasRole('super_admin'))
                     ->searchable(),
                 // TextInput::make('domain')
                 //     ->label('Domain/Subdomain')
