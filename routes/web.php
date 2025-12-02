@@ -19,6 +19,7 @@ Route::get('/debug-db', function () {
 
         $default = config('database.default');
         $userConnection = (new \App\Models\Tenant\User())->getConnection()->getName();
+        $con = \Illuminate\Support\Facades\DB::connection()->getName();
 
         // Coba Query
         try {
@@ -32,7 +33,7 @@ Route::get('/debug-db', function () {
             'Subdomain' => $subdomain,
             'Tenancy Initialized?' => tenancy()->initialized,
             'Laravel Config Default' => $default,
-            'User Model Connection' => $userConnection,
+            'User Model Connection' => $con,
             'Actual DB Connected' => $dbName,
         ]);
     });
