@@ -1,0 +1,14 @@
+<?php
+
+namespace {{ NAMESPACE }};
+
+use {{ MODEL_USER }} as authUser;
+use {{ MODEL_NAMESPACE }};
+use Illuminate\Auth\Access\Response;
+use Illuminate\Auth\Access\HandlesAuthorization;
+
+class {{ MODEL_NAME }}Policy
+{
+    use HandlesAuthorization;
+    {{ POLICY_METHODS }}
+}

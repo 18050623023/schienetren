@@ -1,0 +1,5 @@
+
+    public function {{ methodName }}(authUser $authUser): bool
+    {
+        return $authUser->can('{{ permission }}');
+    }
