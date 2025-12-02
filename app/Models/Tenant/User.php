@@ -7,14 +7,19 @@ use Filament\Panel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Spatie\Permission\Traits\HasRoles;
+use Illuminate\Database\Eloquent\Attributes\UsePolicy;
+use App\Policies\Tenant\UserPolicy;
+use Stancl\Tenancy\Database\Concerns\TenantConnection;
 
+#[UsePolicy(UserPolicy::class)]
 class User extends Authenticatable implements FilamentUser
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, Notifiable, HasRoles,TenantConnection;
 
     protected $guard_name = 'tenant';
-    // public $connection='tenant';
+    public $connection='tenant';
 
     /**
      * The attributes that are mass assignable.
@@ -25,6 +30,7 @@ class User extends Authenticatable implements FilamentUser
         'name',
         'email',
         'password',
+
     ];
 
     /**
@@ -37,6 +43,17 @@ class User extends Authenticatable implements FilamentUser
         'remember_token',
     ];
 
+
+
+    public function getRoleClass()
+    {
+        return \App\Models\Tenant\Role::class;
+    }
+
+    public function getPermissionClass()
+    {
+        return \App\Models\Tenant\Permission::class;
+    }
     /**
      * Get the attributes that should be cast.
      *
