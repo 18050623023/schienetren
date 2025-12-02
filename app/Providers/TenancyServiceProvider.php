@@ -7,12 +7,16 @@ namespace App\Providers;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 use Stancl\JobPipeline\JobPipeline;
 use Stancl\Tenancy\Events;
 use Stancl\Tenancy\Jobs;
 use Stancl\Tenancy\Listeners;
 use Stancl\Tenancy\Middleware;
 use Stancl\Tenancy\Tenancy;
+
+
 
 class TenancyServiceProvider extends ServiceProvider
 {
@@ -108,6 +112,8 @@ class TenancyServiceProvider extends ServiceProvider
         $this->mapRoutes();
 
         $this->makeTenancyMiddlewareHighestPriority();
+
+
         \Illuminate\Support\Facades\Event::listen(\Filament\Events\ServingFilament::class, function ()
         {
             if (\Filament\Facades\Filament::getCurrentPanel()?->getId() == 'tenant') {
@@ -116,6 +122,22 @@ class TenancyServiceProvider extends ServiceProvider
             else {
                 \Illuminate\Support\Facades\Auth::shouldUse('web');
             }
+        });
+
+
+        Event::listen(\Stancl\Tenancy\Events\TenancyInitialized::class, function ($event) {
+
+            // // Paksa model Spatie Permission pakai koneksi tenant
+            // Permission::resolveConnectionUsing(fn () => 'tenant');
+            // Role::resolveConnectionUsing(fn () => 'tenant');
+
+            // Override config Spatie permission untuk tenant
+            config([
+                'permission.models.permission' => \App\Models\Tenant\Permission::class,
+                'permission.models.role' => \App\Models\Tenant\Role::class,
+                'permission.models.user' => \App\Models\Tenant\User::class,
+                'permission.defaults.guard' => 'tenant',
+            ]);
         });
     }
 
