@@ -52,11 +52,28 @@ class RoleResource extends Resource
         ];
     }
 
-    public static function getRecordRouteBindingEloquentQuery(): Builder
-    {
-        return parent::getRecordRouteBindingEloquentQuery()
-            ->withoutGlobalScopes([
-                SoftDeletingScope::class,
-            ]);
-    }
+    // public static function getRecordRouteBindingEloquentQuery(): Builder
+    // {
+    //     return parent::getRecordRouteBindingEloquentQuery()
+    //         ->withoutGlobalScopes([
+    //             SoftDeletingScope::class,
+    //         ]);
+    // }
+
+    // protected function mutateFormDataBeforeFill(array $data): array
+    // {
+    //     // $this->record di sini sudah terdefinisi karena kita di page EditRecord
+    //     $data['permissions'] = $this->record->permissions->pluck('name')->toArray();
+    //     return $data;
+    // }
+
+    // // Pindahkan logic handleRecordUpdate juga ke sini (gunakan $this->record)
+    // protected function handleRecordUpdate(array $data): Role
+    // {
+    //     // ... logic update dan sync
+    //     $this->record->update(array_except($data, ['permissions']));
+    //     $this->record->syncPermissions($data['permissions'] ?? []);
+
+    //     return $this->record;
+    // }
 }

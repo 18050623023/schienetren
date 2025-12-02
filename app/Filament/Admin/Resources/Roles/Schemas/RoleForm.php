@@ -3,6 +3,7 @@
 namespace App\Filament\Admin\Resources\Roles\Schemas;
 
 use App\Models\Permission;
+use App\Models\Role;
 use Filament\Facades\Filament;
 // use Filament\Forms\Components\Section;
 use Filament\Forms\Components\TextInput;
@@ -11,91 +12,73 @@ use Filament\Schemas\Schema;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Schemas\Components\Section;
 use Illuminate\Support\Str;
+use Termwind\Components\Raw;
+use Livewire\Component as Livewire;
 
 class RoleForm
 {
     public static function configure(Schema $schema): Schema
     {
-        // Fungsi untuk mendapatkan semua Resources yang terdaftar
-        $resources = Filament::getResources();
-
-        // Fungsi untuk mendapatkan semua Permissions standar CRUD
-        $crudPermissions = ['viewAny', 'view', 'create', 'update', 'delete', 'forceDelete'];
-
-        $permissionSchema = [];
-
-        // Looping untuk membuat Fieldset Permissions per Resource
-        foreach ($resources as $resourceClass) {
-            $resourceName = static::getSanitizedResourceName($resourceClass);
-
-            $options = [];
-            foreach ($crudPermissions as $permission) {
-                // Permission key yang digunakan oleh Spatie/Policy/Shield
-                $key = strtolower($permission) . '_' . strtolower(Str::snake($resourceName));
-                $options[$key] = Str::headline($permission);
-            }
-
-            $permissionSchema[] = Section::make(Str::headline($resourceName) . ' Permissions')
-                ->schema([
-                    CheckboxList::make('permissions_for_' . $resourceName)
-                        // Relationship ke Spatie Permission
-                        ->relationship('permissions', 'name')
-                        ->options($options)
-                        ->columns(2)
-                ]);
-        }
-
-        // Anda juga bisa menambahkan Custom Permissions di sini, misalnya:
-        $customPermissions = Permission::where('name', 'not like', '%\_%')->pluck('name', 'name')->toArray();
-        if (!empty($customPermissions)) {
-                $permissionSchema[] = Section::make('Custom Permissions')
-                ->schema([
-                    CheckboxList::make('custom_permissions')
-                        ->relationship('permissions', 'name')
-                        ->options($customPermissions)
-                        ->columns(2)
-                ]);
-        }
-
-        return  $schema
+        return $schema
             ->components([
-                TextInput::make('name')
-                    ->required()
-                    ->unique(ignoreRecord: true)
-                    ->columnSpan('full')
-                    ,
 
-                // --- BAGIAN UTAMA MANAJEMEN PERMISSION ---
-                Section::make('Resource Permissions')
-                    ->description('Pilih hak akses untuk Resources yang ada di panel admin.')
-                    ->schema($permissionSchema)
-                    ->columns(3)
-                    ->columnSpan('full'),
+                TextInput::make('name')
+                    ->label('Role Name')
+                    ->columnSpanFull()
+                    ->required(),
+
+                Section::make('Permissions')
+                    ->description('Pilih permission berdasarkan resource.')
+                    // ->columnSpanFull()
+                    ->schema(self::getDynamicPermissionSchema())
+                    ->columns(2)
+                    ->columnSpanFull()
+                    ->collapsible(),
+
             ]);
 
-
-        // Original Code
-        // return $schema
-        //     ->components([
-        //         TextInput::make('name')
-        //             ->required()
-        //             ->unique(ignoreRecord: true),
-
-        //         Select::make('permissions')
-        //             ->multiple()
-        //             ->relationship('permissions', 'name')
-        //             ->preload()
-        //             ->label('Permissions')
-        //     ]);
     }
 
 
-    protected static function getSanitizedResourceName(string $resourceClass): string
+    /**
+     * Generate CheckboxList per Filament Resource
+     */
+    private static function getDynamicPermissionSchema(): array
     {
-        // Mengambil nama Resource tanpa suffix 'Resource'
-        return Str::of($resourceClass)
-            ->classBasename()
-            ->replaceLast('Resource', '')
-            ->snake();
+        $resources = Filament::getResources();
+
+        $sections = [];
+
+        foreach ($resources as $resource) {
+
+            // pastikan resource memang punya model
+            if (! method_exists($resource, 'getModel')) {
+                continue;
+            }
+
+            $model = $resource::getModel();
+            $modelName = strtolower(class_basename($model));
+
+            // ambil semua permission terkait resource ini
+            $permissions = Permission::query()
+                ->where('name', 'like', "%:$modelName")
+                ->pluck('name', 'name')
+                ->toArray();
+
+            if (empty($permissions)) {
+                continue;
+            }
+
+            $sections[] = Section::make(class_basename($resource))
+                ->schema([
+                    CheckboxList::make("permissions.$modelName")
+                        ->options($permissions)
+                        ->columns(2)
+                        ->bulkToggleable(),
+                ])
+                ->collapsible();
+        }
+
+        return $sections;
     }
 }
