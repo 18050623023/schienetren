@@ -70,11 +70,15 @@ class TenantDatabaseSeeder extends Seeder
 
         // $owner->assignRole('Owner');
 
-         User::firstOrCreate([
+        $superAdmin = Role::create(['name' => 'owner', 'guard_name' => 'tenant']);
+
+        $owner = User::firstOrCreate([
             'name' => 'Owner Tenant',
             'email' => 'admin@tenant.com',
             'password' => bcrypt('password'),
             'email_verified_at' => now(),
         ]);
+
+        $owner->assignRole('owner');
     }
 }

@@ -19,63 +19,63 @@ class RolesAndPermissionsSeeder extends Seeder
         app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
 
         // Create permissions for different modules
-        $permissions = [
-            // Customer management
-            'view users',
-            'create users',
-            'edit users',
-            'delete users',
+        // $permissions = [
+        //     // Customer management
+        //     'view users',
+        //     'create users',
+        //     'edit users',
+        //     'delete users',
 
-            // Tenant management
-            'view tenant',
-            'create tenant',
-            'edit tenant',
-            'delete tenant',
+        //     // Tenant management
+        //     'view tenant',
+        //     'create tenant',
+        //     'edit tenant',
+        //     'delete tenant',
 
-            // Permission management
-            'view permissions',
-            'create permissions',
-            'edit permissions',
-            'delete permissions',
+        //     // Permission management
+        //     'view permissions',
+        //     'create permissions',
+        //     'edit permissions',
+        //     'delete permissions',
 
-            // Role management
-            'view Roles',
-            'create Roles',
-            'edit Roles',
-            'delete Roles',
+        //     // Role management
+        //     'view Roles',
+        //     'create Roles',
+        //     'edit Roles',
+        //     'delete Roles',
 
-            // Financial reports
-            'view financial reports',
-            'export financial reports',
+        //     // Financial reports
+        //     'view financial reports',
+        //     'export financial reports',
 
-            // SaaS management
-            'manage subscriptions',
-            'manage plans',
-            'view all tenants',
-            'system settings',
+        //     // SaaS management
+        //     'manage subscriptions',
+        //     'manage plans',
+        //     'view all tenants',
+        //     'system settings',
 
-            // Service management
-            'view services',
-            'create services',
-            'edit services',
-            'delete services',
-        ];
+        //     // Service management
+        //     'view services',
+        //     'create services',
+        //     'edit services',
+        //     'delete services',
+        // ];
 
-        foreach ($permissions as $permission) {
-            Permission::create(['name' => $permission]);
-        }
+        // foreach ($permissions as $permission) {
+        //     Permission::create(['name' => $permission]);
+        // }
 
         // Create roles and assign permissions
 
         // Super Admin - full access to SaaS platform
         $superAdmin = Role::create(['name' => 'super_admin']);
-        $superAdmin->givePermissionTo(Permission::all());
+        // $superAdmin->givePermissionTo(Permission::all());
 
         // Business Owner - owns laundry business, can manage all aspects
         $businessOwner = Role::create(['name' => 'business_owner']);
-        $businessOwner->givePermissionTo([
-            'view tenant','create tenant','edit tenant','delete tenant',
-        ]);
+        // $businessOwner->givePermissionTo([
+        //     'view tenant','create tenant','edit tenant','delete tenant',
+        // ]);
 
         // Branch Manager - manages specific branch
         // $branchManager = Role::create(['name' => 'branch_manager']);
