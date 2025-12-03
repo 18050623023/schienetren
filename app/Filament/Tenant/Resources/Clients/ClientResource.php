@@ -15,6 +15,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Support\Facades\Auth;
 
 class ClientResource extends Resource
 {
@@ -57,4 +58,19 @@ class ClientResource extends Resource
                 SoftDeletingScope::class,
             ]);
     }
+
+    public static function canAccess(): bool
+    {
+        // return (bool) data_get(tenant()->features, 'client', false);
+
+
+        if (!data_get(tenant()->features, 'client', false)) {
+            return false; // tenant tidak punya fitur → blokir resource
+        }
+        // Biarkan policy bekerja
+        return Auth::user()?->can('viewAny:client');
+        // dd(tenant()->features);
+        // return true;
+    }
+
 }
