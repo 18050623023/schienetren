@@ -6,6 +6,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Fieldset;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Auth;
 
@@ -39,7 +40,19 @@ class TenantForm
 
                 Toggle::make('is_active')
                     ->required(),
-                TextInput::make('data'),
+
+                Section::make('Fitur Tenant')
+                ->schema([
+                    Toggle::make('features.branch')
+                        ->label('Fitur Branch'),
+
+                    Toggle::make('features.client')
+                        ->label('Fitur Client'),
+
+                ])
+                ->collapsible()
+                ->columnSpanFull()
+                ->columns(5),
             ]);
     }
 }
