@@ -259,7 +259,7 @@ class SyncPermissionsToTenants extends Command
         }
 
         if (!File::exists($policyPath)) {
-            $this->line("   - Created Permission: {$policyPath}");
+            $this->info("   - Created Policy {$policyName} at: {$policyPath}");
 
             File::put($policyPath, $content);
 
