@@ -11,11 +11,11 @@ use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Stancl\JobPipeline\JobPipeline;
 use Stancl\Tenancy\Events;
+use Stancl\Tenancy\Events\InitializingTenancy;
 use Stancl\Tenancy\Jobs;
 use Stancl\Tenancy\Listeners;
 use Stancl\Tenancy\Middleware;
 use Stancl\Tenancy\Tenancy;
-
 
 
 class TenancyServiceProvider extends ServiceProvider
@@ -130,7 +130,6 @@ class TenancyServiceProvider extends ServiceProvider
             // // Paksa model Spatie Permission pakai koneksi tenant
             // Permission::resolveConnectionUsing(fn () => 'tenant');
             // Role::resolveConnectionUsing(fn () => 'tenant');
-
             // Override config Spatie permission untuk tenant
             config([
                 'permission.models.permission' => \App\Models\Tenant\Permission::class,
@@ -138,6 +137,18 @@ class TenancyServiceProvider extends ServiceProvider
                 'permission.models.user' => \App\Models\Tenant\User::class,
                 'permission.defaults.guard' => 'tenant',
             ]);
+        });
+
+
+        Event::listen(InitializingTenancy::class, function (InitializingTenancy $event) {
+            $tenant = $event->tenancy->tenant;
+
+            config([
+                'cache.prefix' => 'tenant_' . $tenant->id . '_',
+            ]);
+
+            app(\Spatie\Permission\PermissionRegistrar::class)
+                ->forgetCachedPermissions();
         });
     }
 
