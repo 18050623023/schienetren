@@ -16,15 +16,17 @@ class UsersTable
             ->columns([
                 TextColumn::make('name')
                     ->searchable(),
-                TextColumn::make('phone')
+                TextColumn::make('branch.name')
+                    ->label('Cabang')
+                    // ->formatStateUsing(fn ($state, $record) => $record->branch->pluck('name'))
                     ->searchable(),
                 TextColumn::make('email')
                     ->label('Email address')
                     ->searchable(),
+                TextColumn::make('roles.name')
+                    ->label('Roles')
+                    ->badge(),
                 TextColumn::make('email_verified_at')
-                    ->dateTime()
-                    ->sortable(),
-                TextColumn::make('two_factor_confirmed_at')
                     ->dateTime()
                     ->sortable(),
                 TextColumn::make('created_at')

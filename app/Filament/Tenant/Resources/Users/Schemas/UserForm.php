@@ -63,8 +63,14 @@ class UserForm
                         ->relationship('roles', 'name')
                         ->multiple()
                         ->preload(),
-                    ])
-                    ->columnSpanFull(),
+                    ]),
+                Section::make('Cabang')
+                    ->schema([
+                        Select::make('branch')
+                        ->label('Cabang')
+                        ->relationship('branch', 'name')
+                        ->preload(),
+                    ]),
             ]);
     }
 }

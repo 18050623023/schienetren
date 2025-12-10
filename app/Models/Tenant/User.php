@@ -30,7 +30,8 @@ class User extends Authenticatable implements FilamentUser
         'name',
         'email',
         'password',
-
+        'branch_id',
+        'email_verified_at',
     ];
 
     /**
@@ -45,15 +46,15 @@ class User extends Authenticatable implements FilamentUser
 
 
 
-    public function getRoleClass()
-    {
-        return \App\Models\Tenant\Role::class;
-    }
+    // public function getRoleClass()
+    // {
+    //     return \App\Models\Tenant\Role::class;
+    // }
 
-    public function getPermissionClass()
-    {
-        return \App\Models\Tenant\Permission::class;
-    }
+    // public function getPermissionClass()
+    // {
+    //     return \App\Models\Tenant\Permission::class;
+    // }
     /**
      * Get the attributes that should be cast.
      *
@@ -75,5 +76,10 @@ class User extends Authenticatable implements FilamentUser
         }
 
         return true;
+    }
+
+    public function branch()
+    {
+        return $this->belongsTo(Branch::class);
     }
 }
