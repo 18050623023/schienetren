@@ -23,11 +23,17 @@ Route::middleware([
     PreventAccessFromCentralDomains::class,
     // 'web',
 ])
-->domain(env('TENANCY_DOMAIN'))
+// ->domain(env('TENANCY_DOMAIN'))
 ->group(function () {
     Route::get('/', function () {
         return 'This is your multi-tenant application. The id of the current tenant is ' . tenant('id');
     });
+
+    Route::post('/switch-branch', function () {
+        session(['current_branch_id' => request('branch_id')]);
+        return back();
+    })->name('switch-branch')->middleware(['auth']);
+
 
 
 });
