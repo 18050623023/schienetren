@@ -1,0 +1,52 @@
+<?php
+
+namespace App\Livewire;
+
+use Filament\Notifications\Notification;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Session;
+use Livewire\Component;
+
+class BranchSwitcher extends Component
+{
+    public $setCurrentBranchId;
+
+    // public function mount()
+    // {
+    //     $this->setCurrentBranchId = session('current_branch_id');
+    // }
+
+    // public function switchBranch($branchId)
+    // {
+    //     session(['current_branch_id' => $branchId]);
+    //     $this->setCurrentBranchId = $branchId;
+    // }
+
+    public function updated($property)
+    {
+        if ($property === 'setCurrentBranchId') {
+            session(['current_branch_id' => $this->setCurrentBranchId ?? 0]);
+
+            Notification::make()
+                ->title('Berhasil')
+                ->body('Berhasil ganti cabang')
+                ->success()
+                ->send();
+        }
+    }
+
+    public function render()
+    {
+        $branches = \App\Models\Tenant\Branch::all();
+        $user = Auth::user();
+        $this->setCurrentBranchId = ($user->hasRole('owner')) ? Session::get('current_branch_id') : $user->branch_id;
+        $tenant = tenant();
+        // dd($currentBranchId);
+
+        return view('livewire.branch-switcher', [
+            'branches' => $branches,
+            'user' => $user,
+            'tenant' => $tenant
+        ]);
+    }
+}
