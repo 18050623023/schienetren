@@ -1,0 +1,56 @@
+<?php
+
+namespace App\Models\Tenant;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Product extends Model
+{
+    protected $guarded = [];
+
+    // fillable
+
+    protected $fillable = [
+        'code',
+        'name',
+        'garansi',
+        'description',
+        'brand_id',
+        'unit_id',
+        'has_sn',
+        'has_variant',
+        'is_include_service',
+    ];
+
+
+    public function unit()
+    {
+        return $this->belongsTo(Unit::class);
+    }
+
+    public function brand()
+    {
+        return $this->belongsTo(Brand::class);
+    }
+
+
+    public function categories()
+    {
+        return $this->belongsToMany(Category::class);
+    }
+
+    public function variants()
+    {
+        return $this->hasMany(ProductVariant::class);
+    }
+
+    public function stocks()
+    {
+        return $this->hasMany(Stock::class);
+    }
+
+    public function stockMovements()
+    {
+        return $this->hasMany(StockMovement::class);
+    }
+}
