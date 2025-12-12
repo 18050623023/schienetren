@@ -9,6 +9,7 @@ use App\Filament\Tenant\Resources\Suppliers\Schemas\SupplierForm;
 use App\Filament\Tenant\Resources\Suppliers\Tables\SuppliersTable;
 use App\Models\Tenant\Supplier;
 use BackedEnum;
+use UnitEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -21,6 +22,7 @@ class SupplierResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     protected static ?string $recordTitleAttribute = 'Suppliers Management';
+    protected static string|UnitEnum|null $navigationGroup = 'Stock Setting';
 
     public static function form(Schema $schema): Schema
     {

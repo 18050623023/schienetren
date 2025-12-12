@@ -9,6 +9,7 @@ use App\Filament\Tenant\Resources\Units\Schemas\UnitForm;
 use App\Filament\Tenant\Resources\Units\Tables\UnitsTable;
 use App\Models\Tenant\Unit;
 use BackedEnum;
+use UnitEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -21,6 +22,7 @@ class UnitResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     protected static ?string $recordTitleAttribute = 'Units Management';
+    protected static string|UnitEnum|null $navigationGroup = 'Products Setting';
 
     public static function form(Schema $schema): Schema
     {

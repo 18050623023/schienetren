@@ -9,6 +9,7 @@ use App\Filament\Tenant\Resources\Brands\Schemas\BrandForm;
 use App\Filament\Tenant\Resources\Brands\Tables\BrandsTable;
 use App\Models\Tenant\Brand;
 use BackedEnum;
+use UnitEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -21,6 +22,7 @@ class BrandResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     protected static ?string $recordTitleAttribute = 'Brand Management';
+    protected static string|UnitEnum|null $navigationGroup = 'Products Setting';
 
     public static function form(Schema $schema): Schema
     {
