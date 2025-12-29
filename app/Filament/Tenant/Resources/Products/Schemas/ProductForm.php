@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\Products\Schemas;
 
+use Closure;
 use Dom\Text;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Repeater;
@@ -21,6 +22,7 @@ class ProductForm
                 TextInput::make('code')
                     ->label('Product Code')
                     ->unique('products', 'code')
+                    ->required()
                     ->columnSpanFull(),
 
 
@@ -77,6 +79,7 @@ class ProductForm
 
                         Radio::make('has_sn')
                             ->label('Apakah Produk Memiliki Serial Number?')
+                            ->required()
                             ->boolean()
                             ->inline()
                     ]),
@@ -95,44 +98,21 @@ class ProductForm
                             ->hidden(fn (callable $get) => $get('has_variant') === true)
                             ->schema([
                                 TextInput::make('sku')
-                                    ->hidden(fn (callable $get) => $get('has_variant') === true)->afterStateHydrated(function ($set, $state, $record) {
-                                        if (!$record) return;
-
-                                        // ambil variant default (yang variant_name null)
-                                        $variant = $record->variants()->first();
-
-                                        if ($variant) {
-                                            $set('sku', $variant->sku);
-                                        }
-                                    }),
+                                    ->required()
+                                    ->hidden(fn (callable $get) => $get('has_variant') === true)
+                                    ,
                                 TextInput::make('purchase_price')
                                     ->prefix('Rp')
                                     ->numeric()
                                     ->hidden(fn (callable $get) => $get('has_variant') === true)
-                                    ->required()->afterStateHydrated(function ($set, $state,$record) {
-                                        if (!$record) return;
-
-                                        // ambil variant default (yang variant_name null)
-                                        $variant = $record->variants()->first();
-
-                                        if ($variant) {
-                                            $set('purchase_price', $variant->purchase_price);
-                                        }
-                                    }),
+                                    ->required()
+                                    ,
                                 TextInput::make('sale_price')
                                     ->prefix('Rp')
                                     ->numeric()
                                     ->hidden(fn (callable $get) => $get('has_variant') === true)
-                                    ->required()->afterStateHydrated(function ($set, $state, $record) {
-                                        if (!$record) return;
-
-                                        // ambil variant default (yang variant_name null)
-                                        $variant = $record->variants()->first();
-
-                                        if ($variant) {
-                                            $set('sale_price', $variant->sale_price);
-                                        }
-                                    }),
+                                    ->required()
+                                    ,
                             ]),
 
 
@@ -143,7 +123,25 @@ class ProductForm
                         ->columns(4)
                         ->schema([
                             TextInput::make('name')->required(),
-                            TextInput::make('sku'),
+                            TextInput::make('sku')
+                                ->rule(function ($get) {
+
+                                    return function (string $attribute, $value, Closure $fail) use ($get) {
+
+                                        $items = collect($get('../../variants') ?? []);
+
+                                        $duplicates = $items
+                                            ->pluck('sku')
+                                            ->filter()
+                                            ->countBy()
+                                            ->filter(fn ($count) => $count > 1);
+
+                                        if ($duplicates->has($value)) {
+                                            $fail('SKU ini sudah dipilih di baris lain.');
+                                        }
+                                    };
+                                })
+                                ->required(),
                             TextInput::make('purchase_price')
                                 ->prefix('Rp')
                                 ->numeric()

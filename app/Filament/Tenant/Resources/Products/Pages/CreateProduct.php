@@ -10,7 +10,6 @@ class CreateProduct extends CreateRecord
 {
     protected static string $resource = ProductResource::class;
 
-
     protected function handleRecordCreation(array $data): Model
     {
         // Ambil input default variant jika has_variant = false

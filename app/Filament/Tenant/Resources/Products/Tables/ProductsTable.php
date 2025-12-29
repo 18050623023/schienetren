@@ -8,6 +8,7 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Table;
 use Illuminate\Container\Attributes\DB;
 
@@ -29,6 +30,7 @@ class ProductsTable
                     ->separator(', ')
                     ->grow()
                     ->searchable(),
+                ToggleColumn::make('has_sn'),
                 TextColumn::make('created_at')
                     ->dateTime(),
             ])

@@ -53,4 +53,20 @@ class Product extends Model
     {
         return $this->hasMany(StockMovement::class);
     }
+
+    public function stockOpnames()
+    {
+        return $this->hasMany(StockOpname::class);
+    }
+
+    public function stockOpnameItems()
+    {
+        return $this->hasMany(StockOpnameItem::class);
+    }
+
+    public function serials()
+    {
+        return $this->hasMany(ProductSerial::class);
+    }
+
 }
