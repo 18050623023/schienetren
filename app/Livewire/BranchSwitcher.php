@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Models\Tenant\StockOpname;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
@@ -24,6 +25,15 @@ class BranchSwitcher extends Component
 
     public function updated($property)
     {
+        // $audit = StockOpname::where('status', 'in_progress')->exists();
+        // if($audit) {
+        //     Notification::make()
+        //         ->title('Selesaikan Audit stock opname sebelum ganti cabang')
+        //         ->warning()
+        //         ->send();
+        //     redirect(request()->header('Referer'));
+        //     return;
+        // }
         if ($property === 'setCurrentBranchId') {
             session(['current_branch_id' => $this->setCurrentBranchId ?? 0]);
 
@@ -32,6 +42,8 @@ class BranchSwitcher extends Component
                 ->body('Berhasil ganti cabang')
                 ->success()
                 ->send();
+
+            redirect(request()->header('Referer'));
         }
     }
 
