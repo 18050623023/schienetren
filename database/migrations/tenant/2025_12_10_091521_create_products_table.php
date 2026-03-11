@@ -15,7 +15,6 @@ return new class extends Migration
             $table->id();
             $table->string('code');
             $table->string('name');
-            $table->string('sku')->nullable();
             $table->string('garansi')->nullable();
             $table->text('description')->nullable();
             $table->foreignId('brand_id')
@@ -26,9 +25,11 @@ return new class extends Migration
                 ->nullable()
                 ->constrained('units')
                 ->nullOnDelete();
+            $table->string('image')->nullable();
             $table->boolean('has_sn')->default(false);
             $table->boolean('has_variant')->default(false);
             $table->boolean('is_include_service')->default(false);
+            $table->enum('type', ['product', 'service']);
             $table->softDeletes();
             $table->timestamps();
 

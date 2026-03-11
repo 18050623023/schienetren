@@ -5,6 +5,7 @@ namespace App\Filament\Tenant\Resources\Products;
 use App\Filament\Tenant\Resources\Products\Pages\CreateProduct;
 use App\Filament\Tenant\Resources\Products\Pages\EditProduct;
 use App\Filament\Tenant\Resources\Products\Pages\ListProducts;
+use App\Filament\Tenant\Resources\Products\Pages\ViewStock;
 use App\Filament\Tenant\Resources\Products\Schemas\ProductForm;
 use App\Filament\Tenant\Resources\Products\Tables\ProductsTable;
 use App\Models\Tenant\Product;
@@ -14,7 +15,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-
+use Illuminate\Database\Eloquent\Builder;
 
 class ProductResource extends Resource
 {
@@ -33,6 +34,12 @@ class ProductResource extends Resource
     public static function table(Table $table): Table
     {
         return ProductsTable::configure($table);
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()
+            ->with(['variants']);
     }
 
     public static function getRelations(): array
