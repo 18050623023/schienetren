@@ -16,11 +16,7 @@ return new class extends Migration
             $table->foreignId('branch_id')->constrained()->onDelete('cascade');
             $table->foreignId('product_variant_id')->constrained()->onDelete('cascade');
             $table->string('serial_number');
-            $table->enum('status',['available', 'transfered', 'used', 'sold', 'damaged'])->default('available');
-            $table->foreignId('stock_movement_id')
-                ->nullable()
-                ->constrained('stock_movements')
-                ->nullOnDelete();
+            $table->enum('status',['available', 'transfered', 'used', 'sold', 'damaged', 'lost'])->default('available');
             $table->timestamps();
         });
     }

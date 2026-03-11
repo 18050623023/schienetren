@@ -11,7 +11,6 @@ class ProductSerial extends Model
         'product_variant_id',
         'serial_number',
         'status',
-        'stock_movement_id',
     ];
 
     public function branch()
@@ -19,19 +18,14 @@ class ProductSerial extends Model
         return $this->belongsTo(Branch::class);
     }
 
-    public function product_variant()
+    public function productVariant()
     {
         return $this->belongsTo(ProductVariant::class);
     }
 
-    public function stock_movements()
+    public function stockMovements()
     {
-        return $this->hasMany(StockMovement::class);
+        return $this->belongsToMany(StockMovement::class,'stock_movement_serials');
     }
-
-    // public function stock_opname_items()
-    // {
-    //     return $this->hasMany(StockOpnameItem::class);
-    // }
 
 }
