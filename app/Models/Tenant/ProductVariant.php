@@ -22,7 +22,7 @@ class ProductVariant extends Model
         return $this->belongsTo(Product::class);
     }
 
-    public function product_serial()
+    public function productSerial()
     {
         return $this->hasMany(ProductSerial::class);
     }
@@ -30,5 +30,11 @@ class ProductVariant extends Model
     public function stocks()
     {
         return $this->hasMany(Stock::class);
+    }
+
+    // stockmovement
+    public function stockMovements()
+    {
+        return $this->hasMany(StockMovement::class);
     }
 }

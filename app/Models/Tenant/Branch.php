@@ -41,4 +41,9 @@ class Branch extends Model
     {
         return $this->hasMany(StockOpname::class);
     }
+
+    public function purchaseOrders()
+    {
+        return $this->hasMany(PurchaseOrder::class);
+    }
 }

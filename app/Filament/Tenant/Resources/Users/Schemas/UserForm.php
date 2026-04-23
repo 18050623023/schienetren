@@ -30,6 +30,12 @@ class UserForm
                             ->required()
                             ->unique(ignorable: fn ($record) => $record),
 
+                        Select::make('roles')
+                            ->label('Roles')
+                            ->relationship('roles', 'name')
+                            ->multiple()
+                            ->preload(),
+
                         DateTimePicker::make('email_verified_at')
                     ])
                     ->columns(2),
@@ -56,21 +62,13 @@ class UserForm
                     ->collapsed()
                     ->columns(2),
 
-                Section::make('Role')
-                    ->schema([
-                        Select::make('roles')
-                        ->label('Roles')
-                        ->relationship('roles', 'name')
-                        ->multiple()
-                        ->preload(),
-                    ]),
-                Section::make('Cabang')
-                    ->schema([
-                        Select::make('branch')
-                        ->label('Cabang')
-                        ->relationship('branch', 'name')
-                        ->preload(),
-                    ]),
+                // Section::make('Cabang')
+                //     ->schema([
+                //         Select::make('branch')
+                //         ->label('Cabang')
+                //         ->relationship('branch', 'name')
+                //         ->preload(),
+                //     ]),
             ]);
     }
 }

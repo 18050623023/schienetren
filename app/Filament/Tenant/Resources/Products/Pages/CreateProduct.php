@@ -25,16 +25,21 @@ class CreateProduct extends CreateRecord
         $product = static::getModel()::create($data);
 
         // Jika NON-VARIANT → auto buat variant default
-        if ($product->has_variant === false) {
-            $product->variants()->create([
-                'name' => null,
-                'sku'          => $defaultSku,
-                'purchase_price'        => $defaultPurchasePrice,
-                'sale_price'        => $defaultPrice,
-            ]);
-        }
+        // if ($product->has_variant === false) {
+        //     $product->variants()->create([
+        //         'name' => null,
+        //         'sku'          => $defaultSku,
+        //         'purchase_price'        => $defaultPurchasePrice,
+        //         'sale_price'        => $defaultPrice,
+        //     ]);
+        // }
 
         return $product;
+    }
+
+    protected function getRedirectUrl(): string
+    {
+        return $this->getResource()::getUrl('index');
     }
 
 }

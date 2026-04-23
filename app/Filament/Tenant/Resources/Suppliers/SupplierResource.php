@@ -22,7 +22,7 @@ class SupplierResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     protected static ?string $recordTitleAttribute = 'Suppliers Management';
-    protected static string|UnitEnum|null $navigationGroup = 'Stock Setting';
+    protected static string|UnitEnum|null $navigationGroup = 'Purchasing';
 
     public static function form(Schema $schema): Schema
     {

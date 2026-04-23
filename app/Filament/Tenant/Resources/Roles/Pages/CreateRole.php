@@ -11,18 +11,23 @@ class CreateRole extends CreateRecord
 
 
     protected function afterCreate(): void
-        {
-            $this->syncPermissions();
-        }
+    {
+        $this->syncPermissions();
+    }
 
-        private function syncPermissions()
-        {
-            $selected = collect($this->data['permissions'] ?? [])
-                ->flatten()
-                ->filter()
-                ->values()
-                ->toArray();
+    private function syncPermissions()
+    {
+        $selected = collect($this->data['permissions'] ?? [])
+            ->flatten()
+            ->filter()
+            ->values()
+            ->toArray();
 
-            $this->record->syncPermissions($selected);
-        }
+        $this->record->syncPermissions($selected);
+    }
+
+    protected function getRedirectUrl(): string
+    {
+        return $this->getResource()::getUrl('index');
+    }
 }

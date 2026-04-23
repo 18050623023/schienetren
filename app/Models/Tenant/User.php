@@ -30,7 +30,6 @@ class User extends Authenticatable implements FilamentUser
         'name',
         'email',
         'password',
-        'branch_id',
         'email_verified_at',
     ];
 
@@ -78,8 +77,9 @@ class User extends Authenticatable implements FilamentUser
         return true;
     }
 
-    public function branch()
+    public function stockOpnames()
     {
-        return $this->belongsTo(Branch::class);
+        return $this->hasMany(StockOpname::class);
     }
+
 }

@@ -16,8 +16,8 @@ return new class extends Migration
             $table->foreignId('product_id')->constrained()->onDelete('cascade');
             $table->string('name')->nullable();
             $table->string('sku')->nullable()->unique();
-            $table->decimal('purchase_price', 15, 2);
-            $table->decimal('sale_price', 15, 2);
+            $table->bigInteger('purchase_price');
+            $table->bigInteger('sale_price');
             $table->timestamps();
         });
     }

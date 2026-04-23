@@ -17,9 +17,11 @@ class Product extends Model
         'description',
         'brand_id',
         'unit_id',
+        'image',
         'has_sn',
         'has_variant',
         'is_include_service',
+        'type',
     ];
 
 
@@ -67,6 +69,11 @@ class Product extends Model
     public function serials()
     {
         return $this->hasMany(ProductSerial::class);
+    }
+
+    public function purcahases()
+    {
+        return $this->hasMany(PurchaseOrder::class);
     }
 
 }
