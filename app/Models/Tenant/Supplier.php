@@ -16,4 +16,13 @@ class Supplier extends Model
         'address',
         'is_active',
     ];
+
+    protected $attributes = [
+        'is_active' => true,
+    ];
+
+    public function purcahases()
+    {
+        return $this->hasMany(PurchaseOrder::class);
+    }
 }

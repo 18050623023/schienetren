@@ -71,4 +71,9 @@ class Product extends Model
         return $this->hasMany(ProductSerial::class);
     }
 
+    public function purcahases()
+    {
+        return $this->hasMany(PurchaseOrder::class);
+    }
+
 }

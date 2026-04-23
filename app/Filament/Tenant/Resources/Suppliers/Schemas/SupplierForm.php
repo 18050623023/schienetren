@@ -12,6 +12,7 @@ class SupplierForm
     public static function configure(Schema $schema): Schema
     {
         return $schema
+            ->columns(3)
             ->components([
                 TextInput::make('name')
                     ->label('Supplier Name')
@@ -22,6 +23,9 @@ class SupplierForm
                     ->required()
                     ->prefix('+62')
                     ->tel(),
+                TextArea::make('address')
+                    ->required()
+                    ->columnSpan(2),
                 Textarea::make('description'),
                 Toggle::make('is_active')->default(true),
             ]);

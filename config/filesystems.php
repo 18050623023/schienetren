@@ -30,6 +30,14 @@ return [
 
     'disks' => [
 
+
+        'tenant' => [
+            'driver' => 'local',
+            'root' => storage_path('tenants/' . tenant('id') . '/app'),
+            'url' => env('APP_URL') . '/storage/tenants/' . tenant('id'),
+            'visibility' => 'public',
+        ],
+
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
