@@ -116,12 +116,11 @@ class SyncPermissionsToTenants extends Command
     {
         // Ekstrak Nama Model
         $modelName = class_basename($model); // Post
-        $permissionSlug = strtolower(preg_replace('/(?<!^)[A-Z]/', '_$0', $modelName)); // post
 
          if ($this->generatorOption === 'permissions' || $this->generatorOption === 'policies_and_permissions') {
 
             // $this->line("DEBUG Permissions: <comment>{$modelName}</comment>");
-            $this->syncPermissions( $permissionSlug);
+            $this->syncPermissions( $modelName);
 
         }
 
@@ -134,30 +133,34 @@ class SyncPermissionsToTenants extends Command
     }
 
     // Generate Permissions
-    protected function syncPermissions($permissionSlug)
+    protected function syncPermissions($modelName)
     {
+        $permissionSlug = strtolower(preg_replace('/(?<!^)[A-Z]/', '_$0', $modelName)); // post
 
-        $centralPermissions = Permission::on('mysql')->where('name', 'like', "%{$permissionSlug}%")->get();
+        $actions = config('custom.policies.methods');
+        // $centralPermissions = Permission::on('mysql')->where('name', 'like', "%{$permissionSlug}%")->get();
 
         // Simpan ke tenant database
-        foreach ($centralPermissions as $perm) {
+        foreach ($actions as $action) {
 
-            if (!Permission::where('name', $perm->name)->exists()) {
+
+            $permissionName = "{$action}:{$permissionSlug}";
+            if (!Permission::where('name', $permissionName)->exists()) {
 
                 Permission::firstOrCreate([
-                    'name' => $perm->name,
+                    'name' => $permissionName,
                     'guard_name' => 'tenant',
                 ]);
 
                 $role = Role::findByName('owner', 'tenant');
 
-                $role->givePermissionTo($perm->name);
+                $role->givePermissionTo($permissionName);
 
-                $this->line("   - Synced Permission: {$perm->name}");
+                $this->line("   - Synced Permission: {$permissionName}");
 
             }else {
 
-                $this->warn("   - Permission {$perm->name} already exists. Skipping creation.");
+                $this->warn("   - Permission {$permissionName} already exists. Skipping creation.");
 
             }
         }
@@ -256,7 +259,7 @@ class SyncPermissionsToTenants extends Command
         }
 
         if (!File::exists($policyPath)) {
-            $this->line("   - Created Permission: {$policyPath}");
+            $this->info("   - Created Policy {$policyName} at: {$policyPath}");
 
             File::put($policyPath, $content);
 
