@@ -1,0 +1,174 @@
+<?php
+
+namespace App\Filament\Tenant\Resources\StockOpnames\Pages;
+
+use App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\Support\AuditStockOpnameHelper;
+use App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\Support\ModalDescriptions;
+use App\Filament\Tenant\Resources\StockOpnames\StockOpnameResource;
+use App\Models\Tenant\Product;
+use App\Models\Tenant\ProductSerial;
+use App\Models\Tenant\Stock;
+use App\Models\Tenant\StockOpname;
+use App\Models\Tenant\StockOpnameItem;
+use Filament\Actions\Action;
+use Filament\Notifications\Notification;
+use Filament\Resources\Pages\CreateRecord;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\HtmlString;
+
+class CreateStockOpname extends CreateRecord
+{
+    protected static string $resource = StockOpnameResource::class;
+
+    protected static bool $canCreateAnother = false;
+
+    // public function create(bool $another = false): void
+    // {
+    //     try {
+    //         parent::create();
+    //         \Illuminate\Support\Facades\Log::info('OIJBASDFIHUBASIJFBHIASFUDHB');
+    //     } catch (\Illuminate\Validation\ValidationException $e) {
+    //         // paksa tutup modal
+    //         $this->dispatch('close-modal');
+
+    //         // tetap kirim error ke form
+    //         $this->setErrorBag($e->validator->errors());
+
+    //         $this->halt();
+
+    //     }
+    // }
+
+
+    protected function getCreateFormAction(): Action
+    {
+        // return parent::getCreateFormAction()
+        //     ->before(function () {
+        //         $this->validate();
+        //         $actionId = str('fi-')
+        //             ->append($this->getId())
+        //             ->append('-action-0')
+        //             ->toString();
+
+        //         $this->dispatch('close-modal', id: $actionId);
+        //     })
+        //     ->submit(null)
+        //     ->requiresConfirmation()
+        //     ->action(function () {
+        //         $this->validate();
+
+        //         $this->create();
+        //     });
+        return Action::make('submit')
+            // ->icon('heroicon-s-shopping-cart')
+            ->label('Submit Stock Opname')
+            ->requiresConfirmation()
+            ->modalHeading('Confirm Initial Stock')
+            ->modalDescription(ModalDescriptions::initialStockSubmit())
+            ->modalCancelActionLabel('Cancel')
+            ->modalSubmitActionLabel('Confirm')
+            ->action(fn (CreateStockOpname $livewire) => $livewire->create())
+            // ->action(function (CreateStockOpname $livewire) {
+            //     // $livewire->validate(); // validasi form
+            //     $validator = Validator::make(
+            //         $livewire->form->getState(),
+            //         $livewire->getRules()
+            //     );
+
+            //     if ($validator->fails()) {
+
+            //         // inject error ke form
+            //         $livewire->setErrorBag($validator->errors());
+
+            //         // kasih notifikasi (optional)
+            //         Notification::make()
+            //             ->title('Validasi gagal')
+            //             ->danger()
+            //             ->send();
+
+            //         return; // ⬅️ stop tanpa exception
+            //     }
+            //     $livewire->create();
+            // })
+            ->keyBindings(['mod+s']);
+    }
+
+    protected function handleRecordCreation(array $data): Model
+    {
+        // $data structure: [ 'branch_id', 'date', 'items' => [ [ 'product_id', 'qty', 'serials' => [ ['serial_number'] ] ] ] ]
+
+
+            return DB::transaction(function () use ($data) {
+
+
+            $alreadyInitial = StockOpname::where('branch_id', $data['branch_id'])
+                ->where('type', 'initial')
+                ->exists();
+
+            $hasStock = Stock::where('branch_id', $data['branch_id'])
+                ->where('stock', '>', 0)
+                ->exists();
+
+            if ($alreadyInitial || $hasStock) {
+                abort(403, 'Initial stock hanya boleh dilakukan satu kali dan saat stok masih 0.');
+                // throw new \Exception(
+                //     'Initial stock hanya boleh dilakukan satu kali dan saat stok masih 0.'
+                // );
+            }
+
+
+            // create header
+            $header = StockOpname::create([
+                'branch_id' => $data['branch_id'],
+                'reference' => AuditStockOpnameHelper::generateReference(),
+                'date' => $data['date'] ?? now(),
+                'notes' => $data['notes'] ?? null,
+                'type' => 'initial',
+                'status' => 'draft',
+                'created_by' => Auth::user()->id,
+            ]);
+
+
+            foreach ($data['items'] as $item) {
+
+                $opnameItem = StockOpnameItem::create([
+                    'stock_opname_id' => $header->id,
+                    'branch_id' => $data['branch_id'],
+                    'product_id' => $item['product_id'],
+                    'product_variant_id' => $item['product_variant_id'] ?? null,
+                    'system_qty' => $item['qty'],
+                    'actual_qty' => $item['qty'],
+                    'note' => $item['note'] ?? null,
+                ]);
+
+
+                // If product uses serials, insert serials
+                $product = Product::find($item['product_id']);
+
+                // \Illuminate\Support\Facades\Log::info('P DEBUG' . json_encode($product));
+                if ($product && $product->has_sn && ! empty($item['serials'])) {
+
+                    // dd($item['product_variant_id'] ?? null);
+                    foreach ($item['serials'] as $s) {
+                        ProductSerial::create([
+                            'branch_id' => $data['branch_id'],
+                            'product_variant_id' => $item['product_variant_id'] ,
+                            'serial_number' => $s['serial_number'],
+                            'status' => 'available',
+                        ]);
+                    }
+                }
+            }
+            return $header;
+            // return null;
+        });
+    }
+
+    protected function getRedirectUrl(): string
+    {
+        return $this->getResource()::getUrl('index');
+    }
+}

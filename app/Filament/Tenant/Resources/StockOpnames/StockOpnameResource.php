@@ -1,0 +1,109 @@
+<?php
+
+namespace App\Filament\Tenant\Resources\StockOpnames;
+
+use App\Filament\Tenant\Resources\StockOpnames\Pages\CreateStockOpname;
+use App\Filament\Tenant\Resources\StockOpnames\Pages\EditStockOpname;
+use App\Filament\Tenant\Resources\StockOpnames\Pages\ListStockOpnames;
+use App\Filament\Tenant\Resources\StockOpnames\Pages\ViewInitialStock;
+use App\Filament\Tenant\Resources\StockOpnames\Schemas\StockOpnameForm;
+use App\Filament\Tenant\Resources\StockOpnames\Tables\StockOpnamesTable;
+use App\Models\Tenant\StockOpname;
+use BackedEnum;
+use UnitEnum;
+use Filament\Navigation\NavigationItem;
+use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Table;
+
+class StockOpnameResource extends Resource
+{
+    protected static ?string $model = StockOpname::class;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+
+    protected static ?string $recordTitleAttribute = 'Stock Opname';
+    protected static ?string $navigationLabel = 'Stock Opname (Initial Stock)';
+    protected static string|UnitEnum|null $navigationGroup = 'Stock Opname';
+
+    public static function form(Schema $schema): Schema
+    {
+        return StockOpnameForm::configure($schema);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return StockOpnamesTable::configure($table);
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            // ItemsRelationManager::class,
+        ];
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListStockOpnames::route('/'),
+            'audit'  => Pages\Audit\AuditStockOpname::route('/audit'),
+            'create' => CreateStockOpname::route('/create'),
+            'view' => ViewInitialStock::route('/{record}'),
+            // 'edit' => EditStockOpname::route('/{record}/edit'),
+        ];
+    }
+
+    public static function getNavigationItems(): array
+    {
+        return [
+            NavigationItem::make('Stock Opname (Audit)')
+                ->url(static::getUrl('audit'))
+                ->icon('heroicon-o-clipboard-document-check')
+                ->group('Stock Opname')
+                ->isActiveWhen(fn () =>
+                    request()->routeIs('filament.*.resources.stock-opnames.audit')
+                ),
+
+            NavigationItem::make('Daftar Stock Opname')
+                ->icon(Heroicon::OutlinedRectangleStack)
+                ->group('Stock Opname')
+                ->url(static::getUrl('index'))
+                ->isActiveWhen(fn () =>
+                    request()->routeIs('filament.*.resources.stock-opnames.index')
+                ),
+
+
+            NavigationItem::make('Initial Stock (Cabang Baru)')
+                ->icon(Heroicon::OutlinedRectangleStack)
+                ->group('Stock Opname')
+                ->url(static::getUrl('create'))
+                ->isActiveWhen(fn () =>
+                    request()->routeIs('filament.*.resources.stock-opnames.create')
+                ),
+        ];
+    }
+
+    // public static function canViewAny(): bool
+    // {
+    //     // return Auth::user()->can('view stock opname');
+    //     return true;
+    // }
+
+    // public static function getNavigationItems(): array
+    // {
+    //     return [
+    //         NavigationItem::make('Initial Stock')
+    //             ->icon(Heroicon::OutlinedRectangleStack)
+    //             ->group('Stock Setting')
+    //             ->url(static::getUrl('index', ['type' => 'initial'])),
+
+    //         NavigationItem::make('Stock Audit')
+    //             ->icon(Heroicon::OutlinedRectangleStack)
+    //             ->group('Stock Setting')
+    //             ->url(static::getUrl('index', ['type' => 'regular'])),
+    //     ];
+    // }
+
+}
