@@ -1,0 +1,138 @@
+<?php
+
+namespace App\Filament\Tenant\Resources\PurchaseOrders\Schemas;
+
+use App\Models\Tenant\Product;
+use App\Models\Tenant\ProductVariant;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms;
+use Closure;
+use Filament\Actions\Action;
+use Filament\Forms\Components\Repeater\TableColumn;
+use Filament\Schemas\Components\Section;
+use Illuminate\Support\Facades\Auth;
+use Filament\Schemas\Schema;
+use Filament\Resources\Pages\ViewRecord;
+use Livewire\Form;
+
+class PurchaseOrderForm
+{
+    public static function configure(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                Section::make('Informasi Pembelian')
+                    ->columns(2)
+                    ->schema([
+                        Forms\Components\TextInput::make('code')
+                            ->required()
+                            ->columnSpan(2),
+                        Forms\Components\Select::make('created_by')
+                            ->relationship('createdBy', 'name')
+                            ->label('Created By')
+                            ->default(Auth::user()->id)
+                            ->disabled()
+                            ->dehydrated(),
+                        Forms\Components\Select::make('supplier_id')
+                            ->relationship('supplier', 'name')
+                            ->preload()
+                            ->getOptionLabelFromRecordUsing(fn ($record) =>
+                                "{$record->name} - {$record->company}"
+                            )
+                            ->createOptionForm([
+                                Forms\Components\TextInput::make('name')
+                                    ->label('Supplier Name')
+                                    // ->columnSpan(1)
+                                    ->required(),
+                                Forms\Components\TextInput::make('company')
+                                    ->required(),
+                                Forms\Components\TextInput::make('whatsapp')
+                                    ->prefix('+62')
+                                    ->tel()
+                                    ->required(),
+                                Forms\Components\TextArea::make('address')
+                                    ->columnSpan(3)
+                                    ->required(),
+                                Forms\Components\TextArea::make('description')
+                                    ->columnSpan(3),
+                            ])
+                            ->columns(3)
+                            ->required(),
+                        Forms\Components\Select::make('branch_id')
+                            ->label('Cabang')
+                            ->relationship('branch', 'name')
+                            ->required(),
+                        Forms\Components\DatePicker::make('date')
+                            ->label('Tanggal')
+                            ->default(now())
+                            ->required(),
+                        Forms\Components\TextArea::make('note')
+                            ->label('Catatan')
+                            ->columnSpan(2),
+                    ]),
+
+                Section::make('Informasi Pembayaran')
+                    ->columns(2)
+                    ->schema([
+                        Forms\Components\Select::make('payment_method')
+                            ->label('Metode Pembayaran')
+                            ->columnSpanFull()
+                            ->default('cash')
+                            ->options([
+                                'cash' => 'Cash',
+                                'transfer' => 'Transfer',
+                                'credit' => 'Credit',
+                            ])
+                            ->required(),
+
+                        Forms\Components\TextInput::make('paid_amount')
+                            ->label('Total Pembayaran')
+                            ->numeric()
+                            ->prefix('Rp')
+                            ->required()
+                            ->live(debounce: 800)
+                            ->afterStateUpdated(fn ($get, $set) => self::hitungSisa($get, $set))
+                            ,
+
+                        Forms\Components\TextInput::make('discount')
+                            ->numeric()
+                            ->prefix('Rp')
+                            ->live(debounce: 800)
+                            ->afterStateUpdated(fn ($get, $set) => self::hitungSisa($get, $set))
+                            ,
+                        Forms\Components\TextInput::make('total')
+                            ->label('Total Pembelian')
+                            ->disabled()->dehydrated(true)
+                            // ->readOnly()
+                            ->numeric()
+                            ->prefix('Rp')
+                            ->live(debounce: 800)
+                            ->required()
+                            ->afterStateUpdated(fn ($get, $set) => self::hitungSisa($get, $set))
+                            ,
+                        Forms\Components\TextInput::make('remaining_amount')
+                            ->label('Sisa Pembayaran')
+                            ->disabled()->dehydrated()
+                            ->numeric()
+                            ->prefix('Rp')
+                            ->live(debounce: 800)
+                            ->required(),
+                    ]),
+
+                Section::make('Items')
+                    ->columnSpanFull()
+                    ->description('Tambahkan produk dan jumlahnya.')
+                    ->schema(SectionItemForm::schema()),
+
+            ]);
+    }
+
+    public static function hitungSisa($get, $set)
+    {
+        $total = $get('total') ?? 0;
+        $discount = $get('discount') ?? 0;
+        $paid_amount = $get('paid_amount') ?? 0;
+
+        $set('remaining_amount', $paid_amount - ($total - $discount));
+    }
+}

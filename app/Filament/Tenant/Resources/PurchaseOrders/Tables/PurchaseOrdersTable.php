@@ -1,0 +1,105 @@
+<?php
+
+namespace App\Filament\Tenant\Resources\PurchaseOrders\Tables;
+
+use App\Filament\Tenant\Resources\GoodsReceipts\Schemas\SectionItemFormGoodsReceipt;
+use App\Filament\Tenant\Resources\PurchaseOrders\Actions\PurchaseOrderActionStatus;
+use App\Models\Tenant\PurchaseOrder;
+use Filament\Actions\Action;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
+use Filament\Infolists\Components\RepeatableEntry;
+use Filament\Infolists\Components\TextEntry;
+use Filament\Schemas\Components\Section;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+use Illuminate\Support\HtmlString;
+use Vinkla\Hashids\Facades\Hashids;
+use Filament\Infolists\Components;
+use Illuminate\Support\Facades\Auth ;
+
+class PurchaseOrdersTable
+{
+    public static function configure(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('code')
+                    ->searchable(),
+                TextColumn::make('supplier.name')
+                    ->searchable(),
+                TextColumn::make('branch.name')
+                    ->searchable(),
+                TextColumn::make('total')
+                    ->searchable(),
+                TextColumn::make('payment_method')
+                    ->label('Metode')
+                    ->searchable(),
+                TextColumn::make('status')
+                    ->badge()
+                    ->color(fn (string $state): string => match ($state) {
+                        // 'draft' => 'gray',
+                        'confirmed' => 'success',
+                        'canceled' => 'danger',
+                        default => 'gray',
+                    }),
+                TextColumn::make('created_at')
+                    ->date(),
+            ])
+            ->filters([
+                //
+            ])
+            ->recordActions([
+                Action::make('receive')
+                    ->label('Peneriman Barang')
+                    ->visible(fn ($record) => in_array($record->status, ['confirmed','partially']))
+                    ->url(fn ($record) => route('filament.tenant.resources.goods-receipts.create', [
+                        'poid' => Hashids::encode($record->id)
+                    ])),
+
+                Action::make('Confirm')
+                    ->icon('heroicon-s-arrow-up-on-square-stack')
+                    ->color('success')
+                    ->visible(fn ($record) => in_array($record->status, ['draft']))
+                    ->requiresConfirmation()
+                    ->modalHeading('Confirm Purchase Order')
+                    ->modalDescription(new HtmlString(
+                        'Yakin Confirmasi Purchase?. <br>' .
+                        'Purchase tidak bisa diubah setelah di konfirmasi, ' .
+                        'Pastikan semua isian sudah benar.'
+                    ))
+                    ->action(fn (PurchaseOrder $record) =>
+                        PurchaseOrderActionStatus::confirmAction($record)
+                    ),
+                Action::make('Cancel')
+                    ->icon('heroicon-s-arrow-down-on-square-stack')
+                    ->color('danger')
+                    ->visible(fn ($record) => in_array($record->status, ['draft']))
+                    ->requiresConfirmation()
+                    ->modalHeading('Cancel Purchase Order')
+                    ->modalDescription(new HtmlString(
+                        'Yakin Cancel Purchase?. <br>' .
+                        'Purchase tidak bisa diubah setelah di cancel, ' .
+                        'Pastikan semua isian sudah benar.'
+                    ))
+                    ->action(fn (PurchaseOrder $record) =>
+                        PurchaseOrderActionStatus::cancelAction($record)
+                    ),
+
+                EditAction::make()
+                    ->visible(fn ($record) => in_array($record->status, ['draft']) )
+                ,
+                ViewAction::make()
+                    ->icon('heroicon-s-eye')
+                    ->label('View')
+                    // ->modal(),
+            ])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
+                ]),
+            ]);
+    }
+}
