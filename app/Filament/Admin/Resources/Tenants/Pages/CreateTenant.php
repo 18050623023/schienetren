@@ -3,8 +3,10 @@
 namespace App\Filament\Admin\Resources\Tenants\Pages;
 
 use App\Filament\Admin\Resources\Tenants\TenantResource;
+use App\Jobs\SetupTenant;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Notifications\Notification;
+use Filament\Support\Exceptions\Halt;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -19,12 +21,23 @@ class CreateTenant extends CreateRecord
         // ID = slug dari business_name
         $data['id'] = Str::slug($data['business_name']);
 
+        // Cek apakah database sudah terdaftar
+        if (checkTenantDatabase($data['id'])) {
+            Notification::make()
+                ->title('Gagal menyimpan')
+                ->body('Database SUdah terdaftar')
+                ->danger()
+                ->send();
+
+            throw new Halt();
+        }
+
+        // Jika bukan super admin, maka user_id = null
         $user = Auth::user();
 
         if (! $user->hasRole('super_admin')) {
             $data['user_id'] = $user->id();
         }
-
 
         return $data;
     }
@@ -32,10 +45,6 @@ class CreateTenant extends CreateRecord
     protected function afterCreate(): void
     {
         $tenant = $this->record;
-
-        // Ambil domain dari form data (bukan dari properti model)
-        $inputDomain = $this->data['domain'] ?? null;
-
 
          // 🔔 1. Tampilkan notifikasi proses migrasi
         Notification::make()
@@ -45,17 +54,9 @@ class CreateTenant extends CreateRecord
             ->persistent() // tetap muncul sampai ditutup atau diganti
             ->send();
 
-        if (!empty($inputDomain)) {
-            // Jika user isi domain di form → gunakan itu
-            $domain = $inputDomain;
-        } else {
-            // Jika kosong → gunakan id tenant sebagai subdomain
-            $domain = "{$tenant->id}.".env('TENANCY_CENTRAL_DOMAIN');
-        }
-
 
         $tenant->domains()->create([
-            'domain' => $domain,
+            'domain' => $this->data['domain'],
         ]);
 
 

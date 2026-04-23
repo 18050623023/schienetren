@@ -16,7 +16,7 @@ class CreateTenantsTable extends Migration
     public function up(): void
     {
         Schema::create('tenants', function (Blueprint $table) {
-            $table->softDeletes();
+            // $table->softDeletes();
             $table->string('id')->primary();
 
             // your custom columns may go here

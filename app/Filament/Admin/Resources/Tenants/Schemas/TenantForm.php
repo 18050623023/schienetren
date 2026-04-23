@@ -17,15 +17,20 @@ class TenantForm
         return $schema
             ->components([
                 TextInput::make('business_name')
-                    ->required(),
+                    ->required()
+                    ->maxLength(255)
+                    ->unique('tenants', 'business_name')
+                    ->label('Business Name'),
 
                 Fieldset::make('Domains')
                     ->relationship('domain')
                     ->schema([
                         TextInput::make('domain')
+                            // ->nullable()
                             ->label('Domain/Subdomain')
                             ->unique('domains', 'domain')
-                            ->placeholder('contoh: mylaundry.test')
+                            ->placeholder('mylaundry.test / tenant1.saaslaundry.test')
+                            ->required()
                     ]),
                 Select::make('user_id')
                     ->label('User Owner Tenant')
@@ -49,6 +54,8 @@ class TenantForm
                     Toggle::make('features.client')
                         ->label('Fitur Client'),
 
+                    Toggle::make('features.acm')
+                        ->label('Fitur Access Control Management'),
                 ])
                 ->collapsible()
                 ->columnSpanFull()

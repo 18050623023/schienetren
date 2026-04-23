@@ -77,11 +77,27 @@ class SyncPermissionsToTenants extends Command
             // Jika ekstraksi gagal, lanjutkan ke berikutnya
             if (!$resourceClass) continue;
 
-            // Ekstrak Model
-            $model = $this->extractModelFromResource($resourceClass);
+
+            // if (! method_exists($resource, 'getModel')) {
+            //     continue;
+            // }
+            // $model = $resource::getModel();
+
+            $model = null;
+
+            if (method_exists($resource, 'getModel')) {
+                $model = $resource::getModel();
+            } else {
+                try {
+                    $reflection = new ReflectionClass($resource);
+                    $model = $reflection->getStaticPropertyValue('model');
+                } catch (\ReflectionException $e) {
+                    continue;
+                }
+            }
 
             // Jika ekstraksi gagal, lanjutkan ke berikutnya
-            if (!$model) continue;
+            // if (!$model) continue;
 
             // dd($model);
             $this->proses($model);
@@ -96,20 +112,6 @@ class SyncPermissionsToTenants extends Command
         // Konversi path file menjadi Fully Qualified Class Name (FQCN)
         $relativeClass = str_replace([app_path(), '.php', '/'], ['', '', '\\'], $path);
         return "{$relativeClass}";
-    }
-
-    protected function extractModelFromResource(string $resourceClass): ?string
-    {
-        try {
-            // Menggunakan Reflection untuk mendapatkan nilai properti $model
-            $reflection = new ReflectionClass($resourceClass);
-            $model = $reflection->getStaticPropertyValue('model');
-            return $model;
-
-        } catch (\Throwable $th) {
-            $this->error("Could not extract model from {$resourceClass}: " . $th->getMessage());
-            return null;
-        }
     }
 
     protected function proses(string $model): void
@@ -138,11 +140,9 @@ class SyncPermissionsToTenants extends Command
         $permissionSlug = strtolower(preg_replace('/(?<!^)[A-Z]/', '_$0', $modelName)); // post
 
         $actions = config('custom.policies.methods');
-        // $centralPermissions = Permission::on('mysql')->where('name', 'like', "%{$permissionSlug}%")->get();
 
         // Simpan ke tenant database
         foreach ($actions as $action) {
-
 
             $permissionName = "{$action}:{$permissionSlug}";
             if (!Permission::where('name', $permissionName)->exists()) {
@@ -173,7 +173,7 @@ class SyncPermissionsToTenants extends Command
 
         $actions = config('custom.policies.methods');//['viewAny', 'view', 'create', 'update', 'delete', 'restore', 'forceDelete'];
 
-        $modelVar = strtolower($modelName); // post
+        $modelVar = strtolower(preg_replace('/(?<!^)[A-Z]/', '_$0', $modelName)); // post
 
         $policyName = "{$modelName}Policy"; // PostPolicy
 

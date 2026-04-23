@@ -13,11 +13,13 @@ use Stancl\Tenancy\Database\Concerns\HasDomains;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Stancl\Tenancy\Database\Concerns\CentralConnection;
 
 class Tenant extends ModelsTenant implements TenantWithDatabase, HasName
 {
-    use HasDatabase, HasDomains, SoftDeletes;
+    // use SoftDeletes;
+    use HasDatabase, HasDomains;
 
     // protected $guarded = [];
     // protected $fillable = [
@@ -71,6 +73,12 @@ class Tenant extends ModelsTenant implements TenantWithDatabase, HasName
 
             // $tenant->save();
         });
+
+        // static::deleting(function ($tenant) {
+        //     $dbName = 'tenant__' . $tenant->id; // atau sesuai logic kamu
+
+        //     DB::statement("DROP DATABASE IF EXISTS `$dbName`");
+        // });
     }
 
     // Relasi Domain custom ke Tenant
