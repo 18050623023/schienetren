@@ -8,6 +8,7 @@ use Filament\Schemas\Schema;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Schemas\Components\Section;
+use ReflectionClass;
 
 class RoleForm
 {
@@ -39,20 +40,28 @@ class RoleForm
     private static function getDynamicPermissionSchema(): array
     {
 
+        $panel = Filament::getPanel("tenant");
+        $resources = $panel->getResources();
 
-        $resources = Filament::getResources();
-
+        // dd($resources);
         $sections = [];
 
         foreach ($resources as $resource) {
 
-            // pastikan resource memang punya model
-            if (! method_exists($resource, 'getModel')) {
-                continue;
+            $model = null;
+            if (method_exists($resource, 'getModel')) {
+                $model = $resource::getModel();
+            } else {
+                try {
+                    $reflection = new ReflectionClass($resource);
+                    $model = $reflection->getStaticPropertyValue('model');
+                } catch (\ReflectionException $e) {
+                    continue;
+                }
             }
 
-            $model = $resource::getModel();
-            $modelName = strtolower(class_basename($model));
+            $modelName = strtolower(preg_replace('/(?<!^)[A-Z]/', '_$0', class_basename($model)));
+            // dd($model);
 
             // ambil semua permission terkait resource ini
             $permissions = Permission::query()
@@ -73,7 +82,8 @@ class RoleForm
                         ->columns(2)
                         ->bulkToggleable(),
                 ])
-                ->collapsible();
+                ->collapsible()
+                ->collapsed();
         }
         return $sections;
     }
