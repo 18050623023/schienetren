@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\Users\Schemas;
 
+use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -34,7 +35,14 @@ class UserForm
                             ->label('Roles')
                             ->relationship('roles', 'name')
                             ->multiple()
-                            ->preload(),
+                            ->preload()
+                            ->suffixAction(
+                                Action::make('add_role')
+                                    ->icon('heroicon-o-plus')
+                                    ->url(route('filament.tenant.resources.roles.create'))
+                                    ->openUrlInNewTab()
+                                    ->tooltip('Add Role')
+                            ),
 
                         DateTimePicker::make('email_verified_at')
                     ])
