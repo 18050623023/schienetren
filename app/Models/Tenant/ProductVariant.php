@@ -7,7 +7,6 @@ use Illuminate\Database\Eloquent\Model;
 class ProductVariant extends Model
 {
 
-    protected $guarded = [];
 
     protected $fillable = [
         'product_id',

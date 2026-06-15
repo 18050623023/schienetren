@@ -2,6 +2,8 @@
 
 namespace App\Filament\Tenant\Resources\Branches\Tables;
 
+use EduardoRibeiroDev\FilamentLeaflet\Layers\Marker;
+use EduardoRibeiroDev\FilamentLeaflet\Tables\MapColumn;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -21,6 +23,19 @@ class BranchesTable
                     ->searchable(),
                 TextColumn::make('address')
                     ->searchable(),
+
+                MapColumn::make('location')
+                    ->height(100)
+                    ->zoom(14)
+                    ->state(function ($record) {
+                        // dd($record->longitude);
+                        return [
+                            'lat' => $record->latitude,
+                            'lng' => $record->longitude,
+                        ];
+                    })
+                    ->pickMarker(fn(Marker $marker) => $marker->black())
+                    ->static(),    // Disable interactions in table preview
 
                 ToggleColumn::make('is_active'),
                 TextColumn::make('created_at')

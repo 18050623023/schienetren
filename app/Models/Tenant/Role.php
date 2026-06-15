@@ -12,7 +12,7 @@ class Role extends ModelsRole
     use SoftDeletes;//, HasPermissions;
 
     protected $guard_name = 'tenant';
-    protected $connection = 'tenant';
+    // protected $connection = 'tenant';
 
     protected $fillable = ['name', 'guard_name'];
 

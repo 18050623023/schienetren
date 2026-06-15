@@ -41,31 +41,31 @@ class CreateGoodsReceipts extends CreateRecord
 
             // $poId = request('poid');
             $po = PurchaseOrder::with('items')->find($poId);
+            $items = [];
+            if ($po instanceof PurchaseOrder) {
+                $items = $po->items->map(function ($item) use ($receivedQty) {
+                        $qtyPo = $item->qty;
+                        $qtyReceived = $receivedQty[$item->id] ?? 0;
 
+                        $qtySisa = $qtyPo - $qtyReceived;
 
-            $items = $po->items->map(function ($item) use ($receivedQty) {
-                    $qtyPo = $item->qty;
-                    $qtyReceived = $receivedQty[$item->id] ?? 0;
+                        // skip kalau sudah habis
+                        if ($qtySisa <= 0) {
+                            return null;
+                        }
 
-                    $qtySisa = $qtyPo - $qtyReceived;
-
-                    // skip kalau sudah habis
-                    if ($qtySisa <= 0) {
-                        return null;
-                    }
-
-                    return [
-                        'purchase_order_item_id' => $item->id,
-                        'product_variant_id' => $item->product_variant_id,
-                        'product_id' => $item->product_id,
-                        'qty_received' => $qtySisa, // default isi sisa
-                        'qty' => $qtySisa,
-                    ];
-                })
-                ->filter() // buang null
-                ->values()
-                ->toArray();
-
+                        return [
+                            'purchase_order_item_id' => $item->id,
+                            'product_variant_id' => $item->product_variant_id,
+                            'product_id' => $item->product_id,
+                            'qty_received' => $qtySisa, // default isi sisa
+                            'qty' => $qtySisa,
+                        ];
+                    })
+                    ->filter() // buang null
+                    ->values()
+                    ->toArray();
+            }
             // dd($items);
             $this->form->fill([
                 'purchase_order_id' => $poId,
