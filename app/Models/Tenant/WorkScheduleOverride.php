@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Models\Tenant;
+
+use Illuminate\Database\Eloquent\Model;
+
+class WorkScheduleOverride extends Model
+{
+    
+
+    protected $fillable = [
+        'employee_assignment_id',
+        'work_shift_id',
+        'date',
+        'is_working_days',
+        'reason',
+        'approval_status',
+        'approved_by',
+        'rejected_by',
+        'approved_at',
+        'rejected_at',
+        'created_by',
+    ];
+
+    public function employeeAssignment()
+    {
+        return $this->belongsTo(EmployeeAssignment::class);
+    }
+
+    public function workShift()
+    {
+        return $this->belongsTo(WorkShift::class);
+    }
+
+    public function createdBy()
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function approvedBy()
+    {
+        return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    public function rejectedBy()
+    {
+        return $this->belongsTo(User::class, 'rejected_by');
+    }
+}

@@ -9,7 +9,7 @@ use Illuminate\Validation\ValidationException;
 
 class StockOpname extends Model
 {
-    protected $guarded = [];
+    
     protected $fillable = [
         'branch_id',
         'reference',

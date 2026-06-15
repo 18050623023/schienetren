@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Auth;
 
 class PurchaseOrder extends Model
 {
-   protected $guarded = [];
+    
 
     protected $fillable = [
         'code',

@@ -3,7 +3,6 @@
 namespace App\Filament\Tenant\Resources\Products\Schemas;
 
 use Closure;
-use Dom\Text;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Repeater;
@@ -39,14 +38,13 @@ class ProductForm
                     ->image()       // ini agar hanya menerima gambar
                     ->label('Upload Gambar')
                     ->directory(function () {
-                            return 'images/'.tenant()->id.'/product' ;
-                        }) // folder penyimpanan
+                        return 'images/product';
+                    }) // folder penyimpanan
                     ->getUploadedFileNameForStorageUsing(
-                        fn (TemporaryUploadedFile $file, callable $get): string =>
-                        'product-' . $get('code') . '-' . now()->timestamp . '.' . $file->getClientOriginalExtension(),
+                        fn (TemporaryUploadedFile $file, callable $get): string => 'product-'.$get('code').'-'.now()->timestamp.'.'.$file->getClientOriginalExtension(),
                     )
                     ->visibility('public'), // jika public
-                    /* ->required() */
+                /* ->required() */
 
                 Section::make()
                     // ->columnSpan(3)
@@ -69,7 +67,7 @@ class ProductForm
                             ]),
 
                         Textarea::make('description')
-                        ->rows(4),
+                            ->rows(4),
                     ]),
 
                 Section::make()
@@ -108,7 +106,7 @@ class ProductForm
                             ->boolean()
                             ->inline()
                             ->reactive()
-                            ->hidden(fn ($get) => $get('type') == 'service')
+                            ->hidden(fn ($get) => $get('type') == 'service'),
                     ]),
 
                 Section::make()
@@ -122,7 +120,7 @@ class ProductForm
                         Repeater::make('variants')
                             ->label('Variant Product')
                             ->relationship()
-                            ->columns(fn(callable $get) => $get('has_variant') === true ? 4 : 3)
+                            ->columns(fn (callable $get) => $get('has_variant') === true ? 4 : 3)
                             ->addable(fn (callable $get) => $get('has_variant') === true)
                             ->deletable(fn (callable $get) => $get('has_variant') === true)
                             ->schema([
@@ -155,8 +153,8 @@ class ProductForm
                                     ->prefix('Rp')
                                     ->numeric()
                                     ->required(),
-                            ])
-                    ])
+                            ]),
+                    ]),
             ]);
     }
 }

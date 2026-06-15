@@ -13,11 +13,11 @@ use App\Models\Tenant\StockOpnameItem;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\HtmlString;
 
 class CreateStockOpname extends CreateRecord
 {
@@ -41,7 +41,6 @@ class CreateStockOpname extends CreateRecord
 
     //     }
     // }
-
 
     protected function getCreateFormAction(): Action
     {
@@ -100,15 +99,15 @@ class CreateStockOpname extends CreateRecord
     {
         // $data structure: [ 'branch_id', 'date', 'items' => [ [ 'product_id', 'qty', 'serials' => [ ['serial_number'] ] ] ] ]
 
-
-            return DB::transaction(function () use ($data) {
-
+        return DB::transaction(function () use ($data) {
 
             $alreadyInitial = StockOpname::where('branch_id', $data['branch_id'])
                 ->where('type', 'initial')
                 ->exists();
 
-            $hasStock = Stock::where('branch_id', $data['branch_id'])
+            /** @var Builder $query */
+            $queryStock = Stock::query();
+            $hasStock = $queryStock->where('branch_id', '=', $data['branch_id'])
                 ->where('stock', '>', 0)
                 ->exists();
 
@@ -118,7 +117,6 @@ class CreateStockOpname extends CreateRecord
                 //     'Initial stock hanya boleh dilakukan satu kali dan saat stok masih 0.'
                 // );
             }
-
 
             // create header
             $header = StockOpname::create([
@@ -130,7 +128,6 @@ class CreateStockOpname extends CreateRecord
                 'status' => 'draft',
                 'created_by' => Auth::user()->id,
             ]);
-
 
             foreach ($data['items'] as $item) {
 
@@ -144,9 +141,9 @@ class CreateStockOpname extends CreateRecord
                     'note' => $item['note'] ?? null,
                 ]);
 
-
                 // If product uses serials, insert serials
-                $product = Product::find($item['product_id']);
+                $productAll = Product::all();
+                $product = $productAll->find($item['product_id']);
 
                 // \Illuminate\Support\Facades\Log::info('P DEBUG' . json_encode($product));
                 if ($product && $product->has_sn && ! empty($item['serials'])) {
@@ -155,13 +152,14 @@ class CreateStockOpname extends CreateRecord
                     foreach ($item['serials'] as $s) {
                         ProductSerial::create([
                             'branch_id' => $data['branch_id'],
-                            'product_variant_id' => $item['product_variant_id'] ,
+                            'product_variant_id' => $item['product_variant_id'],
                             'serial_number' => $s['serial_number'],
                             'status' => 'available',
                         ]);
                     }
                 }
             }
+
             return $header;
             // return null;
         });

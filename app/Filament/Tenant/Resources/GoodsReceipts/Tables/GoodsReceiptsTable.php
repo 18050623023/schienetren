@@ -29,7 +29,8 @@ class GoodsReceiptsTable
                 TextColumn::make('purchaseOrder.branch.name')
                     ->searchable(),
                 TextColumn::make('status')
-                    ->badge()->color(fn (string $state): string => match ($state) {
+                    ->badge()
+                    ->color(fn (string $state): string => match ($state) {
                         'posted' => 'success',
                         'canceled' => 'danger',
                         default => 'gray',

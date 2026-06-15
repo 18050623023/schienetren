@@ -16,7 +16,14 @@ return new class extends Migration
             $table->string('name');
             $table->string('phone');
             $table->string('address');
+
+            $table->decimal('latitude', 10, 8)->nullable();
+            $table->decimal('longitude', 11, 8)->nullable();
+
+            $table->integer('attendance_radius')->default(10); // meter
+
             $table->boolean('is_active')->default(true);
+
             $table->timestamps();
         });
     }

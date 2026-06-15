@@ -10,6 +10,9 @@ class Branch extends Model
         'name',
         'phone',
         'address',
+        'latitude',
+        'longitude',
+        'attendance_radius',
         'is_active',
     ];
 
@@ -45,5 +48,15 @@ class Branch extends Model
     public function purchaseOrders()
     {
         return $this->hasMany(PurchaseOrder::class);
+    }
+
+    public function holidays()
+    {
+        return $this->hasMany(Holiday::class);
+    }
+
+    public function employeeAssignments()
+    {
+        return $this->hasMany(EmployeeAssignment::class);
     }
 }

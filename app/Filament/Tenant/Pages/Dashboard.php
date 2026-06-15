@@ -17,11 +17,27 @@ class Dashboard extends PagesDashboard
 
     {
         return [
-            AccountWidget::class,
+
             WelcomeTenantWidget::class,
+            AccountWidget::class,
             // \App\Filament\Widgets\OrdersStatsWidget::class,
         ];
     }
+
+
+    public function getColumns(): int | array
+    {
+        return 2;
+    }
+
+
+    // public function getWidgets(): array
+    // {
+    //     return [
+    //         AccountWidget::class,
+    //         WelcomeTenantWidget::class,
+    //     ];
+    // }
 
     // protected function getWidgets(): array
     // {

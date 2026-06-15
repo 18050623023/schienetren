@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class GoodsReceiptsItem extends Model
 {
-    protected $table = 'goods_receipts_items';
+    
 
     protected $fillable = [
         'goods_receipt_id',
