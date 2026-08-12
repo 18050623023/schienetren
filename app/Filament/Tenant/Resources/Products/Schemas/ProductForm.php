@@ -2,6 +2,8 @@
 
 namespace App\Filament\Tenant\Resources\Products\Schemas;
 
+use App\Models\Tenant\Category;
+use App\Services\DatabaseService;
 use Closure;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Radio;
@@ -10,8 +12,10 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class ProductForm
@@ -43,7 +47,8 @@ class ProductForm
                     ->getUploadedFileNameForStorageUsing(
                         fn (TemporaryUploadedFile $file, callable $get): string => 'product-'.$get('code').'-'.now()->timestamp.'.'.$file->getClientOriginalExtension(),
                     )
-                    ->visibility('public'), // jika public
+                    // ->visibility('public')
+                    , // jika public
                 /* ->required() */
 
                 Section::make()
@@ -63,6 +68,10 @@ class ProductForm
                                 TextInput::make('name')
                                     ->required()
                                     ->label('Brand Name'),
+                                Select::make('type')
+                                    ->options(
+                                        app(DatabaseService::class)->getEnumValues('brands', 'type')
+                                    ),
                                 Textarea::make('description'),
                             ]),
 
@@ -74,6 +83,7 @@ class ProductForm
                     ->columns(1)
                     ->schema([
                         Select::make('unit_id')
+                            ->hidden(fn ($get) => $get('type') == 'service')
                             ->label('Satuan')
                             ->searchable()
                             ->preload()
@@ -89,16 +99,44 @@ class ProductForm
                             ->multiple()
                             ->searchable()
                             ->preload()
-                            ->relationship('categories', 'name')
+                            ->relationship(
+                                'categories',
+                                'name',
+                                modifyQueryUsing: fn ($query) => $query->forProduct(),
+                            )
                             ->createOptionForm([
                                 TextInput::make('name')
                                     ->required()
                                     ->label('Category Name'),
-                                Textarea::make('description'),
-                            ]),
 
-                        TextInput::make('garansi')
-                            ->required(),
+                                Textarea::make('description'),
+                            ])
+                            ->createOptionUsing(function (array $data) {
+                                return Category::create([
+                                    'name' => $data['name'],
+                                    'description' => $data['description'] ?? null,
+                                    'type' => 'product',
+                                ])->getKey();
+                            }),
+
+                        // TextInput::make('garansi')
+                        //     ->required()
+                        //     ->live()
+                        //     ,
+
+                        Group::make([
+                            TextInput::make('warranty_value')
+                                ->numeric()
+                                ->label('Garansi')
+                                ->placeholder(30)
+                                ->minValue(0),
+
+                            Select::make('warranty_unit')
+                                ->label('Satuan Garansi')
+                                ->options(app(DatabaseService::class)->getEnumValues('products', 'warranty_unit'))
+                                // ->default('day'),
+                        ])
+                        ->columns(2),
 
                         Radio::make('has_sn')
                             ->label('Apakah Produk Memiliki Serial Number?')
@@ -128,8 +166,8 @@ class ProductForm
                                     ->hidden(fn (callable $get) => $get('../../has_variant') === false),
                                 TextInput::make('sku')
                                     ->rule(function ($get) {
-
                                         return function (string $attribute, $value, Closure $fail) use ($get) {
+
 
                                             $items = collect($get('../../variants') ?? []);
 

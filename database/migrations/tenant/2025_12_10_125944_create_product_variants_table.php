@@ -18,6 +18,7 @@ return new class extends Migration
             $table->string('sku')->nullable()->unique();
             $table->bigInteger('purchase_price');
             $table->bigInteger('sale_price');
+            $table->softDeletes();
             $table->timestamps();
         });
     }
