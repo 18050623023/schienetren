@@ -87,6 +87,7 @@ class LeavePolicyService
             return 0;
         }
 
+        // dd($leaveType);
         return match ($leaveType->reset_period) {
 
             'yearly' => $this->calculateYearlyProrate(
@@ -97,7 +98,7 @@ class LeavePolicyService
 
             'monthly' => $this->calculateMonthlyProrate(
                 $joinDate,
-                $leaveType->default_quota,
+                $leaveType->default_quota ?? 0,
                 $periodStart
             ),
 

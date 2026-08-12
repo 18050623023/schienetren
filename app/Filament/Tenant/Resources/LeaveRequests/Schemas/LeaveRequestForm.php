@@ -72,7 +72,7 @@ class LeaveRequestForm
                         DatePicker::make('start_date')
                             ->required()
                             ->live()
-                            ->minDate(Carbon::now())
+                            ->minDate(Carbon::today())
                             ->disabled(fn (Get $get) => blank($get('employee_id')) || blank($get('leave_type_id')))
                             ->afterStateUpdated(function (Get $get, Set $set) {
                                 if ($get('start_date') && $get('end_date')) {
@@ -89,12 +89,29 @@ class LeaveRequestForm
                             // ->native(false)
                             ->minDate(fn (Get $get) => Carbon::parse($get('start_date')))
                             ->maxDate(function (Get $get) {
-                                if(!$get('leave_type_id')) {
-                                    return ;
+                                $leaveTypeId = $get('leave_type_id');
+                                $startDate = $get('start_date');
+
+                                // 1. Validasi awal (Early Return) jika input penting belum diisi
+                                if (!$leaveTypeId || !$startDate) {
+                                    return null;
                                 }
-                                $maxDate = LeaveType::find($get('leave_type_id'))->quota_per_request-1;
-                                // dd($maxDate);
-                                return Carbon::parse($get('start_date'))->addDays($maxDate);
+
+                                // 2. Ambil data dari database
+                                $leaveType = LeaveType::find($leaveTypeId);
+
+                                // 3. Pastikan data ditemukan untuk mencegah error
+                                if (!$leaveType) {
+                                    return null;
+                                }
+
+                                // 4. Tentukan nilai batas hari (Gunakan ternary operator agar lebih bersih)
+                                $maxDays = $leaveType->quota_per_request > 0
+                                    ? $leaveType->quota_per_request
+                                    : $leaveType->default_quota;
+
+                                // 5. Kembalikan hasil kalkulasi tanggal
+                                return Carbon::parse($startDate)->addDays($maxDays - 1);
                             })
                             ->afterStateUpdated(function (Get $get, Set $set) {
                                 if ($get('start_date') && $get('end_date')) {
@@ -123,7 +140,7 @@ class LeaveRequestForm
                     }) // folder penyimpanan
                     ->getUploadedFileNameForStorageUsing(
                         function (TemporaryUploadedFile $file, Get $get): string {
-                            $leaveType = LeaveType::find($get('leave_type_id'), 'id');
+                            $leaveType = LeaveType::find($get('leave_type_id'));
 
                             return 'izin-'.
                                 ($leaveType?->name ?? 'unknown').
