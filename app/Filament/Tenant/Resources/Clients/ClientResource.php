@@ -9,6 +9,7 @@ use App\Filament\Tenant\Resources\Clients\Schemas\ClientForm;
 use App\Filament\Tenant\Resources\Clients\Tables\ClientsTable;
 use App\Models\Tenant\Client;
 use BackedEnum;
+use UnitEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -24,6 +25,7 @@ class ClientResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     protected static ?string $recordTitleAttribute = 'Client Management';
+    protected static string|UnitEnum|null $navigationGroup = 'Master Data';
 
     public static function form(Schema $schema): Schema
     {

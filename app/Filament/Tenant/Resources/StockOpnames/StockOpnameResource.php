@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\StockOpnames;
 
+use App\Filament\Clusters\Stocks\StocksCluster;
 use App\Filament\Tenant\Resources\StockOpnames\Pages\CreateStockOpname;
 use App\Filament\Tenant\Resources\StockOpnames\Pages\EditStockOpname;
 use App\Filament\Tenant\Resources\StockOpnames\Pages\ListStockOpnames;
@@ -26,6 +27,7 @@ class StockOpnameResource extends Resource
     protected static ?string $recordTitleAttribute = 'Stock Opname';
     protected static ?string $navigationLabel = 'Stock Opname (Initial Stock)';
     protected static string|UnitEnum|null $navigationGroup = 'Stock Opname';
+    // protected static ?string $cluster = StocksCluster::class;
 
     public static function form(Schema $schema): Schema
     {

@@ -2,7 +2,6 @@
 
 namespace App\Filament\Tenant\Resources\Stocks;
 
-use App\Filament\Tenant\Resources\Products\Pages\ViewStock;
 use App\Filament\Tenant\Resources\Stocks\Pages\CreateStock;
 use App\Filament\Tenant\Resources\Stocks\Pages\EditStock;
 use App\Filament\Tenant\Resources\Stocks\Pages\ListStocks;
@@ -10,7 +9,6 @@ use App\Filament\Tenant\Resources\Stocks\Schemas\StockForm;
 use App\Filament\Tenant\Resources\Stocks\Tables\StocksTable;
 use App\Models\Tenant\Stock;
 use BackedEnum;
-use UnitEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -23,7 +21,7 @@ class StockResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     protected static ?string $recordTitleAttribute = 'Stock';
-    protected static string|UnitEnum|null $navigationGroup = 'Stock Setting';
+    // protected static ?string $cluster = StocksCluster::class;
 
     public static function form(Schema $schema): Schema
     {
