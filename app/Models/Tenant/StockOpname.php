@@ -3,13 +3,14 @@
 namespace App\Models\Tenant;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 
 
 class StockOpname extends Model
 {
-    
+
     protected $fillable = [
         'branch_id',
         'reference',
@@ -76,6 +77,11 @@ class StockOpname extends Model
     public function branch()
     {
         return $this->belongsTo(Branch::class);
+    }
+
+    public function stockMovements(): MorphMany
+    {
+        return $this->morphMany(StockMovement::class, 'source');
     }
 
 }

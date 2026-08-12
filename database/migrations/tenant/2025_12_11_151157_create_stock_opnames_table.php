@@ -32,6 +32,7 @@ return new class extends Migration
             $table->timestamp('cenceled_at')->nullable();
             $table->timestamp('posted_at')->nullable();
 
+            $table->softDeletes();
             $table->timestamps();
         });
     }

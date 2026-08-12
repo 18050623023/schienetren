@@ -27,9 +27,9 @@ class Employee extends Model
         return $this->user?->name;
     }
 
-    public function assignment()
+    public function assignments()
     {
-        return $this->hasOne(EmployeeAssignment::class);
+        return $this->hasMany(EmployeeAssignment::class);
     }
 
     public function skills()

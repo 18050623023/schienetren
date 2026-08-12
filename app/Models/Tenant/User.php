@@ -85,4 +85,16 @@ class User extends Authenticatable implements FilamentUser
     {
         return $this->hasOne(Employee::class);
     }
+
+    public function scopeInBranch($query, $branchId)
+    {
+        return $query->whereHas('employees.assignments', function ($query) use ($branchId) {
+            $query
+                ->where('branch_id', $branchId)
+                ->where(function ($query) {
+                    $query->whereNull('end_date')
+                        ->orWhereDate('end_date', '>=', today());
+                });
+        });
+    }
 }

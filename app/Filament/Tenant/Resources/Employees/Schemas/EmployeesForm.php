@@ -36,6 +36,8 @@ class EmployeesForm
                     ->schema([
                         Select::make('user_id')
                             ->relationship('user', 'name')
+                            ->searchable()
+                            ->preload()
                             ->required()
                             ->suffixAction(
                                 Action::make('add_role')

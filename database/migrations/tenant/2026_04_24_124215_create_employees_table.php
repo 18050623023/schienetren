@@ -21,7 +21,10 @@ return new class extends Migration
             $table->enum('gender', ['male', 'female']);
             $table->date('join_date');
             $table->boolean('is_active')->default(true);
+            $table->softDeletes();
             $table->timestamps();
+
+            $table->index('is_active');
         });
     }
 

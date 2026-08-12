@@ -3,8 +3,14 @@
 namespace App\Filament\Tenant\Resources\EmployeeAssignments\Pages;
 
 use App\Filament\Tenant\Resources\EmployeeAssignments\EmployeeAssignmentResource;
+use App\Models\Tenant\EmployeeAssignment;
+use App\Services\AssignmentService;
+use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
+use Filament\Support\Enums\Width;
+use Illuminate\Validation\ValidationException;
 
 class ListEmployeeAssignments extends ListRecords
 {
@@ -13,7 +19,19 @@ class ListEmployeeAssignments extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            CreateAction::make(),
+            CreateAction::make()
+                ->createAnother(false)
+                ->before(
+                    fn (CreateAction $action, array $data) =>
+                        app(AssignmentService::class)->isExists($action, $data)
+                )
+                // ->requiresConfirmation()
+                // ->modalWidth(Width::FiveExtraLarge)
+                // // ->modalHeading('Confirm Initial Stock')
+                // // ->modalDescription('test coba')
+                // ->modalCancelActionLabel('Cancel')
+                // ->modalSubmitActionLabel('Coasdfnfirm')
+                // ->action(fn (CreateEmployeeAssignment $livewire) => $livewire->create()),
         ];
     }
 }

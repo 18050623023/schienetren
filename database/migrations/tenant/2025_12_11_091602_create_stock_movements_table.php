@@ -27,8 +27,9 @@ return new class extends Migration
             $table->integer('quantity');
             $table->text('note')->nullable();
             // referensi barang masuk / keluar
-            $table->enum('source_type', ['purchase', 'sale', 'transfer','repair', 'audit']);
-            $table->smallInteger('source_id');
+            $table->morphs('source');
+            // $table->enum('source_type', ['purchase', 'sale', 'transfer','repair', 'audit']);
+            // $table->smallInteger('source_id');
             $table->timestamps();
         });
 

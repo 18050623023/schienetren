@@ -9,11 +9,15 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Notifications\Livewire\Notifications;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
+use Filament\Support\Assets\Css;
 use Filament\Support\Assets\Js;
 use Filament\Support\Colors\Color;
+use Filament\Support\Enums\Alignment;
+use Filament\Support\Enums\VerticalAlignment;
 use Filament\Support\Facades\FilamentAsset;
 use Filament\View\PanelsRenderHook;
 use Filament\Widgets\AccountWidget;
@@ -29,15 +33,19 @@ use Saade\FilamentFullCalendar\FilamentFullCalendarPlugin;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
 use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
 use Stancl\Tenancy\Middleware\ScopeSessions;
+use YousefAman\ModalRepeater\ModalRepeaterPlugin;
 
 class TenantPanelProvider extends PanelProvider
 {
     public function panel(Panel $panel): Panel
     {
 
-        FilamentAsset::register([
-            Js::make('geofence-map', resource_path('js/geofence-map.js')),
-        ]);
+        // FilamentAsset::register([
+        //     Css::make('component-css', resource_path('resources/css/component.css')),
+        // ]);
+
+        Notifications::alignment(Alignment::Center);
+        Notifications::verticalAlignment(VerticalAlignment::Start);
 
         return $panel
             ->id('tenant')
@@ -48,6 +56,10 @@ class TenantPanelProvider extends PanelProvider
             ->profile()
             ->colors([
                 'primary' => Color::Amber,
+            ])
+            ->assets([
+                // Css::make('component', resource_path('/css/component.css')),
+                Js::make('geofence-map', resource_path('/js/geofence-map.js')),
             ])
             // ->viteTheme('resources/css/app.css')
             ->sidebarCollapsibleOnDesktop()
@@ -63,6 +75,7 @@ class TenantPanelProvider extends PanelProvider
                 PagesDashboard::class,
             ])
             ->discoverWidgets(in: app_path('Filament/Tenant/Widgets'), for: 'App\Filament\Tenant\Widgets')
+            // ->discoverClusters(in: app_path('Filament/Clusters'), for: 'App\\Filament\\Clusters')
             ->widgets([
                 AccountWidget::class,
                 WelcomeTenantWidget::class,
@@ -88,15 +101,17 @@ class TenantPanelProvider extends PanelProvider
                 PreventAccessFromCentralDomains::class,
                 ScopeSessions::class,
             ])
-            ->plugin(
-                FilamentFullCalendarPlugin::make()
-                    // ->schedulerLicenseKey()
-                    ->selectable()
+            ->plugin(ModalRepeaterPlugin::make());
+            // ->plugin(
+                // FilamentFullCalendarPlugin::make()
+                //     // ->schedulerLicenseKey()
+                //     ->selectable()
                 // ->editable()
                 // ->timezone('Asia/Jakarta')
                 // ->locale('')
                 // ->plugins()
                 // ->config()
-            );
+            // )
+            ;
     }
 }

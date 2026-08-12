@@ -6,13 +6,20 @@ use App\Models\Tenant\Holiday;
 use App\Models\Tenant\HolidayTemplate;
 use Carbon\Carbon;
 
+//
+//
+// TIDAK DI PAKAI
+//
+//
+//
+
 class HolidayService
 {
     public static function generateFromTemplate(HolidayTemplate $template, array $data = []): Holiday
     {
         $year = now()->year;
 
-        $date = match ($template->repeat) {
+        $date = match ($template->recurrence_type) {
             'yearly' => Carbon::create(
                 $year,
                 $template->month,

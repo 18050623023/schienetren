@@ -15,9 +15,9 @@ use Carbon\CarbonPeriod;
 use Filament\Forms;
 use Filament\Schemas\Components\Grid;
 use Illuminate\Support\Facades\Auth;
-use Saade\FilamentFullCalendar\Widgets\FullCalendarWidget;
+// use Saade\FilamentFullCalendar\Widgets\FullCalendarWidget;
 
-class ScheduleCalendarWidget extends FullCalendarWidget
+class ScheduleCalendarWidget //extends FullCalendarWidget
 {
     /**
      * FullCalendar will call this function whenever it needs new event data.
