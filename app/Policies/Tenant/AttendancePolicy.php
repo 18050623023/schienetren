@@ -10,7 +10,7 @@ use Illuminate\Auth\Access\HandlesAuthorization;
 class AttendancePolicy
 {
     use HandlesAuthorization;
-    
+
     public function viewAny(authUser $authUser): bool
     {
         return $authUser->can('viewAny:attendance');
@@ -64,6 +64,16 @@ class AttendancePolicy
     public function reorder(authUser $authUser): bool
     {
         return $authUser->can('reorder:attendance');
+    }
+
+
+
+    // JANGAN DI HAPUS
+    public function approve(authUser $user, Attendance $attendance): bool
+    {
+        return $attendance->requires_schedule_review
+            && $attendance->review_status === 'pending'
+            && $user->hasRole(['owner', 'admin', 'super_admin']);
     }
 
 }

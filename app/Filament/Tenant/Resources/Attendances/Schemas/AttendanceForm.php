@@ -109,7 +109,10 @@ class AttendanceForm
                                 // 3. Ambil data employee assignment berdasarkan tanggal
                                 return EmployeeAssignment::with('employee') // Load relasi employee
                                     ->where('start_date', '<=', $date)
-                                    ->where('end_date', '>=', $date)
+                                    ->where(function ($query) use ($date) {
+                                        $query->whereNull('end_date')
+                                            ->orWhereDate('end_date', '>=', $date);
+                                    })
                                     ->get() // Ambil datanya dulu dari database
                                     ->pluck('employee.name', 'id'); // Ambil nama dari relasi, dan gunakan employee_id sebagai value select
                             })
@@ -191,19 +194,15 @@ class AttendanceForm
                         GeofenceMap::make('map')
                             ->dehydrated(false)
                             ->columnSpanFull()
-                            ->live()
+                            ->live('debounce:100')
                             ->latitudeField('latitude')
                             ->longitudeField('longitude')
                             ->config([
                                 'mode' => 'admin',
                             ])
-                            ->hidden(function (Get $get) {
+                            ->visible(function (Get $get) {
                                 if (!$get('employee_assignment_id')) {
-                                    // Notification::make()
-                                    //     ->danger()
-                                    //     ->title('Please select employee first')
-                                    //     ->send();
-                                    return true;
+                                    return false;
                                 }
 
                                 if (!$get('latitude')) {
@@ -211,9 +210,9 @@ class AttendanceForm
                                         ->danger()
                                         ->title('Please fill location first or set default location')
                                         ->send();
-                                    return true;
+                                    return false;
                                 }
-                                return false;
+                                return true;
                             })
                             ->permanentCircle(function (Get $get) {
                                 $employee_assignment_id = $get('employee_assignment_id');

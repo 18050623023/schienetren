@@ -77,6 +77,16 @@ class ViewAttendance extends ViewRecord
     {
         return $schema
             ->components([
+                Select::make('attendance_type')
+                    // ->disabled()
+                    ->options([
+                        'working_day' => 'Hari Kerja',
+                        'off_day' => 'Libur Weekend',
+                        'holiday' => 'Libur holiday',
+                        'leave' => 'Cuti',
+                        'override' =>'Override'
+                    ])
+                    ->columnSpanFull(),
                 Section::make('Attendance Information')
                     ->columns(2)
                     ->columnSpanFull()
@@ -98,7 +108,11 @@ class ViewAttendance extends ViewRecord
                                 // 3. Ambil data employee assignment berdasarkan tanggal
                                 return EmployeeAssignment::with('employee') // Load relasi employee
                                     ->where('start_date', '<=', $date)
-                                    ->where('end_date', '>=', $date)
+                                    // ->where('end_date', '>=', $date)
+                                    ->where(function ($query) use ($date) {
+                                        $query->whereNull('end_date')
+                                            ->orWhereDate('end_date', '>=', $date);
+                                    })
                                     ->get() // Ambil datanya dulu dari database
                                     ->pluck('employee.name', 'id'); // Ambil nama dari relasi, dan gunakan employee_id sebagai value select
                             }),

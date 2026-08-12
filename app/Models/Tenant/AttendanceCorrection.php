@@ -31,12 +31,12 @@ class AttendanceCorrection extends Model
         return $this->belongsTo(EmployeeAssignment::class);
     }
 
-    public function RequestedBy()
+    public function requestedBy()
     {
         return $this->belongsTo(User::class, 'requested_by');
     }
 
-    public function ReviewedBy()
+    public function reviewedBy()
     {
         return $this->belongsTo(User::class, 'reviewed_by');
     }
