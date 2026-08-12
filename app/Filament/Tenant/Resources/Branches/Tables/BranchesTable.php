@@ -19,6 +19,8 @@ class BranchesTable
             ->columns([
                 TextColumn::make('name')
                     ->searchable(),
+                TextColumn::make('code')
+                    ->searchable(),
                 TextColumn::make('phone')
                     ->searchable(),
                 TextColumn::make('address')

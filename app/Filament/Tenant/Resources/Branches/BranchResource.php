@@ -9,6 +9,7 @@ use App\Filament\Tenant\Resources\Branches\Schemas\BranchForm;
 use App\Filament\Tenant\Resources\Branches\Tables\BranchesTable;
 use App\Models\Tenant\Branch;
 use BackedEnum;
+use UnitEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -22,6 +23,7 @@ class BranchResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     protected static ?string $recordTitleAttribute = 'Branch Management';
+    protected static string|UnitEnum|null $navigationGroup = 'Master Data';
 
     public static function form(Schema $schema): Schema
     {

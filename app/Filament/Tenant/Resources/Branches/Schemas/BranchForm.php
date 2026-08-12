@@ -27,6 +27,11 @@ class BranchForm
                         TextInput::make('name')
                             ->required(),
 
+                        TextInput::make('code')
+                            ->label('Branch Code')
+                            ->unique('branches', 'code')
+                            ->required(),
+
                         TextInput::make('phone')
                             ->required(),
 
@@ -62,23 +67,33 @@ class BranchForm
                     ->longitudeField('longitude')
                     ->config([
                         'mode' => 'admin',
-                    ]),
+                    ])
+                    // ->permanentCircle(function (Get $get) {
+                    //     // $employee_assignment_id = $get('employee_assignment_id');
+                    //     // if (!$employee_assignment_id) {
+                    //     //     // Notification::make()
+                    //     //     //     ->danger()
+                    //     //     //     ->title('Please select employee first')
+                    //     //     //     ->send();
+                    //     // }
 
-                // MapPicker::make('location')
-                //     ->height(300)
-                //     ->center(-7.2581373, 112.7493065)
-                //     ->zoom(12)
-                //     ->autoCenter()  // Auto-center to user's location
-                //     ->tileLayersUrl(TileLayer::OpenStreetMap)
-                //     ->columnSpanFull()
-                //     ->live()
-                //     ->afterStateUpdated(function (Set $set, $state) {
-                //         // dd($state->lat);
-                //         // dd(resource_path('js/geofence-map.js'));
-                //         $set('latitude', $state->lat);
-                //         $set('longitude', $state->lng);
-                //     })
+                    //     // $assignment = EmployeeAssignment::with('branch')->find($employee_assignment_id);
 
+                    //     // if (!$assignment || !$assignment->branch) {
+                    //     //     Notification::make()
+                    //     //         ->danger()
+                    //     //         ->title('Branch location not found for this assignment')
+                    //     //         ->send();
+                    //     //     return null;
+                    //     // }
+
+                    //     return [
+                    //         7,
+                    //         -112.72933465285585,
+                    //         12 // berikan default jika null
+                    //     ];
+                    // })
+                    ,
             ]);
     }
 }

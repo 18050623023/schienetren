@@ -2,12 +2,14 @@
 
 namespace App\Models\Tenant;
 
+use EduardoRibeiroDev\FilamentLeaflet\ValueObjects\Coordinate;
 use Illuminate\Database\Eloquent\Model;
 
 class Branch extends Model
 {
     protected $fillable = [
         'name',
+        'code',
         'phone',
         'address',
         'latitude',
@@ -17,6 +19,7 @@ class Branch extends Model
     ];
 
     protected $casts = [
+        'location' => Coordinate::class . ':latitude,longitude', // If the lat/lng columns don't follow the config default names, specify them here
         'is_active' => 'boolean',
     ];
 
@@ -58,5 +61,10 @@ class Branch extends Model
     public function employeeAssignments()
     {
         return $this->hasMany(EmployeeAssignment::class);
+    }
+
+    public function repair()
+    {
+        return $this->hasMany(Repair::class);
     }
 }
