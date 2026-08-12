@@ -17,6 +17,8 @@ class BrandsTable
             ->columns([
                 TextColumn::make('name')
                     ->searchable(),
+                TextColumn::make('type')
+                    ->searchable(),
                 TextColumn::make('created_at')
                     ->dateTime(),
             ])

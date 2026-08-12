@@ -76,6 +76,7 @@ class LeaveTypeForm
                     ->live(),
                 textInput::make('quota_per_request')
                     ->numeric()
+                    ->default(0)
                     // ->disabled(fn ($get) => ! $get('quota_enabled'))
                     // ->dehydrated()
                     // ->dehydrateStateUsing(fn ($state, $get) => $get('quota_enabled') ? $state : NULL)

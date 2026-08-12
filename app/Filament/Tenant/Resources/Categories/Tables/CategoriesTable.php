@@ -17,6 +17,8 @@ class CategoriesTable
             ->columns([
                 TextColumn::make('name')
                     ->searchable(),
+                TextColumn::make('type')
+                    ->searchable(),
             ])
             ->filters([
                 //

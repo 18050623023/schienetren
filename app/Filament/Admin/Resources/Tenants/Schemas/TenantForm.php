@@ -36,6 +36,7 @@ class TenantForm
                     ->label('User Owner Tenant')
                     ->relationship('user', 'name')
                     ->visible(fn () => Auth::user()->hasRole('super_admin'))
+                    ->preload()
                     ->searchable(),
                 // TextInput::make('domain')
                 //     ->label('Domain/Subdomain')

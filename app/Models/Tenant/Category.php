@@ -6,14 +6,25 @@ use Illuminate\Database\Eloquent\Model;
 
 class Category extends Model
 {
-    
+
     protected $fillable = [
         'name',
+        'type',
         'description',
     ];
 
     public function products()
     {
         return $this->belongsToMany(Product::class);
+    }
+
+    public function scopeForProduct($query)
+    {
+        return $query->whereIn('type', ['product', 'both']);
+    }
+
+    public function scopeForService($query)
+    {
+        return $query->whereIn('type', ['service', 'both']);
     }
 }

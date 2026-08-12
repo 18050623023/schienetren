@@ -25,7 +25,7 @@ class CreateTenant extends CreateRecord
         if (checkTenantDatabase($data['id'])) {
             Notification::make()
                 ->title('Gagal menyimpan')
-                ->body('Database SUdah terdaftar')
+                ->body('Database Sudah terdaftar')
                 ->danger()
                 ->send();
 
@@ -55,9 +55,9 @@ class CreateTenant extends CreateRecord
             ->send();
 
 
-        $tenant->domains()->create([
-            'domain' => $this->data['domain'],
-        ]);
+        // $tenant->domains()->create([
+        //     'domain' => $this->data['domain'],
+        // ]);
 
 
         // 🔥 Aktifkan tenant

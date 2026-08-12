@@ -13,7 +13,8 @@ class Product extends Model
     protected $fillable = [
         'code',
         'name',
-        'garansi',
+        'warranty_unit',
+        'warranty_value',
         'description',
         'brand_id',
         'unit_id',

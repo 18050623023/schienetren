@@ -15,7 +15,8 @@ return new class extends Migration
             $table->id();
             $table->string('code');
             $table->string('name');
-            $table->string('garansi')->nullable();
+            $table->enum('warranty_unit', ['day', 'month', 'year'])->nullable();
+            $table->unsignedSmallInteger('warranty_value')->nullable();
             $table->text('description')->nullable();
             $table->foreignId('brand_id')
                 ->nullable()
@@ -32,6 +33,8 @@ return new class extends Migration
             $table->enum('type', ['product', 'service']);
             $table->softDeletes();
             $table->timestamps();
+
+            $table->index('type');
 
         });
     }

@@ -10,6 +10,7 @@ use App\Filament\Tenant\Resources\Attendances\Schemas\AttendanceForm;
 use App\Filament\Tenant\Resources\Attendances\Tables\AttendancesTable;
 use App\Models\Tenant\Attendance;
 use BackedEnum;
+use UnitEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -22,6 +23,7 @@ class AttendanceResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     protected static ?string $recordTitleAttribute = 'Attendance';
+    protected static string|UnitEnum|null $navigationGroup = 'Attendance';
 
     public static function form(Schema $schema): Schema
     {

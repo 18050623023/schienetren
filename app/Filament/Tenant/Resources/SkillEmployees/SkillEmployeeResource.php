@@ -5,6 +5,7 @@ namespace App\Filament\Tenant\Resources\SkillEmployees;
 use App\Filament\Tenant\Resources\SkillEmployees\Pages\CreateSkillEmployee;
 use App\Filament\Tenant\Resources\SkillEmployees\Pages\EditSkillEmployee;
 use App\Filament\Tenant\Resources\SkillEmployees\Pages\ListSkillEmployees;
+use App\Filament\Tenant\Resources\SkillEmployees\RelationManagers\SkillSpecializationRelationManager;
 use App\Filament\Tenant\Resources\SkillEmployees\Schemas\SkillEmployeeForm;
 use App\Filament\Tenant\Resources\SkillEmployees\Tables\SkillEmployeesTable;
 use App\Models\Tenant\SkillEmployee;
@@ -22,7 +23,7 @@ class SkillEmployeeResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     protected static ?string $recordTitleAttribute = 'Employee Skill ';
-    protected static string|UnitEnum|null $navigationGroup = 'Skills';
+    // protected static string|UnitEnum|null $navigationGroup = 'Skills';
 
     // public static function shouldRegisterNavigation(): bool
     // {
@@ -42,7 +43,7 @@ class SkillEmployeeResource extends Resource
     public static function getRelations(): array
     {
         return [
-            //
+            // SkillSpecializationRelationManager::class
         ];
     }
 

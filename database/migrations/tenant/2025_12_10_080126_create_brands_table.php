@@ -14,7 +14,9 @@ return new class extends Migration
         Schema::create('brands', function (Blueprint $table) {
             $table->id();
             $table->string('name');
+            $table->enum('type', ['product', 'device', 'both'])->default('product');
             $table->text('description')->nullable();
+            $table->softDeletes();
             $table->timestamps();
         });
     }
