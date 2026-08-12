@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\Products;
 
+use App\Filament\Clusters\Stocks\StocksCluster;
 use App\Filament\Tenant\Resources\Products\Pages\CreateProduct;
 use App\Filament\Tenant\Resources\Products\Pages\EditProduct;
 use App\Filament\Tenant\Resources\Products\Pages\ListProducts;
@@ -24,7 +25,13 @@ class ProductResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     protected static ?string $recordTitleAttribute = 'Product Management';
-    protected static string|UnitEnum|null $navigationGroup = 'Products Setting';
+    // protected static string|UnitEnum|null $navigationGroup = 'Products Setting';
+    // protected static ?string $cluster = StocksCluster::class;
+
+    // public static function shouldRegisterNavigation(): bool
+    // {
+    //     return false;
+    // }
 
     public static function form(Schema $schema): Schema
     {

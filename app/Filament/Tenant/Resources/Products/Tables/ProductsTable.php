@@ -44,7 +44,7 @@ class ProductsTable
                     ->separator(', ')
                     ->grow()
                     ->searchable(),
-                ToggleColumn::make('has_sn'),
+                // ToggleColumn::make('has_sn'),
                 TextColumn::make('created_at')
                     ->dateTime(),
             ])
