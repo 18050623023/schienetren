@@ -20,4 +20,11 @@ class WorkSchedule extends Model
     {
         return $this->hasMany(WorkScheduleDay::class);
     }
+
+    public function workScheduleToday()
+    {
+        return $this->hasOne(WorkScheduleDay::class)
+            ->where('day_of_week', now()->dayOfWeekIso);
+    }
+
 }

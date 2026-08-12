@@ -25,6 +25,8 @@ return new class extends Migration
             $table->time('end_time');
             $table->integer('break_minutes')->nullable();
             $table->integer('late_tolerance')->nullable();
+            $table->integer('overtime_tolerance')->nullable();
+            $table->softDeletes();
             $table->timestamps();
         });
 
@@ -34,6 +36,7 @@ return new class extends Migration
             $table->foreignId('work_shift_id')->constrained('work_shifts')->onDelete('cascade');
             $table->integer('day_of_week')->comment('1 = Senin, 2 = Selasa, dst');
             $table->boolean('is_working_days')->default(false);
+            $table->softDeletes();
             $table->timestamps();
         });
     }
