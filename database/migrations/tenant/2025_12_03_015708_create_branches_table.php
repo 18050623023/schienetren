@@ -14,6 +14,7 @@ return new class extends Migration
         Schema::create('branches', function (Blueprint $table) {
             $table->id();
             $table->string('name');
+            $table->string('code');
             $table->string('phone');
             $table->string('address');
 
@@ -24,6 +25,7 @@ return new class extends Migration
 
             $table->boolean('is_active')->default(true);
 
+            $table->softDeletes();
             $table->timestamps();
         });
     }
