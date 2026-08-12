@@ -14,6 +14,7 @@ class Attendance extends Model
         'requires_schedule_review',
         'review_status',
         'reviewed_by',
+        'attendance_type',
         'status',
         'notes',
     ];

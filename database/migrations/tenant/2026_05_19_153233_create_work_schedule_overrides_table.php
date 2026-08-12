@@ -28,6 +28,7 @@ return new class extends Migration
 
             $table->foreignId('created_by')->constrained('users');
             $table->timestamps();
+            $table->unique(['employee_assignment_id', 'date']);
         });
     }
 

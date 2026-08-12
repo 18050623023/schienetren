@@ -14,35 +14,35 @@ class CreateHoliday extends CreateRecord
 {
     protected static string $resource = HolidayResource::class;
 
-    protected function handleRecordCreation(array $data): Model
-    {
-        $holiday = new Holiday;
-        DB::transaction(function () use ($data, &$holiday) {
+    // protected function handleRecordCreation(array $data): Model
+    // {
+    //     $holiday = new Holiday;
+    //     DB::transaction(function () use ($data, &$holiday) {
 
-            // one time -> langsung ke holidays
-            if ($data['repeat'] === 'one_time') {
-                $holiday = Holiday::create($data);
+    //         // one time -> langsung ke holidays
+    //         if ($data['recurrence_type'] === 'one_time') {
+    //             $holiday = Holiday::create($data);
 
-                return;
-            }
+    //             return;
+    //         }
 
-            // repeat -> simpan template
-            $template = HolidayTemplate::create([
-                'name' => $data['name'],
-                'repeat' => $data['repeat'],
-                'month' => $data['month'] ?? null,
-                'day' => $data['day'] ?? null,
-                'type' => $data['type'],
-                'branch_id' => $data['branch_id'] ?? null,
-                'is_active' => $data['is_active'],
-            ]);
+    //         // repeat -> simpan template
+    //         $template = HolidayTemplate::create([
+    //             'name' => $data['name'],
+    //             'recurrence_type' => $data['recurrence_type'],
+    //             'month' => $data['month'] ?? null,
+    //             'day' => $data['day'] ?? null,
+    //             'type' => $data['type'],
+    //             'branch_id' => $data['branch_id'] ?? null,
+    //             'is_active' => $data['is_active'],
+    //         ]);
 
-            // generate ke holidays
-            $holiday = HolidayService::generateFromTemplate($template, $data);
-        });
+    //         // generate ke holidays
+    //         $holiday = HolidayService::generateFromTemplate($template, $data);
+    //     });
 
-        return $holiday;
-    }
+    //     return $holiday;
+    // }
 
     protected function getRedirectUrl(): string
     {

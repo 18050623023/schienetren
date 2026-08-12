@@ -15,6 +15,10 @@ class WorkScheduleDay extends Model
         'is_working_days',
     ];
 
+    protected $casts = [
+        'is_working_days' => 'boolean',
+    ];
+
     public function workSchedule()
     {
         return $this->belongsTo(WorkSchedule::class);

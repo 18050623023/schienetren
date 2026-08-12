@@ -7,6 +7,7 @@ use App\Models\Tenant\Stock;
 use App\Models\Tenant\StockMovement;
 use App\Models\Tenant\StockOpname;
 use App\Models\Tenant\StockOpnameItem;
+use App\Services\StockMovementService;
 use Illuminate\Support\Facades\DB;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
@@ -71,6 +72,7 @@ class ActionStatus
 
     protected static function postAuditItem(StockOpname $opname, $item): void
     {
+        $difference = $item->actual_qty - $item->system_qty;
         $opnameSerials = $item->serials->pluck('product_serial_id')->filter()->toArray();
 
         // MERUBAH STATUS SERIAL YANG TIDAK ADA DI OPNAME
@@ -81,20 +83,8 @@ class ActionStatus
             ->update(['status' => 'lost']);
 
         // dd($item->serials_found);
-        //Buat movement jika terdapat perubahan jumlah stock
-        $difference = $item->actual_qty - $item->system_qty;
-        if($difference !== 0){
-            $movement = StockMovement::create([
-                'branch_id' => $opname ->branch_id,
-                'product_id' => $item->product_id,
-                'product_variant_id' => $item->product_variant_id,
-                'direction' => $difference > 0 ? 'in' : 'out',
-                'quantity' => abs($difference),
-                // 'note' => $item->serials_missing.' '.$item->serials_found,
-                'source_type' => 'audit',
-                'source_id' => $opname->id,
-            ]);
-        }
+
+        $serialIds = [];
 
         // loop serial
         foreach ($item->serials as $serial) {
@@ -111,29 +101,88 @@ class ActionStatus
                 ]
             );
 
-            if($difference !== 0){
-
-                $movement->productSerials()->attach($productSerial->id);
+            if ($productSerial->status !== 'available') {
+                $productSerial->update([
+                    'status' => 'available',
+                ]);
             }
+
+            $serialIds[] = $productSerial->id;
+
+            // if($difference !== 0){
+
+            //     $movement->productSerials()->syncWithoutDetaching([
+            //         $productSerial->id
+            //     ]);
+            // }
         }
+
+        //Buat movement jika terdapat perubahan jumlah stock
+        $movement = null;
+
+        if($difference !== 0){
+            $movement = StockMovementService::create(
+                source: $opname,
+                attributes: [
+                    'branch_id' => $opname->branch_id,
+                    'product_id' => $item->product_id,
+                    'product_variant_id' => $item->product_variant_id,
+                    'direction' => $difference > 0 ? 'in' : 'out',
+                    'quantity' => abs($difference),
+                    // 'note' => $item->serials_missing.' '.$item->serials_found,
+                ],
+                serialIds: $serialIds,
+            );
+            // $movement = $opname->stockMovements()->create([
+            //     'branch_id' => $opname ->branch_id,
+            //     'product_id' => $item->product_id,
+            //     'product_variant_id' => $item->product_variant_id,
+            //     'direction' => $difference > 0 ? 'in' : 'out',
+            //     'quantity' => abs($difference),
+            //     // 'note' => $item->serials_missing.' '.$item->serials_found,
+            //     // 'source_type' => 'audit',
+            //     // 'source_id' => $opname->id,
+            // ]);
+        }
+
+        // if ($movement && $serialIds) {
+        //     $movement->productSerials()
+        //         ->syncWithoutDetaching($serialIds);
+        // }
 
 
         // update stocks table menyesuaikan dengan opname
-        $stock = Stock::where('product_id', $item->product_id)
-                    ->where('product_variant_id', $item->product_variant_id)
-                    ->where('branch_id', $item->branch_id)
-                    ->first();
-        if ($stock) {
-            $stock->stock = $item['actual_qty'];
-            $stock->save();
-        } else {
-            Stock::create([
-                'product_id' => $item['product_id'],
-                'product_variant_id' => $item['product_variant_id'] ?? null,
-                'branch_id' => $item['branch_id'],
-                'stock' => $item['actual_qty'],
-            ]);
-        }
+        $stock = Stock::firstOrCreate(
+            [
+                'product_id' => $item->product_id,
+                'product_variant_id' => $item->product_variant_id,
+                'branch_id' => $item->branch_id,
+            ],
+            [
+                'stock' => 0,
+            ]
+        );
+
+        $stock->update([
+            'stock' => $item->actual_qty,
+        ]);
+
+
+        // $stock = Stock::where('product_id', $item->product_id)
+        //             ->where('product_variant_id', $item->product_variant_id)
+        //             ->where('branch_id', $item->branch_id)
+        //             ->first();
+        // if ($stock) {
+        //     $stock->stock = $item['actual_qty'];
+        //     $stock->save();
+        // } else {
+        //     Stock::create([
+        //         'product_id' => $item['product_id'],
+        //         'product_variant_id' => $item['product_variant_id'] ?? null,
+        //         'branch_id' => $item['branch_id'],
+        //         'stock' => $item['actual_qty'],
+        //     ]);
+        // }
 
     }
 

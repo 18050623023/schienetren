@@ -21,7 +21,9 @@ return new class extends Migration
             $table->enum('review_status', ['pending', 'approved', 'rejected'])->nullable()->default('pending');
             $table->foreignId('reviewed_by')->nullable()->constrained('users');
 
-            $table->enum('status', ['present', 'absent', 'late', 'early'])->default('present');
+
+            $table->enum('attendance_type', ['working_day', 'off_day', 'holiday', 'override','leave'])->default('working_day');
+            $table->enum('status', ['present', 'absent', 'late', 'early','off'])->default('present');
             $table->text('notes')->nullable();
             $table->timestamps();
         });

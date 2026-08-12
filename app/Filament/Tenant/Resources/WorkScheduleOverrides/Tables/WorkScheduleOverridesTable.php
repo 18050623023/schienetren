@@ -20,16 +20,21 @@ class WorkScheduleOverridesTable
         return $table
             ->columns([
                 TextColumn::make('employeeAssignment.employee.user.name')
+                    ->sortable()
                     ->searchable(),
                 TextColumn::make('employeeAssignment.branch.name')
+                    ->sortable()
                     ->searchable(),
                 TextColumn::make('workShift.name')
+                    ->sortable()
                     ->searchable(),
                 TextColumn::make('date')
-                    ->searchable(),
-                TextColumn::make('approval_status')
                     ->searchable()
+                    ->sortable(),
+                TextColumn::make('approval_status')
                     ->badge()
+                    ->sortable()
+                    ->searchable()
                     ->color(fn (string $state): string => match ($state) {
                         // 'draft' => 'gray',
                         'approved' => 'success',

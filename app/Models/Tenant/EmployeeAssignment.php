@@ -3,6 +3,7 @@
 namespace App\Models\Tenant;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Spatie\Permission\PermissionRegistrar;
 
 class EmployeeAssignment extends Model
@@ -52,7 +53,22 @@ class EmployeeAssignment extends Model
         return $this->hasMany(Attendance::class);
     }
 
-    
+
+    public function compensationPackages(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            CompensationPackage::class,
+            'compensation_assignments',
+            // 'employee_assignment_id',
+            // 'compensation_package_id',
+        )
+            ->withPivot([
+                'start_date',
+                'end_date',
+            ])
+            ->withTimestamps();
+    }
+
 
 
     // public function employeeRoles()

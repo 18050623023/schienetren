@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class WorkScheduleOverride extends Model
 {
-    
+
 
     protected $fillable = [
         'employee_assignment_id',
@@ -14,12 +14,17 @@ class WorkScheduleOverride extends Model
         'date',
         'is_working_days',
         'reason',
+        'type',
         'approval_status',
         'approved_by',
         'rejected_by',
         'approved_at',
         'rejected_at',
         'created_by',
+    ];
+
+    protected $casts = [
+        'is_working_days' => 'boolean',
     ];
 
     public function employeeAssignment()

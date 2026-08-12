@@ -18,7 +18,7 @@ class EditStockOpname extends EditRecord
     //     ];
     // }
 
-     protected function mutateFormDataBeforeFill(array $data): array
+    protected function mutateFormDataBeforeFill(array $data): array
     {
         $items = [];
 

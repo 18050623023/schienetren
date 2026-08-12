@@ -24,6 +24,10 @@ class WorkShiftsTable
                     ->searchable(),
                 TextColumn::make('break_minutes')
                     ->searchable(),
+                TextColumn::make('late_tolerance'),
+                TextColumn::make('overtime_tolerance'),
+
+
             ])
             ->filters([
                 //

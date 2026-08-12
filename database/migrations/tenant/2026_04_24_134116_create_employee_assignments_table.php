@@ -18,6 +18,7 @@ return new class extends Migration
             $table->foreignId('work_schedule_id')->constrained('work_schedules')->onDelete('cascade');
             $table->date('start_date');
             $table->date('end_date')->nullable();
+            $table->softDeletes();
             $table->timestamps();
         });
     }

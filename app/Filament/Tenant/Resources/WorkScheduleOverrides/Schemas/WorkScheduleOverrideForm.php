@@ -2,15 +2,22 @@
 
 namespace App\Filament\Tenant\Resources\WorkScheduleOverrides\Schemas;
 
+use App\Models\Tenant\EmployeeAssignment;
+use App\Services\HolidayPublicService;
+use Carbon\Carbon;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\Alignment;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Validation\Rule;
 
 class WorkScheduleOverrideForm
 {
@@ -20,6 +27,7 @@ class WorkScheduleOverrideForm
             ->components([
                 Hidden::make('created_by')->default(Auth::user()->id),
                 Select::make('employee_assignment_id')
+                    ->live()
                     ->relationship('employeeAssignment', 'id')
                     ->getOptionLabelFromRecordUsing(fn ($record) => $record->employee->user->name.' - '.$record->branch->name)
                     ->required(),
@@ -27,7 +35,31 @@ class WorkScheduleOverrideForm
                     ->relationship('workShift', 'name')
                     ->required(),
                 DatePicker::make('date')
-                    ->default(Date::now()),
+                    ->live()
+                    ->default(Date::now())
+                    ->disabled(fn (Get $get) => !$get('employee_assignment_id'))
+                    ->afterStateUpdated(function ($state, Get $get) {
+                        if($get('employee_assignment_id') != null){
+                            $assignment = EmployeeAssignment::find($get('employee_assignment_id'));
+                            $holiday = app(HolidayPublicService::class)->getHoliday($assignment->branch_id , Carbon::parse($state));
+                            if($holiday->isNotEmpty()){
+                                Notification::make()
+                                    ->title('Date is Holiday')
+                                    ->danger()
+                                    ->color('danger')
+                                    ->send();
+                            }
+                            // dd($isHoliday);
+
+                        }
+                    })
+                    // ->rules([
+                    //     fn (Get $get) => Rule::unique('attendances')
+                    //         ->where(fn ($query) => $query
+                    //             ->where('employee_assignment_id', $get('employee_assignment_id'))
+                    //         ),
+                    // ])
+                    ,
                 Radio::make('is_working_days')
                     ->boolean()
                     ->inline(),

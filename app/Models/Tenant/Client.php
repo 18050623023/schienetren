@@ -17,4 +17,9 @@ class Client extends Model
         'address',
     ];
 
+    public function repair()
+    {
+        return $this->hasMany(Repair::class);
+    }
+
 }

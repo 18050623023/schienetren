@@ -3,6 +3,7 @@
 namespace App\Filament\Tenant\Resources\Holidays\Schemas;
 
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -16,7 +17,8 @@ class HolidayForm
     {
         return $schema
             ->components([
-                Select::make('repeat')
+                Hidden::make('is_generated'),
+                Select::make('recurrence_type')
                     ->required()
                     ->label('Repeat Type')
                     // ->columnSpan(2)
@@ -27,7 +29,7 @@ class HolidayForm
                         'one_time' => 'One Time',
                     ]),
 
-                Select::make('type')
+                Select::make('scope')
                     ->required()
                     ->reactive()
                     ->options([
@@ -50,26 +52,28 @@ class HolidayForm
 
                         Select::make('branch_id')
                             // ->columnSpan(2)
-                            ->relationship('branch', 'name')
-                            ->visible(fn ($get) => $get('type') === 'branch'),
+                            ->multiple()
+                            ->preload()
+                            ->relationship('branches', 'name')
+                            ->visible(fn ($get) => $get('scope') === 'branch'),
 
                         DatePicker::make('date')
                             ->label('Holiday Date')
                             ->live()
-                            ->visible(fn ($get) => $get('repeat') === 'one_time')
-                            ->required(fn ($get) => $get('repeat') === 'one_time'),
+                            ->visible(fn ($get) => $get('recurrence_type') === 'one_time')
+                            ->required(fn ($get) => $get('recurrence_type') === 'one_time'),
 
                         TextInput::make('day')
                             ->numeric()
                             ->label('Day / Setiap tanggal')
-                            ->visible(fn ($get) => $get('repeat') === 'monthly')
-                            ->required(fn ($get) => $get('repeat') === 'monthly'),
+                            ->visible(fn ($get) => $get('recurrence_type') === 'monthly')
+                            ->required(fn ($get) => $get('recurrence_type') === 'monthly'),
 
                         Grid::make(2)
                             ->schema([
                                 Select::make('month')
-                                    ->visible(fn ($get) => $get('repeat') === 'yearly')
-                                    ->required(fn ($get) => $get('repeat') === 'yearly')
+                                    ->visible(fn ($get) => $get('recurrence_type') === 'yearly')
+                                    ->required(fn ($get) => $get('recurrence_type') === 'yearly')
                                     ->options([
                                         1 => 'Januari',
                                         2 => 'Februari',
@@ -89,20 +93,20 @@ class HolidayForm
                                 TextInput::make('day')
                                     ->label('Day / Tanggal')
                                     ->numeric()
-                                    ->visible(fn ($get) => $get('repeat') === 'yearly')
-                                    ->required(fn ($get) => $get('repeat') === 'yearly'),
+                                    ->visible(fn ($get) => $get('recurrence_type') === 'yearly')
+                                    ->required(fn ($get) => $get('recurrence_type') === 'yearly'),
 
                             ])
                             ->columnSpanFull(),
 
                         // TextInput::make('month')
                         //     ->live()
-                        //     ->visible(fn ($get) => $get('repeat') === 'yearly'),
+                        //     ->visible(fn ($get) => $get('recurrence_type') === 'yearly'),
 
                         // TextInput::make('day')
                         //     ->label('Day / Setiap tanggal')
                         //     ->live()
-                        //     ->visible(fn ($get) => $get('repeat') === 'yearly' || $get('repeat') === 'monthly'),
+                        //     ->visible(fn ($get) => $get('recurrence_type') === 'yearly' || $get('recurrence_type') === 'monthly'),
                     ]),
 
             ]);

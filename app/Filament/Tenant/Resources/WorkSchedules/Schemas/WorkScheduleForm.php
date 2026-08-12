@@ -10,6 +10,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\TimePicker;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 
 class WorkScheduleForm
@@ -59,17 +60,31 @@ class WorkScheduleForm
                             ->relationship('workShift', 'name')
                             ->required()
                             ->createOptionForm([
+                                Section::make('Shift Information')
+                                    ->columns(2)
+                                    ->schema([
+                                        TextInput::make('name')
+                                            ->required()
+                                            ->label('Shift Name'),
+                                        TextInput::make('break_minutes')
+                                            ->suffix('Menit')
+                                            ->numeric(),
+                                        TextInput::make('late_tolerance')
+                                            ->suffix('Menit')
+                                            ->numeric(),
+                                        TextInput::make('overtime_tolerance')
+                                            ->suffix('Menit')
+                                            ->numeric(),
+                                    ]),
 
-                                TextInput::make('name')
-                                    ->required()
-                                    ->label('Shift Name'),
-                                TimePicker::make('start_time')
-                                    ->required(),
-                                TimePicker::make('end_time')
-                                    ->required(),
-                                TextInput::make('break_minutes')
-                                    ->suffix('Menit')
-                                    ->numeric()
+                                Section::make('Shift Times')
+                                    ->columns(2)
+                                    ->schema([
+                                        TimePicker::make('start_time')
+                                            ->required(),
+                                        TimePicker::make('end_time')
+                                            ->required(),
+                                    ])
                             ]),
 
                         Radio::make('is_working_days')

@@ -11,6 +11,8 @@ class WorkShift extends Model
         'start_time',
         'end_time',
         'break_minutes',
+        'late_tolerance',
+        'overtime_tolerance',
     ];
 
     public function scheduleDays()

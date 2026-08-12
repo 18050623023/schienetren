@@ -3,10 +3,11 @@
 namespace App\Models\Tenant;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class CompensationAssignment extends Model
 {
-    
+
     protected $fillable = [
         'employee_assignment_id',
         'compensation_package_id',
@@ -19,7 +20,7 @@ class CompensationAssignment extends Model
         return $this->belongsTo(EmployeeAssignment::class);
     }
 
-    public function package()
+    public function package(): BelongsTo
     {
         return $this->belongsTo(CompensationPackage::class);
     }

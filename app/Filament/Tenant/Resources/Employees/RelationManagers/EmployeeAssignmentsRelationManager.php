@@ -4,6 +4,7 @@ namespace App\Filament\Tenant\Resources\Employees\RelationManagers;
 
 use App\Filament\Tenant\Resources\EmployeeAssignments\EmployeeAssignmentResource;
 use App\Filament\Tenant\Resources\WorkSchedules\WorkScheduleResource;
+use App\Services\AssignmentService;
 use Filament\Actions\CreateAction;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
@@ -58,7 +59,15 @@ class EmployeeAssignmentsRelationManager extends RelationManager
 
             ])
             ->headerActions([
-                CreateAction::make(),
-            ]);
+                CreateAction::make()
+                    ->createAnother(false)
+                    ->before(
+                        function (CreateAction $action, array $data) {
+                            $data['employee_id'] = $this->ownerRecord->id;
+                            app(AssignmentService::class)->isExists($action, $data);
+                        }
+                    ),
+            ])
+            ;
     }
 }
