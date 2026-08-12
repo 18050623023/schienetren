@@ -1,13 +1,11 @@
 
-
-
 document.addEventListener('alpine:init', () => {
 
     Alpine.data('geofenceMap', (state) => ({
-
         map: null,
         marker: null,
         circle: null,
+        polyline: null,
 
         // Koordinat & Radius (Gunakan default kantor jika admin, atau data dari backend)
         lat: state.lat ?? state.latCircle,
@@ -21,8 +19,10 @@ document.addEventListener('alpine:init', () => {
         latCircle: state.latCircle ?? -7.258137,
         lngCircle: state.lngCircle ?? 112.749306,
         radCircle: state.radCircle ?? 0,
-
         init() {
+
+            // console.log(state.statePath);
+
             // 1. Inisialisasi Dasar Peta (Sama untuk semua mode)
             this.map = L.map(this.$refs.map).setView([this.lat, this.lng], state.config.zoom ?? 16);
 
@@ -59,6 +59,25 @@ document.addEventListener('alpine:init', () => {
 
                 // if (this.circle) this.circle.setRadius(value);
             });
+
+            // this.$watch(
+            //     () => this.$wire.data,
+            //     value => console.log(value)
+            // );
+
+
+        },
+
+
+        updateGps(lat, lng, distance, accuracy) {
+            // console.log(state.statePath);
+            const data = {
+                latitude: lat,
+                longitude: lng,
+                distance: distance,
+                accuracy: accuracy,
+            };
+            this.$wire.set(state.statePath, data);
         },
 
         // --- Logika Khusus Mode Admin (Form Create/Edit Branch) ---
@@ -73,16 +92,28 @@ document.addEventListener('alpine:init', () => {
         initAttendanceMode() {
             // Jalankan pelacakan GPS otomatis milik browser/device karyawan
             this.map.locate({
-                setView: true,
+                // setView: true,
                 maxZoom: 17,
                 enableHighAccuracy: true
             });
 
             this.map.on('locationfound', (e) => {
-                // Ambil koordinat GPS asli & akurasinya, lalu kirim ke state Filament
-                this.updatePosition(e.latlng.lat, e.latlng.lng, e.accuracy);
 
-                // Opsional: Ubah radius lingkaran visual menjadi area akurasi GPS user
+                const office = [this.lat, this.lng];
+                const user = [e.latlng.lat, e.latlng.lng];
+
+                let distance = this.renderPolylineWithDistance([office, user]);
+
+                this.updateGps(user[0], user[1], distance, e.accuracy);
+                // console.log(state.statePath);
+
+                this.map.fitBounds(this.polyline.getBounds(), {
+                    padding: [50, 50]
+                });
+
+                this.updatePosition(user[0], user[1], e.accuracy);
+
+
                 if (this.circle && !this.permanentCircle) {
                     this.circle.setRadius(e.accuracy);
                 }
@@ -92,6 +123,34 @@ document.addEventListener('alpine:init', () => {
                 alert("Gagal mendeteksi lokasi otomatis. Mohon aktifkan GPS perangkat Anda dan beri izin akses browser.");
                 console.error(e.message);
             });
+        },
+
+        renderPolylineWithDistance(points = []) {
+
+            // Hapus garis lama jika ada
+            if (this.polyline) {
+                this.map.removeLayer(this.polyline);
+            }
+
+            this.polyline = L.polyline(points, {
+                dashArray: '5, 10',
+                color: 'red',
+                weight: 3,
+                opacity: 0.7,
+            }).addTo(this.map);
+
+            const pointslatlng = points.map(
+                ([lat, lng]) => L.latLng(lat, lng)
+            );
+
+            let totalDistance = 0;
+
+            for (let i = 0; i < pointslatlng.length - 1; i++) {
+                totalDistance += pointslatlng[i].distanceTo(pointslatlng[i + 1]);
+            }
+
+            return Number((totalDistance).toFixed(3));
+
         },
 
         // --- Helper Functions (Shared) ---
@@ -121,15 +180,19 @@ document.addEventListener('alpine:init', () => {
         },
 
         updatePosition(lat, lng, accuracy = null) {
-            this.lat = lat;
-            this.lng = lng;
+            if (this.mode === 'admin') {
+
+                this.lat = lat;
+                this.lng = lng;
+
+            }
 
             this.renderElements(lat, lng);
 
             // Sinkronisasi balik ke properti Form Filament PHP
             if (this.state) {
-                this.state.lat = lat;
-                this.state.lng = lng;
+                // this.state.lat = lat;
+                // this.state.lng = lng;
 
                 if (accuracy !== null && 'accuracy' in this.state) {
                     this.state.accuracy = Math.round(accuracy);
