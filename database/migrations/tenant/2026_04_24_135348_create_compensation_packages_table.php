@@ -75,6 +75,7 @@ return new class extends Migration
     {
         Schema::dropIfExists('compensation_packages');
         Schema::dropIfExists('compensation_components');
+        Schema::dropIfExists('compensation_package_components');
         Schema::dropIfExists('compensation_assignments');
     }
 };

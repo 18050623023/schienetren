@@ -30,7 +30,10 @@ class BranchesTable
                     ->height(100)
                     ->zoom(14)
                     ->state(function ($record) {
-                        // dd($record->longitude);
+                        if ($record->latitude === null || $record->longitude === null) {
+                            return null;
+                        }
+
                         return [
                             'lat' => $record->latitude,
                             'lng' => $record->longitude,
