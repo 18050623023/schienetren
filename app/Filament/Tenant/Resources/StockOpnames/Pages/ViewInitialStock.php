@@ -29,6 +29,7 @@ class ViewInitialStock extends ViewRecord
         foreach ($this->record->items as $item) {
 
             $row = [
+                'item_id'         => $item->id,
                 'product_id'      => $item->product->id,
                 'product_variant_id' => $item->product_variant_id,
                 'qty'          => $item->actual_qty,

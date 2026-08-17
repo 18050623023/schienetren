@@ -5,11 +5,13 @@ namespace App\Filament\Tenant\Resources\StockOpnames\Schemas;
 use App\Models\Tenant\Product;
 use App\Models\Tenant\ProductVariant;
 use Closure;
+use Filament\Actions\Action;
 use Filament\Forms\Components\Repeater;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Forms;
 use Filament\Resources\Pages\ViewRecord;
+use Filament\Schemas\Components\Actions;
 use Illuminate\Support\Facades\Auth;
 
 class StockOpnameForm
@@ -150,6 +152,20 @@ class StockOpnameForm
                                     ->label('Catatan')
                                     ->rows(2),
 
+                                Actions::make([
+                                    Action::make('lihat_serials')
+                                        ->label('Lihat Serial Numbers')
+                                        ->icon('heroicon-o-list-bullet')
+                                        ->button()
+                                        ->visible(fn ($livewire, callable $get) => 
+                                            $livewire instanceof ViewRecord 
+                                            && count($get('serials') ?? []) > 0
+                                        )
+                                        ->modalContent(fn (callable $get) => view('filament.tenant.components.stock-opname-serial-modal', ['itemId' => $get('item_id')]))
+                                        ->modalSubmitAction(false)
+                                        ->modalCancelActionLabel('Tutup'),
+                                ])->columnSpanFull(),
+
                                 // Repeater untuk serial
                                 Forms\Components\Repeater::make('serials')
                                     ->label('Serial Numbers')
@@ -209,14 +225,13 @@ class StockOpnameForm
                                             }),
                                     ])
                                     ->minItems(0)
-                                    ->visible(function (callable $get) {
+                                    ->visible(function (callable $get, $livewire) {
+                                        if ($livewire instanceof ViewRecord) return false;
                                         $productId = $get('product_id');
                                         if (! $productId) return false;
                                             $product = Product::find($productId);
                                         return $product?->has_sn ?? false;
-                                    })
-                                    // ->columnSpan(1)
-                                    ,
+                                    }),
                             ])
                             ->columns(2)
                             ->required(),
