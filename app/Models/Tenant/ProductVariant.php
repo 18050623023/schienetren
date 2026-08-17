@@ -2,6 +2,7 @@
 
 namespace App\Models\Tenant;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 class ProductVariant extends Model
@@ -36,4 +37,22 @@ class ProductVariant extends Model
     {
         return $this->hasMany(StockMovement::class);
     }
+
+    
+    
+    public function scopeInStock(Builder $query, ?int $branchId = null): Builder
+    {
+        return $query->whereHas('stocks', function (Builder $stockQuery) use ($branchId) {
+            $stockQuery->where('stock', '>', 0)
+                ->when($branchId, fn ($q) => $q->where('branch_id', $branchId));
+        });
+    }
+
+    public function getStock(?int $branchId = null): int
+    {
+        return (int) $this->stocks()
+            ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
+            ->sum('stock');
+    }
+
 }

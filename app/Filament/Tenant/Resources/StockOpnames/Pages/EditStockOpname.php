@@ -7,6 +7,7 @@ use App\Models\Tenant\ProductSerial;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 
+// TIDAK BERFUNGSI
 class EditStockOpname extends EditRecord
 {
     protected static string $resource = StockOpnameResource::class;

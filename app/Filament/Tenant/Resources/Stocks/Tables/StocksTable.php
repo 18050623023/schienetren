@@ -7,6 +7,7 @@ use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Placeholder;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Infolists\Components\ViewEntry;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
@@ -19,6 +20,8 @@ class StocksTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->recordUrl(null)
+            ->recordAction(fn ($record) => $record->product->has_sn ? 'viewSerials' : null)
             ->reorderable()
             ->query(
                 $table->getQuery()
@@ -112,30 +115,9 @@ class StocksTable
                                 //     ->color(fn ($state) => $state ? 'success' : 'gray'),
                             ]),
 
-                        RepeatableEntry::make('serials')
-                            ->label('Serial Numbers')
+                        ViewEntry::make('serials')
+                            ->view('filament.tenant.components.serial-modal')
                             ->visible(fn ($record) => $record->product->has_sn)
-                            // ->columnSpan(3)
-                            ->state(function ($record) {
-                                // dd($record);
-                                return $record->productVariant->productSerial->map(fn ($item) => [
-                                    'serial_number' => $item->serial_number,
-                                    'status' => $item->status,
-                                    'updated_at' => $item->updated_at,
-                                ])->toArray();
-                            })
-                            ->schema([
-                                Grid::make(3)->schema([
-                                    TextEntry::make('serial_number')
-                                        ->label('Serial'),
-
-                                    TextEntry::make('status')
-                                        ->badge(),
-
-                                    TextEntry::make('updated_at')
-                                        ->since(),
-                                ])
-                            ])
                         // Section::make('Serial Numbers')
                         //     ->visible(fn ($record) => $record->product->has_sn)
                         //     ->schema([

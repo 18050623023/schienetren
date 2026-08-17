@@ -7,7 +7,7 @@ use App\Models\Tenant\Stock;
 use App\Models\Tenant\StockMovement;
 use App\Models\Tenant\StockOpname;
 use App\Models\Tenant\StockOpnameItem;
-use App\Services\StockMovementService;
+use App\Services\Stock\StockMovementService;
 use Illuminate\Support\Facades\DB;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
