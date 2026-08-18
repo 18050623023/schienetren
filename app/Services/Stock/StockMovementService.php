@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Stock;
 
 use App\Models\Tenant\EmployeeAssignment;
 use App\Models\Tenant\StockMovement;

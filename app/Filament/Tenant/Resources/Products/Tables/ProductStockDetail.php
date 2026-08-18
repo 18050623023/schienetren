@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\Products\Tables;
 
+use Filament\Actions\Action;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Grid;
@@ -52,30 +53,25 @@ class ProductStockDetail
                                             ->label('Update')
                                             ->since(),
 
-                                        RepeatableEntry::make('serials')
+                                        TextEntry::make('serial_summary')
                                             ->label('Serial Numbers')
                                             ->visible(fn ($record) => $record->product->has_sn)
                                             ->columnSpan(3)
                                             ->state(function ($record) {
-                                                return $record->productVariant->productSerial->map(fn ($item) => [
-                                                    'serial_number' => $item->serial_number,
-                                                    'status' => $item->status,
-                                                    'updated_at' => $item->updated_at,
-                                                ])->toArray();
+                                                $count = \App\Models\Tenant\ProductSerial::query()->where('product_variant_id', $record->product_variant_id)
+                                                    ->where('branch_id', $record->branch_id)
+                                                    ->count('id');
+                                                return $count . ' Item(s)';
                                             })
-                                            ->schema([
-                                                Grid::make(3)->schema([
-                                                    TextEntry::make('serial_number')
-                                                        ->label('Serial'),
-
-                                                    TextEntry::make('status')
-                                                        ->badge(),
-
-                                                    TextEntry::make('updated_at')
-                                                        ->since(),
-
-                                                ])
-                                            ])
+                                            ->suffixAction(
+                                                Action::make('view_all_serials')
+                                                    ->label('Lihat Detail')
+                                                    ->icon('heroicon-m-eye')
+                                                    ->modalHeading('Daftar Serial Number')
+                                                    ->modalSubmitAction(false)
+                                                    ->modalCancelActionLabel('Tutup')
+                                                    ->modalContent(fn ($record) => view('filament.tenant.components.serial-modal', ['stockId' => $record->id]))
+                                            )
                                     ]),
                                 ]),
                         ]),
