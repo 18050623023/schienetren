@@ -6,64 +6,65 @@ use App\Models\Tenant\User as authUser;
 use App\Models\Tenant\Permission;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Auth\Access\HandlesAuthorization;
+use App\Policies\Traits\HasRecordRules;
 
 class PermissionPolicy
 {
-    use HandlesAuthorization;
+    use HandlesAuthorization, HasRecordRules;
     
     public function viewAny(authUser $authUser): bool
     {
-        return $authUser->can('viewAny:permission');
+        return $this->checkOwnership($authUser, 'viewAny:permission');
     }
 
     public function view(authUser $authUser, Permission $permission): bool
     {
-        return $authUser->can('view:permission');
+        return $this->checkOwnership($authUser, 'view:permission', $permission);
     }
 
     public function create(authUser $authUser): bool
     {
-        return $authUser->can('create:permission');
+        return $this->checkOwnership($authUser, 'create:permission');
     }
 
     public function update(authUser $authUser, Permission $permission): bool
     {
-        return $authUser->can('update:permission');
+        return $this->checkOwnership($authUser, 'update:permission', $permission);
     }
 
     public function delete(authUser $authUser, Permission $permission): bool
     {
-        return $authUser->can('delete:permission');
+        return $this->checkOwnership($authUser, 'delete:permission', $permission);
     }
 
     public function restore(authUser $authUser, Permission $permission): bool
     {
-        return $authUser->can('restore:permission');
+        return $this->checkOwnership($authUser, 'restore:permission', $permission);
     }
 
     public function forceDelete(authUser $authUser, Permission $permission): bool
     {
-        return $authUser->can('forceDelete:permission');
+        return $this->checkOwnership($authUser, 'forceDelete:permission', $permission);
     }
 
     public function forceDeleteAny(authUser $authUser): bool
     {
-        return $authUser->can('forceDeleteAny:permission');
+        return $this->checkOwnership($authUser, 'forceDeleteAny:permission');
     }
 
     public function restoreAny(authUser $authUser): bool
     {
-        return $authUser->can('restoreAny:permission');
+        return $this->checkOwnership($authUser, 'restoreAny:permission');
     }
 
     public function replicate(authUser $authUser, Permission $permission): bool
     {
-        return $authUser->can('replicate:permission');
+        return $this->checkOwnership($authUser, 'replicate:permission', $permission);
     }
 
     public function reorder(authUser $authUser): bool
     {
-        return $authUser->can('reorder:permission');
+        return $this->checkOwnership($authUser, 'reorder:permission');
     }
 
 }

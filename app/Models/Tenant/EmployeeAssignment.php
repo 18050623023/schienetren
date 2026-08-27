@@ -3,11 +3,15 @@
 namespace App\Models\Tenant;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Contracts\Ownable;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Spatie\Permission\PermissionRegistrar;
 
-class EmployeeAssignment extends Model
+class EmployeeAssignment extends Model implements Ownable
 {
+    use SoftDeletes;
+
 
     protected $fillable = [
         'employee_id',
@@ -79,5 +83,13 @@ class EmployeeAssignment extends Model
     public function roles()
     {
         return $this->belongsToMany(config('permission.models.role'), 'employee_role_assignments', 'employee_assignment_id', app(PermissionRegistrar::class)->pivotRole);
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function getOwnerId()
+    {
+        return $this->employee->user_id ?? null;
     }
 }

@@ -4,9 +4,17 @@ namespace App\Models\Tenant;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Product extends Model
 {
+    use SoftDeletes;
+
+    use \App\Traits\HasDeletableFiles;
+
+    public array $deletableFileColumns = ['image'];
+    public array $deletableFileDirectories = ['images/product'];
+
     // protected $guarded = [];
 
     // fillable

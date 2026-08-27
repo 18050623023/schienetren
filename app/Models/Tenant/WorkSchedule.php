@@ -3,9 +3,12 @@
 namespace App\Models\Tenant;
 
 use Illuminate\Database\Eloquent\Model;
+// use Illuminate\Database\Eloquent\SoftDeletes;
 
 class WorkSchedule extends Model
 {
+    // use SoftDeletes;
+
 
 
     protected $fillable = ['name','is_active']; //teknisi siang, admin malam

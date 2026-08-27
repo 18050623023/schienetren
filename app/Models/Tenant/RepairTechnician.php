@@ -3,8 +3,9 @@
 namespace App\Models\Tenant;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Contracts\Ownable;
 
-class RepairTechnician extends Model
+class RepairTechnician extends Model implements Ownable
 {
     protected $fillable = [
         'repair_device_id',
@@ -14,4 +15,27 @@ class RepairTechnician extends Model
         'commission_rate',
         'commission_amount',
     ];
+
+    public function repairDevice()
+    {
+        return $this->belongsTo(RepairDevice::class);
+    }
+
+    public function employeeAssignment()
+    {
+        return $this->belongsTo(EmployeeAssignment::class);
+    }
+
+    public function compensationComponent()
+    {
+        return $this->belongsTo(CompensationComponent::class);
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function getOwnerId()
+    {
+        return $this->employeeAssignment->employee->user_id ?? null;
+    }
 }

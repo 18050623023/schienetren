@@ -3,8 +3,9 @@
 namespace App\Models\Tenant;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Contracts\Ownable;
 
-class EmployeeLeaveBalance extends Model
+class EmployeeLeaveBalance extends Model implements Ownable
 {
     
     protected $fillable = [
@@ -25,5 +26,13 @@ class EmployeeLeaveBalance extends Model
     public function leaveType()
     {
         return $this->belongsTo(LeaveType::class);
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function getOwnerId()
+    {
+        return $this->employee->user_id ?? null;
     }
 }

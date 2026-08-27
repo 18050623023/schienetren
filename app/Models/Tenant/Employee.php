@@ -3,9 +3,13 @@
 namespace App\Models\Tenant;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Contracts\Ownable;
 
-class Employee extends Model
+class Employee extends Model implements Ownable
 {
+    use SoftDeletes;
+
     protected $fillable = [
         'code_pegawai',
         'user_id',
@@ -67,5 +71,13 @@ class Employee extends Model
     public function leaveBalances()
     {
         return $this->hasMany(EmployeeLeaveBalance::class);
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function getOwnerId()
+    {
+        return $this->user_id;
     }
 }
