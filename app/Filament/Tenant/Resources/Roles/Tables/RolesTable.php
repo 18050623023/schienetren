@@ -5,7 +5,9 @@ namespace App\Filament\Tenant\Resources\Roles\Tables;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\ForceDeleteBulkAction;
+use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TrashedFilter;
@@ -38,6 +40,8 @@ class RolesTable
                 TrashedFilter::make(),
             ])
             ->recordActions([
+                RestoreAction::make(),
+                ForceDeleteAction::make(),
                 EditAction::make(),
             ])
             ->toolbarActions([

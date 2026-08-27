@@ -55,7 +55,7 @@ class User extends Authenticatable implements FilamentUser
         ];
     }
 
-    public function tenant(): hasOne
+    public function tenant(): HasOne
     {
         return $this->hasOne(Tenant::class);
     }

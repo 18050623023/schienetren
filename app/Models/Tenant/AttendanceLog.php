@@ -3,9 +3,14 @@
 namespace App\Models\Tenant;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Contracts\Ownable;
 
-class AttendanceLog extends Model
+class AttendanceLog extends Model implements Ownable
 {
+    use \App\Traits\HasDeletableFiles;
+
+    public array $deletableFileColumns = ['photo'];
+    public array $deletableFileDirectories = ['images/attendance'];
 
     protected $fillable = [
         'attendance_id',
@@ -30,5 +35,13 @@ class AttendanceLog extends Model
     public function employeeAssignment()
     {
         return $this->belongsTo(EmployeeAssignment::class);
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function getOwnerId()
+    {
+        return $this->employeeAssignment->employee->user_id ?? null;
     }
 }

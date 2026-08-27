@@ -13,15 +13,19 @@ return new class extends Migration
     {
         Schema::create('repair_warranty_claims', function (Blueprint $table) {
             $table->id();
+
             $table->foreignId('repair_item_warranty_id')->constrained('repair_item_warranties')->onDelete('cascade');
             $table->date('claim_date');
+
             $table->text('problems')->nullable();
             $table->text('solution')->nullable();
-            $table->text('notes')->nullable();
+
             $table->enum('status', ['pending', 'completed', 'rejected'])->default('pending');
+
             $table->foreignId('handled_by')->nullable()->constrained('users');
+
+            $table->text('notes')->nullable();
             $table->timestamps();
-            
         });
     }
 

@@ -3,8 +3,9 @@
 namespace App\Models\Tenant;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Contracts\Ownable;
 
-class LeaveRequest extends Model
+class LeaveRequest extends Model implements Ownable
 {
     
 
@@ -60,5 +61,13 @@ class LeaveRequest extends Model
     public function attachments()
     {
         return $this->hasMany(LeaveAttachment::class);
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function getOwnerId()
+    {
+        return $this->employee->user_id ?? null;
     }
 }

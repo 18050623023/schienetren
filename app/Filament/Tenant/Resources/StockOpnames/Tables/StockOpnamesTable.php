@@ -1,6 +1,10 @@
 <?php
 
 namespace App\Filament\Tenant\Resources\StockOpnames\Tables;
+use Filament\Tables\Actions\RestoreBulkAction;
+use Filament\Tables\Actions\ForceDeleteBulkAction;
+use Filament\Tables\Actions\RestoreAction;
+use Filament\Tables\Actions\ForceDeleteAction;
 
 use App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\Actions\ActionStatus;
 use App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\Actions\StockOpnameAction;
@@ -17,6 +21,7 @@ use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Select;
 use Filament\Schemas\Components\View;
 use Filament\Tables\Table;
+use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
@@ -71,11 +76,14 @@ class StockOpnamesTable
                 //     ->since(),
             ])
             ->filters([
+                TrashedFilter::make(),
                 Tables\Filters\Filter::make('branch')->form([
                     Select::make('branch_id')->options(Branch::all()->pluck('name','id')->toArray())
                 ])
             ])
             ->recordActions([
+                RestoreAction::make(),
+                ForceDeleteAction::make(),
                 Action::make('post')
                     ->icon('heroicon-s-arrow-up-on-square-stack')
                     ->color('success')
@@ -138,7 +146,9 @@ class StockOpnamesTable
             ])
             ->toolbarActions([
                 // BulkActionGroup::make([
-                //     DeleteBulkAction::make(),
+                RestoreBulkAction::make(),
+                    ForceDeleteBulkAction::make(),
+                    //     DeleteBulkAction::make(),
                 // ]),
             ]);
     }

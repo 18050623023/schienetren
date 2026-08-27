@@ -23,8 +23,18 @@ document.addEventListener('alpine:init', () => {
 
             // console.log(state.statePath);
 
+            let currentLat = this.lat;
+            let currentLng = this.lng;
+
+            if (!currentLat || currentLat === "") {
+                currentLat = (this.latCircle && this.latCircle !== "") ? this.latCircle : -7.258137;
+            }
+            if (!currentLng || currentLng === "") {
+                currentLng = (this.lngCircle && this.lngCircle !== "") ? this.lngCircle : 112.749306;
+            }
+
             // 1. Inisialisasi Dasar Peta (Sama untuk semua mode)
-            this.map = L.map(this.$refs.map).setView([this.lat, this.lng], state.config.zoom ?? 16);
+            this.map = L.map(this.$refs.map).setView([currentLat, currentLng], state.config.zoom ?? 16);
 
             L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 attribution: '&copy; OpenStreetMap contributors'
@@ -39,7 +49,7 @@ document.addEventListener('alpine:init', () => {
             });
 
             // 2. Render Element Awal
-            this.renderElements(this.lat, this.lng);
+            this.renderElements(currentLat, currentLng);
 
             // 3. PERKONDISIAN BERDASARKAN MODE
             if (this.mode === 'admin') {
@@ -64,7 +74,6 @@ document.addEventListener('alpine:init', () => {
             //     () => this.$wire.data,
             //     value => console.log(value)
             // );
-
 
         },
 
@@ -99,7 +108,13 @@ document.addEventListener('alpine:init', () => {
 
             this.map.on('locationfound', (e) => {
 
-                const office = [this.lat, this.lng];
+                // Peringatan jika akurasi jelek (lebih dari 150 meter)
+                if (e.accuracy > 150) {
+                    alert(`Akurasi GPS rendah (${Math.round(e.accuracy)} meter). Mohon pindah ke area terbuka agar sinyal GPS lebih kuat dan akurat.`);
+                }
+
+                // Untuk menghitung jarak, titik kantor (office) diambil dari latCircle/lngCircle
+                const office = [this.latCircle, this.lngCircle];
                 const user = [e.latlng.lat, e.latlng.lng];
 
                 let distance = this.renderPolylineWithDistance([office, user]);
@@ -180,12 +195,9 @@ document.addEventListener('alpine:init', () => {
         },
 
         updatePosition(lat, lng, accuracy = null) {
-            if (this.mode === 'admin') {
-
-                this.lat = lat;
-                this.lng = lng;
-
-            }
+            // Update nilai entangle agar TextInput di Filament Form terisi
+            this.lat = lat;
+            this.lng = lng;
 
             this.renderElements(lat, lng);
 

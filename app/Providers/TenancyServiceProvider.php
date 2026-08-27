@@ -188,8 +188,11 @@ class TenancyServiceProvider extends ServiceProvider
             Middleware\InitializeTenancyByRequestData::class,
         ];
 
-        foreach (array_reverse($tenancyMiddleware) as $middleware) {
-            $this->app[\Illuminate\Contracts\Http\Kernel::class]->prependToMiddlewarePriority($middleware);
-        }
+        $router = $this->app->make(\Illuminate\Routing\Router::class);
+        $router->middlewarePriority = array_values(
+            array_unique(
+                array_merge($tenancyMiddleware, $router->middlewarePriority)
+            )
+        );
     }
 }

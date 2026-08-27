@@ -70,7 +70,7 @@
                     :id="'video-' + id"
                     autoplay
                     playsinline
-                    :style="mirroredView ? 'transform: scaleX(-1);display: none' : 'display: none'"
+                    :style="mirroredView ? 'transform: scaleX(-1)' : ''"
                     class="w-full rounded mb-5"
                 ></video>
 
@@ -211,8 +211,6 @@
     </div>
 </x-dynamic-component>
 
-@vite('resources/css/component.css')
-
 
 <script>
 
@@ -328,11 +326,20 @@
 
                 if (!this.webcamActive) return;
 
+                let aspectWidth = 16, aspectHeight = 9;
+                if (this.aspectRatio) {
+                    const parts = this.aspectRatio.split(':');
+                    if (parts.length === 2) {
+                        aspectWidth = parseInt(parts[0]);
+                        aspectHeight = parseInt(parts[1]);
+                    }
+                }
+
                 const constraints = {
                     video: {
                         deviceId: { exact: this.selectedCameraId },
-                        width: { ideal: 1920 }, // Sesuaikan dengan aspect ratio idealmu
-                        height: { ideal: 1080 },
+                        width: { ideal: aspectWidth * 120 },
+                        height: { ideal: aspectHeight * 120 },
                     },
                     audio: false
                 };
@@ -352,31 +359,7 @@
                 this.selectedCameraId = nextCamera.deviceId;
                 this.detectCameraType(nextCamera);
 
-                const constraints = {
-                    video: {
-                        deviceId: { exact: nextCamera.deviceId },
-                        width: { ideal: 1280 },
-                        height: { ideal: 720 }
-                    },
-                    audio: false
-                };
-
-                // Panggil helper
-                await this.applyVideoStream(constraints);
-            },
-
-            async changeCamera(cameraId) {
-                this.selectedCameraId = cameraId;
-                const camera = this.availableCameras.find(c => c.deviceId === cameraId);
-                this.detectCameraType(camera);
-
-                // Mencegah proses berjalan jika UI kamera memang sedang mati
-                if (!this.webcamActive) return;
-
-                // 1. Setup ukuran aspect ratio untuk kamera baru
-                let aspectWidth = 16;
-                let aspectHeight = 9;
-
+                let aspectWidth = 16, aspectHeight = 9;
                 if (this.aspectRatio) {
                     const parts = this.aspectRatio.split(':');
                     if (parts.length === 2) {
@@ -387,101 +370,16 @@
 
                 const constraints = {
                     video: {
-                        deviceId: { exact: this.selectedCameraId },
+                        deviceId: { exact: nextCamera.deviceId },
                         width: { ideal: aspectWidth * 120 },
                         height: { ideal: aspectHeight * 120 },
                     },
                     audio: false
                 };
 
-                // 2. Hentikan stream saat ini (tanpa menyentuh this.webcamActive = false)
-                if (this.cameraStream) {
-                    this.cameraStream.getTracks().forEach(track => track.stop());
-                    this.cameraStream = null;
-                }
-
-                try {
-                    this.loading = true;
-
-                    // 3. Tarik stream dari kamera baru
-                    const stream = await navigator.mediaDevices.getUserMedia(constraints);
-                    this.cameraStream = stream;
-
-                    // 4. Suntikkan ke elemen video yang sudah siaga
-                    if (this.$refs.video) {
-                        this.$refs.video.srcObject = stream;
-                    } else {
-                        // Fallback aman menggunakan ID jika $refs telat membaca
-                        const videoElement = document.getElementById('video-' + this.id);
-                        if (videoElement) {
-                            videoElement.srcObject = stream;
-                        }
-                    }
-
-                } catch (error) {
-                    console.error('Error changing camera:', error);
-                    this.handleWebcamError(error);
-                } finally {
-                    this.loading = false;
-                }
+                // Panggil helper
+                await this.applyVideoStream(constraints);
             },
-
-
-            async flipCamera() {
-                // console.log('Flip Camera');
-                if (this.availableCameras.length < 2) return;
-
-                const currentIndex = this.availableCameras.findIndex(
-                    cam => cam.deviceId === this.selectedCameraId
-                );
-
-                const nextIndex = (currentIndex + 1) % this.availableCameras.length;
-                const nextCamera = this.availableCameras[nextIndex];
-                this.selectedCameraId = nextCamera.deviceId;
-
-
-
-                this.detectCameraType(nextCamera);
-
-                const constraints = {
-                    video: {
-                        deviceId: { exact: nextCamera.deviceId },
-                        width: { ideal: 1280 },
-                        height: { ideal: 720 }
-                    },
-                    audio: false
-                };
-
-                if (this.cameraStream) {
-                    this.cameraStream.getTracks().forEach(track => track.stop());
-                    this.cameraStream = null;
-                }
-
-                try {
-                    const stream = await navigator.mediaDevices.getUserMedia(constraints);
-                    this.cameraStream = stream;
-
-                    if (document.getElementById('video-' + this.id)) {
-
-                        document.getElementById('video-' + this.id).srcObject = stream;
-                    }
-
-                    const videoTrack = stream.getVideoTracks()[0];
-                    if (videoTrack) {
-                        const settings = videoTrack.getSettings();
-                        if (settings.facingMode) {
-                            this.isBackCamera = settings.facingMode === 'environment';
-                            this.mirroredView = !this.isBackCamera;
-                        }
-                    }
-                } catch (error) {
-                    console.error('Error flipping camera:', error);
-                    this.handleWebcamError(error);
-                    this.selectedCameraId = this.availableCameras[currentIndex].deviceId;
-                    this.detectCameraType(this.availableCameras[currentIndex]);
-                }
-            },
-
 
             stopCamera() {
                 // console.log('Stop Camera');

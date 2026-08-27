@@ -4,9 +4,12 @@ namespace App\Models\Tenant;
 
 use App\Enums\RepairStatus;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Repair extends Model
 {
+    use SoftDeletes;
+
     protected $fillable = [
         'id',
         'code',
@@ -43,6 +46,16 @@ class Repair extends Model
     public function repairDevices()
     {
         return $this->hasMany(RepairDevice::class);
+    }
+
+    // public function repairItems()
+    // {
+    //     return $this->hasManyThrough(RepairItem::class, RepairDevice::class);
+    // }
+
+    public function repairInvoice()
+    {
+        return $this->hasOne(RepairInvoice::class);
     }
 
     public function createdBy()

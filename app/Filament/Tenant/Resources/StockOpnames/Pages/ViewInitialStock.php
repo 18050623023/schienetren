@@ -1,6 +1,8 @@
 <?php
 
 namespace App\Filament\Tenant\Resources\StockOpnames\Pages;
+use Filament\Actions\RestoreAction;
+use Filament\Actions\ForceDeleteAction;
 
 use App\Filament\Tenant\Resources\StockOpnames\StockOpnameResource;
 use App\Models\Tenant\ProductSerial;
@@ -15,7 +17,9 @@ class ViewInitialStock extends ViewRecord
     // protected function getHeaderActions(): array
     // {
     //     return [
-    //         EditAction::make(),
+    // RestoreAction::make(),
+    //         ForceDeleteAction::make(),
+            //         EditAction::make(),
     //     ];
     // }
 

@@ -240,7 +240,7 @@ trait HandlesAttendance
     {
         $logged_date = $this->loggedAt->toDateString();
         // dd(Auth::user()->employees?->id);
-        return $this->currentAssignment ??= EmployeeAssignment::with([
+        $assignment = $this->currentAssignment ??= EmployeeAssignment::with([
                 'employee',
                 'branch',
                 // 'attendance' => function ($query) {
@@ -255,8 +255,10 @@ trait HandlesAttendance
                         ->orWhereDate('end_date', '>=', $logged_date);
                 })
             ->first();
-        // dd($return);
-        // return $return;
+
+        abort_if(! $assignment, 403, 'Anda belum ditugaskan.');
+
+        return $assignment;
     }
 
 }
