@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('repairs', function (Blueprint $table) {
             $table->id();
             $table->string('code')->unique();
-            $table->unsignedInteger('sequence');
+            $table->unsignedInteger('sequence'); //Helper untuk nomor reparasi berdasarkan no urut per branch
             $table->foreignId('branch_id')->constrained()->restrictOnDelete();
             $table->foreignId('client_id')->constrained()->onDelete('cascade');
             $table->text('notes')->nullable();

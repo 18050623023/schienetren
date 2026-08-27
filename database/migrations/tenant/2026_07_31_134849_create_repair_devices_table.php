@@ -13,22 +13,26 @@ return new class extends Migration
     {
         Schema::create('repair_devices', function (Blueprint $table) {
             $table->id();
+            
             $table->foreignId('repair_id')->constrained('repairs')->onDelete('cascade');
             $table->foreignId('device_type_id')->constrained('device_types')->onDelete('cascade');
             $table->foreignId('brand_id')->constrained('brands')->onDelete('cascade');
+
             $table->string('model')->nullable();
             $table->string('serial_number')->nullable();
             $table->integer('imei')->nullable();
             $table->string('color')->nullable();
+
             $table->text('accessories')->nullable();
             $table->json('checklist')->nullable();
+
             $table->text('problems')->nullable();
             $table->text('diagnosis')->nullable();
             $table->text('notes')->nullable();
+
             $table->string('status')->nullable(); // enum helper class
             $table->dateTime('estimated_finish')->nullable();
             $table->dateTime('finished_at')->nullable();
-            $table->foreignId('assigned_to')->nullable()->constrained('employee_assignments')->onDelete('cascade');
             $table->timestamps();
 
             $table->index('status');

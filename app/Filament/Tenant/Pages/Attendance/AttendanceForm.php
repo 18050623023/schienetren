@@ -204,7 +204,17 @@ class AttendanceForm  /* extends AttendancePage */
                             ->longitudeField('longitude')
                             ->afterStateUpdated(function ($state, Get $get, AttendancePage $livewire) {
 
-                                // dd($state);
+                                // Cek Akurasi GPS
+                                if(isset($state['accuracy']) && $state['accuracy'] > 150){
+                                    Notification::make()
+                                        ->danger()
+                                        ->title('Akurasi GPS Lemah')
+                                        ->body('Sinyal GPS Anda meleset sejauh ' . $state['accuracy'] . ' meter. Mohon pindah ke area terbuka.')
+                                        ->send();
+                                    return null;
+                                }
+
+                                // Cek Jarak Radius
                                 if($state['distance'] > $get('attendance_radius')){
                                     $livewire->dispatch('open-modal', id: 'distance-modal');
                                     Notification::make()
