@@ -6,3 +6,8 @@ use Illuminate\Support\Facades\Artisan;
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+use Illuminate\Support\Facades\Schedule;
+
+Schedule::command('storage:clean-orphans')->dailyAt('02:00');
+Schedule::command('subscriptions:auto-renew')->dailyAt('00:05');

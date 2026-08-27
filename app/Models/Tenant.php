@@ -33,6 +33,8 @@ class Tenant extends ModelsTenant implements TenantWithDatabase, HasName
     protected $casts = [
         'is_active' => 'boolean',
         'data' => 'array',
+        'wallet_balance' => 'decimal:2',
+        'point_balance' => 'decimal:2',
     ];
 
 
@@ -44,6 +46,8 @@ class Tenant extends ModelsTenant implements TenantWithDatabase, HasName
             'user_id',
             'data',
             'is_active',
+            'wallet_balance',
+            'point_balance',
         ];
     }
 
@@ -90,6 +94,16 @@ class Tenant extends ModelsTenant implements TenantWithDatabase, HasName
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function subscriptions(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(TenantSubscription::class);
+    }
+
+    public function walletTransactions(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(WalletTransaction::class);
     }
 
     public function getFilamentName(): string
