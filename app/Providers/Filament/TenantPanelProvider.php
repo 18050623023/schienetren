@@ -4,7 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Filament\Schemas\Components\BranchSwitcher;
 use App\Filament\Tenant\Pages\Dashboard as PagesDashboard;
-use App\Filament\Tenant\Pages\Auth\CustomEditProfile;
+
 use App\Filament\Tenant\Widgets\WelcomeTenantWidget;
 use Filament\Actions\Action;
 use Filament\Enums\UserMenuPosition;
@@ -63,7 +63,7 @@ class TenantPanelProvider extends PanelProvider
             ->userMenuItems([
                 'profile' => fn(Action $action) => $action->label(Auth::user()?->name),
             ])
-            ->profile(CustomEditProfile::class, isSimple: false)
+
             ->colors([
                 'primary' => Color::Amber,
             ])
