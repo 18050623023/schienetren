@@ -4,15 +4,11 @@ namespace App\Providers\Filament;
 
 use App\Filament\Schemas\Components\BranchSwitcher;
 use App\Filament\Tenant\Pages\Dashboard as PagesDashboard;
-use App\Filament\Tenant\Pages\Auth\CustomEditProfile;
 use App\Filament\Tenant\Widgets\WelcomeTenantWidget;
-use Filament\Actions\Action;
-use Filament\Enums\UserMenuPosition;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use Filament\Navigation\MenuItem;
 use Filament\Notifications\Livewire\Notifications;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
@@ -31,7 +27,6 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Saade\FilamentFullCalendar\FilamentFullCalendarPlugin;
@@ -58,12 +53,7 @@ class TenantPanelProvider extends PanelProvider
             // ->domain('{tenant}.'.env('TENANCY_CENTRAL_DOMAIN'))
             ->authGuard('tenant')
             ->login()
-            // ->userMenu(position: UserMenuPosition::Sidebar)
-            ->brandName(fn() => settingTenant('brand_name', 'Schienetren'))
-            ->userMenuItems([
-                'profile' => fn(Action $action) => $action->label(Auth::user()?->name),
-            ])
-            ->profile(CustomEditProfile::class, isSimple: false)
+            ->profile()
             ->colors([
                 'primary' => Color::Amber,
             ])
@@ -72,12 +62,11 @@ class TenantPanelProvider extends PanelProvider
                 Js::make('geofence-map', resource_path('/js/geofence-map.js')),
             ])
             // ->viteTheme('resources/css/app.css')
-            ->viteTheme('resources/css/filament/tenant/theme.css')
             ->sidebarCollapsibleOnDesktop()
             ->sidebarWidth('18rem')
             ->renderHook(
                 PanelsRenderHook::GLOBAL_SEARCH_BEFORE,
-                fn() => Blade::render('@livewire(\'branch-switcher\')'), // Filament::renderComponent(BranchSwitcher::class),
+                fn () => Blade::render('@livewire(\'branch-switcher\')'),// Filament::renderComponent(BranchSwitcher::class),
             )
             ->discoverResources(in: app_path('Filament/Tenant/Resources'), for: 'App\Filament\Tenant\Resources')
             ->discoverPages(in: app_path('Filament/Tenant/Pages'), for: 'App\Filament\Tenant\Pages')
@@ -106,25 +95,23 @@ class TenantPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
-                \App\Http\Middleware\CheckAttendanceMiddleware::class,
             ])
             ->tenantMiddleware([
                 InitializeTenancyByDomain::class,
                 PreventAccessFromCentralDomains::class,
                 ScopeSessions::class,
             ])
-            ->plugin(ModalRepeaterPlugin::make())
-            ->plugin(\Relaticle\Flowforge\FlowforgePlugin::make());
+            ->plugin(ModalRepeaterPlugin::make());
             // ->plugin(
-            // FilamentFullCalendarPlugin::make()
-            //     // ->schedulerLicenseKey()
-            //     ->selectable()
-            // ->editable()
-            // ->timezone('Asia/Jakarta')
-            // ->locale('')
-            // ->plugins()
-            // ->config()
+                // FilamentFullCalendarPlugin::make()
+                //     // ->schedulerLicenseKey()
+                //     ->selectable()
+                // ->editable()
+                // ->timezone('Asia/Jakarta')
+                // ->locale('')
+                // ->plugins()
+                // ->config()
             // )
-        ;
+            ;
     }
 }

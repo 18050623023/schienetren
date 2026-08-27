@@ -36,3 +36,20 @@ if (! function_exists('tenancheckTenantDatabaset')) {
         return false;
     }
 }
+
+// get tenant settings
+if (! function_exists('settingTenant')) {
+    function settingTenant($key, $default = null)
+    {
+        static $settingsCache = [];
+        
+        if (array_key_exists($key, $settingsCache)) {
+            return $settingsCache[$key] ?? $default;
+        }
+
+        $setting = \App\Models\Tenant\Setting::where('key', $key)->first();
+        $settingsCache[$key] = $setting ? $setting->value : null;
+
+        return $settingsCache[$key] ?? $default;
+    }
+}
