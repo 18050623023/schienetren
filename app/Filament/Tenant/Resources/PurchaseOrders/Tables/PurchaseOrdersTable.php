@@ -2,7 +2,11 @@
 
 namespace App\Filament\Tenant\Resources\PurchaseOrders\Tables;
 
-use App\Filament\Tenant\Resources\GoodsReceipts\Schemas\SectionItemFormGoodsReceipt;
+use Filament\Actions\RestoreBulkAction;
+use Filament\Actions\ForceDeleteBulkAction;
+use Filament\Actions\RestoreAction;
+use Filament\Actions\ForceDeleteAction;
+
 use App\Filament\Tenant\Resources\PurchaseOrders\Actions\PurchaseOrderActionStatus;
 use App\Models\Tenant\PurchaseOrder;
 use Filament\Actions\Action;
@@ -10,15 +14,11 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
-use Filament\Infolists\Components\RepeatableEntry;
-use Filament\Infolists\Components\TextEntry;
-use Filament\Schemas\Components\Section;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Filament\Tables\Filters\TrashedFilter;
 use Illuminate\Support\HtmlString;
 use Vinkla\Hashids\Facades\Hashids;
-use Filament\Infolists\Components;
-use Illuminate\Support\Facades\Auth ;
 
 class PurchaseOrdersTable
 {
@@ -49,9 +49,12 @@ class PurchaseOrdersTable
                     ->date(),
             ])
             ->filters([
+                TrashedFilter::make(),
                 //
             ])
             ->recordActions([
+                RestoreAction::make(),
+                ForceDeleteAction::make(),
                 Action::make('receive')
                     ->label('Peneriman Barang')
                     ->visible(fn ($record) => in_array($record->status, ['confirmed','partially']))
@@ -98,6 +101,8 @@ class PurchaseOrdersTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
+                    RestoreBulkAction::make(),
+                    ForceDeleteBulkAction::make(),
                     DeleteBulkAction::make(),
                 ]),
             ]);

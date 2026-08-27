@@ -1,6 +1,8 @@
 <?php
 
 namespace App\Filament\Tenant\Resources\Taxes\Pages;
+use Filament\Actions\RestoreAction;
+use Filament\Actions\ForceDeleteAction;
 
 use App\Filament\Tenant\Resources\Taxes\TaxResource;
 use Filament\Actions\DeleteAction;
@@ -14,6 +16,8 @@ class EditTax extends EditRecord
     {
         return [
             DeleteAction::make(),
+            RestoreAction::make(),
+            ForceDeleteAction::make(),
         ];
     }
 }

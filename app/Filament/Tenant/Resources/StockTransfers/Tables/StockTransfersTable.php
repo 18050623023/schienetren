@@ -2,6 +2,8 @@
 
 namespace App\Filament\Tenant\Resources\StockTransfers\Tables;
 
+use Filament\Actions\RestoreAction;
+use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -69,6 +71,8 @@ class StockTransfersTable
                 TrashedFilter::make(),
             ])
             ->recordActions([
+                RestoreAction::make(),
+                ForceDeleteAction::make(),
                 ViewAction::make(),
                 EditAction::make()
                     ->visible(fn ($record) => $record->status === 'draft'),

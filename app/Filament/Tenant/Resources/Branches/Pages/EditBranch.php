@@ -1,6 +1,8 @@
 <?php
 
 namespace App\Filament\Tenant\Resources\Branches\Pages;
+use Filament\Actions\RestoreAction;
+use Filament\Actions\ForceDeleteAction;
 
 use App\Filament\Tenant\Resources\Branches\BranchResource;
 use Filament\Actions\DeleteAction;
@@ -14,6 +16,8 @@ class EditBranch extends EditRecord
     {
         return [
             DeleteAction::make(),
+            RestoreAction::make(),
+            ForceDeleteAction::make(),
         ];
     }
 
