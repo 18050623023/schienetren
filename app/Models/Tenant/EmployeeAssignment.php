@@ -92,4 +92,29 @@ class EmployeeAssignment extends Model implements Ownable
     {
         return $this->employee->user_id ?? null;
     }
+
+    /**
+     * Check if the given date is a working day based on the work schedule.
+     */
+    public function isWorkingDay(\Carbon\Carbon $date): bool
+    {
+        return $this->workSchedule?->days
+            ?->firstWhere('day_of_week', $date->dayOfWeek)
+            ?->is_working_days ?? false;
+    }
+
+    /**
+     * Check if an active assignment already exists for the given employee and branch.
+     */
+    public static function hasActiveAssignment($employeeId, $branchId): bool
+    {
+        return self::query()
+            ->where('employee_id', $employeeId)
+            ->where('branch_id', $branchId)
+            ->where(function ($query) {
+                $query->whereNull('end_date')
+                    ->orWhereDate('end_date', '>=', today());
+            })
+            ->exists();
+    }
 }

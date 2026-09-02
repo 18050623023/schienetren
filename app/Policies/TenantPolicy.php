@@ -10,7 +10,8 @@ use Illuminate\Auth\Access\HandlesAuthorization;
 class TenantPolicy
 {
     use HandlesAuthorization;
-    
+    use \App\Policies\Traits\HasRecordRules;
+
     public function viewAny(authUser $authUser): bool
     {
         return $authUser->can('viewAny:tenant');
@@ -18,32 +19,47 @@ class TenantPolicy
 
     public function view(authUser $authUser, Tenant $tenant): bool
     {
-        return $authUser->can('view:tenant');
+        return $this->checkOwnership($authUser, 'view:tenant', $tenant);
     }
 
     public function create(authUser $authUser): bool
     {
+        $panel = \Filament\Facades\Filament::getCurrentPanel();
+        if ($panel && $panel->getId() === 'portal') {
+            $activeSubscription = $authUser->getActiveSubscription();
+            // \Illuminate\Support\Facades\Log::info('Cek Subscription: ', ['data' => $activeSubscription]);
+
+            if (!$activeSubscription) return false;
+
+            $plan = $activeSubscription->plan()->first();
+            if (!$plan) return false;
+
+            $maxTenants = $plan->features[\App\Enums\TenantFeature::TENANT->value] ?? 0;
+            return $authUser->tenants()->count() < $maxTenants;
+            // return true;
+        }
         return $authUser->can('create:tenant');
+        // return true;
     }
 
     public function update(authUser $authUser, Tenant $tenant): bool
     {
-        return $authUser->can('update:tenant');
+        return $this->checkOwnership($authUser, 'update:tenant', $tenant);
     }
 
     public function delete(authUser $authUser, Tenant $tenant): bool
     {
-        return $authUser->can('delete:tenant');
+        return $this->checkOwnership($authUser, 'delete:tenant', $tenant);
     }
 
     public function restore(authUser $authUser, Tenant $tenant): bool
     {
-        return $authUser->can('restore:tenant');
+        return $this->checkOwnership($authUser, 'restore:tenant', $tenant);
     }
 
     public function forceDelete(authUser $authUser, Tenant $tenant): bool
     {
-        return $authUser->can('forceDelete:tenant');
+        return $this->checkOwnership($authUser, 'forceDelete:tenant', $tenant);
     }
 
     public function forceDeleteAny(authUser $authUser): bool
@@ -58,12 +74,11 @@ class TenantPolicy
 
     public function replicate(authUser $authUser, Tenant $tenant): bool
     {
-        return $authUser->can('replicate:tenant');
+        return $this->checkOwnership($authUser, 'replicate:tenant', $tenant);
     }
 
     public function reorder(authUser $authUser): bool
     {
         return $authUser->can('reorder:tenant');
     }
-
 }

@@ -9,6 +9,7 @@ use App\Filament\Admin\Resources\WalletTransactions\Schemas\WalletTransactionFor
 use App\Filament\Admin\Resources\WalletTransactions\Tables\WalletTransactionsTable;
 use App\Models\WalletTransaction;
 use BackedEnum;
+use UnitEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -19,6 +20,7 @@ class WalletTransactionResource extends Resource
     protected static ?string $model = WalletTransaction::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static string|UnitEnum|null $navigationGroup = 'Billing Management';
 
     public static function form(Schema $schema): Schema
     {

@@ -68,6 +68,10 @@ class TenantPanelProvider extends PanelProvider
                 PanelsRenderHook::GLOBAL_SEARCH_BEFORE,
                 fn () => Blade::render('@livewire(\'branch-switcher\')'),// Filament::renderComponent(BranchSwitcher::class),
             )
+            ->renderHook(
+                PanelsRenderHook::STYLES_AFTER,
+                fn (): string => Blade::render('@vite([\'resources/css/app.css\'])'),
+            )
             ->discoverResources(in: app_path('Filament/Tenant/Resources'), for: 'App\Filament\Tenant\Resources')
             ->discoverPages(in: app_path('Filament/Tenant/Pages'), for: 'App\Filament\Tenant\Pages')
             ->pages([
@@ -82,9 +86,12 @@ class TenantPanelProvider extends PanelProvider
                 FilamentInfoWidget::class,
             ])
             ->middleware([
+                InitializeTenancyByDomain::class,
+                PreventAccessFromCentralDomains::class,
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
+                ScopeSessions::class,
                 AuthenticateSession::class,
                 ShareErrorsFromSession::class,
                 VerifyCsrfToken::class,
@@ -95,11 +102,6 @@ class TenantPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
-            ])
-            ->tenantMiddleware([
-                InitializeTenancyByDomain::class,
-                PreventAccessFromCentralDomains::class,
-                ScopeSessions::class,
             ])
             ->plugin(ModalRepeaterPlugin::make());
             // ->plugin(

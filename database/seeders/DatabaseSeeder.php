@@ -29,7 +29,10 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $this->call([
-            RolesAndPermissionsSeeder::class
+            RolesAndPermissionsSeeder::class,
+            PaymentMethodSeeder::class,
+            PlanSeeder::class,
+            TopupPackageSeeder::class,
         ]);
     }
 }

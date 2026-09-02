@@ -17,7 +17,11 @@ trait HasRecordRules
         }
 
         // 2. Bypass untuk Super Admin & Owner
-        if ($user->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin']))) {
+        $bypassRoles = tenant() 
+            ? settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin']) 
+            : settingCentral('central_bypass_roles', ['super_admin', 'owner', 'admin']);
+
+        if ($user->hasRole($bypassRoles)) {
             return true;
         }
 

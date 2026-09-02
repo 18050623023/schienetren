@@ -4,7 +4,6 @@ namespace App\Filament\Tenant\Resources\EmployeeAssignments\Pages;
 
 use App\Filament\Tenant\Resources\EmployeeAssignments\EmployeeAssignmentResource;
 use App\Models\Tenant\EmployeeAssignment;
-use App\Services\AssignmentService;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Notifications\Notification;
@@ -21,10 +20,15 @@ class ListEmployeeAssignments extends ListRecords
         return [
             CreateAction::make()
                 ->createAnother(false)
-                ->before(
-                    fn (CreateAction $action, array $data) =>
-                        app(AssignmentService::class)->isExists($action, $data)
-                )
+                ->before(function (CreateAction $action, array $data) {
+                    if (\App\Models\Tenant\EmployeeAssignment::hasActiveAssignment($data['employee_id'], $data['branch_id'])) {
+                        \Filament\Notifications\Notification::make()
+                            ->title('Assignment aktif sudah ada.')
+                            ->danger()
+                            ->send();
+                        $action->halt();
+                    }
+                })
                 // ->requiresConfirmation()
                 // ->modalWidth(Width::FiveExtraLarge)
                 // // ->modalHeading('Confirm Initial Stock')

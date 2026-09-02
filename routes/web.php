@@ -2,9 +2,17 @@
 
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return dd('Hello World');
-});
+foreach (config('tenancy.central_domains') as $domain) {
+    Route::domain($domain)->group(function () {
+        Route::get('/', function () {
+            $plans = \App\Models\Plan::where('type', 'base')->get();
+            return view('welcome', compact('plans'));
+        });
+    });
+}
+
+Route::redirect('/login', '/portal/login')->name('login');
+Route::redirect('/register', '/portal/register')->name('register');
 
 
 Route::get('/debug-db', function () {

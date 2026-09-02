@@ -53,3 +53,19 @@ if (! function_exists('settingTenant')) {
         return $settingsCache[$key] ?? $default;
     }
 }
+
+if (!function_exists('settingCentral')) {
+    function settingCentral($key, $default = null)
+    {
+        static $settingsCache = [];
+        
+        if (array_key_exists($key, $settingsCache)) {
+            return $settingsCache[$key] ?? $default;
+        }
+
+        $setting = \App\Models\Setting::where('key', $key)->first();
+        $settingsCache[$key] = $setting ? $setting->value : null;
+
+        return $settingsCache[$key] ?? $default;
+    }
+}

@@ -37,7 +37,7 @@ class UserResource extends Resource
     public static function getRelations(): array
     {
         return [
-            //
+            \App\Filament\Admin\Resources\Users\RelationManagers\SubscriptionsRelationManager::class,
         ];
     }
 

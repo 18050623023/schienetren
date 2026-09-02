@@ -4,7 +4,6 @@ namespace App\Filament\Tenant\Resources\WorkScheduleOverrides\Pages;
 
 use App\Filament\Tenant\Resources\WorkScheduleOverrides\WorkScheduleOverrideResource;
 use App\Models\Tenant\EmployeeAssignment;
-use App\Services\AssignmentService;
 use Carbon\Carbon;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
@@ -40,7 +39,7 @@ class CreateWorkScheduleOverride extends CreateRecord
         $date = Carbon::parse($data['date']);
         $assignment = EmployeeAssignment::find($data['employee_assignment_id']);
 
-        $assignmentWorkingDay = app(AssignmentService::class)->isWorkingDay($assignment, $date);
+        $assignmentWorkingDay = $assignment->isWorkingDay($date);
 
         if (!$assignmentWorkingDay && !$data['is_working_days']) {
             Notification::make()

@@ -16,25 +16,28 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Stancl\Tenancy\Database\Concerns\CentralConnection;
 
-class Tenant extends ModelsTenant implements TenantWithDatabase, HasName
+use App\Contracts\Ownable;
+
+class Tenant extends ModelsTenant implements TenantWithDatabase, HasName, Ownable
 {
     // use SoftDeletes;
     use HasDatabase, HasDomains;
 
-    // protected $guarded = [];
-    // protected $fillable = [
-    //     'id',
-    //     'business_name',
-    //     'user_id',
-    //     'is_active',
-    //     'data',
-    // ];
+    protected $fillable = [
+        'id',
+        'business_name',
+        'is_active',
+        'user_id'
+    ];
+
+    public function getOwnerId()
+    {
+        return $this->user_id;
+    }
 
     protected $casts = [
         'is_active' => 'boolean',
         'data' => 'array',
-        'wallet_balance' => 'decimal:2',
-        'point_balance' => 'decimal:2',
     ];
 
 
@@ -46,8 +49,6 @@ class Tenant extends ModelsTenant implements TenantWithDatabase, HasName
             'user_id',
             'data',
             'is_active',
-            'wallet_balance',
-            'point_balance',
         ];
     }
 
@@ -68,11 +69,8 @@ class Tenant extends ModelsTenant implements TenantWithDatabase, HasName
             }
 
             $tenant->data = [
-                'features' => [
-                    'chat' => false,
-                    'payment_gateway' => false,
-                    'analytics' => false,
-                ],
+                'features' => \App\Enums\TenantFeature::getDefaults(),
+                'addons' => [],
             ];
 
             // $tenant->save();
@@ -96,14 +94,15 @@ class Tenant extends ModelsTenant implements TenantWithDatabase, HasName
         return $this->belongsTo(User::class, 'user_id');
     }
 
-    public function subscriptions(): \Illuminate\Database\Eloquent\Relations\HasMany
-    {
-        return $this->hasMany(TenantSubscription::class);
-    }
 
     public function walletTransactions(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(WalletTransaction::class);
+    }
+
+    public function payments(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Payment::class);
     }
 
     public function getFilamentName(): string
@@ -112,4 +111,28 @@ class Tenant extends ModelsTenant implements TenantWithDatabase, HasName
         return $this->business_name;
     }
 
+    public function hasFeature(\App\Enums\TenantFeature $feature): bool
+    {
+        return $this->data['features'][$feature->value] ?? false;
+    }
+
+    public function hasActiveAddon(\App\Enums\TenantAddon $addon): bool
+    {
+        $validUntil = $this->data['addons'][$addon->value] ?? null;
+        if (!$validUntil) {
+            return false;
+        }
+        
+        return \Carbon\Carbon::parse($validUntil)->isFuture();
+    }
+
+    /**
+     * Local Scope untuk memfilter tenant yang memiliki addon aktif.
+     * Penggunaan: Tenant::withActiveAddon(TenantAddon::WHATSAPP_NOTIFICATION)->get()
+     */
+    public function scopeWithActiveAddon(Builder $query, \App\Enums\TenantAddon $addon): Builder
+    {
+        // Memanfaatkan syntax JSON query bawaan Laravel yang otomatis men-support berbagai DBMS
+        return $query->where("data->addons->{$addon->value}", '>', now());
+    }
 }

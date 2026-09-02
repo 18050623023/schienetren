@@ -15,17 +15,23 @@ class PlansTable
         return $table
             ->columns([
                 TextColumn::make('type')
+                    ->badge()
                     ->searchable(),
                 TextColumn::make('name')
                     ->searchable(),
                 TextColumn::make('price')
-                    ->money()
+                    ->money('IDR', locale: 'id')
                     ->sortable(),
                 TextColumn::make('duration')
                     ->numeric()
                     ->sortable(),
                 TextColumn::make('duration_unit')
+                    ->badge()
+                    ->color('info')
                     ->searchable(),
+                TextColumn::make('user_subscriptions_count')
+                    ->counts('userSubscriptions')
+                    ->label('Subscribers'),
                 TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()

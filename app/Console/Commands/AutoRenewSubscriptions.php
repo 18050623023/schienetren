@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
-use App\Models\TenantSubscription;
+use App\Models\UserSubscription;
 
 class AutoRenewSubscriptions extends Command
 {
@@ -28,37 +28,76 @@ class AutoRenewSubscriptions extends Command
     {
         $this->info('Starting auto-renewal process...');
 
-        $expiringSubscriptions = TenantSubscription::with('tenant', 'plan')
+        $expiringSubscriptions = UserSubscription::with('user', 'plan')
             ->where('status', 'active')
             ->where('auto_renew', true)
             ->whereDate('valid_until', '<=', now()->addDay())
             ->get();
 
         foreach ($expiringSubscriptions as $subscription) {
-            $tenant = $subscription->tenant;
+            $user = $subscription->user;
             $plan = $subscription->plan;
             $price = $subscription->price_at_purchase;
 
-            if ($tenant->wallet_balance >= $price) {
-                $tenant->decrement('wallet_balance', $price);
+            if ($user->wallet_balance >= $price) {
+                $user->decrement('wallet_balance', $price);
                 
-                $tenant->walletTransactions()->create([
+                $user->walletTransactions()->create([
                     'type' => 'debit',
                     'amount' => $price,
                     'description' => 'Auto-renewal: ' . $plan->name,
                 ]);
 
-                $subscription->valid_until = \Carbon\Carbon::parse($subscription->valid_until)->add($plan->duration, $plan->duration_unit);
-                $subscription->save();
+                $newSubscription = UserSubscription::create([
+                    'user_id' => $user->id,
+                    'plan_id' => $plan->id,
+                    'price_at_purchase' => $price,
+                    'status' => 'pending',
+                    'auto_renew' => true,
+                ]);
 
-                $this->info("Renewed {$plan->name} for tenant {$tenant->business_name}");
+                \App\Services\BillingService::activateSubscription($newSubscription);
+
+                $this->info("Renewed {$plan->name} for user {$user->name}");
             } else {
                 $subscription->update([
                     'auto_renew' => false,
                     // If it's already expired today
                     'status' => now()->startOfDay()->greaterThan($subscription->valid_until) ? 'expired' : 'active',
                 ]);
-                $this->warn("Insufficient balance to renew {$plan->name} for tenant {$tenant->business_name}");
+                $this->warn("Insufficient balance to renew {$plan->name} for user {$user->name}");
+            }
+        }
+
+        $this->info('Starting scheduled subscriptions activation process...');
+        
+        $scheduledSubscriptions = UserSubscription::with('user', 'plan')
+            ->where('status', 'scheduled')
+            ->get();
+            
+        foreach ($scheduledSubscriptions as $scheduled) {
+            $user = $scheduled->user;
+            $activeSub = $user->getActiveSubscription(null, 'base');
+            
+            // If they don't have an active subscription, or it's expired
+            if (!$activeSub || now()->startOfDay()->greaterThan($activeSub->valid_until)) {
+                if ($activeSub && $activeSub->status === 'active') {
+                   $activeSub->update(['status' => 'expired']);
+                }
+
+                $scheduled->update([
+                    'status' => 'active',
+                ]);
+
+                // Sync features to tenant if it's a base plan
+                if ($scheduled->plan && $scheduled->plan->type === 'base') {
+                    $tenant = $scheduled->payment ? $scheduled->payment->tenant : $user->tenants->first();
+                    if ($tenant) {
+                        \App\Services\BillingService::applyBasePlanFeaturesToTenant($tenant, $scheduled->plan);
+                    }
+                }
+
+                $this->info("Activated scheduled subscription {$scheduled->plan->name} for user {$user->name}");
             }
         }
 
