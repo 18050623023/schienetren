@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'file' => [
+        'image_extensions' => explode(',', env('IMAGE_EXTENSIONS', 'jpg,jpeg,png,gif,webp,bmp')),
+    ],
     'policies' => [
         'path' => app_path('Policies'),
         'tenant_path' => app_path('Policies/Tenant'),

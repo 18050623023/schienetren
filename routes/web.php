@@ -5,7 +5,8 @@ use Illuminate\Support\Facades\Route;
 foreach (config('tenancy.central_domains') as $domain) {
     Route::domain($domain)->group(function () {
         Route::get('/', function () {
-            $plans = \App\Models\Plan::where('type', 'base')->get();
+            $rawPlans = \App\Models\Plan::with('planFeatures.feature')->where('is_active', true)->get();
+            $plans = \App\Services\BillingService::formatPlansForCards($rawPlans, false);
             return view('welcome', compact('plans'));
         });
     });

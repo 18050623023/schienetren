@@ -22,7 +22,7 @@ use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
-
+use Filament\Actions\Action;
 class PortalPanelProvider extends PanelProvider
 {
     public function panel(Panel $panel): Panel
@@ -39,6 +39,10 @@ class PortalPanelProvider extends PanelProvider
             ->login()
             ->registration(\App\Filament\Portal\Pages\Auth\Register::class)
             ->passwordReset()
+            ->profile()
+            ->userMenuItems([
+                'profile' => fn (Action $action) => $action->label(fn() => filament()->auth()->user()->name),
+            ])
             ->colors([
                 'primary' => Color::Purple,
             ])

@@ -29,6 +29,7 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use Filament\Actions\Action;
 use Saade\FilamentFullCalendar\FilamentFullCalendarPlugin;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
 use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
@@ -54,6 +55,9 @@ class TenantPanelProvider extends PanelProvider
             ->authGuard('tenant')
             ->login()
             ->profile()
+            ->userMenuItems([
+                'profile' => fn (Action $action) => $action->label(fn() => filament()->auth()->user()->name),
+            ])
             ->colors([
                 'primary' => Color::Amber,
             ])

@@ -23,7 +23,7 @@ use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
-
+use Filament\Actions\Action;
 class AdminPanelProvider extends PanelProvider
 {
     public function panel(Panel $panel): Panel
@@ -38,6 +38,10 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->domain(env('TENANCY_CENTRAL_DOMAIN'))
             ->login()
+            ->profile()
+            ->userMenuItems([
+                'profile' => fn (Action $action) => $action->label(fn() => filament()->auth()->user()->name),
+            ])
             ->registration()
             ->colors([
                 'primary' => Color::Green,
