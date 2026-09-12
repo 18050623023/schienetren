@@ -2,180 +2,260 @@
 
 namespace App\Services;
 
-use App\Models\Payment;
-use App\Models\UserSubscription;
+use App\Models\Invoice;
+use App\Models\PaymentConfirmation;
 use App\Models\WalletTransaction;
+use App\Models\Subscription;
+use App\Models\SubscriptionAddon;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class BillingService
 {
     /**
-     * Setujui pembayaran (Top Up atau Langganan)
+     * Format collection Plan atau Addon untuk komponen pricing cards / welcome page.
      */
-    public static function approvePayment(Payment $payment)
+    public static function formatPlansForCards($plans, $isAddon = false)
     {
-        $payment->update([
-            'status' => 'success',
+        return $plans->map(function ($plan) use ($isAddon) {
+            $featuresRelation = $isAddon ? $plan->addonFeatures : $plan->planFeatures->sortBy('sort_order');
+            // $featuresRelation = $featuresRelation?;
+
+            $featuresArray = $featuresRelation?->filter(fn($pf) => $pf->feature)
+                ->mapWithKeys(function ($pf) {
+                    return [
+                        $pf->feature->code => [
+                            'value' => $pf->value,
+                            'name'  => $pf->feature->name,
+                            'type'  => $pf->feature->type,
+                        ]
+                    ];
+                })->toArray() ?? [];
+
+            $humanDuration = \App\Services\TimeConversionService::dayToHuman($plan->duration_in_days);
+
+            return (object) [
+                'id'            => $plan->id,
+                'name'          => $plan->name,
+                'price'         => $plan->price,
+                'duration'      => $humanDuration['value'],
+                'duration_unit' => $humanDuration['unit'],
+                'features'      => $featuresArray,
+                'is_addon'      => $isAddon
+            ];
+        });
+    }
+
+    /**
+     * Proses persetujuan konfirmasi pembayaran manual
+     */
+    public static function approvePaymentConfirmation(PaymentConfirmation $confirmation, $reviewerId, $notes = '')
+    {
+        DB::transaction(function () use ($confirmation, $reviewerId, $notes) {
+            $confirmation->update([
+                'status' => 'approved',
+                'reviewed_by' => $reviewerId,
+                'reviewed_at' => now(),
+                'notes' => $notes,
+            ]);
+
+            $invoice = $confirmation->invoice;
+            if ($invoice && $invoice->status !== 'paid') {
+                self::payInvoice($invoice);
+            }
+        });
+    }
+
+    /**
+     * Proses penolakan konfirmasi pembayaran manual
+     */
+    public static function rejectPaymentConfirmation(PaymentConfirmation $confirmation, $reviewerId, $reason)
+    {
+        $confirmation->update([
+            'status' => 'rejected',
+            'reviewed_by' => $reviewerId,
+            'reviewed_at' => now(),
+            'rejection_reason' => $reason,
+        ]);
+
+        if ($confirmation->invoice) {
+            $confirmation->invoice->update(['status' => 'unpaid']);
+        }
+    }
+
+    /**
+     * Bayar tagihan (invoice). Bisa dipanggil dari transfer manual (setelah di-approve) atau dari pemotongan wallet.
+     */
+    public static function payInvoice(Invoice $invoice)
+    {
+        $invoice->update([
+            'status' => 'paid',
             'paid_at' => now(),
         ]);
 
-        if ($payment->type === 'subscription') {
-            // Find subscription linked to payment
-            $subscription = UserSubscription::where('payment_id', $payment->id)->first();
-            if ($subscription) {
-                self::activateSubscription($subscription);
+        foreach ($invoice->items as $item) {
+            if ($item->item_type === 'topup') {
+                self::processTopup($invoice->user, $item->price * $item->qty, $invoice->id);
+            } elseif ($item->item_type === 'plan') {
+                self::activatePlan($invoice->user, $item->item_id);
+            } elseif ($item->item_type === 'addon') {
+                self::activateAddon($invoice->user, $item->tenant_id, $item->item_id, $item->qty);
             }
-        } elseif ($payment->type === 'wallet_topup') {
-            // Provide received_balance from metadata if available, otherwise fallback to subtotal (not amount, so admin_fee is excluded)
-            $metadata = $payment->metadata ?? [];
-            $receivedBalance = $metadata['received_balance'] ?? $payment->subtotal;
-
-            WalletTransaction::create([
-                'tenant_id' => $payment->tenant_id,
-                'user_id' => $payment->user_id,
-                'payment_id' => $payment->id,
-                'type' => 'deposit',
-                'amount' => $receivedBalance,
-                'description' => 'Top Up Saldo',
-            ]);
-
-            $payment->user->increment('wallet_balance', $receivedBalance);
         }
     }
 
-    /**
-     * Tolak pembayaran (Top Up atau Langganan)
-     */
-    public static function rejectPayment(Payment $payment)
+    private static function processTopup($user, $amount, $invoiceId)
     {
-        $payment->update([
-            'status' => 'failed',
+        $wallet = $user->wallet()->firstOrCreate([]);
+        $balanceBefore = $wallet->balance ?? 0;
+        $balanceAfter = $balanceBefore + $amount;
+
+        $wallet->increment('balance', $amount);
+
+        WalletTransaction::create([
+            'wallet_id' => $wallet->id,
+            'type' => 'in',
+            'category' => \App\Enums\TransactionCategory::TOPUP,
+            'amount' => $amount,
+            'balance_before' => $balanceBefore,
+            'balance_after' => $balanceAfter,
+            'reference_id' => $invoiceId,
+            'reference_type' => Invoice::class,
+            'description' => 'Top Up Saldo via Invoice #' . $invoiceId,
         ]);
-
-        if ($payment->type === 'subscription') {
-            $subscription = UserSubscription::where('payment_id', $payment->id)->first();
-            if ($subscription) {
-                $subscription->update(['status' => 'cancelled']);
-            }
-        }
     }
 
-    /**
-     * Mengaktifkan langganan dan mengakumulasi waktu dari langganan aktif sebelumnya jika paketnya sama.
-     * Mengubah langganan aktif sebelumnya menjadi expired.
-     */
-    public static function activateSubscription(UserSubscription $subscription)
+    private static function processRefund($user, $amount, $subscriptionId, $description = 'Refund')
     {
-        $plan = $subscription->plan;
-        $user = $subscription->user;
-        
-        if (!$plan || !$user) {
-            return;
-        }
+        if ($amount <= 0) return;
 
-        $payment = $subscription->payment;
-        $tenant = $payment ? $payment->tenant : $user->tenants->first();
+        $wallet = $user->wallet()->firstOrCreate([]);
+        $balanceBefore = $wallet->balance ?? 0;
+        $balanceAfter = $balanceBefore + $amount;
 
-        if ($plan->type === 'addon') {
-            if ($tenant) {
-                $addonKey = $plan->features['addon_key'] ?? null;
-                if ($addonKey) {
-                    $currentData = $tenant->data ?? [];
-                    $addons = $currentData['addons'] ?? [];
-                    
-                    $currentValidUntil = $addons[$addonKey] ?? null;
-                    $startDate = ($currentValidUntil && \Carbon\Carbon::parse($currentValidUntil)->isFuture()) 
-                        ? \Carbon\Carbon::parse($currentValidUntil) 
-                        : now();
-                        
-                    $validUntil = $plan->calculateValidUntil($startDate);
-                    
-                    $addons[$addonKey] = $validUntil ? $validUntil->toDateTimeString() : null;
-                    $currentData['addons'] = $addons;
-                    $tenant->update(['data' => $currentData]);
-                    
-                    $subscription->update([
-                        'status' => 'active',
-                        'valid_until' => $validUntil,
-                    ]);
+        $wallet->increment('balance', $amount);
+
+        WalletTransaction::create([
+            'wallet_id' => $wallet->id,
+            'type' => 'in',
+            'category' => \App\Enums\TransactionCategory::REFUND,
+            'amount' => $amount,
+            'balance_before' => $balanceBefore,
+            'balance_after' => $balanceAfter,
+            'reference_id' => $subscriptionId,
+            'reference_type' => Subscription::class,
+            'description' => $description,
+        ]);
+    }
+
+    private static function activatePlan($user, $planId)
+    {
+        $plan = \App\Models\Plan::find($planId);
+        if (!$plan) return;
+
+        $activeSub = $user->getActiveSubscription();
+
+        if (!$activeSub) {
+            // Tidak ada langganan aktif, langsung buat baru
+            $startsAt = now();
+            $endsAt = (clone $startsAt)->addDays($plan->duration_in_days);
+            $graceEndsAt = (clone $endsAt)->addDays($plan->grace_period_days);
+
+            $subscription = Subscription::create([
+                'user_id' => $user->id,
+                'plan_id' => $plan->id,
+                'price' => $plan->price,
+                'status' => 'active',
+                'auto_renew' => false,
+                'starts_at' => $startsAt,
+                'ends_at' => $endsAt,
+                'grace_period_ends_at' => $graceEndsAt,
+            ]);
+        } else {
+            // Ada langganan aktif, periksa apakah Upgrade atau Downgrade/Sama
+            $oldPlan = $activeSub->plan;
+
+            if ($plan->price > $oldPlan->price) {
+                // UPGRADE: Langsung ganti hari ini
+                $activeSub->update(['status' => 'expired']);
+
+                // Cancel scheduled subscriptions and refund
+                $scheduledSubs = $user->subscriptions()->where('status', 'scheduled')->get();
+                foreach ($scheduledSubs as $schedSub) {
+                    $schedSub->update(['status' => 'cancelled']);
+                    self::processRefund($user, $schedSub->price, $schedSub->id, 'Refund pembatalan otomatis paket ' . ($schedSub->plan->name ?? ''));
                 }
-            }
-            return;
-        }
 
-        // --- Logic untuk BASE Plan ---
-        $activeSubscription = $user->getActiveSubscription($subscription->id, 'base');
+                $startsAt = now();
+                $endsAt = (clone $startsAt)->addDays($plan->duration_in_days);
+                $graceEndsAt = (clone $endsAt)->addDays($plan->grace_period_days);
 
-        if ($activeSubscription && $activeSubscription->plan) {
-            $oldPlan = $activeSubscription->plan;
-            
-            if ($plan->id == $oldPlan->id) {
-                // Same plan: extend
-                $startDate = $activeSubscription->valid_until ? $activeSubscription->valid_until->copy() : now();
-                $activeSubscription->update(['status' => 'expired']);
-                
-                $validUntil = $plan->calculateValidUntil($startDate);
-                $subscription->update([
+                $subscription = Subscription::create([
+                    'user_id' => $user->id,
+                    'plan_id' => $plan->id,
+                    'price' => $plan->price,
                     'status' => 'active',
-                    'valid_until' => $validUntil,
-                ]);
-            } elseif ($plan->price >= $oldPlan->price) {
-                // Upgrade: active immediately, forfeit old plan
-                $startDate = now();
-                $activeSubscription->update(['status' => 'expired']);
-                
-                $validUntil = $plan->calculateValidUntil($startDate);
-                $subscription->update([
-                    'status' => 'active',
-                    'valid_until' => $validUntil,
+                    'auto_renew' => false,
+                    'starts_at' => $startsAt,
+                    'ends_at' => $endsAt,
+                    'grace_period_ends_at' => $graceEndsAt,
                 ]);
             } else {
-                // Downgrade: scheduled
-                $startDate = $activeSubscription->valid_until ? $activeSubscription->valid_until->copy() : now();
-                
-                $validUntil = $plan->calculateValidUntil($startDate);
-                $subscription->update([
+                // DOWNGRADE / SAMA: Antre (Scheduled)
+                // Cari end date paling terakhir agar aman jika antrean bertumpuk
+                $latestSub = $user->subscriptions()->whereIn('status', ['active', 'scheduled'])->orderBy('ends_at', 'desc')->first();
+                $startsAt = $latestSub ? clone $latestSub->ends_at : now();
+
+                $endsAt = (clone $startsAt)->addDays($plan->duration_in_days);
+                $graceEndsAt = (clone $endsAt)->addDays($plan->grace_period_days);
+
+                $subscription = Subscription::create([
+                    'user_id' => $user->id,
+                    'plan_id' => $plan->id,
+                    'price' => $plan->price,
                     'status' => 'scheduled',
-                    'valid_until' => $validUntil,
+                    'auto_renew' => false,
+                    'starts_at' => $startsAt,
+                    'ends_at' => $endsAt,
+                    'grace_period_ends_at' => $graceEndsAt,
                 ]);
             }
-        } else {
-            // No active plan: active immediately
-            $startDate = now();
-            $validUntil = $plan->calculateValidUntil($startDate);
-            
-            $subscription->update([
-                'status' => 'active',
-                'valid_until' => $validUntil,
-            ]);
         }
 
-        // Terapkan fitur ke Tenant jika langganan BASE aktif
-        if ($subscription->status === 'active' && $tenant) {
-            self::applyBasePlanFeaturesToTenant($tenant, $plan);
+        if ($subscription->status === 'active') {
+            // Jika ini upgrade atau langganan baru (langsung aktif)
+            // Pastikan semua tenant milik user mengarah ke subscription baru ini
+            $user->tenants()->update(['subscription_id' => $subscription->id]);
+
+            // Lalu sinkronisasi
+            TenantManagerService::syncSubscriptionFeatures($subscription);
         }
     }
 
-    /**
-     * Menyinkronkan fitur dari Plan ke Tenant
-     */
-    public static function applyBasePlanFeaturesToTenant(\App\Models\Tenant $tenant, \App\Models\Plan $plan)
+    private static function activateAddon($user, $tenantId, $addonId, $qty = 1)
     {
-        $currentData = $tenant->data ?? [];
-        $features = $currentData['features'] ?? \App\Enums\TenantFeature::getDefaults();
-        
-        $planFeatures = $plan->features ?? [];
-        
-        // Reset fitur ke default dulu jika dibutuhkan, 
-        // tapi dalam kasus ini kita overwrite saja sesuai default lalu enable yang ada di plan
-        $features = \App\Enums\TenantFeature::getDefaults();
-        
-        foreach ($planFeatures as $featureKey => $featureValue) {
-            if (array_key_exists($featureKey, $features)) {
-                $features[$featureKey] = $featureValue;
-            }
-        }
-        
-        $currentData['features'] = $features;
-        $tenant->update(['data' => $currentData]);
+        $addon = \App\Models\Addon::find($addonId);
+        $subscription = $user->subscriptions()->where('status', 'active')->first();
+
+        if (!$addon || !$subscription) return;
+
+        $startsAt = now();
+        $endsAt = (clone $startsAt)->addDays($addon->duration_in_days);
+        $graceEndsAt = (clone $endsAt)->addDays($addon->grace_period_days);
+
+        SubscriptionAddon::create([
+            'subscription_id' => $subscription->id,
+            'tenant_id' => $tenantId,
+            'addon_id' => $addon->id,
+            'qty' => $qty,
+            'price' => $addon->price,
+            'auto_renew' => false,
+            'starts_at' => $startsAt,
+            'ends_at' => $endsAt,
+            'grace_period_ends_at' => $graceEndsAt,
+        ]);
+
+        // Sync features to tenant DB
+        TenantManagerService::syncSubscriptionFeatures($subscription);
     }
 }
