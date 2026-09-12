@@ -102,6 +102,12 @@ class RolesAndPermissionsSeeder extends Seeder
             $user->assignRole('super_admin');
         }
 
+        $user = User::where('email', 'admin@tenant.com')->first(); // user yg sudah ada
+
+        if ($user) {
+            $user->assignRole('business_owner');
+        }
+
         // Create default super admin user
         // $superAdminUser = User::firstOrCreate([
         //     'name' => 'Super Administrator',

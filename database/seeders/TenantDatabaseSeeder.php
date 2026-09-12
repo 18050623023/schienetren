@@ -18,64 +18,41 @@ class TenantDatabaseSeeder extends Seeder
 
     public function run(): void
     {
+        // Panggil seeder master data dari tabel utama (tenant__schienetren)
+        $this->call([
+            TenantMasterRolesTableSeeder::class,
+            TenantMasterPermissionsTableSeeder::class,
+            TenantMasterRoleHasPermissionsTableSeeder::class,
+            TenantMasterBranchesTableSeeder::class,
+            TenantMasterBrandsTableSeeder::class,
+            TenantMasterCategoriesTableSeeder::class,
+            TenantMasterDeviceTypesTableSeeder::class, // <-- Dipindah ke atas agar device_type_id tersedia
+            TenantMasterChecklistTemplatesTableSeeder::class,
+            TenantMasterCompensationComponentsTableSeeder::class,
+            TenantMasterCompensationPackagesTableSeeder::class,
+            TenantMasterDiscountsTableSeeder::class,
+            TenantMasterHolidaysTableSeeder::class,
+            TenantMasterLeaveTypesTableSeeder::class,
+            TenantMasterPaymentMethodsTableSeeder::class,
+            TenantMasterSettingsTableSeeder::class,
+            TenantMasterSkillLevelsTableSeeder::class,
+            TenantMasterSkillSpecializationsTableSeeder::class,
+            TenantMasterTaxesTableSeeder::class,
+            TenantMasterUnitsTableSeeder::class,
+        ]);
 
-         // Reset cached roles and permissions
-        // app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
+        // Jika owner belum ada dalam role seeder di atas, ini akan membuatnya
+        // $superAdmin = Role::create(['name' => 'owner', 'guard_name' => 'tenant']);
 
-        // // Create permissions for different modules
-        // $permissions = [
-        //     // Permission management
-        //     'view permissions',
-        //     'create permissions',
-        //     'edit permissions',
-        //     'delete permissions',
-
-        //     // Role management
-        //     'view roles',
-        //     'create roles',
-        //     'edit roles',
-        //     'delete roles',
-        //     'update roles',
-
-        //     // User management
-        //     'view users',
-        //     'create users',
-        //     'edit users',
-        //     'delete users',
-
-        //     // Branch management
-        //     'view branches',
-        //     'create branches',
-        //     'edit branches',
-        //     'delete branches',
-        // ];
-
-        // foreach ($permissions as $permission) {
-        //     Permission::create(['name' => $permission]);
-        // }
-
-        // // Create roles and assign permissions
-
-        // // Super Admin - full access to SaaS platform
-        // $superAdmin = Role::create(['name' => 'Owner']);
-        // $superAdmin->givePermissionTo(Permission::all());
-
-
-        // $owner = User::firstOrCreate([
-        //     'name' => 'Owner Tenant',
-        //     'email' => 'admin@tenant.com',
-        //     'password' => bcrypt('password'),
-        //     'email_verified_at' => now(),
-        // ]);
-
-        // $owner->assignRole('Owner');
-
-        $superAdmin = Role::create(['name' => 'owner', 'guard_name' => 'tenant']);
+        // Ambil ID central user dari tenant yang sedang aktif
+        $centralUserId = tenant('user_id'); 
+        $centralUser = $centralUserId ? \App\Models\User::find($centralUserId) : null;
 
         $owner = User::firstOrCreate([
-            'name' => 'Owner Tenant',
-            'email' => 'admin@tenant.com',
-            'password' => bcrypt('password'),
+            'email' => $centralUser ? $centralUser->email : 'admin@tenant.com',
+        ], [
+            'name' => $centralUser ? $centralUser->name : 'Owner Tenant',
+            'password' => $centralUser ? $centralUser->password : bcrypt('password'),
             'email_verified_at' => now(),
         ]);
 

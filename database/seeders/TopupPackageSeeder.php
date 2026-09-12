@@ -24,8 +24,8 @@ class TopupPackageSeeder extends Seeder
             ]
         ];
 
-        foreach ($packages as $package) {
-            TopupPackage::updateOrCreate(['id' => $package['id']], $package);
-        }
+        // foreach ($packages as $package) {
+        //     TopupPackage::updateOrCreate(['id' => $package['id']], $package);
+        // }
     }
 }
