@@ -1,6 +1,8 @@
 <?php
 
 namespace App\Filament\Tenant\Resources\WorkSchedules\Pages;
+use Filament\Actions\RestoreAction;
+use Filament\Actions\ForceDeleteAction;
 
 use App\Filament\Tenant\Resources\WorkSchedules\WorkScheduleResource;
 use Filament\Actions\DeleteAction;
@@ -14,6 +16,8 @@ class EditWorkSchedule extends EditRecord
     {
         return [
             DeleteAction::make(),
+            RestoreAction::make(),
+            ForceDeleteAction::make(),
         ];
     }
 }

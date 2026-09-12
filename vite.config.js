@@ -5,10 +5,11 @@ export default defineConfig({
     plugins: [
         laravel({
             input: [
-                // 'resources/css/app.css',
+                'resources/css/app.css',
                 'resources/css/component.css',
-                // 'resources/js/app.js',
+                'resources/js/app.js',
                 'resources/js/geofence-map.js',
+                'resources/css/filament/portal/theme.css',
             ],
             refresh: true,
         }),

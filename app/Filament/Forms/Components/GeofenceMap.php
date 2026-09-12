@@ -19,8 +19,8 @@ class GeofenceMap extends Field
 
     protected $permanentCircle = false;
 
-    protected $latCircle = '-7.258137';
-    protected $lngCircle = '112.749306';
+    protected $latCircle = null;
+    protected $lngCircle = null;
 
     protected ?string $latitudeField = null;
     protected ?string $longitudeField = null;
@@ -103,15 +103,15 @@ class GeofenceMap extends Field
         $resolvedCircle = $this->evaluate($this->permanentCircle);
 
         $permanentCircleValue = false;
-        $lat = $this->evaluate($this->latCircle);
-        $lng = $this->evaluate($this->lngCircle);
+        $lat = $this->evaluate($this->latCircle) ?? settingTenant('default_latitude', '-7.258137');
+        $lng = $this->evaluate($this->lngCircle) ?? settingTenant('default_longitude', '112.749306');
         $rad = null;
 
         // 2. JIKA CLOSURE MENGEMBALIKAN ARRAY (Berisi Lat & Lng)
         if (is_array($resolvedCircle)) {
             $permanentCircleValue = true; // Otomatis aktifkan lingkaran jika array terisi
-            $lat = $resolvedCircle['lat'] ?? $resolvedCircle[0] ?? null;
-            $lng = $resolvedCircle['lng'] ?? $resolvedCircle[1] ?? null;
+            $lat = $resolvedCircle['lat'] ?? $resolvedCircle[0] ?? $lat; // Fallback ke $lat (default tenant) jika null
+            $lng = $resolvedCircle['lng'] ?? $resolvedCircle[1] ?? $lng; // Fallback ke $lng (default tenant) jika null
             $rad = $resolvedCircle['rad'] ?? $resolvedCircle[2] ?? null;
             // dd($resolvedCircle);
         }

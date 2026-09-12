@@ -3,9 +3,10 @@
 namespace App\Models\Tenant;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Contracts\Ownable;
 use Spatie\Permission\PermissionRegistrar;
 
-class EmployeeRoleAssignment extends Model
+class EmployeeRoleAssignment extends Model implements Ownable
 {
     
 
@@ -36,4 +37,12 @@ class EmployeeRoleAssignment extends Model
     // {
     //     return $this->belongsTo(EmployeeRole::class);
     // }
+
+    /**
+     * @inheritDoc
+     */
+    public function getOwnerId()
+    {
+        return $this->employeeAssignment->employee->user_id ?? null;
+    }
 }

@@ -3,6 +3,7 @@
 namespace App\Models\Tenant;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
@@ -10,6 +11,8 @@ use Illuminate\Validation\ValidationException;
 
 class StockOpname extends Model
 {
+    use SoftDeletes;
+
 
     protected $fillable = [
         'branch_id',
@@ -38,7 +41,9 @@ class StockOpname extends Model
     {
 
         static::creating(function ($model) {
-            $model->created_by = Auth::user()->id;
+            if (empty($model->created_by) && Auth::check()) {
+                $model->created_by = Auth::id();
+            }
         });
 
         static::deleting(function ($model) {

@@ -3,8 +3,9 @@
 namespace App\Models\Tenant;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Contracts\Ownable;
 
-class Attendance extends Model
+class Attendance extends Model implements Ownable
 {
 
     protected $fillable = [
@@ -42,5 +43,13 @@ class Attendance extends Model
     public function reviewBy()
     {
         return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function getOwnerId()
+    {
+        return $this->employeeAssignment->employee->user_id ?? null;
     }
 }

@@ -3,8 +3,9 @@
 namespace App\Models\Tenant;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Contracts\Ownable;
 
-class WorkScheduleOverride extends Model
+class WorkScheduleOverride extends Model implements Ownable
 {
 
 
@@ -50,5 +51,23 @@ class WorkScheduleOverride extends Model
     public function rejectedBy()
     {
         return $this->belongsTo(User::class, 'rejected_by');
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function getOwnerId()
+    {
+        return $this->employeeAssignment->employee->user_id ?? null;
+    }
+
+    /**
+     * Scope a query to only include approved overrides for a specific assignment and date.
+     */
+    public function scopeApprovedForAssignmentAndDate($query, $assignmentId, $date)
+    {
+        return $query->where('employee_assignment_id', $assignmentId)
+                     ->whereDate('date', $date)
+                     ->where('approval_status', 'approved');
     }
 }

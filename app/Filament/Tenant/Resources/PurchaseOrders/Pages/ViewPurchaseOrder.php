@@ -1,6 +1,8 @@
 <?php
 
 namespace App\Filament\Tenant\Resources\PurchaseOrders\Pages;
+use Filament\Actions\RestoreAction;
+use Filament\Actions\ForceDeleteAction;
 
 use App\Filament\Tenant\Resources\PurchaseOrders\PurchaseOrderResource;
 use Filament\Actions\EditAction;
@@ -13,6 +15,8 @@ class ViewPurchaseOrder extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            RestoreAction::make(),
+            ForceDeleteAction::make(),
             EditAction::make()
                     ->visible(fn ($record) => in_array($record->status, ['draft']) ),
         ];

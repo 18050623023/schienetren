@@ -1,6 +1,8 @@
 <?php
 
 namespace App\Filament\Tenant\Resources\Suppliers\Pages;
+use Filament\Actions\RestoreAction;
+use Filament\Actions\ForceDeleteAction;
 
 use App\Filament\Tenant\Resources\Suppliers\SupplierResource;
 use Filament\Actions\DeleteAction;
@@ -14,6 +16,8 @@ class EditSupplier extends EditRecord
     {
         return [
             DeleteAction::make(),
+            RestoreAction::make(),
+            ForceDeleteAction::make(),
         ];
     }
 }

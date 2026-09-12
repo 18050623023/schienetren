@@ -5,20 +5,21 @@ namespace App\Policies\Tenant;
 use App\Models\Tenant\LeaveRequest;
 use App\Models\Tenant\User as authUser;
 use Illuminate\Auth\Access\HandlesAuthorization;
+use App\Policies\Traits\HasRecordRules;
 
 class LeaveRequestPolicy
 {
-    use HandlesAuthorization;
+    use HandlesAuthorization, HasRecordRules;
 
     public function viewAny(authUser $authUser): bool
     {
-        return $authUser->can('viewAny:leave_request');
+        return $this->checkOwnership($authUser, 'viewAny:leave_request');
     }
 
     public function view(authUser $authUser, LeaveRequest $leave_request): bool
     {
 
-        if ($authUser->hasRole(['owner', 'admin', 'super_admin'])) {
+        if ($authUser->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin']))) {
             return true;
         }
 
@@ -28,13 +29,13 @@ class LeaveRequestPolicy
 
     public function create(authUser $authUser): bool
     {
-        return $authUser->can('create:leave_request');
+        return $this->checkOwnership($authUser, 'create:leave_request');
     }
 
     public function update(authUser $authUser, LeaveRequest $leave_request): bool
     {
 
-        if ($authUser->hasRole(['owner', 'admin', 'super_admin'])) {
+        if ($authUser->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin']))) {
             return true;
         }
 
@@ -45,7 +46,7 @@ class LeaveRequestPolicy
     public function delete(authUser $authUser, LeaveRequest $leave_request): bool
     {
 
-        if ($authUser->hasRole(['owner', 'admin', 'super_admin'])) {
+        if ($authUser->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin']))) {
             return true;
         }
 
@@ -56,7 +57,7 @@ class LeaveRequestPolicy
     public function restore(authUser $authUser, LeaveRequest $leave_request): bool
     {
 
-        if ($authUser->hasRole(['owner', 'admin', 'super_admin'])) {
+        if ($authUser->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin']))) {
             return true;
         }
 
@@ -67,7 +68,7 @@ class LeaveRequestPolicy
     public function forceDelete(authUser $authUser, LeaveRequest $leave_request): bool
     {
 
-        if ($authUser->hasRole(['owner', 'admin', 'super_admin'])) {
+        if ($authUser->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin']))) {
             return true;
         }
 
@@ -77,22 +78,22 @@ class LeaveRequestPolicy
 
     public function forceDeleteAny(authUser $authUser): bool
     {
-        return $authUser->can('forceDeleteAny:leave_request');
+        return $this->checkOwnership($authUser, 'forceDeleteAny:leave_request');
     }
 
     public function restoreAny(authUser $authUser): bool
     {
-        return $authUser->can('restoreAny:leave_request');
+        return $this->checkOwnership($authUser, 'restoreAny:leave_request');
     }
 
     public function replicate(authUser $authUser, LeaveRequest $leave_request): bool
     {
-        return $authUser->can('replicate:leave_request');
+        return $this->checkOwnership($authUser, 'replicate:leave_request', $leave_request);
     }
 
     public function reorder(authUser $authUser): bool
     {
-        return $authUser->can('reorder:leave_request');
+        return $this->checkOwnership($authUser, 'reorder:leave_request');
     }
 
 
@@ -100,6 +101,6 @@ class LeaveRequestPolicy
     public function approve(authUser $user, LeaveRequest $leaveRequest): bool
     {
         return $leaveRequest->status === 'pending'
-            && $user->hasRole(['owner', 'admin', 'super_admin']);
+            && $user->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin']));
     }
 }

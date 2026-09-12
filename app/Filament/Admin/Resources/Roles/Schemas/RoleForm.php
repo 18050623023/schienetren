@@ -45,40 +45,7 @@ class RoleForm
      */
     private static function getDynamicPermissionSchema(): array
     {
-        $resources = Filament::getResources();
-
-        $sections = [];
-
-        foreach ($resources as $resource) {
-
-            // pastikan resource memang punya model
-            if (! method_exists($resource, 'getModel')) {
-                continue;
-            }
-
-            $model = $resource::getModel();
-            $modelName = strtolower(class_basename($model));
-
-            // ambil semua permission terkait resource ini
-            $permissions = Permission::query()
-                ->where('name', 'like', "%:$modelName")
-                ->pluck('name', 'name')
-                ->toArray();
-
-            if (empty($permissions)) {
-                continue;
-            }
-
-            $sections[] = Section::make(class_basename($resource))
-                ->schema([
-                    CheckboxList::make("permissions.$modelName")
-                        ->options($permissions)
-                        ->columns(2)
-                        ->bulkToggleable(),
-                ])
-                ->collapsible();
-        }
-
-        return $sections;
+        $service = app(\App\Services\PermissionService::class);
+        return $service->getDynamicPermissionSchema('admin', \Spatie\Permission\Models\Permission::class);
     }
 }

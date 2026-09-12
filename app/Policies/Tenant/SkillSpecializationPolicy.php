@@ -6,64 +6,65 @@ use App\Models\Tenant\User as authUser;
 use App\Models\Tenant\SkillSpecialization;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Auth\Access\HandlesAuthorization;
+use App\Policies\Traits\HasRecordRules;
 
 class SkillSpecializationPolicy
 {
-    use HandlesAuthorization;
+    use HandlesAuthorization, HasRecordRules;
     
     public function viewAny(authUser $authUser): bool
     {
-        return $authUser->can('viewAny:skill_specialization');
+        return $this->checkOwnership($authUser, 'viewAny:skill_specialization');
     }
 
     public function view(authUser $authUser, SkillSpecialization $skill_specialization): bool
     {
-        return $authUser->can('view:skill_specialization');
+        return $this->checkOwnership($authUser, 'view:skill_specialization', $skill_specialization);
     }
 
     public function create(authUser $authUser): bool
     {
-        return $authUser->can('create:skill_specialization');
+        return $this->checkOwnership($authUser, 'create:skill_specialization');
     }
 
     public function update(authUser $authUser, SkillSpecialization $skill_specialization): bool
     {
-        return $authUser->can('update:skill_specialization');
+        return $this->checkOwnership($authUser, 'update:skill_specialization', $skill_specialization);
     }
 
     public function delete(authUser $authUser, SkillSpecialization $skill_specialization): bool
     {
-        return $authUser->can('delete:skill_specialization');
+        return $this->checkOwnership($authUser, 'delete:skill_specialization', $skill_specialization);
     }
 
     public function restore(authUser $authUser, SkillSpecialization $skill_specialization): bool
     {
-        return $authUser->can('restore:skill_specialization');
+        return $this->checkOwnership($authUser, 'restore:skill_specialization', $skill_specialization);
     }
 
     public function forceDelete(authUser $authUser, SkillSpecialization $skill_specialization): bool
     {
-        return $authUser->can('forceDelete:skill_specialization');
+        return $this->checkOwnership($authUser, 'forceDelete:skill_specialization', $skill_specialization);
     }
 
     public function forceDeleteAny(authUser $authUser): bool
     {
-        return $authUser->can('forceDeleteAny:skill_specialization');
+        return $this->checkOwnership($authUser, 'forceDeleteAny:skill_specialization');
     }
 
     public function restoreAny(authUser $authUser): bool
     {
-        return $authUser->can('restoreAny:skill_specialization');
+        return $this->checkOwnership($authUser, 'restoreAny:skill_specialization');
     }
 
     public function replicate(authUser $authUser, SkillSpecialization $skill_specialization): bool
     {
-        return $authUser->can('replicate:skill_specialization');
+        return $this->checkOwnership($authUser, 'replicate:skill_specialization', $skill_specialization);
     }
 
     public function reorder(authUser $authUser): bool
     {
-        return $authUser->can('reorder:skill_specialization');
+        return $this->checkOwnership($authUser, 'reorder:skill_specialization');
     }
 
 }

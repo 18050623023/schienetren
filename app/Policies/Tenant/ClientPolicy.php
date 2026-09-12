@@ -6,64 +6,65 @@ use App\Models\Tenant\User as authUser;
 use App\Models\Tenant\Client;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Auth\Access\HandlesAuthorization;
+use App\Policies\Traits\HasRecordRules;
 
 class ClientPolicy
 {
-    use HandlesAuthorization;
+    use HandlesAuthorization, HasRecordRules;
     
     public function viewAny(authUser $authUser): bool
     {
-        return $authUser->can('viewAny:client');
+        return $this->checkOwnership($authUser, 'viewAny:client');
     }
 
     public function view(authUser $authUser, Client $client): bool
     {
-        return $authUser->can('view:client');
+        return $this->checkOwnership($authUser, 'view:client', $client);
     }
 
     public function create(authUser $authUser): bool
     {
-        return $authUser->can('create:client');
+        return $this->checkOwnership($authUser, 'create:client');
     }
 
     public function update(authUser $authUser, Client $client): bool
     {
-        return $authUser->can('update:client');
+        return $this->checkOwnership($authUser, 'update:client', $client);
     }
 
     public function delete(authUser $authUser, Client $client): bool
     {
-        return $authUser->can('delete:client');
+        return $this->checkOwnership($authUser, 'delete:client', $client);
     }
 
     public function restore(authUser $authUser, Client $client): bool
     {
-        return $authUser->can('restore:client');
+        return $this->checkOwnership($authUser, 'restore:client', $client);
     }
 
     public function forceDelete(authUser $authUser, Client $client): bool
     {
-        return $authUser->can('forceDelete:client');
+        return $this->checkOwnership($authUser, 'forceDelete:client', $client);
     }
 
     public function forceDeleteAny(authUser $authUser): bool
     {
-        return $authUser->can('forceDeleteAny:client');
+        return $this->checkOwnership($authUser, 'forceDeleteAny:client');
     }
 
     public function restoreAny(authUser $authUser): bool
     {
-        return $authUser->can('restoreAny:client');
+        return $this->checkOwnership($authUser, 'restoreAny:client');
     }
 
     public function replicate(authUser $authUser, Client $client): bool
     {
-        return $authUser->can('replicate:client');
+        return $this->checkOwnership($authUser, 'replicate:client', $client);
     }
 
     public function reorder(authUser $authUser): bool
     {
-        return $authUser->can('reorder:client');
+        return $this->checkOwnership($authUser, 'reorder:client');
     }
 
 }

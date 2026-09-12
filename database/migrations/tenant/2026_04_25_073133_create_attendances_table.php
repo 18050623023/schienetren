@@ -16,7 +16,7 @@ return new class extends Migration
             $table->foreignId('employee_assignment_id')->constrained('employee_assignments')->onDelete('cascade');
             $table->date('date');
             $table->integer('overtime')->default(0);
-            // $table->integer('over_time')->default(0);
+
             $table->boolean('requires_schedule_review')->default(false);
             $table->enum('review_status', ['pending', 'approved', 'rejected'])->nullable()->default('pending');
             $table->foreignId('reviewed_by')->nullable()->constrained('users');

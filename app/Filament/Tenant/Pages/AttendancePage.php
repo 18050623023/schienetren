@@ -7,10 +7,8 @@ use App\Filament\Tenant\Pages\Attendance\AttendanceTable;
 use App\Filament\Tenant\Pages\Attendance\HandlesAttendance;
 use App\Models\Tenant\Attendance;
 use App\Models\Tenant\AttendanceLog;
+use App\Models\Tenant\Holiday;
 use App\Models\Tenant\LeaveRequest;
-use App\Services\AssignmentService;
-use App\Services\HolidayPublicService;
-use App\Services\WorkOverrideService;
 use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
@@ -87,10 +85,10 @@ class AttendancePage extends Page implements HasForms, HasTable
         $attendance_in =   $attendance?->logs?->where('type', 'in')->first();
         $attendance_out =   $attendance?->logs?->where('type', 'out')->first();
 
-        $isWorkingDay = app(AssignmentService::class)->isWorkingDay($assignment, $this->loggedAt);
-        $isHoliday = app(HolidayPublicService::class)->isHoliday($assignment->branch_id , $this->loggedAt);
-        $isWorkScheduleOverride = app(WorkOverrideService::class)->isWorkScheduleOverride($assignment, $this->loggedAt);
-        $overrideIsWorkingDay = app(WorkOverrideService::class)->overrideIsWorkingDay($assignment, $this->loggedAt);
+        $isWorkingDay = $assignment->isWorkingDay($this->loggedAt);
+        $isHoliday = Holiday::forBranchAndDate($assignment->branch_id, $this->loggedAt)->exists();
+        $isWorkScheduleOverride = \App\Models\Tenant\WorkScheduleOverride::approvedForAssignmentAndDate($assignment->id, $this->loggedAt)->exists();
+        $overrideIsWorkingDay = \App\Models\Tenant\WorkScheduleOverride::approvedForAssignmentAndDate($assignment->id, $this->loggedAt)->value('is_working_days') ?? false;
 
         // Tentukan status hari kerja berdasarkan kondisi override
         // 1. Tentukan status akhir apakah hari ini dianggap sebagai hari kerja

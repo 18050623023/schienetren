@@ -66,7 +66,7 @@ class ClientResource extends Resource
         // return (bool) data_get(tenant()->features, 'client', false);
 
 
-        if (!data_get(tenant()->features, 'client', false)) {
+        if (!tenant()->hasFeatureCode(\App\Enums\TenantFeature::CLIENT)) {
             return false; // tenant tidak punya fitur → blokir resource
         }
         // Biarkan policy bekerja
@@ -75,4 +75,12 @@ class ClientResource extends Resource
         // return true;
     }
 
+
+    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    {
+        return parent::getEloquentQuery()
+            ->withoutGlobalScopes([
+                \Illuminate\Database\Eloquent\SoftDeletingScope::class,
+            ]);
+    }
 }

@@ -1,6 +1,8 @@
 <?php
 
 namespace App\Filament\Tenant\Resources\Brands\Pages;
+use Filament\Actions\RestoreAction;
+use Filament\Actions\ForceDeleteAction;
 
 use App\Filament\Tenant\Resources\Brands\BrandResource;
 use Filament\Actions\DeleteAction;
@@ -14,6 +16,8 @@ class EditBrand extends EditRecord
     {
         return [
             DeleteAction::make(),
+            RestoreAction::make(),
+            ForceDeleteAction::make(),
         ];
     }
 }

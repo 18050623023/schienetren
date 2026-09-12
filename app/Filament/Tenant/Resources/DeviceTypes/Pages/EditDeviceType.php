@@ -1,6 +1,8 @@
 <?php
 
 namespace App\Filament\Tenant\Resources\DeviceTypes\Pages;
+use Filament\Actions\RestoreAction;
+use Filament\Actions\ForceDeleteAction;
 
 use App\Filament\Tenant\Resources\DeviceTypes\DeviceTypeResource;
 use Filament\Actions\DeleteAction;
@@ -16,6 +18,8 @@ class EditDeviceType extends EditRecord
     {
         return [
             DeleteAction::make(),
+            RestoreAction::make(),
+            ForceDeleteAction::make(),
         ];
     }
 

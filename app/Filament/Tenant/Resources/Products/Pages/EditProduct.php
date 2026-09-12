@@ -1,6 +1,8 @@
 <?php
 
 namespace App\Filament\Tenant\Resources\Products\Pages;
+use Filament\Actions\RestoreAction;
+use Filament\Actions\ForceDeleteAction;
 
 use App\Filament\Tenant\Resources\Products\ProductResource;
 use Filament\Actions\DeleteAction;
@@ -17,6 +19,8 @@ class EditProduct extends EditRecord
     {
         return [
             DeleteAction::make(),
+            RestoreAction::make(),
+            ForceDeleteAction::make(),
         ];
     }
 

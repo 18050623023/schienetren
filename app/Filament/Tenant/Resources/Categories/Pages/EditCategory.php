@@ -1,6 +1,8 @@
 <?php
 
 namespace App\Filament\Tenant\Resources\Categories\Pages;
+use Filament\Actions\RestoreAction;
+use Filament\Actions\ForceDeleteAction;
 
 use App\Filament\Tenant\Resources\Categories\CategoryResource;
 use Filament\Actions\DeleteAction;
@@ -14,6 +16,8 @@ class EditCategory extends EditRecord
     {
         return [
             DeleteAction::make(),
+            RestoreAction::make(),
+            ForceDeleteAction::make(),
         ];
     }
 }

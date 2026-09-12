@@ -6,8 +6,6 @@ use App\Models\Tenant\Attendance;
 use App\Models\Tenant\EmployeeAssignment;
 use App\Services\AttendanceService;
 use App\Services\GeoLocationService;
-use App\Services\HolidayPublicService;
-use App\Services\WorkOverrideService;
 use Carbon\Carbon;
 use Exception;
 use InvalidArgumentException;
@@ -240,7 +238,7 @@ trait HandlesAttendance
     {
         $logged_date = $this->loggedAt->toDateString();
         // dd(Auth::user()->employees?->id);
-        return $this->currentAssignment ??= EmployeeAssignment::with([
+        $assignment = $this->currentAssignment ??= EmployeeAssignment::with([
                 'employee',
                 'branch',
                 // 'attendance' => function ($query) {
@@ -255,8 +253,10 @@ trait HandlesAttendance
                         ->orWhereDate('end_date', '>=', $logged_date);
                 })
             ->first();
-        // dd($return);
-        // return $return;
+
+        abort_if(! $assignment, 403, 'Anda belum ditugaskan.');
+
+        return $assignment;
     }
 
 }

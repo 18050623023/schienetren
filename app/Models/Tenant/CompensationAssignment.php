@@ -3,9 +3,10 @@
 namespace App\Models\Tenant;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Contracts\Ownable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class CompensationAssignment extends Model
+class CompensationAssignment extends Model implements Ownable
 {
 
     protected $fillable = [
@@ -23,5 +24,13 @@ class CompensationAssignment extends Model
     public function package(): BelongsTo
     {
         return $this->belongsTo(CompensationPackage::class);
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function getOwnerId()
+    {
+        return $this->employeeAssignment->employee->user_id ?? null;
     }
 }

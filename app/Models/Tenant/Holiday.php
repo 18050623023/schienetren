@@ -87,4 +87,23 @@ class Holiday extends Model
             default => '-',
         };
     }
+
+    /**
+     * Scope a query to only include active holidays for a specific branch and date.
+     */
+    public function scopeForBranchAndDate($query, string $branchId, Carbon $date)
+    {
+        return $query->where('is_active', true)
+            ->where(function ($q) use ($branchId) {
+                // Kondisi 1: Libur Nasional / Berlaku untuk SEMUA cabang
+                $q->doesntHave('branches')
+                  // Kondisi 2: Libur Khusus Cabang Tertentu
+                  ->orWhereHas('branches', fn ($bQ) => $bQ->where('id', $branchId));
+            })
+            ->where(function ($q) use ($date) {
+                $q->where(fn ($subQ) => $subQ->where('recurrence_type', 'one_time')->whereDate('date', $date))
+                  ->orWhere(fn ($subQ) => $subQ->where('recurrence_type', 'monthly')->where('day', $date->day))
+                  ->orWhere(fn ($subQ) => $subQ->where('recurrence_type', 'yearly')->where('month', $date->month)->where('day', $date->day));
+            });
+    }
 }

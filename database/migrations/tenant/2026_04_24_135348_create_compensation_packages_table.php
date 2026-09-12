@@ -32,8 +32,8 @@ return new class extends Migration
 
         Schema::create('compensation_package_components', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('compensation_package_id')->constrained('compensation_packages')->onDelete('cascade');
-            $table->foreignId('compensation_component_id')->constrained('compensation_components')->onDelete('cascade');
+            $table->foreignId('compensation_package_id')->constrained('compensation_packages', 'id', 'fk_cpc_pkg_id')->onDelete('cascade');
+            $table->foreignId('compensation_component_id')->constrained('compensation_components', 'id', 'fk_cpc_comp_id')->onDelete('cascade');
             $table->enum('calc_type', ['fixed', 'percentage', 'amount_per_unit', 'formula'])->default('fixed');
             $table->decimal('value', 15, 2);
             $table->text('formula')->nullable();
@@ -44,7 +44,7 @@ return new class extends Migration
             $table->unique([
                 'compensation_package_id',
                 'compensation_component_id'
-            ]);
+            ], 'unq_cpc_pkg_comp');
         });
 
         Schema::create('compensation_assignments', function (Blueprint $table) {
@@ -59,7 +59,7 @@ return new class extends Migration
                 'employee_assignment_id',
                 'compensation_package_id',
                 'start_date'
-            ]);
+            ], 'unq_ca_emp_pkg_date');
 
             $table->index([
                 'start_date',

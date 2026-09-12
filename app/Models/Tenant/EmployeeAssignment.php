@@ -3,11 +3,15 @@
 namespace App\Models\Tenant;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Contracts\Ownable;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Spatie\Permission\PermissionRegistrar;
 
-class EmployeeAssignment extends Model
+class EmployeeAssignment extends Model implements Ownable
 {
+    use SoftDeletes;
+
 
     protected $fillable = [
         'employee_id',
@@ -79,5 +83,38 @@ class EmployeeAssignment extends Model
     public function roles()
     {
         return $this->belongsToMany(config('permission.models.role'), 'employee_role_assignments', 'employee_assignment_id', app(PermissionRegistrar::class)->pivotRole);
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function getOwnerId()
+    {
+        return $this->employee->user_id ?? null;
+    }
+
+    /**
+     * Check if the given date is a working day based on the work schedule.
+     */
+    public function isWorkingDay(\Carbon\Carbon $date): bool
+    {
+        return $this->workSchedule?->days
+            ?->firstWhere('day_of_week', $date->dayOfWeek)
+            ?->is_working_days ?? false;
+    }
+
+    /**
+     * Check if an active assignment already exists for the given employee and branch.
+     */
+    public static function hasActiveAssignment($employeeId, $branchId): bool
+    {
+        return self::query()
+            ->where('employee_id', $employeeId)
+            ->where('branch_id', $branchId)
+            ->where(function ($query) {
+                $query->whereNull('end_date')
+                    ->orWhereDate('end_date', '>=', today());
+            })
+            ->exists();
     }
 }

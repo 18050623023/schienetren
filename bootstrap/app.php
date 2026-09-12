@@ -14,12 +14,15 @@ return Application::configure(basePath: dirname(__DIR__))
         }
     )
     ->withMiddleware(function (Middleware $middleware): void {
-
+        $middleware->prepend(\App\Http\Middleware\EarlyTenantIdentification::class);
         // $middleware->prepend(\Stancl\Tenancy\Middleware\InitializeTenancyBySubdomain::class);
-        $middleware->prepend(\Stancl\Tenancy\Middleware\InitializeTenancyByDomain::class);
+        // $middleware->prepend(\Stancl\Tenancy\Middleware\InitializeTenancyByDomain::class);
         // $middleware->prepend(\Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains::class);
         // $middleware->append(\Stancl\Tenancy\Middleware\PreventAccessFromUnwantedDomains::class);
         // $middleware->prepend(\Stancl\Tenancy\Middleware\InitializeTenancyByDomainOrSubdomain::class);
+        
+        // Percayai semua proxy (karena tersembunyi di belakang Cloudflare Tunnel yang aman)
+        $middleware->trustProxies(at: '*');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

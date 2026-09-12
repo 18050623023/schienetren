@@ -1,5 +1,5 @@
 
     public function {{ methodName }}(authUser $authUser): bool
     {
-        return $authUser->can('{{ permission }}');
+        return $this->checkOwnership($authUser, '{{ permission }}');
     }

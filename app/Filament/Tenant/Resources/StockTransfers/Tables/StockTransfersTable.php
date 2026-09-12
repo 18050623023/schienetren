@@ -6,7 +6,9 @@ use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\ForceDeleteBulkAction;
+use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Schemas\Components\Utilities\Set;
@@ -69,6 +71,8 @@ class StockTransfersTable
                 TrashedFilter::make(),
             ])
             ->recordActions([
+                RestoreAction::make(),
+                ForceDeleteAction::make(),
                 ViewAction::make(),
                 EditAction::make()
                     ->visible(fn ($record) => $record->status === 'draft'),

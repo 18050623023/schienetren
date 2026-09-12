@@ -58,12 +58,21 @@ class BranchResource extends Resource
         // return (bool) data_get(tenant()->features, 'client', false);
 
 
-        if (!data_get(tenant()->features, 'branch', false)) {
+
+        if (!tenant()->hasFeatureCode(\App\Enums\TenantFeature::MAX_BRANCH)) {
             return false; // tenant tidak punya fitur → blokir resource
         }
         // Biarkan policy bekerja
         return Auth::user()?->can('viewAny:branch');
         // dd(tenant()->features);
         // return true;
+    }
+
+    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    {
+        return parent::getEloquentQuery()
+            ->withoutGlobalScopes([
+                \Illuminate\Database\Eloquent\SoftDeletingScope::class,
+            ]);
     }
 }

@@ -71,6 +71,5 @@ class TenantResource extends Resource
 
         // Jika user biasa → hanya tenant miliknya
         return $query->where('user_id', Auth::id());
-
     }
 }

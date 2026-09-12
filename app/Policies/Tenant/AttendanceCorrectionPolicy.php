@@ -6,69 +6,45 @@ use App\Models\Tenant\User as authUser;
 use App\Models\Tenant\AttendanceCorrection;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Auth\Access\HandlesAuthorization;
+use App\Policies\Traits\HasRecordRules;
 
 class AttendanceCorrectionPolicy
 {
-    use HandlesAuthorization;
+    use HandlesAuthorization, HasRecordRules;
 
     public function viewAny(authUser $authUser): bool
     {
-        return $authUser->can('viewAny:attendance_correction');
+        return $this->checkOwnership($authUser, 'viewAny:attendance_correction');
     }
 
     public function view(authUser $authUser, AttendanceCorrection $attendance_correction): bool
     {
-        if ($authUser->hasRole(['owner', 'admin', 'super_admin'])) {
-            return true;
-        }
-
-        return $authUser->can('view:attendance_correction')
-        && $attendance_correction->employeeAssignment->employee->user_id === $authUser->id;
+        return $this->checkOwnership($authUser, 'view:attendance_correction', $attendance_correction);
     }
 
     public function create(authUser $authUser): bool
     {
-        return $authUser->can('create:attendance_correction');
+        return $this->checkOwnership($authUser, 'create:attendance_correction');
     }
 
     public function update(authUser $authUser, AttendanceCorrection $attendance_correction): bool
     {
-        if ($authUser->hasRole(['owner', 'admin', 'super_admin'])) {
-            return true;
-        }
-
-        return $authUser->can('update:attendance_correction')
-        && $attendance_correction->employeeAssignment->employee->user_id === $authUser->id;
+        return $this->checkOwnership($authUser, 'update:attendance_correction', $attendance_correction);
     }
 
     public function delete(authUser $authUser, AttendanceCorrection $attendance_correction): bool
     {
-        if ($authUser->hasRole(['owner', 'admin', 'super_admin'])) {
-            return true;
-        }
-
-        return $authUser->can('delete:attendance_correction')
-        && $attendance_correction->employeeAssignment->employee->user_id === $authUser->id;
+        return $this->checkOwnership($authUser, 'delete:attendance_correction', $attendance_correction);
     }
 
-    public function restore(authUser $authUser, AttendanceCorrection $attendance_correction): bool
+    public function deleteAny(authUser $authUser): bool
     {
-        if ($authUser->hasRole(['owner', 'admin', 'super_admin'])) {
-            return true;
-        }
-
-        return $authUser->can('restore:attendance_correction')
-        && $attendance_correction->employeeAssignment->employee->user_id === $authUser->id;
+        return $this->checkOwnership($authUser, 'deleteAny:attendance_correction');
     }
 
     public function forceDelete(authUser $authUser, AttendanceCorrection $attendance_correction): bool
     {
-        if ($authUser->hasRole(['owner', 'admin', 'super_admin'])) {
-            return true;
-        }
-        
-        return $authUser->can('forceDelete:attendance_correction')
-        && $attendance_correction->employeeAssignment->employee->user_id === $authUser->id;
+        return $this->checkOwnership($authUser, 'forceDelete:attendance_correction', $attendance_correction);
     }
 
     public function forceDeleteAny(authUser $authUser): bool

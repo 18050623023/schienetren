@@ -1,0 +1,115 @@
+// --- Enum Definitions ---
+Enum plan_type {
+  base
+  addon
+}
+
+Enum duration_unit {
+  forever
+  one_time
+  day
+  week
+  month
+  year
+}
+
+Enum payment_status {
+  pending
+  success
+  failed
+  cancelled
+}
+
+Enum payment_type {
+  subscription
+  wallet_topup
+}
+
+Enum subscription_status {
+  pending
+  active
+  past_due
+  expired
+  cancelled
+}
+
+// --- Core Architecture Tables ---
+Table tenants {
+  id varchar [primary key]
+  user_id bigint [ref: > users.id, note: 'Pemilik/Master akun dari tenant']
+  // ... kolom tenant lainnya
+}
+
+Table users {
+  id bigint [primary key, increment]
+  // ... kolom default user lainnya
+  wallet_balance decimal(15, 2) [default: 0]
+  point_balance decimal(15, 2) [default: 0]
+}
+
+// --- Payment & Transaction Tables ---
+Table payment_methods {
+  id bigint [primary key, increment]
+  name varchar [note: 'e.g., Bank BCA, OVO, QRIS']
+  code varchar [note: 'e.g., bca_transfer, ovo']
+  type varchar [note: 'e.g., bank_transfer, e_wallet']
+  account_name varchar [null]
+  account_number varchar [null]
+  instructions text [null]
+  is_active boolean [default: true]
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table payments {
+  id bigint [primary key, increment]
+  tenant_id varchar [ref: > tenants.id, null] //pembelian addon dari tenant
+  user_id bigint [ref: > users.id, null, note: 'Siapa yang melakukan request pembayaran']
+  payment_method_id bigint [ref: > payment_methods.id]
+  amount decimal(15, 2)
+  type payment_type [note: 'subscription atau wallet_topup']
+  status payment_status [default: 'pending']
+  receipt_path varchar [null, note: 'Upload bukti transfer']
+  reference_number varchar [unique, note: 'Nomor Referensi/Invoice Unik']
+  paid_at timestamp [null]
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table wallet_transactions {
+  id bigint [primary key, increment]
+  tenant_id varchar [ref: > tenants.id, null]
+  user_id bigint [ref: > users.id, null]
+  payment_id bigint [ref: > payments.id, null, note: 'Reference jika saldo berasal dari top-up (payment)']
+  type varchar [note: 'in, out']
+  amount decimal(15, 2)
+  description varchar [null, note: 'Catatan/Keterangan Mutasi']
+  created_at timestamp
+  updated_at timestamp
+}
+
+// --- Plan & Subscription Tables ---
+Table plans {
+  id bigint [primary key, increment]
+  type plan_type [default: 'base']
+  name varchar
+  price decimal(15, 2)
+  duration integer [default: 1]
+  duration_unit duration_unit [default: 'month']
+  features json [null]
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table user_subscriptions {
+  id bigint [primary key, increment]
+  user_id bigint [ref: > users.id]
+  plan_id bigint [ref: > plans.id]
+  payment_id bigint [ref: > payments.id, null, note: 'Relasi ke payment terakhir']
+  price_at_purchase decimal(15, 2)
+  valid_until date [null]
+  auto_renew boolean [default: false]
+  status subscription_status [default: 'pending']
+  created_at timestamp
+  updated_at timestamp
+}

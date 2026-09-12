@@ -6,74 +6,78 @@ use App\Models\Tenant\User as authUser;
 use App\Models\Tenant\Attendance;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Auth\Access\HandlesAuthorization;
+use App\Policies\Traits\HasRecordRules;
 
 class AttendancePolicy
 {
-    use HandlesAuthorization;
+    use HandlesAuthorization, HasRecordRules;
 
     public function viewAny(authUser $authUser): bool
     {
-        return $authUser->can('viewAny:attendance');
+        return $this->checkOwnership($authUser, 'viewAny:attendance');
     }
 
     public function view(authUser $authUser, Attendance $attendance): bool
     {
-        return $authUser->can('view:attendance');
+        return $this->checkOwnership($authUser, 'view:attendance', $attendance);
     }
 
     public function create(authUser $authUser): bool
     {
-        return $authUser->can('create:attendance');
+        return $this->checkOwnership($authUser, 'create:attendance');
     }
 
     public function update(authUser $authUser, Attendance $attendance): bool
     {
-        return $authUser->can('update:attendance');
+        return $this->checkOwnership($authUser, 'update:attendance', $attendance);
     }
 
     public function delete(authUser $authUser, Attendance $attendance): bool
     {
-        return $authUser->can('delete:attendance');
+        return $this->checkOwnership($authUser, 'delete:attendance', $attendance);
     }
 
-    public function restore(authUser $authUser, Attendance $attendance): bool
+    public function deleteAny(authUser $authUser): bool
     {
-        return $authUser->can('restore:attendance');
+        return $this->checkOwnership($authUser, 'deleteAny:attendance');
     }
 
     public function forceDelete(authUser $authUser, Attendance $attendance): bool
     {
-        return $authUser->can('forceDelete:attendance');
+        return $this->checkOwnership($authUser, 'forceDelete:attendance', $attendance);
     }
 
     public function forceDeleteAny(authUser $authUser): bool
     {
-        return $authUser->can('forceDeleteAny:attendance');
+        return $this->checkOwnership($authUser, 'forceDeleteAny:attendance');
+    }
+
+    public function restore(authUser $authUser, Attendance $attendance): bool
+    {
+        return $this->checkOwnership($authUser, 'restore:attendance', $attendance);
     }
 
     public function restoreAny(authUser $authUser): bool
     {
-        return $authUser->can('restoreAny:attendance');
+        return $this->checkOwnership($authUser, 'restoreAny:attendance');
     }
 
     public function replicate(authUser $authUser, Attendance $attendance): bool
     {
-        return $authUser->can('replicate:attendance');
+        return $this->checkOwnership($authUser, 'replicate:attendance', $attendance);
     }
 
     public function reorder(authUser $authUser): bool
     {
-        return $authUser->can('reorder:attendance');
+        return $this->checkOwnership($authUser, 'reorder:attendance');
     }
-
-
 
     // JANGAN DI HAPUS
     public function approve(authUser $user, Attendance $attendance): bool
     {
         return $attendance->requires_schedule_review
             && $attendance->review_status === 'pending'
-            && $user->hasRole(['owner', 'admin', 'super_admin']);
+            && $user->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin']));
     }
 
 }

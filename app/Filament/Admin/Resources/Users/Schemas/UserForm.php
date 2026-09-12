@@ -27,7 +27,7 @@ class UserForm
                             ->label('Email')
                             ->email()
                             ->required()
-                            ->unique(ignorable: fn ($record) => $record),
+                            ->unique(ignorable: fn($record) => $record),
 
                         DateTimePicker::make('email_verified_at')
                     ])
@@ -41,9 +41,9 @@ class UserForm
                             ->minLength(8)
                             ->maxLength(255)
                             // only persist (dehydrate) when user fill the field
-                            ->dehydrated(fn ($state) => filled($state))
+                            ->dehydrated(fn($state) => filled($state))
                             // hash before saving
-                            ->dehydrateStateUsing(fn ($state) => filled($state) ? Hash::make($state) : null)
+                            ->dehydrateStateUsing(fn($state) => filled($state) ? Hash::make($state) : null)
                             ->confirmed(),
 
 
@@ -58,10 +58,10 @@ class UserForm
                 Section::make('Role')
                     ->schema([
                         Select::make('roles')
-                        ->label('Roles')
-                        ->relationship('roles', 'name')
-                        ->multiple()
-                        ->preload(),
+                            ->label('Roles')
+                            ->relationship('roles', 'name')
+                            ->multiple()
+                            ->preload(),
                     ])
 
                     ->columnSpanFull(),

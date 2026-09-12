@@ -3,7 +3,7 @@
 namespace App\Filament\Tenant\Resources\WorkScheduleOverrides\Schemas;
 
 use App\Models\Tenant\EmployeeAssignment;
-use App\Services\HolidayPublicService;
+use App\Models\Tenant\Holiday;
 use Carbon\Carbon;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Hidden;
@@ -41,13 +41,15 @@ class WorkScheduleOverrideForm
                     ->afterStateUpdated(function ($state, Get $get) {
                         if($get('employee_assignment_id') != null){
                             $assignment = EmployeeAssignment::find($get('employee_assignment_id'));
-                            $holiday = app(HolidayPublicService::class)->getHoliday($assignment->branch_id , Carbon::parse($state));
-                            if($holiday->isNotEmpty()){
-                                Notification::make()
-                                    ->title('Date is Holiday')
-                                    ->danger()
-                                    ->color('danger')
-                                    ->send();
+                            if ($state) {
+                                $holiday = Holiday::forBranchAndDate($assignment->branch_id, Carbon::parse($state))->get();
+                                if($holiday->isNotEmpty()){
+                                    Notification::make()
+                                        ->title('Date is Holiday')
+                                        ->danger()
+                                        ->color('danger')
+                                        ->send();
+                                }
                             }
                             // dd($isHoliday);
 

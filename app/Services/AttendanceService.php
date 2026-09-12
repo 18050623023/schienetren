@@ -61,12 +61,12 @@ class AttendanceService
         ]);
 
 
-        $workScheduleOverride = app(WorkOverrideService::class)->getWorkScheduleOverride($assignment, $data['logged_at']);
-        $holiday = app(HolidayPublicService::class)->getHoliday($assignment->branch_id , $data['logged_at']);
+        $workScheduleOverride = \App\Models\Tenant\WorkScheduleOverride::approvedForAssignmentAndDate($assignment->id, $data['logged_at'])->first();
+        $holiday = Holiday::forBranchAndDate($assignment->branch_id, $data['logged_at'])->get();
 
 
         $workShift = $assignment->workSchedule?->workScheduleToday?->workShift;
-        $isAssignmentWorkingDay = app(AssignmentService::class)->isWorkingDay($assignment, $data['logged_at']);
+        $isAssignmentWorkingDay = $assignment->isWorkingDay($data['logged_at']);
 
         // Penentuan Working Day
         $isEffectiveWorkingDay = $isAssignmentWorkingDay;

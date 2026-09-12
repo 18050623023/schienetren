@@ -24,6 +24,6 @@ class ScheduleCalendarPage extends Page
     public static function canAccess(): bool
     {
         return false;
-        // return (bool) data_get(tenant()->features, 'schedule', false);
+        // return tenant()->hasFeatureCode(\App\Enums\TenantFeature::SHIFT_MANAGEMENT);
     }
 }
