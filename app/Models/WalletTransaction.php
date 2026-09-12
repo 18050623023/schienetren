@@ -3,39 +3,37 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Stancl\Tenancy\Database\Concerns\CentralConnection;
+use Illuminate\Database\Eloquent\Relations\Relation;
 
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class WalletTransaction extends Model
 {
-    use CentralConnection;
-
     protected $fillable = [
-        'tenant_id',
-        'user_id',
-        'payment_id',
-        'type',
-        'amount',
-        'description',
+        'wallet_id', 
+        'type', 
+        'category', 
+        'amount', 
+        'balance_before', 
+        'balance_after', 
+        'reference_id', 
+        'reference_type', 
+        'description', 
+        'created_at'
     ];
 
     protected $casts = [
-        'amount' => 'decimal:2',
+        'category' => \App\Enums\TransactionCategory::class,
     ];
 
-    public function tenant(): BelongsTo
+    // Relasi Polymorphic ke Referensi
+    public function reference()
     {
-        return $this->belongsTo(Tenant::class);
+        return $this->morphTo();
     }
 
-    public function user(): BelongsTo
+    // Relasi ke Wallet
+    public function wallet()
     {
-        return $this->belongsTo(User::class);
-    }
-
-    public function payment(): BelongsTo
-    {
-        return $this->belongsTo(Payment::class);
+        return $this->belongsTo(Wallet::class);
     }
 }

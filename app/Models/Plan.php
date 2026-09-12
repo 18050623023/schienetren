@@ -3,49 +3,30 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Stancl\Tenancy\Database\Concerns\CentralConnection;
 
 class Plan extends Model
 {
-    use CentralConnection;
+    protected $fillable = ['name', 'slug', 'price', 'duration_in_days', 'grace_period_days', 'is_active'];
 
-    protected $fillable = [
-        'type',
-        'name',
-        'price',
-        'duration',
-        'duration_unit',
-        'features',
-    ];
-
-    protected $casts = [
-        'price' => 'decimal:2',
-        'features' => 'array',
-        'duration' => 'integer',
-    ];
-
-    public function userSubscriptions()
+    public function planFeatures()
     {
-        return $this->hasMany(UserSubscription::class);
+        return $this->hasMany(PlanFeature::class);
     }
 
+
     /**
-     * Menghitung tanggal kadaluarsa (valid_until) berdasarkan durasi plan.                                         
+     * Get feature value by feature enum
+     * @param \App\Enums\TenantFeature $feature
+     * @return mixed
      */
-    public function calculateValidUntil(?\Carbon\Carbon $startDate = null)
+    public function getFeatureValue(\App\Enums\TenantFeature $feature): mixed
     {
-        if (in_array($this->duration_unit, ['forever', 'one_time'])) {
-            return null;
-        }
+        $planFeature = $this->planFeatures()
+            ->whereHas('feature', function ($query) use ($feature) {
+                $query->where('code', $feature->value);
+            })
+            ->first();
 
-        $validUntil = $startDate ? $startDate->copy() : now();
-
-        return match ($this->duration_unit) {
-            'day' => $validUntil->addDays($this->duration),
-            'week' => $validUntil->addWeeks($this->duration),
-            'month' => $validUntil->addMonths($this->duration),
-            'year' => $validUntil->addYears($this->duration),
-            default => $validUntil,
-        };
+        return $planFeature ? $planFeature->value : null;
     }
 }

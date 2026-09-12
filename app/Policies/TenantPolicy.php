@@ -34,7 +34,8 @@ class TenantPolicy
             $plan = $activeSubscription->plan()->first();
             if (!$plan) return false;
 
-            $maxTenants = $plan->features[\App\Enums\TenantFeature::TENANT->value] ?? 0;
+            // Ambil limit maksimal tenant dari fungsi di model Plan
+            $maxTenants = (int) $plan->getFeatureValue(\App\Enums\TenantFeature::TENANT);
             return $authUser->tenants()->count() < $maxTenants;
             // return true;
         }

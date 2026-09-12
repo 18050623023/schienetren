@@ -6,34 +6,45 @@ use Filament\Support\Contracts\HasLabel;
 
 enum TenantFeature: string implements HasLabel
 {
-    case BRANCH = 'branch';
-    case CLIENT = 'client';
+    // Fitur Core (Masih digunakan di logic hardcode seperti TenantPolicy)
     case TENANT = 'tenant';
-    case ACM = 'acm';
+
+    // Fitur dari Database
+    case MAX_USER = 'max_user';
+    case MAX_BRANCH = 'max_branch';
+    case WA_GATEWAY = 'wa_gateway';
+    case LEAVE = 'leave';
+    case HOLIDAY = 'holiday';
+    case SHIFT_MANAGEMENT = 'shift_management';
+    case KANBAN_TECHNICIAN = 'kanban_technician';
+    case CLIENT = 'client';
 
     public function getLabel(): ?string
     {
-        return match ($this) {
-            self::BRANCH => 'Fitur Branch',
-            self::CLIENT => 'Fitur Client',
-            self::TENANT => 'Fitur Tenant',
-            self::ACM => 'Fitur Access Control Management',
-        };
+        static $labels = null;
+        if ($labels === null) {
+            $labels = \App\Models\Feature::pluck('name', 'code')->toArray();
+        }
+
+        return $labels[$this->value] ?? str($this->value)->headline()->toString();
     }
 
     public function getType(): string
     {
-        return match ($this) {
-            self::BRANCH, self::CLIENT, self::TENANT => 'number',
-            self::ACM => 'boolean',
-        };
+        static $types = null;
+        if ($types === null) {
+            $types = \App\Models\Feature::pluck('type', 'code')->toArray();
+        }
+
+        return $types[$this->value] ?? 'boolean';
     }
 
     public function getDefaultValue(): mixed
     {
-        return match ($this) {
-            self::BRANCH, self::CLIENT, self::TENANT => 0,
-            self::ACM => false,
+        return match ($this->getType()) {
+            'limit', 'number' => 0,
+            'boolean' => false,
+            default => null,
         };
     }
 
