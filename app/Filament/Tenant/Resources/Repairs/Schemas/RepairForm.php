@@ -173,7 +173,7 @@ class RepairForm
                                 if (empty($branchId)) return null;
                                 $branch = Branch::find($branchId);
                                 if (! $branch) return null;
-                                return app(RepairService::class)->generateInvoiceCode($branch);
+                                // return app(RepairService::class)->generateInvoiceCode($branch);
                             })
                             ->readOnly()
                             ->dehydrated(false)

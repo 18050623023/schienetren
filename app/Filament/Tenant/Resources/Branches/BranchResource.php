@@ -58,7 +58,8 @@ class BranchResource extends Resource
         // return (bool) data_get(tenant()->features, 'client', false);
 
 
-        if (!data_get(tenant()->features, 'branch', false)) {
+
+        if (!tenant()->hasFeatureCode(\App\Enums\TenantFeature::MAX_BRANCH)) {
             return false; // tenant tidak punya fitur → blokir resource
         }
         // Biarkan policy bekerja
