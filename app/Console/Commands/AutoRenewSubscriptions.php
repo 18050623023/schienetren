@@ -28,42 +28,44 @@ class AutoRenewSubscriptions extends Command
     {
         $this->info('Starting auto-renewal process...');
 
-        $expiringSubscriptions = UserSubscription::with('user', 'plan')
+        $expiringSubscriptions = \App\Models\Subscription::with('user', 'plan')
             ->where('status', 'active')
             ->where('auto_renew', true)
-            ->whereDate('valid_until', '<=', now()->addDay())
+            ->whereDate('ends_at', '<=', now()->addDay())
             ->get();
 
         foreach ($expiringSubscriptions as $subscription) {
             $user = $subscription->user;
             $plan = $subscription->plan;
-            $price = $subscription->price_at_purchase;
+            $price = $subscription->price; // Locked price at purchase
 
-            if ($user->wallet_balance >= $price) {
-                $user->decrement('wallet_balance', $price);
+            $wallet = $user->wallet;
+            if ($wallet && $wallet->balance >= $price) {
+                $balanceBefore = $wallet->balance;
+                $balanceAfter = $balanceBefore - $price;
                 
-                $user->walletTransactions()->create([
-                    'type' => 'debit',
+                $wallet->decrement('balance', $price);
+                
+                \App\Models\WalletTransaction::create([
+                    'wallet_id' => $wallet->id,
+                    'type' => 'out',
+                    'category' => \App\Enums\TransactionCategory::SUBSCRIPTION_PURCHASE,
                     'amount' => $price,
+                    'balance_before' => $balanceBefore,
+                    'balance_after' => $balanceAfter,
                     'description' => 'Auto-renewal: ' . $plan->name,
                 ]);
 
-                $newSubscription = UserSubscription::create([
-                    'user_id' => $user->id,
-                    'plan_id' => $plan->id,
-                    'price_at_purchase' => $price,
-                    'status' => 'pending',
-                    'auto_renew' => true,
+                // Akumulasi ends_at
+                $subscription->update([
+                    'ends_at' => (clone $subscription->ends_at)->addDays($plan->duration_in_days),
+                    'grace_period_ends_at' => (clone $subscription->ends_at)->addDays($plan->duration_in_days + $plan->grace_period_days),
                 ]);
-
-                \App\Services\BillingService::activateSubscription($newSubscription);
 
                 $this->info("Renewed {$plan->name} for user {$user->name}");
             } else {
                 $subscription->update([
                     'auto_renew' => false,
-                    // If it's already expired today
-                    'status' => now()->startOfDay()->greaterThan($subscription->valid_until) ? 'expired' : 'active',
                 ]);
                 $this->warn("Insufficient balance to renew {$plan->name} for user {$user->name}");
             }
@@ -71,33 +73,49 @@ class AutoRenewSubscriptions extends Command
 
         $this->info('Starting scheduled subscriptions activation process...');
         
-        $scheduledSubscriptions = UserSubscription::with('user', 'plan')
+        $scheduledSubscriptions = \App\Models\Subscription::with('user', 'plan')
             ->where('status', 'scheduled')
+            ->where('starts_at', '<=', now())
             ->get();
             
         foreach ($scheduledSubscriptions as $scheduled) {
             $user = $scheduled->user;
-            $activeSub = $user->getActiveSubscription(null, 'base');
+            $activeSub = $user->getActiveSubscription();
             
-            // If they don't have an active subscription, or it's expired
-            if (!$activeSub || now()->startOfDay()->greaterThan($activeSub->valid_until)) {
-                if ($activeSub && $activeSub->status === 'active') {
-                   $activeSub->update(['status' => 'expired']);
-                }
+            // Jika ada langganan yang masih nyangkut berstatus aktif, matikan.
+            if ($activeSub && $activeSub->id !== $scheduled->id) {
+               $activeSub->update(['status' => 'expired']);
+            }
 
-                $scheduled->update([
-                    'status' => 'active',
-                ]);
+            $scheduled->update([
+                'status' => 'active',
+            ]);
 
-                // Sync features to tenant if it's a base plan
-                if ($scheduled->plan && $scheduled->plan->type === 'base') {
-                    $tenant = $scheduled->payment ? $scheduled->payment->tenant : $user->tenants->first();
-                    if ($tenant) {
-                        \App\Services\BillingService::applyBasePlanFeaturesToTenant($tenant, $scheduled->plan);
-                    }
-                }
+            // Update subscription_id di tenant agar mengarah ke langganan baru ini
+            $user->tenants()->update(['subscription_id' => $scheduled->id]);
 
-                $this->info("Activated scheduled subscription {$scheduled->plan->name} for user {$user->name}");
+            // Sinkronisasi fitur paket baru ini ke Tenant DB
+            \App\Services\TenantManagerService::syncSubscriptionFeatures($scheduled);
+            
+            $this->info("Activated scheduled subscription {$scheduled->plan->name} for user {$user->name}");
+        }
+
+        $this->info('Checking for expired addons to revoke access...');
+        
+        // Cari addon yang baru saja kedaluwarsa dalam 48 jam terakhir
+        $expiredAddons = \App\Models\SubscriptionAddon::with('subscription')
+            ->where('ends_at', '<', now())
+            ->where('ends_at', '>=', now()->subDays(2))
+            ->get();
+            
+        $syncedSubs = [];
+        
+        foreach ($expiredAddons as $addon) {
+            $sub = $addon->subscription;
+            if ($sub && !in_array($sub->id, $syncedSubs)) {
+                \App\Services\TenantManagerService::syncSubscriptionFeatures($sub);
+                $syncedSubs[] = $sub->id;
+                $this->info("Revoked expired addon access for subscription {$sub->id}");
             }
         }
 

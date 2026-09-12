@@ -118,11 +118,12 @@ class SyncPermissionsToTenants extends Command
     {
         // Ekstrak Nama Model
         $modelName = class_basename($model); // Post
+        $service = app(\App\Services\PermissionService::class);
 
          if ($this->generatorOption === 'permissions' || $this->generatorOption === 'policies_and_permissions') {
 
             // $this->line("DEBUG Permissions: <comment>{$modelName}</comment>");
-            $this->syncPermissions( $modelName);
+            $service->syncPermissions($this, $modelName, Permission::class, Role::class, 'owner', 'tenant');
 
         }
 
@@ -130,146 +131,8 @@ class SyncPermissionsToTenants extends Command
 
             // $this->line("DEBUG Policies: <comment>{$this->generatorOption}</comment>");
 
-            $this->generatePolicyFile($model, $modelName);
+            $service->generatePolicyFile($this, $model, $modelName, 'App\Policies\Tenant', 'App\Models\Tenant\User', config('custom.policies.tenant_path'));
         }
-    }
-
-    // Generate Permissions
-    protected function syncPermissions($modelName)
-    {
-        $permissionSlug = strtolower(preg_replace('/(?<!^)[A-Z]/', '_$0', $modelName)); // post
-
-        $actions = config('custom.policies.methods');
-
-        // Simpan ke tenant database
-        foreach ($actions as $action) {
-
-            $permissionName = "{$action}:{$permissionSlug}";
-            if (!Permission::where('name', $permissionName)->exists()) {
-
-                Permission::firstOrCreate([
-                    'name' => $permissionName,
-                    'guard_name' => 'tenant',
-                ]);
-
-                $role = Role::findByName('owner', 'tenant');
-
-                $role->givePermissionTo($permissionName);
-
-                $this->line("   - Synced Permission: {$permissionName}");
-
-            }else {
-
-                $this->warn("   - Permission {$permissionName} already exists. Skipping creation.");
-
-            }
-        }
-    }
-
-
-
-    // Generate Policy File
-    protected function generatePolicyFile($model, $modelName) {
-
-        $actions = config('custom.policies.methods');//['viewAny', 'view', 'create', 'update', 'delete', 'restore', 'forceDelete'];
-
-        $modelVar = strtolower(preg_replace('/(?<!^)[A-Z]/', '_$0', $modelName)); // post
-
-        $policyName = "{$modelName}Policy"; // PostPolicy
-
-        $policyPath = config('custom.policies.tenant_path')."\\$policyName.php";
-
-        // Ambil string lokasi stub
-        $stubPath = base_path('stubs/filament-policy.stub');
-        $multiParam = base_path('stubs/MultiParamMethod.stub');
-        $singleParam = base_path('stubs/SingleParamMethod.stub');
-
-        // Initialize $methods
-        $methods = '';
-
-        foreach ($actions as $action) {
-
-
-            // Tentukan apakah aksi memerlukan instance model (seperti view, update, delete)
-            $needsModelInstance = in_array($action, config('custom.policies.single_parameter_methods'));
-
-            // Tentukan parameter fungsi
-            if ($needsModelInstance) {
-
-                $stubSingle = File::get($singleParam);
-
-                $methods .= str_replace(
-                    [
-                        '{{ methodName }}',
-                        '{{ permission }}',
-                    ],
-                    [
-                        $action,
-                        $action . ':' . $modelVar,
-                    ],
-                    $stubSingle
-                );
-
-            } else {
-
-                $stubMulti = File::get($multiParam);
-
-                $methods .= str_replace(
-                    [
-                        '{{ methodName }}',
-                        '{{ permission }}',
-                        '{{ model_name }}',
-                        '{{ model_variable }}'
-                    ],
-                    [
-                        $action,
-                        $action . ':' . $modelVar,
-                        $modelName,
-                        $modelVar,
-                    ],
-                    $stubMulti
-                );
-            }
-        }
-
-        $stub = File::get($stubPath);
-
-        // Lakukan penggantian placeholder
-        $content = str_replace(
-            [
-                '{{ NAMESPACE }}',
-                '{{ MODEL_USER }}',
-                '{{ MODEL_NAMESPACE }}',
-                '{{ MODEL_NAME }}',
-                '{{ POLICY_METHODS }}'
-            ],
-            [
-                'App\Policies\Tenant',
-                'App\Models\Tenant\User',
-                $model,
-                $modelName,
-                $methods,
-            ],
-            $stub
-        );
-
-        // Pastikan direktori Policies ada
-        if (!File::isDirectory(app_path('Policies\\Tenant'))) {
-            File::makeDirectory(app_path('Policies\\Tenant'), 0755, true);
-        }
-
-        if (!File::exists($policyPath)) {
-            $this->info("   - Created Policy {$policyName} at: {$policyPath}");
-
-            File::put($policyPath, $content);
-
-            return true;
-        }
-        else {
-            $this->warn("   - Policy {$policyName} already exists. Skipping file creation.");
-            return false;
-        }
-        $this->info("   - Policy {$policyName} created successfully at: {$policyPath}");
     }
 
 }
