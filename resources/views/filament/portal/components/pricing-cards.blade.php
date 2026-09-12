@@ -1,8 +1,18 @@
 <style>
     .pricing-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        grid-template-columns: repeat(1, minmax(0, 1fr));
         gap: 1.5rem;
+    }
+    @media (min-width: 768px) {
+        .pricing-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+    @media (min-width: 1024px) {
+        .pricing-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
     }
     .pricing-card {
         display: flex;
@@ -102,6 +112,7 @@
 
             <ul role="list" class="pricing-features-list">
                 @if(is_array($plan->features))
+                    {{-- @dd($plan) --}}
                     @foreach($plan->features as $key => $value)
                     <li class="pricing-feature-item">
                         @php
@@ -112,7 +123,13 @@
                             $currentPlan = $plans->firstWhere('id', $currentPlanId);
                             if ($currentPlan) {
                                 // Cari tahu apakah fitur ini ada di paket saat ini
-                                $isCurrentFeature = isset($currentPlan->features[$key]) && $currentPlan->features[$key] === $value;
+                                $isCurrentFeature = false;
+                                // dd($currentPlan->features);
+                                if (isset($currentPlan->features[$key])) {
+                                    $currVal = is_array($currentPlan->features[$key]) ? ($currentPlan->features[$key]['value'] ?? null) : $currentPlan->features[$key];
+                                    $checkVal = is_array($value) ? ($value['value'] ?? null) : $value;
+                                    $isCurrentFeature = $currVal == $checkVal;
+                                }
                                 
                                 // Coba tentukan tingkat upgrade yang sesuai
                                 if ($isCurrentFeature) {
@@ -121,8 +138,6 @@
                                     $iconColor = 'text-gray-400 dark:text-gray-600'; // Warna muted
                                 } else {
                                     // Jika fitur tidak ada di paket saat ini, tandai sebagai 'included' (akan di-upgrade)
-                                    // Anda bisa menggunakan ikon yang sama dengan 'new' atau ikon khusus 'upgrade'
-                                    // Di sini kita pakai heroicon-o-sparkles sebagai highlight upgrade
                                     $icon = 'heroicon-o-sparkles'; 
                                     $iconColor = 'text-emerald-500 dark:text-emerald-400'; // Warna hijau untuk upgrade
                                 }
@@ -134,17 +149,20 @@
                             :class="$iconColor"
                             style="width: 1.25rem; height: 1.25rem; flex-shrink: 0;"
                         />
+                        
+                        @php
+                            $featureName = is_array($value) && isset($value['name']) ? $value['name'] : Str::headline($key);
+                            $featureValue = is_array($value) && isset($value['value']) ? $value['value'] : $value;
+                            $featureType = is_array($value) && isset($value['type']) ? $value['type'] : null;
+                        @endphp
                         @if($key === 'addon_key')
-                            @php
-                                $addonLabel = \App\Enums\TenantAddon::tryFrom($value)?->getLabel() ?? $value;
-                            @endphp
-                            <span><span style="font-weight: 500;">Addon:</span> {{ $addonLabel }}</span>
+                            <span><span style="font-weight: 500;">Addon:</span> {{ is_string($featureValue) ? Str::headline($featureValue) : $featureValue }}</span>
                         @else
-                            <span><span style="font-weight: 500;">{{ Str::headline($key) }}:</span> 
-                            @if(is_bool($value))
-                                {{ $value ? 'Yes' : 'No' }}
+                            <span><span style="font-weight: 500;">{{ $featureName }}:</span> 
+                            @if(is_bool($featureValue) || $featureType === 'boolean')
+                                {{ (bool)$featureValue ? 'Yes' : 'No' }}
                             @else
-                                {{ $value }}
+                                {{ $featureValue }}
                             @endif
                             </span>
                         @endif
@@ -156,7 +174,7 @@
             </ul>
             @if (!$currentPlanId || $plan->id !== $currentPlanId)
                 <x-filament::button
-                    wire:click="subscribeToPlan({{ $plan->id }})"
+                    wire:click="{{ isset($plan->is_addon) && $plan->is_addon ? 'buyAddonAction('.$plan->id.')' : 'subscribeToPlan('.$plan->id.')' }}"
                     color="primary"
                     style="width: 100%; display: flex; justify-content: center; margin-top: auto;"
                 >

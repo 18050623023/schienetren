@@ -41,7 +41,7 @@ class BusinessesTable
                                 return $record->is_active;
                             }
 
-                            $maxTenants = $activeSubscription->plan->features[\App\Enums\TenantFeature::TENANT->value] ?? 0;
+                            $maxTenants = $activeSubscription->plan->getFeatureValue(\App\Enums\TenantFeature::TENANT) ?? 0;
 
                             $activeCount = $user->tenants()->where('is_active', true)->count();
 

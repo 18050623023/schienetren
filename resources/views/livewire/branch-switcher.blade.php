@@ -1,5 +1,5 @@
 <div>
-    @if($user->hasRole('owner') && $tenant->features['branch'])
+    @if($user->hasRole('owner') && $tenant->hasFeatureCode(\App\Enums\TenantFeature::MAX_BRANCH))
 
         <x-filament::input.wrapper>
             <x-filament::input.select wire:model.live="setCurrentBranchId">

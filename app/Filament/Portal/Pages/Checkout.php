@@ -4,10 +4,11 @@ namespace App\Filament\Portal\Pages;
 
 use Filament\Pages\Page;
 use App\Models\Plan;
-use App\Models\PaymentMethod;
-use App\Models\Payment;
-use App\Models\UserSubscription;
-use App\Services\Payment\PaymentManager;
+use App\Models\BankAccount;
+use App\Models\Invoice;
+use App\Models\InvoiceItem;
+use App\Models\PaymentConfirmation;
+use App\Models\Subscription;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Forms\Components\Select;
@@ -23,6 +24,13 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Illuminate\Http\UploadedFile;
+use App\Models\Promo;
+use App\Models\Wallet;
+use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Group;
+use Livewire\Attributes\On;
+use Illuminate\Support\Facades\Blade;
 
 class Checkout extends Page implements HasForms
 {
@@ -35,14 +43,94 @@ class Checkout extends Page implements HasForms
 
     public ?array $checkoutIntent = [];
     public ?array $data = [];
+    public ?string $appliedPromoCode = null;
+
+    #[On('promo-selected')]
+    public function applyPromoCode($promo_code)
+    {
+        $this->appliedPromoCode = $promo_code;
+        Notification::make()
+            ->title('Promo Diterapkan')
+            ->success()
+            ->send();
+        $this->unmountAction();
+    }
+
+    public function removePromoCode()
+    {
+        $this->appliedPromoCode = null;
+        Notification::make()
+            ->title('Promo Dihapus')
+            ->warning()
+            ->send();
+    }
 
     public function mount(): void
     {
         $intent = session('checkout_intent');
-
+        // dd($intent);
         if (!$intent) {
             $this->redirect(Billing::getUrl());
             return;
+        }
+
+        // Protection: Cek apakah ada invoice unpaid untuk item yang sama
+        $itemType = null;
+        $itemId = null;
+
+        if (($intent['type'] ?? '') === 'subscription') {
+            $itemType = 'plan';
+            $itemId = $intent['plan_id'] ?? null;
+        } elseif (($intent['type'] ?? '') === 'manual_topup') {
+            $itemType = 'topup';
+        } elseif (($intent['type'] ?? '') === 'addon') {
+            $itemType = 'addon';
+            $itemId = $intent['addon_id'] ?? null;
+        }
+
+        if ($itemType) {
+            $pendingInvoicesQuery = Invoice::where('user_id', Auth::id())
+                ->whereIn('status', ['unpaid', 'waiting_approval']);
+
+            $existingInvoice = null;
+
+            if ($itemType === 'plan') {
+                // Cari tagihan plan APAPUN yang masih gantung
+                $existingPlanInvoice = (clone $pendingInvoicesQuery)
+                    ->whereHas('items', function ($query) use ($itemType) {
+                        $query->where('item_type', $itemType);
+                    })->first();
+
+                if ($existingPlanInvoice) {
+                    // Karena form checkout mengharuskan upload bukti transfer, 
+                    // kita tidak boleh membatalkan tagihan lama sembarangan.
+                    // Jika ada tagihan Plan (apapun plan-nya) yang belum selesai, langsung blokir.
+                    $existingInvoice = $existingPlanInvoice;
+                }
+            } else {
+                // Untuk addon / topup, gunakan logika asal (cek spesifik item_id)
+                $existingInvoice = (clone $pendingInvoicesQuery)
+                    ->whereHas('items', function ($query) use ($itemType, $itemId) {
+                        $query->where('item_type', $itemType);
+                        if ($itemId) {
+                            $query->where('item_id', $itemId);
+                        }
+                    })
+                    ->first();
+            }
+
+            if ($existingInvoice) {
+                session()->forget('checkout_intent');
+                Notification::make()
+                    ->title('Tagihan Tertunda')
+                    ->body('Anda masih memiliki tagihan yang belum di Approve untuk item ini. Silakan follow up Admin via Whatsapp atau batalkan tagihan sebelumnya melalui halaman Billing.')
+                    ->warning()
+                    ->persistent()
+                    ->send();
+
+                $this->redirect(Billing::getUrl());
+                return;
+            }
         }
 
         $this->checkoutIntent = $intent;
@@ -53,150 +141,89 @@ class Checkout extends Page implements HasForms
     {
         $intent = $this->checkoutIntent;
         $plan = isset($intent['plan_id']) ? Plan::find($intent['plan_id']) : null;
-        $package = isset($intent['package_id']) ? \App\Models\TopupPackage::find($intent['package_id']) : null;
+        $addon = isset($intent['addon_id']) ? \App\Models\Addon::find($intent['addon_id']) : null;
         $user = Auth::user();
         $activeSub = $user->getActiveSubscription();
         $userTenants = $user->tenants;
 
         return $schema
             ->components([
-                Section::make('Ringkasan Pesanan')
+                Section::make('Makin Hemat Pakai Promo!')
+                    ->collapsed()
                     ->schema([
-                        Callout::make('subscription_alert')
-                            ->hidden(function () use ($intent, $plan, $activeSub) {
-                                if (($intent['type'] ?? '') !== 'subscription') return true;
-                                if ($plan && $plan->type === 'addon') return false;
-                                
-                                return !$activeSub;
-                            })
-                            ->heading(function () use ($plan, $activeSub) {
-                                if ($plan && $plan->type === 'addon') return 'Penambahan Addon';
-                                if (!$plan || !$activeSub || !$activeSub->plan) return '';
-                                
-                                $oldPlan = $activeSub->plan;
-                                
-                                if ($plan->id == $oldPlan->id) return 'Perpanjang Paket';
-                                return 'PENTING: Pergantian Paket';
-                            })
-                            ->description(function (Get $get) use ($plan, $userTenants, $activeSub) {
-                                if ($plan && $plan->type === 'addon') {
-                                    $tenantId = $get('tenant_id');
-                                    if ($tenantId) {
-                                        $tenant = $userTenants->where('id', $tenantId)->first();
-                                        if ($tenant) {
-                                            $addonKey = $plan->features['addon_key'] ?? null;
-                                            $currentValidUntil = $tenant->data['addons'][$addonKey] ?? null;
-                                            
-                                            if ($currentValidUntil && \Carbon\Carbon::parse($currentValidUntil)->isFuture()) {
-                                                $formattedDate = \Carbon\Carbon::parse($currentValidUntil)->translatedFormat('d F Y');
-                                                return "Addon ini sedang aktif pada bisnis yang Anda pilih hingga {$formattedDate}. Pembelian ini akan memperpanjang masa aktif Addon Anda.";
-                                            }
-                                        }
-                                    }
-                                    return 'Addon akan langsung diaktifkan setelah pembayaran berhasil.';
+                        Placeholder::make('active_promo')
+                            ->hiddenLabel()
+                            ->content(function () use ($intent, $plan, $addon) {
+                                if (!$this->appliedPromoCode) {
+                                    return new HtmlString("<div class='text-gray-500 text-sm'>Belum ada promo yang terpasang.</div>");
                                 }
-                                
-                                if (!$plan || !$activeSub || !$activeSub->plan) return '';
-                                
-                                $oldPlan = $activeSub->plan;
-                                
-                                if ($plan->id == $oldPlan->id) {
-                                    return 'Paket Anda saat ini akan diperpanjang. Sisa hari akan diakumulasikan.';
-                                }
-                                
-                                if ($plan->price >= $oldPlan->price) {
-                                    return new HtmlString('Paket baru akan langsung aktif dan menggantikan paket Anda saat ini. <strong>Sisa hari pada paket lama akan hangus.</strong>');
-                                } else {
-                                    return new HtmlString("Paket baru akan berstatus 'dijadwalkan' dan baru akan mulai aktif secara otomatis setelah masa berlaku paket Anda saat ini habis.");
-                                }
-                            })
-                            ->status(function (Get $get) use ($plan, $userTenants, $activeSub) {
-                                if ($plan && $plan->type === 'addon') {
-                                    $tenantId = $get('tenant_id');
-                                    if ($tenantId) {
-                                        $tenant = $userTenants->where('id', $tenantId)->first();
-                                        if ($tenant) {
-                                            $addonKey = $plan->features['addon_key'] ?? null;
-                                            $currentValidUntil = $tenant->data['addons'][$addonKey] ?? null;
-                                            
-                                            if ($currentValidUntil && \Carbon\Carbon::parse($currentValidUntil)->isFuture()) {
-                                                return 'info';
-                                            }
-                                        }
-                                    }
-                                    return 'success';
-                                }
-                                
-                                if (!$plan || !$activeSub || !$activeSub->plan) return 'info';
-                                
-                                $oldPlan = $activeSub->plan;
-                                
-                                if ($plan->id == $oldPlan->id) return 'info';
-                                if ($plan->price >= $oldPlan->price) return 'danger';
-                                return 'info';
-                            })
-                            ->columnSpanFull(),
-                        Placeholder::make('plan_name')
-                            ->label('Item Tagihan')
-                            ->content(function () use ($intent, $plan, $package) {
-                                if (($intent['type'] ?? '') === 'subscription') {
-                                    return $plan ? 'Langganan: ' . $plan->name : '-';
-                                } elseif (($intent['type'] ?? '') === 'topup_package') {
-                                    return $package ? 'Top Up Paket: ' . $package->name : '-';
-                                } elseif (($intent['type'] ?? '') === 'manual_topup') {
-                                    return 'Top Up Manual';
-                                }
-                                return '-';
-                            }),
-                        Placeholder::make('plan_price')
-                            ->label('Rincian Tagihan')
-                            ->content(function (Get $get) use ($intent, $plan, $package) {
-                                $price = 0;
-                                $receivedBalance = null;
+                                $promo = Promo::where('code', $this->appliedPromoCode)->first();
+                                if (!$promo) return null;
 
+                                $price = 0;
                                 if (($intent['type'] ?? '') === 'subscription') {
                                     $price = $plan ? $plan->price : 0;
-                                } elseif (($intent['type'] ?? '') === 'topup_package') {
-                                    $price = $package ? $package->price : 0;
-                                    $receivedBalance = $package ? $package->received_balance : null;
                                 } elseif (($intent['type'] ?? '') === 'manual_topup') {
                                     $price = $intent['amount'] ?? 0;
+                                } elseif (($intent['type'] ?? '') === 'addon') {
+                                    $price = $addon ? $addon->price : 0;
                                 }
 
-                                $globalAdminFee = env('GLOBAL_ADMIN_FEE', 0);
-                                $methodAdminFee = 0;
-                                if ($get('payment_method_id')) {
-                                    $method = PaymentMethod::find($get('payment_method_id'));
-                                    $methodAdminFee = $method ? $method->admin_fee : 0;
-                                }
-                                $adminFee = $globalAdminFee + $methodAdminFee;
-                                $total = $price + $adminFee;
+                                $discountAmount = $promo->calculateDiscount($price);
+                                $discountFormatted = 'Rp ' . number_format($discountAmount, 0, ',', '.');
 
-                                $html = "<div class='text-sm space-y-1' style='min-width: 200px;'>";
-                                
-                                if (($intent['type'] ?? '') === 'topup_package' && $receivedBalance !== null) {
-                                    $html .= "<div style='display: flex; justify-content: space-between;'><span>Nilai Saldo:</span> <span>Rp " . number_format($receivedBalance, 0, ',', '.') . "</span></div>";
-                                    $discount = $receivedBalance - $price;
-                                    if ($discount > 0) {
-                                        $html .= "<div style='display: flex; justify-content: space-between; color: #10b981;'><span>Diskon Promo:</span> <span>-Rp " . number_format($discount, 0, ',', '.') . "</span></div>";
-                                    }
-                                }
-
-                                $html .= "<div style='display: flex; justify-content: space-between; font-weight: 500;'><span>Subtotal:</span> <span>Rp " . number_format($price, 0, ',', '.') . "</span></div>";
-                                
-                                if ($adminFee > 0) {
-                                    $html .= "<div style='display: flex; justify-content: space-between; color: #6b7280;'><span>Biaya Admin:</span> <span>Rp " . number_format($adminFee, 0, ',', '.') . "</span></div>";
-                                }
-                                $html .= "<div style='display: flex; justify-content: space-between; font-weight: bold; padding-top: 0.5rem; margin-top: 0.5rem; border-top: 1px solid #e5e7eb;'><span>Total:</span> <span>Rp " . number_format($total, 0, ',', '.') . "</span></div>";
-                                $html .= "</div>";
-
+                                $html = "<div class='flex items-center justify-between p-3 bg-green-50 rounded-lg'>";
+                                $html .= "<div class='flex items-center gap-3'>";
+                                $html .= "<div class='text-green-600'><svg class='w-6 h-6' fill='none' viewBox='0 0 24 24' stroke-width='1.5' stroke='currentColor'><path stroke-linecap='round' stroke-linejoin='round' d='M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z' /></svg></div>";
+                                $html .= "<div>";
+                                $html .= "<div class='font-bold text-green-700 uppercase'>{$promo->code}</div>";
+                                $html .= "<div class='text-sm text-green-600'>Yeay! Kamu hemat {$discountFormatted}</div>";
+                                $html .= "</div></div></div>";
                                 return new HtmlString($html);
                             }),
-                    ])->columns(2),
+
+                        Actions::make([
+                            Action::make('selectPromo')
+                                ->label(fn() => $this->appliedPromoCode ? 'Ganti Promo' : 'Lihat Promo')
+                                ->icon('heroicon-o-tag')
+                                ->color('success')
+                                ->modalHeading('Pilih Promo')
+                                ->modalSubmitAction(false)
+                                ->modalCancelAction(false)
+                                ->modalContent(function () use ($intent, $plan, $addon) {
+                                    $price = 0;
+                                    $itemType = 'all';
+
+                                    if (($intent['type'] ?? '') === 'subscription') {
+                                        $price = $plan ? $plan->price : 0;
+                                        $itemType = 'plan';
+                                    } elseif (($intent['type'] ?? '') === 'manual_topup') {
+                                        $price = $intent['amount'] ?? 0;
+                                        $itemType = 'topup';
+                                    } elseif (($intent['type'] ?? '') === 'addon') {
+                                        $price = $addon ? $addon->price : 0;
+                                        $itemType = 'addon';
+                                    }
+
+                                    return new HtmlString(Blade::render('@livewire("promo-table-modal", ["subtotal" => $subtotal, "itemType" => $itemType])', [
+                                        'subtotal' => $price,
+                                        'itemType' => $itemType,
+                                    ]));
+                                }),
+
+                            Action::make('removePromo')
+                                ->label('Hapus')
+                                ->icon('heroicon-o-x-mark')
+                                ->color('danger')
+                                ->action('removePromoCode')
+                                ->visible(fn() => $this->appliedPromoCode !== null)
+                        ])->alignEnd(),
+                    ]),
+
 
                 Section::make('Pilih Bisnis Tujuan')
-                    ->hidden(function () use ($plan) {
-                        return !$plan || $plan->type !== 'addon';
+                    ->hidden(function () use ($intent) {
+                        return ($intent['type'] ?? '') !== 'addon';
                     })
                     ->schema([
                         Select::make('tenant_id')
@@ -209,43 +236,238 @@ class Checkout extends Page implements HasForms
 
                 Section::make('Pembayaran')
                     ->schema([
-                        Select::make('payment_method_id')
-                            ->label('Metode Pembayaran')
-                            ->options(PaymentMethod::where('is_active', true)->pluck('name', 'id'))
+                        \Filament\Forms\Components\Radio::make('payment_method')
+                            ->label('Pilih Metode Pembayaran')
+                            ->options(function () use ($intent, $user) {
+                                $options = [
+                                    'bank_transfer' => 'Transfer Bank Manual'
+                                ];
+                                if (($intent['type'] ?? '') !== 'manual_topup') {
+                                    $balance = $user->wallet->balance ?? 0;
+                                    $options['wallet'] = 'Saldo Wallet (Rp ' . number_format($balance, 0, ',', '.') . ')';
+                                }
+                                return $options;
+                            })
+                            ->descriptions(function () use ($intent, $user, $plan, $addon) {
+                                if (($intent['type'] ?? '') === 'manual_topup') return [];
+                                
+                                $total = $this->getTotalPrice($intent, $plan, $addon);
+                                $balance = $user->wallet->balance ?? 0;
+                                
+                                if ($balance < $total) {
+                                    return ['wallet' => 'Saldo tidak cukup'];
+                                }
+                                
+                                return [];
+                            })
+                            ->disableOptionWhen(function (string $value) use ($intent, $user, $plan, $addon) {
+                                if ($value !== 'wallet' || ($intent['type'] ?? '') === 'manual_topup') {
+                                    return false;
+                                }
+                                
+                                $total = $this->getTotalPrice($intent, $plan, $addon);
+                                $balance = $user->wallet->balance ?? 0;
+                                
+                                return $balance < $total;
+                            })
+                            ->default('bank_transfer')
                             ->required()
-                            ->reactive()
-                            ->afterStateUpdated(fn($state, callable $set) => $set('payment_method_id', $state)),
+                            ->reactive(),
 
-                        Placeholder::make('payment_instructions')
-                            ->label('Instruksi Pembayaran')
-                            ->hidden(fn(Get $get) => !$get('payment_method_id'))
-                            ->content(function (Get $get) {
-                                $method = PaymentMethod::find($get('payment_method_id'));
-                                if (!$method) return null;
+                        Group::make([
+                            Grid::make(3)
+                                ->schema([
+                                    Select::make('bank_account_id')
+                                        ->columnSpan(1)
+                                        ->label('Bank Tujuan')
+                                        ->options(BankAccount::where('is_active', true)->pluck('bank_name', 'id'))
+                                        ->required()
+                                        ->reactive()
+                                        ->afterStateUpdated(fn($state, callable $set) => $set('bank_account_id', $state)),
+    
+                                    Placeholder::make('payment_instructions')
+                                        ->columnSpan(2)
+                                        ->label('Instruksi Pembayaran')
+                                        ->hidden(fn(Get $get) => !$get('bank_account_id'))
+                                        ->content(function (Get $get) {
+                                            $method = BankAccount::find($get('bank_account_id'));
+                                            if (!$method) return null;
+    
+                                            $html = "<div class='text-sm text-gray-600'>";
+                                            if ($method->account_number) {
+                                                $html .= "<p class='font-semibold'>Nomor Rekening: " . $method->account_number . "</p>";
+                                            }
+                                            if ($method->account_holder) {
+                                                $html .= "<p>Atas Nama: " . $method->account_holder . "</p>";
+                                            }
+                                            if ($method->instructions) {
+                                                // $html .= "<p class='mt-2'>" . nl2br(e()) $method->instructions. "</p>";
+                                                $html .= "<p class='mt-2'>" . $method->instructions . "</p>";
+                                            }
+                                            $html .= "</div>";
+    
+                                            return new HtmlString($html);
+                                        }),
+    
+                                ]),
+                            Grid::make(2)
+                                ->schema([
+                                    \Filament\Forms\Components\TextInput::make('sender_bank_name')
+                                        ->label('Nama Bank Pengirim')
+                                        ->placeholder('BCA, Mandiri, dll.')
+                                        ->required(),
+    
+                                    \Filament\Forms\Components\TextInput::make('sender_account_name')
+                                        ->label('Nama Pemilik Rekening Pengirim')
+                                        ->placeholder('Sesuai dengan nama di rekening')
+                                        ->required(),
+                                ]),
+    
+                            FileUpload::make('receipt_path')
+                                ->label('Unggah Bukti Pembayaran')
+                                ->visibility('private')
+                                ->directory(fn() => 'file/payment-subscription/receipts/' . Auth::id())
+                                ->getUploadedFileNameForStorageUsing(
+                                    fn(UploadedFile $file): string => 'receipt-' . now()->format('Y-m-d_His') . '.' . $file->getClientOriginalExtension(),
+                                )
+                                ->required(),
+                        ])->visible(fn(Get $get) => $get('payment_method') === 'bank_transfer'),
+                    ]),
 
-                                $html = "<div class='text-sm text-gray-600'>";
-                                if ($method->account_number) {
-                                    $html .= "<p class='font-semibold'>Nomor Rekening: " . $method->account_number . "</p>";
+                Section::make('Ringkasan Pesanan')
+                    ->schema([
+                        Callout::make('subscription_alert')
+                            ->hidden(function () use ($intent, $activeSub) {
+                                if (($intent['type'] ?? '') === 'addon') return false; // Show for addon
+                                if (($intent['type'] ?? '') !== 'subscription') return true; // Hide for others
+                                return !$activeSub; // Show for subscription if there's an active sub
+                            })
+                            ->heading(function () use ($plan, $activeSub, $intent) {
+                                if (($intent['type'] ?? '') === 'addon') return 'Penambahan Addon';
+                                if (!$plan || !$activeSub || !$activeSub->plan) return '';
+
+                                $oldPlan = $activeSub->plan;
+
+                                if ($plan->id == $oldPlan->id) return 'Perpanjang Paket';
+                                return 'PENTING: Pergantian Paket';
+                            })
+                            ->description(function (Get $get) use ($plan, $userTenants, $activeSub, $intent, $addon) {
+                                if (($intent['type'] ?? '') === 'addon') {
+                                    $tenantId = $get('tenant_id');
+                                    if ($tenantId && $addon) {
+                                        $tenant = $userTenants->where('id', $tenantId)->first();
+                                        if ($tenant) {
+                                            $addonFeature = $addon->addonFeatures()->first();
+                                            $addonKey = $addonFeature ? ($addonFeature->feature->code ?? null) : null;
+                                            $currentValidUntil = $tenant->data['addons'][$addonKey] ?? null;
+
+                                            if ($currentValidUntil && \Carbon\Carbon::parse($currentValidUntil)->isFuture()) {
+                                                $formattedDate = \Carbon\Carbon::parse($currentValidUntil)->translatedFormat('d F Y');
+                                                return "Addon ini sedang aktif pada bisnis yang Anda pilih hingga {$formattedDate}. Pembelian ini akan memperpanjang masa aktif Addon Anda.";
+                                            }
+                                        }
+                                    }
+                                    return 'Addon akan langsung diaktifkan setelah pembayaran berhasil.';
                                 }
-                                if ($method->account_name) {
-                                    $html .= "<p>Atas Nama: " . $method->account_name . "</p>";
+
+                                if (!$plan || !$activeSub || !$activeSub->plan) return '';
+
+                                $oldPlan = $activeSub->plan;
+
+                                if ($plan->id == $oldPlan->id) {
+                                    return 'Paket Anda saat ini akan diperpanjang. Sisa hari akan diakumulasikan.';
                                 }
-                                if ($method->instructions) {
-                                    $html .= "<p class='mt-2'>" . nl2br(e($method->instructions)) . "</p>";
+
+                                if ($plan->price >= $oldPlan->price) {
+                                    return new HtmlString('Paket baru akan langsung aktif dan menggantikan paket Anda saat ini. <br> <strong>Sisa hari pada paket lama akan hangus.</strong> <br> <em>Catatan: Jika Anda memiliki antrean perpanjangan paket (status Scheduled), paket tersebut akan dibatalkan dan dananya akan otomatis dikembalikan ke Saldo Wallet Anda.</em>');
+                                } else {
+                                    return new HtmlString("Paket baru akan berstatus 'dijadwalkan' dan baru akan mulai aktif secara otomatis setelah masa berlaku paket Anda saat ini habis.");
                                 }
+                            })
+                            ->status(function (Get $get) use ($plan, $userTenants, $activeSub, $intent, $addon) {
+                                if (($intent['type'] ?? '') === 'addon') {
+                                    $tenantId = $get('tenant_id');
+                                    if ($tenantId && $addon) {
+                                        $tenant = $userTenants->where('id', $tenantId)->first();
+                                        if ($tenant) {
+                                            $addonFeature = $addon->addonFeatures()->first();
+                                            $addonKey = $addonFeature ? ($addonFeature->feature->code ?? null) : null;
+                                            $currentValidUntil = $tenant->data['addons'][$addonKey] ?? null;
+
+                                            if ($currentValidUntil && \Carbon\Carbon::parse($currentValidUntil)->isFuture()) {
+                                                return 'info';
+                                            }
+                                        }
+                                    }
+                                    return 'success';
+                                }
+
+                                if (!$plan || !$activeSub || !$activeSub->plan) return 'info';
+
+                                $oldPlan = $activeSub->plan;
+
+                                if ($plan->id == $oldPlan->id) return 'info';
+                                if ($plan->price >= $oldPlan->price) return 'danger';
+                                return 'info';
+                            })
+                            ->columnSpanFull(),
+                        Placeholder::make('plan_name')
+                            ->label('Item Tagihan')
+                            ->content(function () use ($intent, $plan, $addon) {
+                                if (($intent['type'] ?? '') === 'subscription') {
+                                    return $plan ? 'Langganan: ' . $plan->name : '-';
+                                } elseif (($intent['type'] ?? '') === 'addon') {
+                                    return $addon ? 'Addon: ' . $addon->name : '-';
+                                } elseif (($intent['type'] ?? '') === 'manual_topup') {
+                                    return 'Top Up Manual';
+                                }
+                                return '-';
+                            }),
+                        Placeholder::make('plan_price')
+                            ->label('Rincian Tagihan')
+                            ->content(function (Get $get) use ($intent, $plan, $addon) {
+                                $price = 0;
+                                $receivedBalance = null;
+
+                                if (($intent['type'] ?? '') === 'subscription') {
+                                    $price = $plan ? $plan->price : 0;
+                                } elseif (($intent['type'] ?? '') === 'manual_topup') {
+                                    $price = $intent['amount'] ?? 0;
+                                } elseif (($intent['type'] ?? '') === 'addon') {
+                                    $price = $addon ? $addon->price : 0;
+                                }
+
+                                // $adminFee = env('GLOBAL_ADMIN_FEE', 0);
+                                $adminFee = settingCentral('global_admin_fee', 0);
+
+                                $discountAmount = 0;
+                                if ($this->appliedPromoCode) {
+                                    $promo = Promo::where('code', $this->appliedPromoCode)->first();
+                                    if ($promo) {
+                                        $discountAmount = $promo->calculateDiscount($price);
+                                    }
+                                }
+
+                                $total = $this->getTotalPrice($intent, $plan, $addon);
+
+                                $html = "<div class='text-sm space-y-1' style='min-width: 200px;'>";
+
+                                $html .= "<div style='display: flex; justify-content: space-between; font-weight: 500;'><span>Subtotal:</span> <span>Rp " . number_format($price, 0, ',', '.') . "</span></div>";
+
+                                if ($discountAmount > 0) {
+                                    $html .= "<div style='display: flex; justify-content: space-between; color: #10b981; font-weight: 500;'><span>Diskon ({$this->appliedPromoCode}):</span> <span>-Rp " . number_format($discountAmount, 0, ',', '.') . "</span></div>";
+                                }
+
+                                if ($adminFee > 0) {
+                                    $html .= "<div style='display: flex; justify-content: space-between; color: #6b7280;'><span>Biaya Admin:</span> <span>Rp " . number_format($adminFee, 0, ',', '.') . "</span></div>";
+                                }
+                                $html .= "<div style='display: flex; justify-content: space-between; font-weight: bold; padding-top: 0.5rem; margin-top: 0.5rem; border-top: 1px solid #e5e7eb;'><span>Total:</span> <span>Rp " . number_format($total, 0, ',', '.') . "</span></div>";
                                 $html .= "</div>";
 
                                 return new HtmlString($html);
                             }),
+                    ])->columns(2),
 
-                        FileUpload::make('receipt_path')
-                            ->label('Unggah Bukti Pembayaran')
-                            ->directory(fn() => 'file/payment-subscription/receipts/' . Auth::id())
-                            ->getUploadedFileNameForStorageUsing(
-                                fn(UploadedFile $file): string => 'receipt-' . now()->format('Y-m-d_His') . '.' . $file->getClientOriginalExtension(),
-                            )
-                            ->required(),
-                    ]),
             ])
             ->statePath('data');
     }
@@ -260,87 +482,54 @@ class Checkout extends Page implements HasForms
         ];
     }
 
+    public function getTotalPrice($intent, $plan, $addon)
+    {
+        $price = 0;
+        if (($intent['type'] ?? '') === 'subscription') {
+            $price = $plan ? $plan->price : 0;
+        } elseif (($intent['type'] ?? '') === 'manual_topup') {
+            $price = $intent['amount'] ?? 0;
+        } elseif (($intent['type'] ?? '') === 'addon') {
+            $price = $addon ? $addon->price : 0;
+        }
+
+        $adminFee = settingCentral('global_admin_fee', 0);
+
+        $discountAmount = 0;
+        if ($this->appliedPromoCode) {
+            $promo = Promo::where('code', $this->appliedPromoCode)->first();
+            if ($promo) {
+                $discountAmount = $promo->calculateDiscount($price);
+            }
+        }
+
+        return $price - $discountAmount + $adminFee;
+    }
+
     public function submit(): void
     {
         $data = $this->form->getState();
         $intent = $this->checkoutIntent;
         $user = Auth::user();
-        
-        $tenantId = $data['tenant_id'] ?? null;
-        if ($tenantId) {
-            $tenant = $user->tenants()->find($tenantId);
-        } else {
-            $tenant = $user->tenants->first();
-        }
 
-        $receiptPath = $data['receipt_path'];
-        if (is_array($receiptPath)) {
-            $receiptPath = array_values($receiptPath)[0] ?? null;
-        }
+        try {
+            $action = app(\App\Filament\Portal\Pages\Checkout\SubmitCheckout::class);
+            $action->execute($data, $intent, $user, $this->appliedPromoCode);
 
-        $price = 0;
-        $paymentType = 'subscription';
-        $metadata = [];
-        $plan = null;
-
-        if (($intent['type'] ?? '') === 'subscription') {
-            $plan = Plan::findOrFail($intent['plan_id']);
-            $price = $plan->price;
-            $paymentType = 'subscription';
-        } elseif (($intent['type'] ?? '') === 'topup_package') {
-            $package = \App\Models\TopupPackage::findOrFail($intent['package_id']);
-            $price = $package->price;
-            $paymentType = 'wallet_topup';
-            $metadata['received_balance'] = $package->received_balance;
-        } elseif (($intent['type'] ?? '') === 'manual_topup') {
-            $price = $intent['amount'];
-            $paymentType = 'wallet_topup';
-        }
-
-        $globalAdminFee = env('GLOBAL_ADMIN_FEE', 0);
-        $methodAdminFee = 0;
-        $paymentMethod = PaymentMethod::find($data['payment_method_id']);
-        if ($paymentMethod) {
-            $methodAdminFee = $paymentMethod->admin_fee;
-        }
-        $adminFee = $globalAdminFee + $methodAdminFee;
-        $totalAmount = $price + $adminFee;
-
-        $payment = Payment::create([
-            'reference_number' => 'PAY-' . strtoupper(uniqid()),
-            'tenant_id' => $tenant ? $tenant->id : null,
-            'user_id' => $user->id,
-            'payment_method_id' => $data['payment_method_id'],
-            'subtotal' => $price,
-            'admin_fee' => $adminFee,
-            'amount' => $totalAmount,
-            'status' => 'pending',
-            'type' => $paymentType,
-            'metadata' => empty($metadata) ? null : $metadata,
-            'receipt_path' => $receiptPath,
-        ]);
-
-        if ($paymentType === 'subscription' && $plan) {
-            UserSubscription::create([
-                'user_id' => $user->id,
-                'plan_id' => $plan->id,
-                'payment_id' => $payment->id,
-                'price_at_purchase' => $plan->price,
-                'status' => 'pending',
-                'auto_renew' => false,
-            ]);
-        }
-
-        PaymentManager::process($payment);
-        
-        session()->forget('checkout_intent');
-
-        Notification::make()
-            ->title('Pesanan Berhasil')
+            session()->forget('checkout_intent');
+            Notification::make()
+                ->title('Pesanan Berhasil')
             ->body('Bukti pembayaran Anda telah kami terima dan akan segera diproses.')
-            ->success()
-            ->send();
+                ->success()
+                ->send();
 
-        $this->redirect(Billing::getUrl());
+            $this->redirect(Billing::getUrl());
+        } catch (\Exception $e) {
+            Notification::make()
+                ->title('Gagal Memproses')
+                ->body($e->getMessage())
+                ->danger()
+                ->send();
+        }
     }
 }
