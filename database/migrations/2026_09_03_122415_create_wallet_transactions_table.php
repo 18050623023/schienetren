@@ -13,15 +13,16 @@ return new class extends Migration
     {
         Schema::create('wallet_transactions', function (Blueprint $table) {
             $table->id();
-            $table->string('tenant_id')->nullable();
-            $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
-            $table->foreignId('payment_id')->nullable()->constrained('payments')->nullOnDelete();
-            $table->string('type'); // credit, debit
-            $table->decimal('amount', 15, 2);
-            $table->string('description')->nullable();
+            $table->foreignId('wallet_id')->constrained()->cascadeOnDelete();
+            $table->enum('type', ['in', 'out']); // in, out
+            $table->string('category', 50); // topup, subscription_purchase, etc
+            $table->decimal('amount', 14, 2);
+            $table->decimal('balance_before', 14, 2);
+            $table->decimal('balance_after', 14, 2);
+            $table->unsignedBigInteger('reference_id')->nullable();
+            $table->string('reference_type', 100)->nullable();
+            $table->string('description', 255);
             $table->timestamps();
-
-            $table->foreign('tenant_id')->references('id')->on('tenants')->onUpdate('cascade')->onDelete('cascade');
         });
     }
 

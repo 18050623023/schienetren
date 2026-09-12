@@ -13,12 +13,12 @@ return new class extends Migration
     {
         Schema::create('plans', function (Blueprint $table) {
             $table->id();
-            $table->enum('type', ['base', 'addon'])->default('base'); // base or addon
-            $table->string('name');
-            $table->decimal('price', 15, 2);
-            $table->integer('duration')->default(1);
-            $table->enum('duration_unit', ['forever', 'one_time', 'day', 'week', 'month', 'year'])->default('month');
-            $table->json('features')->nullable();
+            $table->string('name', 100);
+            $table->string('slug', 100)->unique();
+            $table->decimal('price', 12, 2)->default(0);
+            $table->integer('duration_in_days');
+            $table->integer('grace_period_days')->default(3);
+            $table->boolean('is_active')->default(true);
             $table->timestamps();
         });
     }

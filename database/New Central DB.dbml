@@ -9,27 +9,47 @@ Enum central_user_role {
 
 Enum feature_type {
   limit    // Kuota berbasis angka (misal: max_user, max_cabang)
-  boolean  // Hak akses modul aktif/tidak (misal: export_excel, wa_gateway)
+  boolean  // Akses modul aktif/tidak (misal: export_excel, wa_gateway)
 }
 
 Enum subscription_status {
   pending
   active
+  in_grace_period  // Masa tenggang (fitur tetap aktif, peringatan pembayaran)
   suspended
   expired
 }
 
 Enum invoice_status {
   unpaid
-  waiting_approval  // Client telah mengunggah bukti transfer
-  paid              // Disetujui admin / webhook sukses
-  rejected          // Ditolak admin
+  waiting_approval  // Bukti transfer telah diunggah, menunggu verifikasi admin
+  paid              // Lunas via transfer manual atau debit dompet
+  rejected          // Pembayaran ditolak admin
+  cancelled
   expired
 }
 
 Enum invoice_item_type {
-  plan
-  addon
+  plan   // Pembelian / perpanjangan Base Plan
+  addon  // Pembelian / perpanjangan Addon
+  topup  // Pengisian saldo wallet
+}
+
+Enum payment_channel {
+  manual_transfer  // Transfer ke rekening bank admin
+  wallet           // Potong saldo dompet internal
+}
+
+Enum promo_target {
+  all    // Berlaku untuk semua transaksi
+  topup  // Khusus pengisian saldo
+  plan   // Khusus base plan
+  addon  // Khusus addons
+}
+
+Enum promo_type {
+  fixed       // Potongan nominal pasti (misal: Rp 15.000)
+  percentage  // Potongan persentase (misal: 10%)
 }
 
 Enum payment_confirmation_status {
@@ -39,8 +59,8 @@ Enum payment_confirmation_status {
 }
 
 Enum wallet_transaction_type {
-  credit  // Saldo Masuk (Top Up / Refund)
-  debit   // Saldo Keluar (Beli / Auto-renew)
+  credit  // Mutasi masuk (+)
+  debit   // Mutasi keluar (-)
 }
 
 Enum wallet_transaction_category {
@@ -53,7 +73,7 @@ Enum wallet_transaction_category {
 }
 
 // ==========================================
-// 2. CENTRAL DATABASE: AUTH & MASTER FEATURES
+// 2. CENTRAL DB: AUTH & TENANCY REGISTRY
 // ==========================================
 
 Table users {
@@ -65,95 +85,19 @@ Table users {
   created_at timestamp
   updated_at timestamp
 
-  Note: 'Akun level Central (Super Admin & Owner/Client)'
-}
-
-Table features {
-  id bigint [pk, increment]
-  code varchar(50) [unique, not null, note: 'Contoh: max_user, max_cabang, wa_gateway']
-  name varchar(100) [not null]
-  type feature_type [not null]
-  description text [null]
-  created_at timestamp
-  updated_at timestamp
-
-  Note: 'Master katalog fitur sistem yang bisa dimasukkan ke Plan atau Addon'
-}
-
-Table plans {
-  id bigint [pk, increment]
-  name varchar(100) [not null, note: 'Contoh: Basic, Pro, Enterprise']
-  slug varchar(100) [unique, not null]
-  price decimal(12, 2) [not null, default: 0]
-  duration_in_days int [not null, note: 'Durasi masa aktif paket (misal: 30 atau 365)']
-  is_active boolean [not null, default: true]
-  created_at timestamp
-  updated_at timestamp
-
-  Note: 'Base plan utama yang dibuat oleh Super Root Admin'
-}
-
-Table plan_features {
-  id bigint [pk, increment]
-  plan_id bigint [not null, ref: > plans.id]
-  feature_id bigint [not null, ref: > features.id]
-  value varchar(50) [not null, note: 'Berisi angka kuota atau true/false']
-
-  indexes {
-    (plan_id, feature_id) [unique]
-  }
-}
-
-Table addons {
-  id bigint [pk, increment]
-  name varchar(100) [not null, note: 'Contoh: Ekstra 5 User, Modul WhatsApp']
-  code varchar(50) [unique, not null]
-  price decimal(12, 2) [not null, default: 0]
-  duration_in_days int [not null, note: 'Masa aktif addon']
-  is_active boolean [not null, default: true]
-  created_at timestamp
-  updated_at timestamp
-
-  Note: 'Addons terpisah yang dibuat oleh Super Root Admin'
-}
-
-Table addon_features {
-  id bigint [pk, increment]
-  addon_id bigint [not null, ref: > addons.id]
-  feature_id bigint [not null, ref: > features.id]
-  value varchar(50) [not null, note: 'Nilai limit tambahan atau true/false']
-
-  indexes {
-    (addon_id, feature_id) [unique]
-  }
-}
-
-// ==========================================
-// 3. CENTRAL DATABASE: SUBSCRIPTION & TENANCY
-// ==========================================
-
-Table subscriptions {
-  id bigint [pk, increment]
-  user_id bigint [not null, ref: > users.id]
-  plan_id bigint [not null, ref: > plans.id]
-  status subscription_status [not null, default: 'pending']
-  starts_at timestamp [null]
-  ends_at timestamp [null, note: 'Masa aktif paket dasar (Terkunci oleh sistem)']
-  created_at timestamp
-  updated_at timestamp
-
-  Note: 'Kontrak langganan aktif milik client'
+  Note: 'Akun level Central (Super Admin & Client Owner)'
 }
 
 Table tenants {
-  id varchar(255) [pk, note: 'ID unik/subdomain tenant']
+  id varchar(255) [pk, note: 'UUID atau subdomain unik tenant']
   user_id bigint [not null, ref: > users.id]
   subscription_id bigint [null, ref: > subscriptions.id]
-  data json [not null, note: 'JSON: {"tenancy_db_name": "...", "feature": {"max_user": 10, "wa_gateway": true}}']
+  data json [not null, note: 'Snapshot JSON kuota: {"tenancy_db_name": "...", "feature": {"max_user": 10}}']
+  version int [not null, default: 1, note: 'Optimistic locking counter untuk mencegah race condition']
   created_at timestamp
   updated_at timestamp
 
-  Note: 'Central registry tenant. Kolom data menyimpan limit maksimal yang di-generate sistem'
+  Note: 'Pusat data registry tenant di database Central'
 }
 
 Table domains {
@@ -164,22 +108,132 @@ Table domains {
   updated_at timestamp
 }
 
-Table subscription_addons {
+// ==========================================
+// 3. CENTRAL DB: MASTER PLANS & ADDONS
+// ==========================================
+
+Table features {
   id bigint [pk, increment]
-  subscription_id bigint [not null, ref: > subscriptions.id]
-  tenant_id varchar(255) [null, ref: > tenants.id, note: 'Spesifik dipasang ke tenant mana jika 1 client punya banyak tenant']
-  addon_id bigint [not null, ref: > addons.id]
-  qty int [not null, default: 1]
-  starts_at timestamp [not null]
-  ends_at timestamp [not null, note: 'Masa aktif addon (Terkunci oleh sistem)']
+  code varchar(50) [unique, not null, note: 'Kode fitur: max_user, export_excel, dll']
+  name varchar(100) [not null]
+  type feature_type [not null]
+  description text [null]
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table plans {
+  id bigint [pk, increment]
+  name varchar(100) [not null]
+  slug varchar(100) [unique, not null]
+  price decimal(12, 2) [not null, default: 0]
+  duration_in_days int [not null, note: 'Masa aktif paket dasar']
+  grace_period_days int [not null, default: 3, note: 'Toleransi hari saat masa perpanjangan telat']
+  is_active boolean [not null, default: true]
   created_at timestamp
   updated_at timestamp
 
-  Note: 'Catatan addon aktif per tenant yang dibeli terpisah atau bersamaan'
+  Note: 'Master Base Plan buatan Super Root Admin'
+}
+
+Table plan_features {
+  id bigint [pk, increment]
+  plan_id bigint [not null, ref: > plans.id]
+  feature_id bigint [not null, ref: > features.id]
+  value varchar(50) [not null, note: 'Angka kapasitas atau true/false']
+
+  indexes {
+    (plan_id, feature_id) [unique]
+  }
+}
+
+Table addons {
+  id bigint [pk, increment]
+  name varchar(100) [not null]
+  code varchar(50) [unique, not null]
+  price decimal(12, 2) [not null, default: 0]
+  duration_in_days int [not null]
+  grace_period_days int [not null, default: 3]
+  is_active boolean [not null, default: true]
+  created_at timestamp
+  updated_at timestamp
+
+  Note: 'Master Addons buatan Super Root Admin'
+}
+
+Table addon_features {
+  id bigint [pk, increment]
+  addon_id bigint [not null, ref: > addons.id]
+  feature_id bigint [not null, ref: > features.id]
+  value varchar(50) [not null, note: 'Nilai limit penambah atau true/false']
+
+  indexes {
+    (addon_id, feature_id) [unique]
+  }
 }
 
 // ==========================================
-// 4. CENTRAL DATABASE: CHECKOUT & MANUAL PAYMENT
+// 4. CENTRAL DB: SUBSCRIPTIONS & KONTRAK AKTIF
+// ==========================================
+
+Table subscriptions {
+  id bigint [pk, increment]
+  user_id bigint [not null, ref: > users.id]
+  plan_id bigint [not null, ref: > plans.id]
+  status subscription_status [not null, default: 'pending']
+  auto_renew boolean [not null, default: true, note: 'Izin potong saldo dompet otomatis']
+  starts_at timestamp [null]
+  ends_at timestamp [null, note: 'Masa aktif paket dasar']
+  grace_period_ends_at timestamp [null, note: 'Batas akhir tenggang sebelum dinonaktifkan total']
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table subscription_addons {
+  id bigint [pk, increment]
+  subscription_id bigint [not null, ref: > subscriptions.id]
+  tenant_id varchar(255) [null, ref: > tenants.id, note: 'Addon khusus dialokasikan ke tenant tertentu']
+  addon_id bigint [not null, ref: > addons.id]
+  qty int [not null, default: 1]
+  auto_renew boolean [not null, default: true]
+  starts_at timestamp [not null]
+  ends_at timestamp [not null, note: 'Masa aktif addon']
+  grace_period_ends_at timestamp [null]
+  created_at timestamp
+  updated_at timestamp
+}
+
+// ==========================================
+// 5. CENTRAL DB: WALLET & LEDGER MUTASI
+// ==========================================
+
+Table wallets {
+  id bigint [pk, increment]
+  user_id bigint [unique, not null, ref: - users.id]
+  balance decimal(14, 2) [not null, default: 0.00, note: 'Saldo total yang dimiliki']
+  reserved_balance decimal(14, 2) [not null, default: 0.00, note: 'Saldo terkunci untuk invoice yang sedang pending']
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table wallet_transactions {
+  id bigint [pk, increment]
+  wallet_id bigint [not null, ref: > wallets.id]
+  type wallet_transaction_type [not null]
+  category wallet_transaction_category [not null]
+  amount decimal(14, 2) [not null]
+  balance_before decimal(14, 2) [not null]
+  balance_after decimal(14, 2) [not null]
+  reference_id bigint [null, note: 'ID invoice yang memicu mutasi']
+  reference_type varchar(100) [null]
+  description varchar(255) [not null]
+  created_at timestamp
+
+  Note: 'Buku besar audit trail mutasi saldo (append-only)'
+}
+
+// ==========================================
+// 6. CENTRAL DB: UNIVERSAL BILLING & CHECKOUT
 // ==========================================
 
 Table bank_accounts {
@@ -191,29 +245,51 @@ Table bank_accounts {
   created_at timestamp
   updated_at timestamp
 
-  Note: 'Rekening bank penampung milik perusahaan untuk transfer manual'
+  Note: 'Rekening bank perusahaan untuk transfer manual'
+}
+
+Table promos {
+  id bigint [pk, increment]
+  code varchar(50) [unique, not null, note: 'Contoh: HEMAT10, TOPUPHEMAT']
+  name varchar(100) [not null]
+  target promo_target [not null, default: 'all']
+  type promo_type [not null]
+  value decimal(12, 2) [not null]
+  min_spend decimal(12, 2) [not null, default: 0]
+  max_discount decimal(12, 2) [null, note: 'Maksimal potongan jika menggunakan persen']
+  start_date timestamp [not null]
+  end_date timestamp [not null]
+  usage_limit int [null]
+  is_active boolean [not null, default: true]
+  created_at timestamp
+  updated_at timestamp
 }
 
 Table invoices {
   id bigint [pk, increment]
   invoice_number varchar(50) [unique, not null]
   user_id bigint [not null, ref: > users.id]
-  total_amount decimal(12, 2) [not null]
+  subtotal decimal(12, 2) [not null, note: 'Harga dasar / nominal murni saldo']
+  admin_fee decimal(12, 2) [not null, default: 0, note: 'Biaya admin transfer (+)']
+  promo_id bigint [null, ref: > promos.id]
+  discount_amount decimal(12, 2) [not null, default: 0, note: 'Potongan kupon promo (-)']
+  unique_code int [not null, default: 0, note: '3 digit kode verifikasi transfer manual (+)']
+  total_amount decimal(12, 2) [not null, note: 'Total riil: subtotal + admin_fee - discount + unique_code']
   status invoice_status [not null, default: 'unpaid']
-  payment_channel varchar(50) [not null, default: 'manual_transfer']
+  payment_channel payment_channel [not null, default: 'manual_transfer']
   paid_at timestamp [null]
   created_at timestamp
   updated_at timestamp
 
-  Note: 'Mencatat transaksi checkout terpisah (Bisa beli plan atau addons saja)'
+  Note: 'Universal billing invoice (Top-up, Plan, Addon, & Auto-renew)'
 }
 
 Table invoice_items {
   id bigint [pk, increment]
   invoice_id bigint [not null, ref: > invoices.id]
   item_type invoice_item_type [not null]
-  item_id bigint [not null, note: 'ID dari tabel plans atau addons']
-  tenant_id varchar(255) [null, ref: > tenants.id, note: 'Tenant tujuan jika membeli addons']
+  item_id bigint [null, note: 'ID plan / addon (NULL jika item_type = topup)']
+  tenant_id varchar(255) [null, ref: > tenants.id, note: 'Tenant target jika membeli addon']
   qty int [not null, default: 1]
   price decimal(12, 2) [not null]
 }
@@ -225,41 +301,50 @@ Table payment_confirmations {
   sender_bank_name varchar(50) [not null]
   sender_account_name varchar(100) [not null]
   transfer_amount decimal(12, 2) [not null]
-  proof_file_path varchar(255) [not null, note: 'Path gambar/file bukti transfer']
+  proof_file_path varchar(255) [not null, note: 'Path file struk transfer']
   notes text [null]
   status payment_confirmation_status [not null, default: 'pending']
-  reviewed_by bigint [null, ref: > users.id, note: 'Super Admin yang melakukan verifikasi']
+  reviewed_by bigint [null, ref: > users.id, note: 'Super Admin yang memverifikasi']
   reviewed_at timestamp [null]
   rejection_reason text [null]
   created_at timestamp
   updated_at timestamp
 
-  Note: 'Bukti transfer manual yang diunggah client untuk di-approve admin'
+  Note: 'Form konfirmasi transfer manual yang diisi client'
 }
 
+// =======================================================
+// 7. TENANT DATABASE (DATABASE TERISOLASI PER CLIENT)
+// =======================================================
 
-Table wallets {
+Table tenant_users {
   id bigint [pk, increment]
-  user_id bigint [unique, not null, ref: - users.id]
-  balance decimal(14, 2) [not null, default: 0.00]
+  name varchar(255) [not null]
+  email varchar(255) [unique, not null]
+  password varchar(255) [not null]
+  role varchar(50) [not null, note: 'Owner, Staff, Kasir, Teknisi']
   created_at timestamp
   updated_at timestamp
 
-  Note: 'Dompet saldo client di level Central untuk pembayaran & auto-renew'
+  Note: 'Pengguna operasional di dalam database masing-masing tenant'
 }
 
-Table wallet_transactions {
+Table tenant_feature_limits {
   id bigint [pk, increment]
-  wallet_id bigint [not null, ref: > wallets.id]
-  type wallet_transaction_type [not null]
-  category wallet_transaction_category [not null]
-  amount decimal(14, 2) [not null]
-  balance_before decimal(14, 2) [not null]
-  balance_after decimal(14, 2) [not null]
-  reference_id bigint [null, note: 'ID dari invoice atau subscription']
-  reference_type varchar(100) [null]
-  description varchar(255) [not null]
-  created_at timestamp
+  feature_code varchar(50) [unique, not null]
+  feature_type feature_type [not null]
+  max_value varchar(50) [not null, note: 'Batas kuota/hak akses yang di-push dari Central DB']
+  is_expired boolean [not null, default: false]
+  synced_at timestamp [not null]
 
-  Note: 'Buku besar mutasi saldo (audit trail)'
+  Note: 'Data kuota lokal tenant. Dibaca saat runtime tanpa beban ke Central DB.'
+}
+
+Table tenant_feature_toggles {
+  id bigint [pk, increment]
+  feature_code varchar(50) [unique, not null]
+  is_enabled boolean [not null, default: true, note: 'Sakelar On/Off modul milik client']
+  updated_at timestamp
+
+  Note: 'Hanya field ini yang dapat diubah bebas oleh client/owner tenant.'
 }

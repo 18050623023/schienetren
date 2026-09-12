@@ -81,7 +81,7 @@ Table wallet_transactions {
   tenant_id varchar [ref: > tenants.id, null]
   user_id bigint [ref: > users.id, null]
   payment_id bigint [ref: > payments.id, null, note: 'Reference jika saldo berasal dari top-up (payment)']
-  type varchar [note: 'credit, debit']
+  type varchar [note: 'in, out']
   amount decimal(15, 2)
   description varchar [null, note: 'Catatan/Keterangan Mutasi']
   created_at timestamp
