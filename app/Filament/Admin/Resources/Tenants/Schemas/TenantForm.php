@@ -11,6 +11,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 
 class TenantForm
@@ -61,37 +62,19 @@ class TenantForm
                 Toggle::make('is_active')
                     ->required(),
 
-                Section::make('Fitur Tenant')
-                    ->schema(function () {
-                        $toggles = [];
-                        foreach (\App\Enums\TenantFeature::cases() as $feature) {
-                            if ($feature->getType() === 'boolean') {
-                                $toggles[] = Toggle::make("features.{$feature->value}")
-                                    ->label($feature->getLabel());
-                            } else {
-                                $toggles[] = TextInput::make("features.{$feature->value}")
-                                    ->label($feature->getLabel() . ' (Limit)')
-                                    ->numeric();
-                            }
-                        }
-                        return $toggles;
-                    })
-                ->collapsible()
-                ->columnSpanFull()
-                ->columns(5),
-
-                Section::make('Addon Tenant')
-                    ->schema(function () {
-                        $addons = [];
-                        foreach (\App\Enums\TenantAddon::cases() as $addon) {
-                            $addons[] = DateTimePicker::make("addons.{$addon->value}")
-                                ->label($addon->getLabel() . ' (Valid Until)');
-                        }
-                        return $addons;
-                    })
-                ->collapsible()
-                ->columnSpanFull()
-                ->columns(3),
+                Select::make('subscription_id')
+                    ->label('Active Subscription')
+                    ->relationship(
+                                'subscription',
+                                'id',
+                                modifyQueryUsing: function (Builder $query, Get $get) {
+                                    $query->with(['user', 'plan']);
+                                },
+                            )
+                    ->getOptionLabelFromRecordUsing(fn ($record) => "{$record->user?->name} - {$record->plan?->name}")
+                    ->searchable()
+                    ->preload(),
+                
             ]);
     }
 }

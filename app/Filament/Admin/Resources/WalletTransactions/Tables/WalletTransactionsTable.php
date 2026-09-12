@@ -14,22 +14,30 @@ class WalletTransactionsTable
     {
         return $table
             ->columns([
-                TextColumn::make('tenant.id')
-                    ->searchable(),
+                TextColumn::make('wallet_id')
+                    ->numeric()
+                    ->sortable(),
                 TextColumn::make('type')
+                    ->searchable(),
+                TextColumn::make('category')
                     ->searchable(),
                 TextColumn::make('amount')
                     ->numeric()
                     ->sortable(),
+                TextColumn::make('balance_before')
+                    ->numeric()
+                    ->sortable(),
+                TextColumn::make('balance_after')
+                    ->numeric()
+                    ->sortable(),
+                TextColumn::make('reference_id')
+                    ->numeric()
+                    ->sortable(),
+                TextColumn::make('reference_type')
+                    ->searchable(),
                 TextColumn::make('description')
                     ->searchable(),
-                TextColumn::make('receipt_path')
-                    ->searchable(),
                 TextColumn::make('created_at')
-                    ->dateTime()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('updated_at')
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),

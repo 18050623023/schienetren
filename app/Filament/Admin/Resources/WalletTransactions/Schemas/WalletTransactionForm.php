@@ -2,7 +2,6 @@
 
 namespace App\Filament\Admin\Resources\WalletTransactions\Schemas;
 
-use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
 
@@ -12,16 +11,27 @@ class WalletTransactionForm
     {
         return $schema
             ->components([
-                Select::make('tenant_id')
-                    ->relationship('tenant', 'id')
-                    ->required(),
+                TextInput::make('wallet_id')
+                    ->required()
+                    ->numeric(),
                 TextInput::make('type')
+                    ->required(),
+                TextInput::make('category')
                     ->required(),
                 TextInput::make('amount')
                     ->required()
                     ->numeric(),
-                TextInput::make('description'),
-                TextInput::make('receipt_path'),
+                TextInput::make('balance_before')
+                    ->required()
+                    ->numeric(),
+                TextInput::make('balance_after')
+                    ->required()
+                    ->numeric(),
+                TextInput::make('reference_id')
+                    ->numeric(),
+                TextInput::make('reference_type'),
+                TextInput::make('description')
+                    ->required(),
             ]);
     }
 }

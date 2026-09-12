@@ -9,18 +9,20 @@ use App\Filament\Admin\Resources\Plans\Schemas\PlanForm;
 use App\Filament\Admin\Resources\Plans\Tables\PlansTable;
 use App\Models\Plan;
 use BackedEnum;
-use UnitEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use UnitEnum;
 
 class PlanResource extends Resource
 {
     protected static ?string $model = Plan::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
-    protected static string|UnitEnum|null $navigationGroup = 'Billing Management';
+    protected static string|UnitEnum|null $navigationGroup = 'Master Data';
+
+    protected static ?string $recordTitleAttribute = 'name';
 
     public static function form(Schema $schema): Schema
     {

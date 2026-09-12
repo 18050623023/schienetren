@@ -18,6 +18,7 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Illuminate\Support\Facades\Auth;
 use App\Filament\Forms\Components\GeofenceMap;
+use UnitEnum;
 
 class SettingsPage extends Page implements HasForms
 {
@@ -25,6 +26,8 @@ class SettingsPage extends Page implements HasForms
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCog6Tooth;
     protected static string|null $navigationLabel = 'Pengaturan Umum';
+    protected static string|UnitEnum|null $navigationGroup = 'Settings';
+    protected static ?int $navigationSort = 4;
 
     protected string $view = 'filament.admin.pages.settings-page';
 
@@ -37,6 +40,7 @@ class SettingsPage extends Page implements HasForms
             'central_technical_roles' => settingCentral('central_technical_roles', ['technician']),
             'color_primary' => settingCentral('color_primary', '#007bff'),
             'brand_name' => settingCentral('brand_name', 'Schienetren Central'),
+            'global_admin_fee' => settingCentral('global_admin_fee', '0'),
         ]);
     }
 
@@ -52,6 +56,12 @@ class SettingsPage extends Page implements HasForms
                 ColorPicker::make('color_primary')
                     ->label('Warna Utama Website')
                     ->nullable(),
+
+                TextInput::make('global_admin_fee')
+                    ->required()
+                    ->numeric()
+                    ->default(0.0)
+                    ->prefix('Rp'),
 
                 Select::make('central_bypass_roles')
                     ->label('Role Pengecualian (Unlimited Access)')

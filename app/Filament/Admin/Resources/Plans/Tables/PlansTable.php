@@ -5,6 +5,7 @@ namespace App\Filament\Admin\Resources\Plans\Tables;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
@@ -14,24 +15,21 @@ class PlansTable
     {
         return $table
             ->columns([
-                TextColumn::make('type')
-                    ->badge()
-                    ->searchable(),
                 TextColumn::make('name')
                     ->searchable(),
+                TextColumn::make('slug')
+                    ->searchable(),
                 TextColumn::make('price')
-                    ->money('IDR', locale: 'id')
+                    ->money()
                     ->sortable(),
-                TextColumn::make('duration')
+                TextColumn::make('duration_in_days')
                     ->numeric()
                     ->sortable(),
-                TextColumn::make('duration_unit')
-                    ->badge()
-                    ->color('info')
-                    ->searchable(),
-                TextColumn::make('user_subscriptions_count')
-                    ->counts('userSubscriptions')
-                    ->label('Subscribers'),
+                TextColumn::make('grace_period_days')
+                    ->numeric()
+                    ->sortable(),
+                IconColumn::make('is_active')
+                    ->boolean(),
                 TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()

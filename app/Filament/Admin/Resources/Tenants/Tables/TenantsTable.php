@@ -37,6 +37,9 @@ class TenantsTable
                     ->url(fn ($record) => optional($record->domains->first())->domain ? ('https://' . optional($record->domains->first())->domain) : null)
                     ->openUrlInNewTab()
                     ->searchable(),
+                TextColumn::make('subscription.plan.name')
+                    ->label('Subscription')
+                    ->placeholder('No Active Subscription'),
                 ToggleColumn::make('is_active'),
                 TextColumn::make('created_at')
                     ->dateTime()

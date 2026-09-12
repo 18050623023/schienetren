@@ -19,11 +19,18 @@ class UsersTable
                 TextColumn::make('email')
                     ->label('Email address')
                     ->searchable(),
-                TextColumn::make('roles.name')
-                    ->label('Roles')
+                TextColumn::make('role')
+                    ->label('Role')
                     ->badge()
-                    ->separator(', ')
-                    ->grow(),
+                    ->color(fn (string $state): string => match ($state) {
+                        'super_admin' => 'danger',
+                        'client' => 'success',
+                        default => 'gray',
+                    }),
+                TextColumn::make('wallet.balance')
+                    ->label('Saldo Wallet')
+                    ->money('IDR')
+                    ->sortable(),
                 TextColumn::make('email_verified_at')
                     ->dateTime()
                     ->sortable(),
