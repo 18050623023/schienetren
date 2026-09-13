@@ -41,7 +41,7 @@ class AttendanceCorrectionsTable
             ->recordActions([
                 Action::make('approve')
                     ->label('Approve')
-                    ->visible(fn ($record) => $record->status === 'pending' && Auth::user()->hasRole(['owner', 'admin', 'super_admin']))
+                    ->visible(fn ($record) => $record->status === 'pending' && Auth::user()->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin'])))
                     ->icon('heroicon-o-check-circle')
                     ->color('success')
                     ->form([
@@ -65,7 +65,7 @@ class AttendanceCorrectionsTable
                     }),
                 Action::make('reject')
                     ->label('Reject')
-                    ->visible(fn ($record) => $record->status === 'pending' && Auth::user()->hasRole(['owner', 'admin', 'super_admin']))
+                    ->visible(fn ($record) => $record->status === 'pending' && Auth::user()->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin'])))
                     ->icon('heroicon-o-x-circle')
                     ->color('danger')
                     ->form([
@@ -88,7 +88,7 @@ class AttendanceCorrectionsTable
                     }),
                 ViewAction::make(),
                 EditAction::make()
-                    ->visible(fn ($record) => $record->status === 'pending' || Auth::user()->hasRole(['owner', 'admin', 'super_admin'])),
+                    ->visible(fn ($record) => $record->status === 'pending' || Auth::user()->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin']))),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

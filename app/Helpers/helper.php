@@ -53,6 +53,7 @@ if (! function_exists('settingTenant')) {
         return $settingsCache[$key] ?? $default;
     }
 }
+<<<<<<< Updated upstream
 
 if (!function_exists('settingCentral')) {
     function settingCentral($key, $default = null)
@@ -69,3 +70,5 @@ if (!function_exists('settingCentral')) {
         return $settingsCache[$key] ?? $default;
     }
 }
+=======
+>>>>>>> Stashed changes

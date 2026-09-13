@@ -29,12 +29,12 @@ class LeaveRequestForm
                     ->getOptionLabelFromRecordUsing(fn ($record) => $record->user->name)
                     ->default(Auth::user()->employees?->id)
                     ->required()
-                    ->disabled(fn () => ! Auth::user()->hasRole(['owner', 'admin', 'super_admin']))
+                    ->disabled(fn () => ! Auth::user()->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin'])))
                     ->dehydrated()
                     ->live(),
                 Textarea::make('notes')
                     ->label('Reason Reject')
-                    ->disabled(fn () => ! Auth::user()->hasRole(['owner', 'admin', 'super_admin'])),
+                    ->disabled(fn () => ! Auth::user()->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin']))),
                 Section::make('Informasi Cuti')
                     ->columnSpan(2)
                     ->columns(2)
@@ -48,7 +48,7 @@ class LeaveRequestForm
                             ->numeric()
                             ->required()
                             ->minValue(0.5)
-                            ->disabled(fn (Get $get) => (! Auth::user()->hasRole(['owner', 'admin', 'super_admin'])) || (blank($get('employee_id')) || blank($get('leave_type_id'))))
+                            ->disabled(fn (Get $get) => (! Auth::user()->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin']))) || (blank($get('employee_id')) || blank($get('leave_type_id'))))
                             ->dehydrated()
                             ->reactive()
                             ->afterStateUpdated(function ($state, $record, callable $set, callable $get) {

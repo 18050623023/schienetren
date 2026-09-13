@@ -23,7 +23,7 @@ class LeaveRequestsTable
         return $table
             ->columns([
                 TextColumn::make('employee.user.name')
-                    ->visible(fn () => Auth::user()->hasRole(['owner', 'admin', 'super_admin']))
+                    ->visible(fn () => Auth::user()->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin'])))
                     ->searchable(),
                 TextColumn::make('leaveType.name')
                     ->searchable(),
@@ -98,7 +98,7 @@ class LeaveRequestsTable
                     }),
                 ViewAction::make(),
                 EditAction::make()
-                    ->visible(fn ($record) => $record->status === 'pending' || $user->hasRole(['owner', 'admin', 'super_admin'])),
+                    ->visible(fn ($record) => $record->status === 'pending' || $user->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin']))),
 
             ])
             ->toolbarActions([

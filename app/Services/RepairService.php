@@ -28,6 +28,27 @@ class RepairService
         ];
     }
 
+    public function generateInvoiceCode(Branch $branch, bool $lock = false): string {
+        $query = \App\Models\Tenant\RepairInvoice::query()
+            ->whereHas('repair', function ($q) use ($branch) {
+                $q->where('branch_id', $branch->id);
+            });
+
+        if ($lock) {
+            $query->lockForUpdate();
+        }
+
+        $lastInvoice = $query->max('invoice_number');
+
+        $sequence = 1;
+        if ($lastInvoice) {
+            $parts = explode('-', $lastInvoice);
+            $sequence = (int) end($parts) + 1;
+        }
+
+        return sprintf($this->invoiceCode, $branch->code, $sequence);
+    }
+
 
 }
 

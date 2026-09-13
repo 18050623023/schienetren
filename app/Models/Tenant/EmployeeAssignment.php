@@ -12,7 +12,6 @@ class EmployeeAssignment extends Model implements Ownable
 {
     use SoftDeletes;
 
-
     protected $fillable = [
         'employee_id',
         'branch_id',
@@ -86,14 +85,6 @@ class EmployeeAssignment extends Model implements Ownable
     }
 
     /**
-     * @inheritDoc
-     */
-    public function getOwnerId()
-    {
-        return $this->employee->user_id ?? null;
-    }
-
-    /**
      * Check if the given date is a working day based on the work schedule.
      */
     public function isWorkingDay(\Carbon\Carbon $date): bool
@@ -116,5 +107,13 @@ class EmployeeAssignment extends Model implements Ownable
                     ->orWhereDate('end_date', '>=', today());
             })
             ->exists();
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function getOwnerId()
+    {
+        return $this->employee->user_id ?? null;
     }
 }

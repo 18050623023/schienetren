@@ -15,6 +15,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\Auth;
 use UnitEnum;
 
 class EmployeeAssignmentResource extends Resource
@@ -26,6 +27,23 @@ class EmployeeAssignmentResource extends Resource
     protected static ?string $recordTitleAttribute = 'Employee Assignment';
 
     protected static string|UnitEnum|null $navigationGroup = 'Employees';
+
+    public static function getNavigationUrl(): string
+    {
+        $user = Auth::user();
+
+        if ($user && !$user->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin']))) {
+            $assignment = EmployeeAssignment::whereHas('employee', function ($q) use ($user) {
+                $q->where('user_id', $user->id);
+            })->first();
+
+            if ($assignment) {
+                return static::getUrl('view', ['record' => $assignment->id]);
+            }
+        }
+
+        return parent::getNavigationUrl();
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -52,5 +70,24 @@ class EmployeeAssignmentResource extends Resource
             // 'create' => CreateEmployeeAssignment::route('/create'),
             'edit' => EditEmployeeAssignment::route('/{record}/edit'),
         ];
+    }
+
+    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    {
+        $query = parent::getEloquentQuery();
+
+        $user = Auth::user();
+
+        if ($user && !$user->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin']))) {
+            $query->whereHas('employee', function ($q) use ($user) {
+                $q->where('user_id', $user->id);
+            });
+        }
+
+        $query->withoutGlobalScopes([\Illuminate\Database\Eloquent\SoftDeletingScope::class])
+            ->orderByRaw('CASE WHEN end_date IS NULL OR end_date >= CURRENT_DATE THEN 1 ELSE 0 END DESC')
+            ->orderBy('start_date', 'desc');
+
+        return $query;
     }
 }

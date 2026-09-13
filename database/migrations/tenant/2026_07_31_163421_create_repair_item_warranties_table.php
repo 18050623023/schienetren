@@ -13,13 +13,20 @@ return new class extends Migration
     {
         Schema::create('repair_item_warranties', function (Blueprint $table) {
             $table->id();
+            
             $table->foreignId('repair_item_id')->constrained('repair_items')->onDelete('cascade');
+
+            //diambil dari waranties di product
             $table->unsignedSmallInteger('duration_value')->nullable();
             $table->enum('duration_unit', ['day', 'month', 'year'])->nullable();
+            
+            // diisi berdasarkan tanggal barang di terima, lalu ditambahkan durasi
             $table->date('start_date');
             $table->date('end_date')->nullable();
+
             $table->enum('status', ['active', 'expired','void'])->default('active');
             $table->text('notes')->nullable();
+            
             $table->timestamps();
 
             $table->index('end_date');

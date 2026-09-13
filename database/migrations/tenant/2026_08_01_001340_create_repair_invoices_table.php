@@ -18,13 +18,17 @@ return new class extends Migration
             $table->string('invoice_number')->unique();
             $table->date('due_date')->nullable();
             $table->integer('subtotal');
+
             $table->foreignId('discount_id')->nullable()->constrained('discounts')->nullOnDelete();
             $table->enum('discount_type', ['percentage', 'fixed'])->default('percentage');
             $table->integer('discount_value')->default(0);
+
             $table->foreignId('tax_id')->nullable()->constrained('taxes')->nullOnDelete();
             $table->integer('tax_rate')->default(0);
             $table->integer('tax_amount')->default(0);
+
             $table->integer('shipping_fee')->default(0);
+            
             $table->integer('grand_total');
             $table->integer('paid_amount')->default(0);
             $table->integer('remaining_amount')->default(0);

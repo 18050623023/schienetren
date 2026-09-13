@@ -54,14 +54,6 @@ class WorkScheduleOverride extends Model implements Ownable
     }
 
     /**
-     * @inheritDoc
-     */
-    public function getOwnerId()
-    {
-        return $this->employeeAssignment->employee->user_id ?? null;
-    }
-
-    /**
      * Scope a query to only include approved overrides for a specific assignment and date.
      */
     public function scopeApprovedForAssignmentAndDate($query, $assignmentId, $date)
@@ -69,5 +61,13 @@ class WorkScheduleOverride extends Model implements Ownable
         return $query->where('employee_assignment_id', $assignmentId)
                      ->whereDate('date', $date)
                      ->where('approval_status', 'approved');
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function getOwnerId()
+    {
+        return $this->employeeAssignment->employee->user_id ?? null;
     }
 }

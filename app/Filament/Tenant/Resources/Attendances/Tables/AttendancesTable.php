@@ -107,7 +107,7 @@ class AttendancesTable
                     }),
                 ViewAction::make(),
                 EditAction::make()
-                    ->visible(fn ($record) => $record->requires_schedule_review && ($record->review_status === 'pending' || $user->hasRole(['owner', 'admin', 'super_admin']))),
+                    ->visible(fn ($record) => $record->requires_schedule_review && ($record->review_status === 'pending' || $user->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin'])))),
                 // EditAction::make(),
             ])
             ->toolbarActions([
