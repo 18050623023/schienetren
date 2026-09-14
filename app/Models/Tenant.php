@@ -123,7 +123,10 @@ class Tenant extends ModelsTenant implements TenantWithDatabase, HasName, Ownabl
         return $this->business_name;
     }
 
-    public function hasFeatureCode(\App\Enums\TenantFeature $feature): bool
+    /**
+     * Ambil nilai dari fitur (Bisa berupa boolean true/false atau integer kuota/limit)
+     */
+    public function getFeatureValue(\App\Enums\TenantFeature $feature)
     {
         static $featureCache = [];
         $cacheKey = $this->id . '_' . $feature->value;
@@ -132,40 +135,54 @@ class Tenant extends ModelsTenant implements TenantWithDatabase, HasName, Ownabl
             return $featureCache[$cacheKey];
         }
 
-        $featureCache[$cacheKey] = tenancy()->central(function () use ($feature) {
-            // 1. Ambil subscription yang terkait dengan tenant ini
-            $subscription = $this->subscription;
-            
-            if (!$subscription || $subscription->status !== 'active') {
+        $featureCache[$cacheKey] = $this->run(function () use ($feature) {
+            $limit = \Illuminate\Support\Facades\DB::table('tenant_feature_limits')
+                ->where('feature_code', $feature->value)
+                ->where('is_expired', false)
+                ->first();
+
+            if (!$limit) {
                 return false;
             }
 
-            // 2. Cek apakah fitur ini ada di paket (Plan) bawaannya
-            $hasInPlan = $subscription->plan->planFeatures()
-                ->whereHas('feature', function ($query) use ($feature) {
-                    $query->where('code', $feature->value);
-                })->exists();
-
-            if ($hasInPlan) {
-                return true;
+            if ($limit->feature_type === 'boolean') {
+                return ($limit->max_value == 1 || $limit->max_value === 'true');
             }
 
-            // 3. Jika tidak ada di paket, cek apakah dia membeli Addon untuk fitur ini
-            // (Misalnya melalui relasi $this->subscriptionAddons() )
-            $hasInAddons = $this->subscriptionAddons()
-                ->whereHas('addon.addonFeatures.feature', function ($query) use ($feature) {
-                    $query->where('code', $feature->value);
-                })
-                ->where(function($query) {
-                    $query->whereNull('ends_at')
-                          ->orWhere('ends_at', '>=', now());
-                })
-                ->exists();
+            if ($limit->feature_type === 'limit') {
+                return (int) $limit->max_value;
+            }
 
-            return $hasInAddons;
+            return $limit->max_value;
         });
 
         return $featureCache[$cacheKey];
+    }
+
+    /**
+     * Cek apakah tenant memiliki hak akses ke fitur (Return Boolean murni)
+     * Tetap dipertahankan agar tidak merusak kode yang sudah ada.
+     */
+    public function hasFeatureCode(\App\Enums\TenantFeature $feature): bool
+    {
+        // 1. Cek dari jatah paket langganan (tenant_feature_limits)
+        $hasSubscription = (bool) $this->getFeatureValue($feature);
+        if (!$hasSubscription) {
+            return false;
+        }
+
+        // 2. Cek status toggle on/off dari pengaturan tenant (FeatureToggle)
+        // Kita bungkus dengan $this->run() agar aman saat diakses dari Central Panel (Admin Utama)
+        $isToggleEnabled = $this->run(function () use ($feature) {
+            $toggle = \App\Models\Tenant\FeatureToggle::where('feature_code', $feature->value)->first();
+            return $toggle ? (bool) $toggle->is_enabled : true;
+        });
+
+        if (!$isToggleEnabled) {
+            return false;
+        }
+
+        return true;
     }
 
     /**

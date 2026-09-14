@@ -5,10 +5,12 @@ namespace App\Models\Tenant;
 use EduardoRibeiroDev\FilamentLeaflet\ValueObjects\Coordinate;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Models\Concerns\HasTenantLimits;
 
 class Branch extends Model
 {
     use SoftDeletes;
+    use HasTenantLimits;
 
     protected $fillable = [
         'name',
@@ -69,5 +71,19 @@ class Branch extends Model
     public function repair()
     {
         return $this->hasMany(Repair::class);
+    }
+
+    /**
+     * Check if activating a branch exceeds the tenant's max_branch feature limit.
+     * Returns a FeatureCheckResult.
+     */
+    public static function checkActiveLimit(?self $record = null): \App\DTOs\FeatureCheckResult
+    {
+        return self::checkFeatureLimit(
+            \App\Enums\TenantFeature::MAX_BRANCH,
+            'cabang aktif',
+            'is_active',
+            $record
+        );
     }
 }

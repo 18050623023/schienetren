@@ -9,7 +9,10 @@ use Filament\Forms\Form;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\ColorPicker;
+use Filament\Forms\Components\Toggle;
 use App\Models\Tenant\Setting;
+use App\Models\Tenant\FeatureLimit;
+use App\Models\Tenant\FeatureToggle;
 use Spatie\Permission\Models\Role;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Schema;
@@ -20,6 +23,7 @@ use Filament\Forms\Contracts\HasForms;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 
 class SettingsPage extends Page implements HasForms
 {
@@ -34,7 +38,7 @@ class SettingsPage extends Page implements HasForms
 
     public function mount(): void
     {
-        $this->form->fill([
+        $settings = [
             'tenant_bypass_roles' => settingTenant('tenant_bypass_roles', ['owner']),
             'tenant_technical_roles' => settingTenant('tenant_technical_roles', ['technician']),
             'invoice_prefix' => settingTenant('invoice_prefix', 'INV-'),
@@ -42,72 +46,107 @@ class SettingsPage extends Page implements HasForms
             'default_latitude' => settingTenant('default_latitude', '-7.258137'),
             'default_longitude' => settingTenant('default_longitude', '112.749306'),
             'brand_name' => settingTenant('brand_name', 'Schienetren'),
-        ]);
+        ];
+
+        // Ambil semua lisensi fitur (limit & boolean) yang di-push dari pusat
+        $featureLimits = FeatureLimit::all();
+        // Ambil status on/off tenant dari tabel toggles
+        $featureToggles = FeatureToggle::pluck('is_enabled', 'feature_code')->toArray();
+
+        foreach ($featureLimits as $limit) {
+            // Jika ada di toggles, pakai nilai tersebut. Jika belum ada, default true.
+            $settings['feature_toggle_' . $limit->feature_code] = $featureToggles[$limit->feature_code] ?? true;
+        }
+
+        $this->form->fill($settings);
     }
 
     public function form(Schema $schema): Schema
     {
+        $featureLimits = FeatureLimit::all();
+        $featureToggleComponents = [];
+
+        foreach ($featureLimits as $limit) {
+            $label = Str::title(str_replace('_', ' ', $limit->feature_code));
+            // Tambahkan keterangan limit di label jika dia tipe limit
+            if ($limit->feature_type === 'limit' && $limit->max_value) {
+                $label .= " (Max: {$limit->max_value})";
+            }
+
+            $featureToggleComponents[] = Toggle::make('feature_toggle_' . $limit->feature_code)
+                ->label($label);
+        }
+
+        $schemaComponents = [
+            TextInput::make('brand_name')
+                ->label('Brand Name')
+                ->placeholder('Schienetren'),
+
+            TextInput::make('invoice_prefix')
+                ->label('Prefix Kode Invoice')
+                ->placeholder('INV-'),
+
+            ColorPicker::make('color_primary')
+                ->label('Warna Utama Website')
+                ->nullable(),
+            Grid::make(2)
+                ->columnSpanFull()
+                ->schema([
+                    Section::make('Role')
+                        ->columns(2)
+                        ->schema([
+                            Select::make('tenant_bypass_roles')
+                                ->label('Role Pengecualian (Unlimited Access)')
+                                ->multiple()
+                                ->options(Role::pluck('name', 'name'))
+                                ->helperText('Role yang memiliki akses penuh untuk admin .'),
+
+                            Select::make('tenant_technical_roles')
+                                ->label('Role Technical Support')
+                                ->multiple()
+                                ->options(Role::pluck('name', 'name'))
+                                ->helperText('Role untuk teknisi .'),
+                        ]),
+
+                    Section::make('Default Location')
+                        // ->columnSpanFull()
+                        ->description('Set koordinat default untuk sistem absensi dan lokasi pusat.')
+                        ->schema([
+                            TextInput::make('default_latitude')
+                                ->label('Default Latitude')
+                                ->numeric()
+                                ->required(),
+                            TextInput::make('default_longitude')
+                                ->label('Default Longitude')
+                                ->numeric()
+                                ->required(),
+                            GeofenceMap::make('default_location_map')
+                                ->label('Pilih Lokasi di Peta')
+                                ->columnSpanFull()
+                                ->live()
+                                ->latitudeField('default_latitude')
+                                ->longitudeField('default_longitude')
+                                ->config(fn() => [
+                                    'mode' => 'admin',
+                                    'zoom' => 15,
+                                    'height' =>200
+                                ])
+                                ->dehydrated(false), // kita tidak menyimpan field map ini sendiri ke db
+                        ])->columns(2),
+                ]),
+        ];
+
+        if (count($featureToggleComponents) > 0) {
+            $schemaComponents[] = Section::make('Feature Configuration')
+                ->description('Aktifkan atau nonaktifkan modul/fitur yang ingin digunakan oleh cabang ini.')
+                ->schema($featureToggleComponents)
+                ->columns(3)
+                ->columnSpanFull();
+        }
+
         return $schema
             ->columns(3)
-            ->components([
-                TextInput::make('brand_name')
-                    ->label('Brand Name')
-                    ->placeholder('Schienetren'),
-
-                TextInput::make('invoice_prefix')
-                    ->label('Prefix Kode Invoice')
-                    ->placeholder('INV-'),
-
-                ColorPicker::make('color_primary')
-                    ->label('Warna Utama Website')
-                    ->nullable(),
-                Grid::make(2)
-                    ->columnSpanFull()
-                    ->schema([
-
-                        Section::make('Role')
-                            ->columns(2)
-                            ->schema([
-                                Select::make('tenant_bypass_roles')
-                                    ->label('Role Pengecualian (Unlimited Access)')
-                                    ->multiple()
-                                    ->options(Role::pluck('name', 'name'))
-                                    ->helperText('Role yang memiliki akses penuh untuk admin .'),
-
-                                Select::make('tenant_technical_roles')
-                                    ->label('Role Technical Support')
-                                    ->multiple()
-                                    ->options(Role::pluck('name', 'name'))
-                                    ->helperText('Role untuk teknisi .'),
-                            ]),
-
-                        Section::make('Default Location')
-                            // ->columnSpanFull()
-                            ->description('Set koordinat default untuk sistem absensi dan lokasi pusat.')
-                            ->schema([
-                                TextInput::make('default_latitude')
-                                    ->label('Default Latitude')
-                                    ->numeric()
-                                    ->required(),
-                                TextInput::make('default_longitude')
-                                    ->label('Default Longitude')
-                                    ->numeric()
-                                    ->required(),
-                                GeofenceMap::make('default_location_map')
-                                    ->label('Pilih Lokasi di Peta')
-                                    ->columnSpanFull()
-                                    ->live()
-                                    ->latitudeField('default_latitude')
-                                    ->longitudeField('default_longitude')
-                                    ->config(fn() => [
-                                        'mode' => 'admin',
-                                        'zoom' => 15,
-                                        'height' =>200
-                                    ])
-                                    ->dehydrated(false), // kita tidak menyimpan field map ini sendiri ke db
-                            ])->columns(2),
-                    ]),
-            ])
+            ->components($schemaComponents)
             ->statePath('data');
     }
 
@@ -116,10 +155,20 @@ class SettingsPage extends Page implements HasForms
         $data = $this->form->getState();
 
         foreach ($data as $key => $value) {
-            Setting::updateOrCreate(
-                ['key' => $key],
-                ['value' => $value]
-            );
+            if (str_starts_with($key, 'feature_toggle_')) {
+                $featureCode = str_replace('feature_toggle_', '', $key);
+                
+                // Simpan state on/off tenant secara mandiri
+                FeatureToggle::updateOrCreate(
+                    ['feature_code' => $featureCode],
+                    ['is_enabled' => $value]
+                );
+            } else {
+                Setting::updateOrCreate(
+                    ['key' => $key],
+                    ['value' => $value]
+                );
+            }
         }
 
         Notification::make()
