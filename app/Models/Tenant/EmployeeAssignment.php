@@ -12,6 +12,7 @@ class EmployeeAssignment extends Model implements Ownable
 {
     use SoftDeletes;
 
+
     protected $fillable = [
         'employee_id',
         'branch_id',
@@ -54,6 +55,16 @@ class EmployeeAssignment extends Model implements Ownable
     public function attendance()
     {
         return $this->hasMany(Attendance::class);
+    }
+
+    public function repairTechnicians()
+    {
+        return $this->hasMany(RepairTechnician::class);
+    }
+
+    public function repairTechnicianCommissions(): \Illuminate\Database\Eloquent\Relations\HasManyThrough
+    {
+        return $this->hasManyThrough(RepairTechnicianCommission::class, RepairTechnician::class);
     }
 
 

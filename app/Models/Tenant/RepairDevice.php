@@ -11,6 +11,7 @@ class RepairDevice extends Model
     protected $fillable = [
         'id',
         'repair_id',
+        'repair_handover_id',
         'device_type_id',
         'brand_id',
         'model',
@@ -23,6 +24,7 @@ class RepairDevice extends Model
         'diagnosis',
         'notes',
         'status',
+        'current_stage',
         'position',
         'estimated_finish',
         'finished_at',
@@ -39,7 +41,68 @@ class RepairDevice extends Model
     protected static function booted()
     {
         static::updated(function (RepairDevice $device) {
+            // if ($device->wasChanged('status')) {
             if ($device->isDirty('status')) {
+
+                // Auto-assign primary technician
+                if (in_array($device->status, [\App\Enums\RepairDeviceStatus::Checking, \App\Enums\RepairDeviceStatus::InProgress])) {
+                    if (!$device->primaryTechnician()->exists()) {
+                        $user = \Illuminate\Support\Facades\Auth::user();
+                        if ($user && $user->employees) {
+                            $activeAssignment = $user->employees->assignments()
+                                ->where(function ($q) {
+                                    $q->whereNull('end_date')
+                                      ->orWhereDate('end_date', '>=', now());
+                                })
+                                ->latest()
+                                ->first();
+
+                            if ($activeAssignment) {
+                                $device->technicians()->create([
+                                    'employee_assignment_id' => $activeAssignment->id,
+                                    'role' => 'primary',
+                                ]);
+                            }
+                        }
+                    } else {
+                        // Jika sudah ada primary, cek apakah ini tiket handover yang baru diambil dari Todo
+                        $originalStatus = $device->getOriginal('status');
+                        $originalStatusValue = $originalStatus instanceof \BackedEnum ? $originalStatus->value : $originalStatus;
+
+                        if ($originalStatusValue === \App\Enums\RepairDeviceStatus::Todo->value && $device->current_stage === 'software') {
+                            $user = \Illuminate\Support\Facades\Auth::user();
+                            if ($user && $user->employees) {
+                                $activeAssignment = $user->employees->assignments()
+                                    ->where(function ($q) {
+                                        $q->whereNull('end_date')
+                                          ->orWhereDate('end_date', '>=', now());
+                                    })
+                                    ->latest()
+                                    ->first();
+
+                                if ($activeAssignment) {
+                                    // Pastikan dia belum terdaftar sebagai teknisi di device ini
+                                    if (!$device->technicians()->where('employee_assignment_id', $activeAssignment->id)->exists()) {
+                                        $device->technicians()->create([
+                                            'employee_assignment_id' => $activeAssignment->id,
+                                            // Role baru: specialist
+                                            'role' => 'specialist',
+                                        ]);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } elseif ($device->status === \App\Enums\RepairDeviceStatus::Todo) {
+                    if ($device->current_stage === 'software') {
+                        // Hapus HANYA teknisi spesialis (Joko/Teknisi Software yang batal), pertahankan primary (Budi/Teknisi Hardware)
+                        $device->technicians()->where('role', 'specialist')->delete();
+                    } else {
+                        // Jika masih di tahap hardware dan dikembalikan ke Todo, hapus semuanya (batal total)
+                        $device->technicians()->delete();
+                    }
+                }
+
                 $repair = $device->repair;
                 if (!$repair) return;
 
@@ -52,10 +115,10 @@ class RepairDevice extends Model
                 $hasChecking = $hasStatus(\App\Enums\RepairDeviceStatus::Checking);
                 $hasWaitingConfirmation = $hasStatus(\App\Enums\RepairDeviceStatus::WaitingConfirmation);
                 $hasReadyPickup = $hasStatus(\App\Enums\RepairDeviceStatus::ReadyPickup);
+                $hasTodo = $hasStatus(\App\Enums\RepairDeviceStatus::Todo);
                 
-                // Kumpulkan value dari status in-progress
+                // Kumpulkan value dari status in-progress (kecuali Todo)
                 $inProgressStatuses = [
-                    \App\Enums\RepairDeviceStatus::Todo->value,
                     \App\Enums\RepairDeviceStatus::InProgress->value,
                     \App\Enums\RepairDeviceStatus::WaitingParts->value,
                     \App\Enums\RepairDeviceStatus::QC->value,
@@ -68,10 +131,12 @@ class RepairDevice extends Model
                     $newRepairStatus = \App\Enums\RepairStatus::Checking;
                 } elseif ($hasWaitingConfirmation) {
                     $newRepairStatus = \App\Enums\RepairStatus::WaitingConfirmation;
-                } elseif ($hasReadyPickup && $hasInProgress) {
+                } elseif ($hasReadyPickup && ($hasInProgress || $hasTodo)) {
                     $newRepairStatus = \App\Enums\RepairStatus::PartialyDone;
                 } elseif ($hasInProgress) {
                     $newRepairStatus = \App\Enums\RepairStatus::InService;
+                } elseif ($hasTodo) {
+                    $newRepairStatus = \App\Enums\RepairStatus::Incoming;
                 } elseif ($hasReadyPickup) {
                     $newRepairStatus = \App\Enums\RepairStatus::ReadyToPickup;
                 } else {
@@ -112,6 +177,11 @@ class RepairDevice extends Model
         return $this->belongsTo(Brand::class);
     }
 
+    public function getBrandModelAttribute()
+    {
+        return trim(($this->brand->name ?? '') . ' ' . $this->model);
+    }
+
     public function repairItems()
     {
         return $this->hasMany(RepairItem::class);
@@ -131,5 +201,10 @@ class RepairDevice extends Model
     public function technicians()
     {
         return $this->hasMany(RepairTechnician::class);
+    }
+
+    public function repairHandover()
+    {
+        return $this->belongsTo(RepairHandover::class);
     }
 }

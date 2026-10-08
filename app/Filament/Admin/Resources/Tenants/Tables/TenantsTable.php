@@ -2,6 +2,7 @@
 
 namespace App\Filament\Admin\Resources\Tenants\Tables;
 
+use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -54,6 +55,25 @@ class TenantsTable
                 // TrashedFilter::make(),
             ])
             ->recordActions([
+
+                Action::make('sync_features')
+                    ->label('Sync Features')
+                    ->icon('heroicon-o-arrow-path')
+                    ->color('warning')
+                    ->requiresConfirmation()
+                    ->modalHeading('Sinkronisasi Ulang Fitur')
+                    ->modalDescription('Tindakan ini akan menghitung ulang seluruh limit fitur tenant berdasarkan Plan dan Addon terbarunya. Lanjutkan?')
+                    ->action(function ($record) {
+                        // dd($record->subscription());
+                        // Asumsi $record adalah model Subscription
+                        \App\Services\TenantManagerService::syncSubscriptionFeatures($record->subscription);
+                        
+                        \Filament\Notifications\Notification::make()
+                            ->title('Fitur berhasil disinkronkan!')
+                            ->success()
+                            ->send();
+                    })
+                ,
                 EditAction::make(),
                 DeleteAction::make(),
                 // ForceDeleteAction::make(),

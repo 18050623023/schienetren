@@ -32,17 +32,19 @@ class StockOpnameItemSerialTable extends Component implements HasForms, HasTable
     {
         $item = StockOpnameItem::with('stockOpname')->find($this->itemId);
 
-        if ($item?->stockOpname?->type === 'initial') {
-            $query = ProductSerial::query()
-                ->where('product_variant_id', $item->product_variant_id)
-                ->where('branch_id', $item->branch_id);
-        } else {
-            $query = StockOpnameItemSerial::query()
-                ->where('stock_opname_item_id', $this->itemId);
-        }
+        // if ($item?->stockOpname?->type === 'initial') {
+        //     $query = ProductSerial::query()
+        //         ->where('product_variant_id', $item->product_variant_id)
+        //         ->where('branch_id', $item->branch_id);
+        // } else {
+        $query = StockOpnameItemSerial::query()
+            ->where('stock_opname_item_id', $this->itemId);
+        // }
+
 
         return $table
-            ->query($query ?? ProductSerial::query()->whereNull('id'))
+            // ->query($query ?? ProductSerial::query()->whereNull('id'))
+            ->query($query)
             ->columns([
                 TextColumn::make('serial_number')
                     ->label('Serial Number')

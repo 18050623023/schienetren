@@ -5,6 +5,7 @@ namespace App\Models\Tenant;
 use App\Enums\RepairStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Log;
 
 class Repair extends Model
 {
@@ -25,6 +26,166 @@ class Repair extends Model
         'received_by',
         'canceled_by',
     ];
+
+    protected static function booted(): void
+    {
+        static::updated(function (Repair $repair) {
+            // if ($repair->isDirty('status')) {
+            if ($repair->wasChanged('status') && $repair->status === RepairStatus::Delivered) {
+                self::generateRepairCommissions($repair);
+                self::generateRepairWarranties($repair);
+                self::completeWarrantyClaim($repair);
+            }
+        });
+    }
+
+    protected static function generateRepairCommissions(Repair $repair): void
+    {
+        $repair->load([
+            'repairDevices.repairItems.productVariant.product',
+            'repairDevices.technicians.employeeAssignment.compensationPackages' => function ($query) {
+                $query->where('compensation_assignments.start_date', '<=', today())
+                      ->where(function ($q) {
+                          $q->whereNull('compensation_assignments.end_date')
+                            ->orWhere('compensation_assignments.end_date', '>=', today());
+                      })->with(['packageComponents' => function ($q) {
+                          $q->whereIn('based_on', [
+                              \App\Enums\CompensationPackageComponentBasedOn::RepairItem,
+                              \App\Enums\CompensationPackageComponentBasedOn::RepairService,
+                          ]);
+                      }]);
+            }
+        ]);
+        
+
+        foreach ($repair->repairDevices as $device) {
+            if ($device->technicians->isEmpty()) {
+                continue;
+            }
+
+            foreach ($device->technicians as $technician) {
+                $assignment = $technician->employeeAssignment;
+                if (!$assignment || $assignment->compensationPackages->isEmpty()) {
+                    continue;
+                }
+
+                foreach ($assignment->compensationPackages as $package) {
+                    foreach ($package->packageComponents as $component) {
+                        if (in_array($component->based_on, [\App\Enums\CompensationPackageComponentBasedOn::RepairItem, \App\Enums\CompensationPackageComponentBasedOn::RepairService])) {
+                            foreach ($device->repairItems as $item) {
+                                $productType = $item->productVariant?->product?->type ?? 'product';
+
+                                if ($component->based_on === \App\Enums\CompensationPackageComponentBasedOn::RepairItem && $productType === 'service') {
+                                    continue;
+                                }
+                                if ($component->based_on === \App\Enums\CompensationPackageComponentBasedOn::RepairService && $productType !== 'service') {
+                                    continue;
+                                }
+
+                                $commissionNominal = 0;
+
+                                if ($component->calc_type === 'percentage') {
+                                    $commissionNominal = ($component->value / 100) * $item->subtotal_item;
+                                } elseif ($component->calc_type === 'amount_per_unit') {
+                                    $commissionNominal = $component->value * ($item->qty ?? 1);
+                                } elseif ($component->calc_type === 'fixed') {
+                                    $commissionNominal = $component->value;
+                                } 
+                                // Log::info('Package Components:', [
+                                //         'Total komisi' => $commissionNominal
+                                //     ]);
+
+                                // UNCOMMENT JIKA TIPE KOMISI FORMULA SUDAH IMPLEMENTASI 
+                                // elseif ($component->calc_type === 'formula') {
+                                //     // ponytail: simplifikasi evaluasi formula. 
+                                //     // Saat ini formula belum dievaluasi secara dinamis.
+                                //     $commissionNominal = 0;
+                                // }
+
+                                if ($commissionNominal > 0) {
+                                    \App\Models\Tenant\RepairTechnicianCommission::updateOrCreate(
+                                        [
+                                            'repair_technician_id' => $technician->id,
+                                            'repair_item_id' => $item->id,
+                                            'compensation_component_id' => $component->compensation_component_id,
+                                        ],
+                                        [
+                                            'amount' => $commissionNominal,
+                                            'notes' => 'Auto generated from ' . ($productType === 'service' ? 'Repair Service' : 'Repair Item') . ': ' . ($item->productVariant?->name ?? 'Item'),
+                                        ]
+                                    );
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    protected static function generateRepairWarranties(Repair $repair): void
+    {
+        $repair->loadMissing(['repairDevices.repairItems.productVariant.product', 'warrantyClaim.repairItemWarranty']);
+        
+        $isWarrantyClaim = $repair->warrantyClaim !== null;
+        $originalWarrantyEndDate = $isWarrantyClaim ? $repair->warrantyClaim->repairItemWarranty?->end_date : null;
+
+        foreach ($repair->repairDevices as $device) {
+            foreach ($device->repairItems as $item) {
+                $product = $item->productVariant?->product;
+                
+                if ($product && $product->warranty_value > 0) {
+                    $startDate = $repair->delivered_at ? \Carbon\Carbon::parse($repair->delivered_at) : now();
+                    
+                    if ($isWarrantyClaim && $originalWarrantyEndDate) {
+                        // Ponytail: Poin 3 - Carry-over masa garansi. Teruskan sisa waktu dari garansi awal.
+                        $endDate = \Carbon\Carbon::parse($originalWarrantyEndDate);
+                        if ($endDate->isPast()) {
+                            // Jika garansi awal sudah habis saat perbaikan RMA selesai, tidak ada garansi lanjutan.
+                            continue;
+                        }
+                    } else {
+                        $endDate = match($product->warranty_unit) {
+                            'day' => $startDate->copy()->addDays($product->warranty_value),
+                            'month' => $startDate->copy()->addMonths($product->warranty_value),
+                            'year' => $startDate->copy()->addYears($product->warranty_value),
+                            default => null
+                        };
+                    }
+
+                    if ($endDate) {
+                        \App\Models\Tenant\RepairItemWarranty::updateOrCreate(
+                            [
+                                'repair_item_id' => $item->id,
+                            ],
+                            [
+                                'duration_value' => $product->warranty_value,
+                                'duration_unit' => $product->warranty_unit,
+                                'start_date' => $startDate,
+                                'end_date' => $endDate,
+                                'status' => 'active',
+                            ]
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    protected static function completeWarrantyClaim(Repair $repair): void
+    {
+        if ($repair->warrantyClaim && $repair->warrantyClaim->status !== 'completed') {
+            $solution = $repair->warrantyClaim->solution;
+            if (empty($solution)) {
+                $solution = 'Perbaikan garansi telah diselesaikan pada tiket repair: ' . $repair->code;
+            }
+
+            $repair->warrantyClaim->update([
+                'status' => 'completed',
+                'solution' => $solution
+            ]);
+        }
+    }
 
     protected function casts(): array
     {
@@ -53,6 +214,11 @@ class Repair extends Model
     //     return $this->hasManyThrough(RepairItem::class, RepairDevice::class);
     // }
 
+    public function repairHandover()
+    {
+        return $this->hasOne(RepairHandover::class);
+    }
+
     public function repairInvoice()
     {
         return $this->hasOne(RepairInvoice::class);
@@ -76,5 +242,11 @@ class Repair extends Model
     public function canceledBy()
     {
         return $this->belongsTo(User::class, 'canceled_by');
+    }
+
+
+    public function warrantyClaim()
+    {
+        return $this->hasOne(RepairWarrantyClaim::class, 'new_repair_id');
     }
 }

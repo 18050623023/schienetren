@@ -41,6 +41,6 @@ class StockMovement extends Model
     // product Serial
     public function productSerials()
     {
-        return $this->belongsToMany(productSerial::class,'stock_movement_serials');
+        return $this->belongsToMany(productSerial::class, 'stock_movement_serials')->withTimestamps();
     }
 }

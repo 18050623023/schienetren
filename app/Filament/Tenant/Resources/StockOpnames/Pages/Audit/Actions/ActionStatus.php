@@ -25,7 +25,7 @@ class ActionStatus
             foreach ($opname->items as $item) {
 
                 match ($opname->type) {
-                    'initial' => static::postInitialItem($item),
+                    'initial' => static::postInitialItem($opname, $item),
                     'regular'   => static::postAuditItem($opname, $item),
                     // default   => throw new \Exception('Tipe opname tidak dikenal'),
                     default => abort(403, 'Tipe opname tidak dikenal'),
@@ -45,29 +45,64 @@ class ActionStatus
             ->send();
     }
 
-    protected static function postInitialItem($item): void
+    protected static function postInitialItem(StockOpname $opname, $item): void
     {
-        // dd($item);
-        // Update stocks table
-        // Use updateOrCreate to keep a running stock per branch & product
-        $stock = Stock::where('product_id', $item['product_id'])
-                    ->where('product_variant_id', $item['product_variant_id'])
-                    ->where('branch_id', $item['branch_id'])
-                    ->first();
-        if ($stock) {
-            // Set to qty from opname OR add? For initial opname we often set to exact value.
-            // Here we set to the opname qty (override) — adjust behavior if you want additive.
-            $stock->stock = $item['actual_qty'];
-            $stock->save();
-        } else {
-            Stock::create([
-                'product_id' => $item['product_id'],
-                'product_variant_id' => $item['product_variant_id'] ?? null,
-                'branch_id' => $item['branch_id'],
-                'stock' => $item['actual_qty'],
-            ]);
+        $stock = Stock::firstOrCreate(
+            [
+                'product_id' => $item->product_id,
+                'product_variant_id' => $item->product_variant_id,
+                'branch_id' => $item->branch_id,
+            ],
+            [
+                'stock' => 0,
+            ]
+        );
+        
+        $oldStockQty = $stock->stock;
+        
+        $stock->update([
+            'stock' => $item->actual_qty,
+        ]);
+        
+        $difference = $item->actual_qty - $oldStockQty;
+        
+        $serialIds = [];
+        if ($item->serials) {
+            foreach ($item->serials as $serial) {
+                $productSerial = ProductSerial::updateOrCreate(
+                    [
+                        'branch_id' => $item->branch_id,
+                        'product_variant_id' => $item->product_variant_id,
+                        'serial_number' => $serial->serial_number,
+                    ],
+                    [
+                        'status' => 'available',
+                    ]
+                );
+                
+                if ($productSerial->status !== 'available') {
+                    $productSerial->update([
+                        'status' => 'available',
+                    ]);
+                }
+                
+                $serialIds[] = $productSerial->id;
+            }
         }
 
+        if ($difference !== 0) {
+            StockMovementService::create(
+                source: $opname,
+                attributes: [
+                    'branch_id' => $opname->branch_id,
+                    'product_id' => $item->product_id,
+                    'product_variant_id' => $item->product_variant_id,
+                    'direction' => $difference > 0 ? 'in' : 'out',
+                    'quantity' => abs($difference),
+                ],
+                serialIds: $serialIds,
+            );
+        }
     }
 
     protected static function postAuditItem(StockOpname $opname, $item): void

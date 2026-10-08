@@ -9,6 +9,7 @@ use App\Filament\Tenant\Resources\EmployeeAssignments\Pages\ViewEmployeeAssignme
 use App\Filament\Tenant\Resources\EmployeeAssignments\Schemas\EmployeeAssignmentForm;
 use App\Filament\Tenant\Resources\EmployeeAssignments\Tables\EmployeeAssignmentsTable;
 use App\Filament\Tenant\Resources\EmployeeAssignments\RelationManagers\CompensationPackagesRelationManager;
+use App\Filament\Tenant\Resources\EmployeeAssignments\RelationManagers\RepairTechnicianCommissionsRelationManager;
 use App\Models\Tenant\EmployeeAssignment;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -58,7 +59,8 @@ class EmployeeAssignmentResource extends Resource
     public static function getRelations(): array
     {
         return [
-            CompensationPackagesRelationManager::class
+            RepairTechnicianCommissionsRelationManager::class,
+            CompensationPackagesRelationManager::class,
         ];
     }
 

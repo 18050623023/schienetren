@@ -3,6 +3,7 @@
 namespace App\Filament\Tenant\Resources\Repairs\Schemas;
 
 use App\Enums\Color;
+use App\Filament\Tenant\Resources\Repairs\Helpers\RepairFormLogic;
 use App\Models\Tenant\ChecklistTemplate;
 use App\Models\Tenant\ProductVariant;
 use App\Models\Tenant\Repair;
@@ -12,7 +13,7 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\Actions\Action as FormsAction;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
-use Filament\Forms\Components\Placeholder;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Repeater\TableColumn;
 use Filament\Forms\Components\Select;
@@ -34,8 +35,12 @@ use YousefAman\ModalRepeater\ModalRepeater;
 use Filament\Tables\Columns\ImageColumn;
 
 use Filament\Forms\Components\ViewField;
+use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Text;
+use Filament\Support\Enums\TextSize;
+use Filament\Support\Icons\Heroicon;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class RepairFormDevice
@@ -65,12 +70,29 @@ class RepairFormDevice
     {
         $branchId = session('current_branch_id') ?? self::getNestedFieldValue($get, 'branch_id', $parentGet);
 
-        return \App\Models\Tenant\EmployeeAssignment::with(['employee.user', 'branch'])
+        return \App\Models\Tenant\EmployeeAssignment::with(['employee.user', 'employee.skills.skillSpecialization', 'branch'])
             ->whereHas('employee', fn($query) => $query->where('is_active', true))
             ->when($branchId, fn($query) => $query->where('branch_id', $branchId))
             ->where(fn($query) => $query->whereNull('end_date')->orWhere('end_date', '>=', now()))
             ->get()
-            ->mapWithKeys(fn($a) => [$a->id => ($a->employee?->name ?? 'Unknown') . ($a->branch ? ' - ' . $a->branch->name : '')])
+            ->mapWithKeys(function ($a) {
+                $name = $a->employee?->name ?? 'Unknown';
+                $branchName = $a->branch ? ' - ' . $a->branch->name : '';
+                $skills = '';
+
+                if ($a->employee && $a->employee->skills->isNotEmpty()) {
+                    $skillNames = $a->employee->skills
+                        ->map(fn($skill) => $skill->skillSpecialization?->name)
+                        ->filter()
+                        ->join(', ');
+
+                    if (!empty($skillNames)) {
+                        $skills = " [Skill: {$skillNames}]";
+                    }
+                }
+
+                return [$a->id => $name . $branchName . $skills];
+            })
             ->toArray();
     }
 
@@ -101,6 +123,34 @@ class RepairFormDevice
                                 ->live()
                                 ->columnSpan(fn(Get $get, $livewire) => $checkAddItems($get, $livewire) ? 12 : 6)
                                 ->schema([
+
+                                    Text::make(function (Get $get) {
+                                        $statusValue = $get('status') ?? \App\Enums\RepairDeviceStatus::Todo->value;
+                                        return \App\Enums\RepairDeviceStatus::tryFrom($statusValue)?->getLabel() ?? 'Unknown';
+                                    })
+                                        ->badge()
+                                        ->columnSpanFull()
+                                        ->size(TextSize::Large)
+                                        ->color(function (Get $get) {
+                                            $statusValue = $get('status') ?? \App\Enums\RepairDeviceStatus::Todo->value;
+                                            return \App\Enums\RepairDeviceStatus::tryFrom($statusValue)?->getColor() ?? 'gray';
+                                        })
+                                        ->icon(function (Get $get) {
+                                            $statusValue = $get('status') ?? \App\Enums\RepairDeviceStatus::Todo->value;
+                                            return \App\Enums\RepairDeviceStatus::tryFrom($statusValue)?->getIcon();
+                                        }),
+                                    Hidden::make('status') 
+                                        ->default(\App\Enums\RepairDeviceStatus::Todo->value),
+
+
+                                    // Select::make('status')
+                                    //     ->label('Status Pengerjaan')
+                                    //     ->columnSpanFull()
+                                    //     ->options(\App\Enums\RepairDeviceStatus::class)
+                                    //     ->default(\App\Enums\RepairDeviceStatus::Todo->value)
+                                    //     ->disabled()
+                                    //     ->dehydrated()
+                                    //     ,
                                     Select::make('device_type_id')
                                         ->relationship('deviceType', 'name')
                                         ->live()
@@ -124,6 +174,7 @@ class RepairFormDevice
                                         }),
                                     Select::make('brand_id')
                                         ->placeholder('pilih')
+                                        ->columnSpan(2)
                                         ->searchable()
                                         ->preload()
                                         ->required()
@@ -150,12 +201,6 @@ class RepairFormDevice
                                                     Textarea::make('description'),
                                                 ]),
                                         ]),
-                                    Select::make('status')
-                                        ->label('Status Pengerjaan')
-                                        ->options(\App\Enums\RepairDeviceStatus::class)
-                                        ->default('todo')
-                                        ->disabled()
-                                        ->dehydrated(false),
                                     TextInput::make('color')
                                         ->label('Warna')
                                         ->required()
@@ -167,8 +212,58 @@ class RepairFormDevice
                                                 ->values()
                                                 ->toArray()
                                         ),
-                                    TextInput::make('model')
-                                        ->required(),
+                                    // TextInput::make('model')
+                                    Select::make('model')
+                                        ->columnSpan(2)
+                                        ->placeholder('pilih')
+                                        ->preload()
+                                        ->optionsLimit(10)
+                                        ->required()
+                                        ->searchable()
+                                        ->options(function (Get $get) {
+                                            $brandId = $get('brand_id');
+                                            $deviceTypeId = $get('device_type_id');
+
+                                            if (! $brandId || ! $deviceTypeId) {
+                                                return [];
+                                            }
+
+                                            // Pluck name as both key and value to save as string
+                                            return \App\Models\Tenant\DeviceModel::query()
+                                                ->where('brand_id', $brandId)
+                                                ->where('device_type_id', $deviceTypeId)
+                                                ->pluck('name', 'name');
+                                        })
+                                        ->createOptionForm([
+                                            TextInput::make('name')
+                                                ->label('Model Name')
+                                                ->required(),
+                                        ])
+                                        ->createOptionUsing(function (array $data, Get $get) {
+                                            $brandId = $get('brand_id');
+                                            $deviceTypeId = $get('device_type_id');
+
+                                            if (! $brandId || ! $deviceTypeId) {
+                                                Notification::make()
+                                                    ->title('Gagal Membuat Model Baru')
+                                                    ->body('Pilih Tipe Perangkat dan Brand terlebih dahulu di form utama sebelum membuat Model baru.')
+                                                    ->danger()
+                                                    ->send();
+
+                                                throw \Illuminate\Validation\ValidationException::withMessages([
+                                                    'name' => 'Pilih Tipe Perangkat dan Brand terlebih dahulu di form utama sebelum membuat Model baru.',
+                                                ]);
+                                            }
+
+                                            $model = \App\Models\Tenant\DeviceModel::create([
+                                                'name' => $data['name'],
+                                                'brand_id' => $brandId,
+                                                'device_type_id' => $deviceTypeId,
+                                            ]);
+
+                                            // Return the string name so it is saved in the model field
+                                            return $model->name;
+                                        }),
                                     TextInput::make('serial_number')
                                         ->numeric(),
                                     TextInput::make('imei')
@@ -209,137 +304,26 @@ class RepairFormDevice
                                         })
                                         ->dehydrated(false),
 
-                                    Repeater::make('technicians')
-                                        ->relationship('technicians')
-                                        ->columnSpanFull()
-                                        ->visible(fn(Get $get) => filled($get('id')) && !empty($get('technicians')))
-                                        ->dehydrated(true)
-                                        ->addActionLabel('Tambah Teknisi (Asisten/QC)')
-                                        ->schema([
-                                            Select::make('employee_assignment_id')
-                                                ->label('Teknisi')
-                                                ->options(function (Get $get) use ($parentGet) {
-                                                    return self::getActiveTechniciansOptions($get, $parentGet);
-                                                })
-                                                ->required(),
-                                            Select::make('role')
-                                                ->label('Peran')
-                                                ->options(app(DatabaseService::class)->getEnumValues('repair_technicians', 'role'))
-                                                ->default('assistant')
-                                                ->required(),
-                                        ]),
 
                                     Actions::make([
-                                        Action::make('dokumen_gambar')
-                                            ->label('Dokumentasi Foto')
-                                            ->icon('heroicon-o-photo')
-                                            ->fillForm(fn (Get $get) => [
-                                                'gallery' => $get('repair_photos') ?? [],
-                                            ])
-                                            ->action(function (array $data, Set $set) {
-                                                $set('repair_photos', $data['gallery'] ?? []);
-                                            })
-                                            ->form([
-                                                Repeater::make('gallery')
-                                                    ->label('Galeri Foto Servis')
-                                                    ->schema([
-                                                        Hidden::make('taken_by')
-                                                            ->default(fn() => Auth::id()),
-                                                        Select::make('type')
-                                                            ->label('Tipe')
-                                                            ->options(app(DatabaseService::class)->getEnumValues('repair_photos', 'type'))
-                                                            ->default('before')
-                                                            ->required(),
-                                                        FileUpload::make('path')
-                                                            ->label('Foto')
-                                                            ->image()
-                                                            ->directory(function () use ($parentGet) {
-                                                                $code = $parentGet('code');
-                                                                if (empty($code)) {
-                                                                    return 'images/repair_photos/temp/';
-                                                                }
-                                                                return 'images/repair_photos/' . $code . '/';
-                                                            })
-                                                            ->getUploadedFileNameForStorageUsing(
-                                                                fn(TemporaryUploadedFile $file, callable $get): string => $get('type') . '-' . now()->timestamp . '.' . $file->getClientOriginalExtension(),
-                                                            )
-                                                            ->dehydrateStateUsing(function ($state) {
-                                                                if (is_array($state)) {
-                                                                    return reset($state);
-                                                                }
-                                                                return $state;
-                                                            })
-                                                            ->required(),
-                                                    ])
-                                                    ->grid(3)
-                                                    ->addActionLabel('Tambah Foto Baru')
-                                                    ->collapsible()
-                                            ])
-                                            ->modalHeading('Dokumentasi Perbaikan')
-                                            ->modalWidth('4xl'),
+                                        \App\Filament\Tenant\Resources\Repairs\Helpers\RepairFormLogic::getDokumenGambarAction($parentGet),
                                     ])
-                                    ->columnSpan(2),
+                                        ->columnSpan(2),
                                     Hidden::make('repair_photos')->default([]),
                                 ]),
-                            ModalRepeater::make('checklist')
-                                ->live()
+                            \App\Filament\Tenant\Resources\Repairs\Helpers\RepairFormLogic::getChecklistRepeater()
                                 ->columnSpan(fn(Get $get, $livewire) => $checkAddItems($get, $livewire) ? 12 : 6)
-                                ->modalColumns(7)
-                                ->modalWidth('3xl')
-                                ->default(function (Get $get, string $operation) {
-                                    if ($operation !== 'create') {
-                                        return [];
-                                    }
-
-                                    $deviceTypeId = $get('device_type_id') ?? 1;
-                                    return ChecklistTemplate::query()
-                                        ->where('device_type_id', $deviceTypeId)
-                                        ->where('is_active', true)
-                                        ->get()
-                                        ->map(fn($template) => [
-                                            'checklist_template_id' => $template->id,
-                                            'name' => $template->name,
-                                            'status' => null,
-                                            'note' => null,
-                                        ])
-                                        ->toArray();
-                                })
-                                // ->columnSpanFull()
-                                ->tableColumns([
-                                    Column::make('name'),
-                                    Column::make('status'),
-                                    Column::make('note'),
-                                ])
-                                ->schema([
-                                    Hidden::make('checklist_template_id'),
-
-                                    TextInput::make('name')
-                                        ->label('Item')
-                                        ->columnSpan(2)
-                                        ->dehydrated(),
-
-                                    ToggleButtons::make('status')
-                                        ->label('Status')
-                                        ->columnSpan(3)
-                                        ->options([
-                                            'normal' => 'Normal',
-                                            'damaged' => 'Rusak',
-                                            'missing' => 'Tidak Ada',
-                                        ])
-                                        ->colors([
-                                            'normal' => 'success',
-                                            'damaged' => 'danger',
-                                            'missing' => 'warning',
-                                        ])
-                                        ->inline(),
-                                    TextInput::make('note')
-                                        ->label('Catatan')
-                                        ->columnSpan(2),
-                                ])
                         ]),
 
-                    RepairFormItem::schema($parentGet, $checkAddItems),
+                    Grid::make(7)
+                        ->columnSpan(7)
+                        ->schema([
 
+                            RepairFormItem::schema($parentGet, $checkAddItems)
+                                ->columnSpanFull(),
+                            RepairFormLogic::getTechniciansRepeater($parentGet, false)
+                                ->columnSpan(fn(Get $get, $livewire) => $checkAddItems($get, $livewire) ? 7 : 6)
+                        ])
                 ]),
             Grid::make()
                 ->columns(4)
@@ -353,4 +337,5 @@ class RepairFormDevice
                 ]),
         ];
     }
+
 }

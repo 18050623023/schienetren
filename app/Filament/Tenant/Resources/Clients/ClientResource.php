@@ -61,20 +61,6 @@ class ClientResource extends Resource
             ]);
     }
 
-    public static function canAccess(): bool
-    {
-        // return (bool) data_get(tenant()->features, 'client', false);
-
-
-        if (!tenant()->hasFeatureCode(\App\Enums\TenantFeature::CLIENT)) {
-            return false; // tenant tidak punya fitur → blokir resource
-        }
-        // Biarkan policy bekerja
-        return Auth::user()?->can('viewAny:client');
-        // dd(tenant()->features);
-        // return true;
-    }
-
 
     public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
     {

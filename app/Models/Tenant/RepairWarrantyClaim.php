@@ -8,8 +8,9 @@ class RepairWarrantyClaim extends Model
 {
     protected $fillable = [
         'repair_item_warranty_id',
+        'new_repair_id',
         'claim_date',
-        'problem',
+        'problems',
         'solution',
         'notes',
         'status',
@@ -24,5 +25,31 @@ class RepairWarrantyClaim extends Model
     public function handledBy()
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function newRepair()
+    {
+        return $this->belongsTo(Repair::class);
+    }
+
+    protected static function booted(): void
+    {
+        static::updated(function (RepairWarrantyClaim $claim) {
+            // Ponytail: Poin 2 - Logika Penolakan Klaim
+            // Jika klaim ditolak, otomatis batalkan tiket RMA yang menggantung (jika ada)
+            if ($claim->wasChanged('status') && $claim->status === 'rejected') {
+                if ($claim->new_repair_id) {
+                    $repair = \App\Models\Tenant\Repair::find($claim->new_repair_id);
+                    if ($repair && $repair->status !== \App\Enums\RepairStatus::Cancel) {
+                        $repair->update([
+                            'status' => \App\Enums\RepairStatus::Cancel,
+                            'canceled_at' => now(),
+                            'canceled_by' => \Illuminate\Support\Facades\Auth::id(),
+                            'notes' => trim($repair->notes . "\n\n[Sistem] Tiket dibatalkan otomatis karena klaim garansi ditolak."),
+                        ]);
+                    }
+                }
+            }
+        });
     }
 }

@@ -52,36 +52,18 @@ class ViewInitialStock extends ViewRecord
             // }
 
             if ($item->product->has_sn) {
-                if ($this->record->type == 'initial') {
-
-                    $row['serials'] = ProductSerial::query()
-                        ->where('product_variant_id', $item->product_variant_id)
-                        ->where('branch_id', $this->record->branch_id)
-                        ->pluck('serial_number')
-                        ->map(fn ($s) => ['serial_number' => $s])
-                        ->toArray();
-
-                } else {
-
-                    $row['serials'] = StockOpnameItemSerial::query()
-                        ->where('product_variant_id', $item->product_variant_id)
-                        // ->where('branch_id', $this->record->branch_id)
-
-                        ->whereHas('stockOpnameItem', function ($q) {
-                            $q->where('branch_id', $this->record->branch_id);
-                        })
-
-                        ->get([ 'serial_number', 'status',  'note'])
-                        ->map(fn ($row) => [
-                            'serial_number' => $row->serial_number,
-                            'status'        => $row->status,
-                            'note'          => $row->note,
-                        ])
-                        // ->pluck('status', 'note', 'serial_number' )
-                        // ->map(fn ($s) => ['serial_number' => $s])
-                        ->toArray();
-                }
-
+                $row['serials'] = StockOpnameItemSerial::query()
+                    ->where('product_variant_id', $item->product_variant_id)
+                    ->whereHas('stockOpnameItem', function ($q) {
+                        $q->where('branch_id', $this->record->branch_id);
+                    })
+                    ->get([ 'serial_number', 'status',  'note'])
+                    ->map(fn ($row) => [
+                        'serial_number' => $row->serial_number,
+                        'status'        => $row->status,
+                        'note'          => $row->note,
+                    ])
+                    ->toArray();
             }
             $items[] = $row;
         }

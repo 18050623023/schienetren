@@ -221,4 +221,25 @@ class Tenant extends ModelsTenant implements TenantWithDatabase, HasName, Ownabl
     }
 
 
+    /**
+     * Ambil atau buat otomatis Client default (Pelanggan Umum).
+     * Digunakan ketika fitur CLIENT dinonaktifkan.
+     */
+    public function getDefaultClient()
+    {
+        return $this->run(function () {
+            $defaultName = settingTenant('default_client_name', 'Pelanggan Umum');
+            
+            // Gunakan firstOrCreate untuk mengambil atau membuat otomatis jika belum ada
+            return \App\Models\Tenant\Client::firstOrCreate(
+                ['name' => $defaultName],
+                [
+                    'phone' => '-',
+                    'whatsapp' => '-',
+                    'address' => 'Pelanggan Walk-in',
+                ]
+            );
+        });
+    }
+
 }

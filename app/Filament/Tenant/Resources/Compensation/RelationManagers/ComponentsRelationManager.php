@@ -82,7 +82,8 @@ class ComponentsRelationManager extends RelationManager
                 TextColumn::make('type'),
                 TextColumn::make('calc_type'),
                 TextColumn::make('value'),
-                TextColumn::make('based_on'),
+                TextColumn::make('based_on')
+                    ->formatStateUsing(fn ($state) => CompensationPackageComponentBasedOn::from($state)->label()),
             ])
             ->filters([
                 TrashedFilter::make(),

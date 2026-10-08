@@ -49,35 +49,54 @@ class RoleForm
      */
     private static function getDynamicPermissionSchema(): array
     {
-        $service = app(\App\Services\PermissionService::class);
-        return $service->getDynamicPermissionSchema('tenant', \App\Models\Tenant\Permission::class);
-    }
 
-    /**
-     * Update permissions state dynamically
-     */
-    private static function updatePermissionsState(callable $set, ?string $filter = null, bool $deselect = false): void
-    {
-        $permissions = Permission::query()
-            ->when($filter, fn ($query) => $query->where('name', 'like', $filter))
-            ->get();
+        $panel = Filament::getPanel("tenant");
+        $resources = $panel->getResources();
 
-        $grouped = [];
-        foreach ($permissions as $permission) {
-            $parts = explode(':', $permission->name);
-            if (count($parts) === 2) {
-                if (!isset($grouped[$parts[1]])) {
-                    $grouped[$parts[1]] = [];
-                }
-                if (!$deselect) {
-                    $grouped[$parts[1]][] = $permission->name;
+        // dd($resources);
+        $sections = [];
+
+        foreach ($resources as $resource) {
+
+            $model = null;
+            if (method_exists($resource, 'getModel')) {
+                $model = $resource::getModel();
+            } else {
+                try {
+                    $reflection = new ReflectionClass($resource);
+                    $model = $reflection->getStaticPropertyValue('model');
+                } catch (\ReflectionException $e) {
+                    continue;
                 }
             }
+
+            $modelName = strtolower(preg_replace('/(?<!^)[A-Z]/', '_$0', class_basename($model)));
+            // dd($model);
+
+            // ambil semua permission terkait resource ini
+            $permissions = Permission::query()
+                ->where('name', 'like', "%:$modelName")
+                ->pluck('name', 'name')
+                ->toArray();
+
+            // dd($permissions);
+
+            if (empty($permissions)) {
+                continue;
+            }
+
+            $sections[] = Section::make(class_basename($resource))
+                ->schema([
+                    CheckboxList::make("permissions.$modelName")
+                        ->options($permissions)
+                        ->columns(2)
+                        ->bulkToggleable(),
+                ])
+                ->collapsible()
+                ->collapsed();
         }
 
-        foreach ($grouped as $modelName => $perms) {
-            $set("permissions.{$modelName}", $perms);
-        }
+        return $sections;
     }
 
     /**

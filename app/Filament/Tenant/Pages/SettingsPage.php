@@ -46,6 +46,7 @@ class SettingsPage extends Page implements HasForms
             'default_latitude' => settingTenant('default_latitude', '-7.258137'),
             'default_longitude' => settingTenant('default_longitude', '112.749306'),
             'brand_name' => settingTenant('brand_name', 'Schienetren'),
+            'default_client_name' => settingTenant('default_client_name', 'Pelanggan Umum'),
         ];
 
         // Ambil semua lisensi fitur (limit & boolean) yang di-push dari pusat
@@ -85,6 +86,12 @@ class SettingsPage extends Page implements HasForms
             TextInput::make('invoice_prefix')
                 ->label('Prefix Kode Invoice')
                 ->placeholder('INV-'),
+                
+            TextInput::make('default_client_name')
+                ->label('Nama Klien Default')
+                ->placeholder('Pelanggan Umum')
+                ->hidden(fn() => tenant()->hasFeatureCode(\App\Enums\TenantFeature::CLIENT))
+                ->helperText('Nama pelanggan otomatis saat fitur Klien dinonaktifkan.'),
 
             ColorPicker::make('color_primary')
                 ->label('Warna Utama Website')

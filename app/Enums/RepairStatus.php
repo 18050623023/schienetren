@@ -2,31 +2,32 @@
 
 namespace App\Enums;
 
-enum RepairStatus: string
+use Filament\Support\Contracts\HasColor;
+use Filament\Support\Contracts\HasLabel;
+
+enum RepairStatus: string implements HasLabel, HasColor
 {
     case Incoming = 'incoming';
-    case WaitingSparepart = 'waiting_sparepart';
-    case SparepartArrived = 'sparepart_arrived';
-    case InService = 'in_service';
-    case ReadyToPickup = 'ready_to_pickup';
-    case TransferTechnician = 'transfer_technician';
-    case NotPossible = 'not_possible';
+    case Checking = 'checking';
     case WaitingConfirmation = 'waiting_confirmation';
-    case RunningTest = 'running_test';
+    case InService = 'in_service';
+    case PartialyDone = 'partially_done';
+    case ReadyToPickup = 'ready_to_pickup';
+    case Delivered = 'delivered';
+    case NotPossible = 'not_possible';
     case Cancel = 'cancel';
 
     public function label(): string
     {
         return match ($this) {
-            self::Incoming => 'Servis Masuk',
-            self::WaitingSparepart => 'Menunggu Sparepart',
-            self::SparepartArrived => 'Sparepart Datang',
-            self::InService => 'Proses Servis',
-            self::ReadyToPickup => 'Bisa Diambil',
-            self::TransferTechnician => 'Oper Teknisi Lain',
-            self::NotPossible => 'Tidak Bisa',
-            self::WaitingConfirmation => 'Menunggu Konfirmasi/Acc',
-            self::RunningTest => 'Runing Test/QC',
+            self::Incoming => 'Incoming',
+            self::Checking => 'Checking',
+            self::WaitingConfirmation => 'Waiting Confirmation',
+            self::InService => 'In Service',
+            self::PartialyDone => 'Partially Done',
+            self::ReadyToPickup => 'Ready To Pickup',
+            self::Delivered => 'Delivered',
+            self::NotPossible => 'Not Possible',
             self::Cancel => 'Cancel',
         };
     }
@@ -34,16 +35,25 @@ enum RepairStatus: string
     public function colors(): string
     {
         return match ($this) {
-            self::Incoming => 'primary',
-            self::WaitingSparepart => 'warning',
-            self::SparepartArrived => 'warning',
-            self::InService => 'warning',
-            self::ReadyToPickup => 'success',
-            self::TransferTechnician => 'warning',
-            self::NotPossible => 'danger',
+            self::Incoming => 'gray',
+            self::Checking => 'info',
             self::WaitingConfirmation => 'warning',
-            self::RunningTest => 'warning',
+            self::InService => 'warning',
+            self::PartialyDone => 'warning',
+            self::ReadyToPickup => 'success',
+            self::Delivered => 'success',
+            self::NotPossible => 'danger',
             self::Cancel => 'danger',
         };
+    }
+
+    public function getLabel(): ?string
+    {
+        return $this->label();
+    }
+
+    public function getColor(): string | array | null
+    {
+        return $this->colors();
     }
 }

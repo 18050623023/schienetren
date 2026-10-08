@@ -30,6 +30,29 @@ class StockMovementService
         return $movement;
     }
 
+    public static function updateOrCreate(
+        Model $source,
+        array $attributes,
+        array $serialIds = []
+    ): StockMovement {
+        
+        $movement = $source->stockMovements()->first();
+
+        if ($movement) {
+            $movement->update($attributes);
+            
+            if (! empty($serialIds)) {
+                $movement->productSerials()->sync($serialIds);
+            } else {
+                $movement->productSerials()->detach();
+            }
+        } else {
+            $movement = self::create($source, $attributes, $serialIds);
+        }
+
+        return $movement;
+    }
+
 
 }
 

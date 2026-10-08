@@ -57,5 +57,9 @@ class TenantDatabaseSeeder extends Seeder
         ]);
 
         $owner->assignRole('owner');
+
+        $this->call([
+            InventorySeeder::class,
+        ]);
     }
 }
