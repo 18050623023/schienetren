@@ -40,7 +40,7 @@ class CreateLeaveRequest extends CreateRecord
             collect($files)->map(fn ($path) => [
                 'file_name' => $names[$path] ?? null,
                 'file_path' => $path,
-                'created_by' => Auth::user()->id,
+                'created_by' => Auth::id(),
             ])->toArray()
         );
 
@@ -53,7 +53,7 @@ class CreateLeaveRequest extends CreateRecord
 
         // create leave balance jika requires_approval false
         if (!$leaveType->require_approval) {
-            app(LeaveRequestActionStatus::class)->approveAction($this->record);
+            LeaveRequestActionStatus::approveAction($this->record);
         }
 
 

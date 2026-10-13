@@ -126,11 +126,10 @@ class LeaveRequestForm
                             ->columnSpan(2),
                     ]),
                 FileUpload::make('attachments')
-                    ->required()
                     ->label('File Bukti')
                     ->multiple()
-                    // ->disk('public')
-                    // ->dehydrated(false)
+                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'application/pdf'])
+                    ->maxSize(5120)
                     ->columnSpan(2)
                     ->storeFileNamesIn('original_names')
                     ->directory(function (Get $get) {

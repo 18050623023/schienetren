@@ -23,7 +23,7 @@ class LeaveRequestsTable
         return $table
             ->columns([
                 TextColumn::make('employee.user.name')
-                    ->visible(fn () => Auth::user()->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin'])))
+                    ->visible(fn() => Auth::user()->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin'])))
                     ->searchable(),
                 TextColumn::make('leaveType.name')
                     ->searchable(),
@@ -46,60 +46,44 @@ class LeaveRequestsTable
                 //
             ])
             ->recordActions([
-                Action::make('approve')
-                    // ->visible(fn ($record) => $record->status == 'pending')
-                    ->label('Approve')
-                    ->visible(fn ($record) => $user?->can('approve', $record))
-                    ->icon('heroicon-o-check-circle')
-                    ->color('success')
-                    ->requiresConfirmation()
-                    ->action(fn (LeaveRequest $record) =>
-                        LeaveRequestActionStatus::approveAction($record)
-                    )
-                // ->action(function ($record) {
-                //     $record->update([
-                //         'status' => 'approved',
-                //         'approved_by' => Auth::user()->id,
-                //         'approved_at' => now(),
-                //     ]);
-                // })
-                ,
-                Action::make('reject')
-                    ->label('Reject')
-                    ->visible(fn ($record) => $user?->can('approve', $record))
-                    ->icon('heroicon-o-x-circle')
-                    ->color('error')
-                    // ->requiresConfirmation()
-                    // ->action(function ($record) {
-                    //     $record->update([
-                    //         'status' => 'rejected',
-                    //         'rejected_by' => Auth::user()->id,
-                    //         'rejected_at' => now(),
-                    //     ]);
-                    // })
-                    ->form([
-                        Textarea::make('note')
-                            ->label('Reason Reject')
-                            ->required()
-                            ->rows(4)
-                            ->maxLength(500),
-                    ])
-                    ->modalHeading('Reject Leave Request')
-                    ->modalDescription('Masukkan alasan penolakan.')
-                    ->modalSubmitActionLabel('Reject')
-                    ->action(function ($record, array $data) {
-                        // dd($data);
-                        $record->update([
-                            'status' => 'rejected',
-                            'rejected_by' => Auth::user()->id,
-                            'rejected_at' => now(),
-                            'notes' => $data['note'],
-                        ]);
-                    }),
-                ViewAction::make(),
-                EditAction::make()
-                    ->visible(fn ($record) => $record->status === 'pending' || $user->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin']))),
-
+                \Filament\Actions\ActionGroup::make([
+                    Action::make('approve')
+                        ->label('Approve')
+                        ->visible(fn($record) => $user?->can('approve', $record) && $record->status === 'pending')
+                        ->icon('heroicon-o-check-circle')
+                        ->color('success')
+                        ->requiresConfirmation()
+                        ->action(
+                            fn(LeaveRequest $record) =>
+                            LeaveRequestActionStatus::approveAction($record)
+                        ),
+                    Action::make('reject')
+                        ->label('Reject')
+                        ->visible(fn($record) => $user?->can('approve', $record) && $record->status === 'pending')
+                        ->icon('heroicon-o-x-circle')
+                        ->color('error')
+                        ->schema([
+                            Textarea::make('note')
+                                ->label('Reason Reject')
+                                ->required()
+                                ->rows(4)
+                                ->maxLength(500),
+                        ])
+                        ->modalHeading('Reject Leave Request')
+                        ->modalDescription('Masukkan alasan penolakan.')
+                        ->modalSubmitActionLabel('Reject')
+                        ->action(function ($record, array $data) {
+                            $record->update([
+                                'status' => 'rejected',
+                                'rejected_by' => Auth::id(),
+                                'rejected_at' => now(),
+                                'notes' => $data['note'],
+                            ]);
+                        }),
+                    ViewAction::make(),
+                    EditAction::make()
+                        ->visible(fn($record) => $record->status === 'pending' || $user->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin']))),
+                ]),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

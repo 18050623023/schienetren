@@ -24,17 +24,18 @@ class AttendancesTable
             ->columns([
                 TextColumn::make('employee_assignment_id')
                     ->label('Karyawan')
-                    ->getStateUsing(fn ($record) => $record->employeeAssignment->employee->user->name),
+                    ->getStateUsing(fn($record) => $record->employeeAssignment->employee->user->name),
                 TextColumn::make('date'),
                 TextColumn::make('time_in')
                     ->getStateUsing(function ($record) {
-                        // dd($record->logs);
-                        return Carbon::parse($record->logs?->where('type', 'in')->first()?->logged_at)->toTimeString();
+                        $log = $record->logs?->where('type', 'in')->first();
+                        return $log?->logged_at ? Carbon::parse($log->logged_at)->toTimeString() : '-';
                     }),
                 TextColumn::make('time_out')
                     ->getStateUsing(function ($record) {
-                        // dd($record);
-                        return Carbon::parse($record->logs?->where('type', 'out')->first()?->logged_at)->toTimeString();
+                        //  return Carbon::parse($record->logs?->where('type', 'in')->first()?->logged_at)->toTimeString();
+                        $log = $record->logs?->where('type', 'out')->first();
+                        return $log?->logged_at ? Carbon::parse($log->logged_at)->toTimeString() : '-';
                     }),
                 TextColumn::make('attendance_type'),
                 TextColumn::make('status'),
@@ -45,7 +46,7 @@ class AttendancesTable
                     ->badge()
                     ->formatStateUsing(function ($state, $record) {
                         // Contoh: Jangan tampilkan badge status jika notes-nya kosong
-                        if (!$record->requires_schedule_review ) {
+                        if (!$record->requires_schedule_review) {
                             return 'Tidak perlu review'; // Akan membuat cell ini kosong
                         }
 
@@ -61,54 +62,46 @@ class AttendancesTable
                 //
             ])
             ->recordActions([
-                Action::make('approve')
-                    // ->visible(fn ($record) => $record->status == 'pending')
-                    ->label('Approve')
-                    ->visible(fn ($record) => $user?->can('approve', $record) )
-                    ->icon('heroicon-o-check-circle')
-                    ->color('success')
-                    ->requiresConfirmation()
-                    ->action(fn (Attendance $record) =>
-                        $record->update([
-                            'review_status' => 'approved',
-                            'reviewed_by' => Auth::user()->id,
+                \Filament\Actions\ActionGroup::make([
+                    Action::make('approve')
+                        ->label('Approve')
+                        ->visible(fn($record) => $user?->can('approve', $record) && $record->requires_schedule_review)
+                        ->icon('heroicon-o-check-circle')
+                        ->color('success')
+                        ->requiresConfirmation()
+                        ->action(
+                            fn(Attendance $record) =>
+                            $record->update([
+                                'review_status' => 'approved',
+                                'reviewed_by' => Auth::id(),
+                            ])
+                        ),
+                    Action::make('reject')
+                        ->label('Reject')
+                        ->visible(fn($record) => $user?->can('approve', $record) && $record->requires_schedule_review)
+                        ->icon('heroicon-o-x-circle')
+                        ->color('error')
+                        ->schema([
+                            Textarea::make('note')
+                                ->label('Reason Reject')
+                                ->required()
+                                ->rows(4)
+                                ->maxLength(500),
                         ])
-                    )
-                ,
-                Action::make('reject')
-                    ->label('Reject')
-                    ->visible(fn ($record) => $user?->can('approve', $record))
-                    ->icon('heroicon-o-x-circle')
-                    ->color('error')
-                    // ->requiresConfirmation()
-                    // ->action(function ($record) {
-                    //     $record->update([
-                    //         'status' => 'rejected',
-                    //         'rejected_by' => Auth::user()->id,
-                    //         'rejected_at' => now(),
-                    //     ]);
-                    // })
-                    ->form([
-                        Textarea::make('note')
-                            ->label('Reason Reject')
-                            ->required()
-                            ->rows(4)
-                            ->maxLength(500),
-                    ])
-                    ->modalHeading('Reject Leave Request')
-                    ->modalDescription('Masukkan alasan penolakan.')
-                    ->modalSubmitActionLabel('Reject')
-                    ->action(function ($record, array $data) {
-                        $record->update([
-                            'review_status' => 'rejected',
-                            'reviewed_by' => Auth::user()->id,
-                            'notes' => $data['note'],
-                        ]);
-                    }),
-                ViewAction::make(),
-                EditAction::make()
-                    ->visible(fn ($record) => $record->requires_schedule_review && ($record->review_status === 'pending' || $user->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin'])))),
-                // EditAction::make(),
+                        ->modalHeading('Reject Attendance Review')
+                        ->modalDescription('Masukkan alasan penolakan.')
+                        ->modalSubmitActionLabel('Reject')
+                        ->action(function ($record, array $data) {
+                            $record->update([
+                                'review_status' => 'rejected',
+                                'reviewed_by' => Auth::id(),
+                                'notes' => $data['note'],
+                            ]);
+                        }),
+                    ViewAction::make(),
+                    EditAction::make()
+                        ->visible(fn($record) => $record->requires_schedule_review && ($record->review_status === 'pending' || $user->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin'])))),
+                ]),
             ])
             ->toolbarActions([
                 // BulkActionGroup::make([
