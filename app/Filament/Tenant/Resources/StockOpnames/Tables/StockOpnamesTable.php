@@ -1,7 +1,6 @@
 <?php
 
 namespace App\Filament\Tenant\Resources\StockOpnames\Tables;
-
 use App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\Actions\ActionStatus;
 use App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\Actions\StockOpnameAction;
 use App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\AuditStockOpname;

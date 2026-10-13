@@ -182,7 +182,8 @@ class RepairForm
                             ->relationship('branch', 'name')
                             ->visible(fn() => empty(session('current_branch_id')))
                             // ->default(fn () => session('current_branch_id'))
-                            ->afterStateUpdated(function (?int $state, Set $set, $component) {
+                            ->afterStateUpdated(function (?int $state, Set $set, $component ) {
+                                // dd($component->getContainer()->getRawState());
 
                                 if (blank($state)) {
                                     $set('code', null);

@@ -41,7 +41,6 @@ class RepairDevice extends Model
     protected static function booted()
     {
         static::updated(function (RepairDevice $device) {
-            // if ($device->wasChanged('status')) {
             if ($device->isDirty('status')) {
 
                 // Auto-assign primary technician

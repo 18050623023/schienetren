@@ -13,7 +13,7 @@
         }
 
         let currentItems = $wire.get(targetPath) || [];
-        console.log(targetPath);
+
         let newItemKey = 'item-' + Math.random().toString(36).substring(2, 9);
         if (Array.isArray(currentItems)) {
             currentItems.push(item);
@@ -26,11 +26,11 @@
         $wire.set(targetPath, currentItems);
         
         // Menutup modal action komponen form
-        {{-- if (typeof $wire.unmountFormComponentAction === 'function') { --}}
-            {{-- $wire.unmountFormComponentAction(); --}}
-        {{-- } else { --}}
-            {{-- $dispatch('close-modal', { id: '{{ $this->getId() }}-form-component-action' }); --}}
-        {{-- } --}}
+        if (typeof $wire.unmountFormComponentAction === 'function') {
+            $wire.unmountFormComponentAction();
+        } else {
+            $dispatch('close-modal', { id: '{{ $this->getId() }}-form-component-action' });
+        }
     "
 >
     @livewire(\App\Livewire\InventoryStockPicker::class, [

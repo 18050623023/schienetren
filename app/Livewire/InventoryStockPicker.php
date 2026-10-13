@@ -25,9 +25,6 @@ class InventoryStockPicker extends Component implements HasTable, HasActions, Ha
 
     public function mount(string $targetStatePath = 'repair_items', ?int $branchId = null): void
     {
-        // dd($branchId);
-        $this->targetStatePath = $targetStatePath;
-        // $this->branchId = $branchId ?? session('current_branch_id');
         $branchId = $branchId ?? session('current_branch_id');
         $this->branchId = filled($branchId) ? (int) $branchId : null;
     }
@@ -52,7 +49,7 @@ class InventoryStockPicker extends Component implements HasTable, HasActions, Ha
                     ->label('Nama Komponen')
                     ->searchable()
                     ->sortable()
-                    ->limit(30) // Memotong teks di 30 karakter lalu menambahkan '...'
+                    ->limit(30)
                     ->tooltip(fn($state): ?string => $state)
                     ->state(function (Stock $record) {
                         $p = $record->product;
@@ -90,7 +87,6 @@ class InventoryStockPicker extends Component implements HasTable, HasActions, Ha
                     ->color('primary')
                     ->button()
                     ->action(function (Stock $record) {
-                        // dd($record);
                         $p = $record->product;
                         $v = $record->productVariant;
                         $unit = $p?->warranty_unit?->value ?? $p?->warranty_unit;
@@ -109,7 +105,6 @@ class InventoryStockPicker extends Component implements HasTable, HasActions, Ha
                             'subtotal_item' => $price,
                         ];
 
-                        // dd($this->targetStatePath);
                         $this->dispatch('select-inventory-item', item: $item, targetStatePath: $this->targetStatePath);
                     }),
             ]);

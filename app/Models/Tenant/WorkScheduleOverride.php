@@ -7,8 +7,6 @@ use App\Contracts\Ownable;
 
 class WorkScheduleOverride extends Model implements Ownable
 {
-
-
     protected $fillable = [
         'employee_assignment_id',
         'work_shift_id',

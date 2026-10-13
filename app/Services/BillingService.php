@@ -93,7 +93,6 @@ class BillingService
         if ($lockedInvoice && $lockedInvoice->status === 'paid' && $lockedInvoice->paid_at !== null) {
             return;
         }
-
         $invoice->update([
             'status' => 'paid',
             'paid_at' => now(),
@@ -124,7 +123,6 @@ class BillingService
         if ($existingTx) {
             return;
         }
-
         $balanceBefore = $wallet->balance ?? 0;
         $balanceAfter = $balanceBefore + $amount;
 

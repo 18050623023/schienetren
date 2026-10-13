@@ -31,6 +31,11 @@ class RepairTechnician extends Model implements Ownable
         return $this->hasMany(RepairTechnicianCommission::class, 'repair_technician_id');
     }
 
+    public function compensationComponent()
+    {
+        return $this->belongsTo(CompensationComponent::class);
+    }
+
     /**
      * @inheritDoc
      */

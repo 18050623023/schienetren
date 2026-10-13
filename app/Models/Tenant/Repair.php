@@ -218,7 +218,6 @@ class Repair extends Model
     {
         return $this->hasOne(RepairHandover::class);
     }
-
     public function repairInvoice()
     {
         return $this->hasOne(RepairInvoice::class);

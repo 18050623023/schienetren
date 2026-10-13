@@ -18,7 +18,6 @@ class RepairPhoto extends Model
     protected $casts = [
         'path' => 'array',
     ];
-
     public array $deletableFileColumns = ['path'];
     public array $deletableFileDirectories = ['images/repair_photos'];
 }

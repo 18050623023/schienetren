@@ -30,7 +30,6 @@ class AppServiceProvider extends ServiceProvider
             'success' => \Filament\Support\Colors\Color::Green,
             'warning' => \Filament\Support\Colors\Color::Amber,
         ]);
-
         Relation::morphMap([
             'plan' => \App\Models\Plan::class,
             'addon' => \App\Models\Addon::class,

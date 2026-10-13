@@ -232,8 +232,7 @@ class StockOpnameForm
                                         if (! $productId) return false;
                                             $product = Product::find($productId);
                                         return $product?->has_sn ?? false;
-                                    })
-                                    ,
+                                    }),
                             ])
                             ->columns(2)
                             ->required(),

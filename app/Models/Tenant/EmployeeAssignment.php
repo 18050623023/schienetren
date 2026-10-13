@@ -12,7 +12,6 @@ class EmployeeAssignment extends Model implements Ownable
 {
     use SoftDeletes;
 
-
     protected $fillable = [
         'employee_id',
         'branch_id',
@@ -20,12 +19,6 @@ class EmployeeAssignment extends Model implements Ownable
         'start_date',
         'end_date',
     ];
-
-    // Compensation Flow
-    //     $assignment = EmployeeAssignment::with([
-    //          'roles',
-    //          'compensations.package.components'
-    //          ])->find($id);
 
     public function employee()
     {
@@ -67,14 +60,11 @@ class EmployeeAssignment extends Model implements Ownable
         return $this->hasManyThrough(RepairTechnicianCommission::class, RepairTechnician::class);
     }
 
-
     public function compensationPackages(): BelongsToMany
     {
         return $this->belongsToMany(
             CompensationPackage::class,
             'compensation_assignments',
-            // 'employee_assignment_id',
-            // 'compensation_package_id',
         )
             ->withPivot([
                 'start_date',
@@ -82,13 +72,6 @@ class EmployeeAssignment extends Model implements Ownable
             ])
             ->withTimestamps();
     }
-
-
-
-    // public function employeeRoles()
-    // {
-    //     return $this->belongsToMany(EmployeeRole::class, 'employee_role_assignments', 'employee_assignment_id', 'employee_role_id');
-    // }
 
     public function roles()
     {

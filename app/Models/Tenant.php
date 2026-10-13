@@ -43,7 +43,6 @@ class Tenant extends ModelsTenant implements TenantWithDatabase, HasName, Ownabl
         'version' => 'integer',
     ];
 
-
     public static function getCustomColumns(): array
     {
         return [
@@ -57,15 +56,6 @@ class Tenant extends ModelsTenant implements TenantWithDatabase, HasName, Ownabl
         ];
     }
 
-
-    // protected function casts(): array
-    // {
-    //     return [
-    //         'is_active' => 'boolean',
-    //         'data' => 'array',
-    //     ];
-    // }
-
     protected static function booted()
     {
         parent::booted();
@@ -74,26 +64,7 @@ class Tenant extends ModelsTenant implements TenantWithDatabase, HasName, Ownabl
             if (Auth::check() && !Auth::user()->hasRole('super_admin')) {
                 $tenant->user_id = Auth::id();
             }
-
-            // $tenant->data = [
-            //     'features' => \App\Enums\TenantFeature::getDefaults(),
-            //     'addons' => [],
-            // ];
-
-            // $tenant->save();
         });
-
-
-        // Edit data version tenant
-        // static::updating(function ($tenant) {
-        //     $tenant->version = $tenant->version + 1;
-        // });
-
-        // static::deleting(function ($tenant) {
-        //     $dbName = 'tenant__' . $tenant->id; // atau sesuai logic kamu
-
-        //     DB::statement("DROP DATABASE IF EXISTS `$dbName`");
-        // });
     }
 
     // Relasi Domain custom ke Tenant
@@ -119,7 +90,6 @@ class Tenant extends ModelsTenant implements TenantWithDatabase, HasName, Ownabl
 
     public function getFilamentName(): string
     {
-        // Ganti 'name' dengan nama kolom yang menyimpan nama perusahaan/tenant
         return $this->business_name;
     }
 
@@ -220,7 +190,6 @@ class Tenant extends ModelsTenant implements TenantWithDatabase, HasName, Ownabl
         return false;
     }
 
-
     /**
      * Ambil atau buat otomatis Client default (Pelanggan Umum).
      * Digunakan ketika fitur CLIENT dinonaktifkan.
@@ -241,5 +210,4 @@ class Tenant extends ModelsTenant implements TenantWithDatabase, HasName, Ownabl
             );
         });
     }
-
 }

@@ -98,12 +98,10 @@ class StockTransfersTable
                             $items = [];
                             foreach ($record->items as $item) {
                                 $sisa = $item->qty_sent - $item->qty_received;
-                                if ($sisa <= 0) continue; // Skip item yang sudah full diterima
+                                if ($sisa <= 0) continue;
 
                                 $serials = [];
                                 if ($item->itemSerials->isNotEmpty()) {
-                                // Hanya centang by default jika sisa serialnya == sisa qty, atau kita bisa kosongkan saja. 
-                                // Lebih baik kosongkan by default atau centang semua yang tersisa. Kita centang semua yang tersisa.
                                     $serials = $item->itemSerials->filter(function ($serialRecord) {
                                         return $serialRecord->productSerial && $serialRecord->productSerial->status === 'transfered';
                                     })->pluck('product_serial_id')->map(fn($id) => (string) $id)->toArray();
@@ -155,7 +153,6 @@ class StockTransfersTable
                                             $item = \App\Models\Tenant\StockTransferItem::with('itemSerials.productSerial')->find($get('item_id'));
                                             if (!$item || !$item->itemSerials) return [];
                                             return $item->itemSerials->filter(function ($serialRecord) {
-                                            // Hanya tampilkan serial yang masih dalam perjalanan (belum diterima)
                                                 return $serialRecord->productSerial && $serialRecord->productSerial->status === 'transfered';
                                             })->mapWithKeys(function ($serialRecord) {
                                                 return [$serialRecord->productSerial->id => $serialRecord->productSerial->serial_number];

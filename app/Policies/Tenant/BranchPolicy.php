@@ -17,7 +17,6 @@ class BranchPolicy
         if (!tenant()->hasFeatureCode(\App\Enums\TenantFeature::MAX_BRANCH)) {
             return false;
         }
-
         return $this->checkOwnership($authUser, 'viewAny:branch');
     }
 

@@ -35,7 +35,6 @@ class BranchSwitcher extends Component
         //     return;
         // }
         if ($property === 'setCurrentBranchId') {
-            // session(['current_branch_id' => $this->setCurrentBranchId ?? null]);
             session(['current_branch_id' => filled($this->setCurrentBranchId) ? (int) $this->setCurrentBranchId : null]);
 
             Notification::make()
