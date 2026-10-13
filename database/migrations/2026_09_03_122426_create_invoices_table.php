@@ -17,7 +17,7 @@ return new class extends Migration
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->decimal('subtotal', 12, 2);
             $table->decimal('admin_fee', 12, 2)->default(0);
-            $table->unsignedBigInteger('promo_id')->nullable();
+            $table->foreignId('promo_id')->nullable()->constrained()->nullOnDelete();
             $table->decimal('discount_amount', 12, 2)->default(0);
             $table->integer('unique_code')->default(0);
             $table->decimal('total_amount', 12, 2);

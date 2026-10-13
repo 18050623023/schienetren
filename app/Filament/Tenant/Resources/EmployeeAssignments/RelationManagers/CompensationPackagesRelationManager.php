@@ -3,6 +3,7 @@
 namespace App\Filament\Tenant\Resources\EmployeeAssignments\RelationManagers;
 
 use App\Filament\Tenant\Resources\Compensation\CompensationResource;
+use App\Filament\Tenant\Resources\EmployeeAssignments\Pages\EditEmployeeAssignment;
 use App\Models\Tenant\CompensationPackage;
 use App\Models\Tenant\EmployeeAssignment;
 use Filament\Actions\Action;
@@ -22,7 +23,7 @@ class CompensationPackagesRelationManager extends RelationManager
 
     protected static ?string $relatedResource = CompensationResource::class;
 
-    public function formPackageAssignments(): Array
+    public function formPackageAssignments(): array
     {
         return [
             Select::make('recordId')
@@ -30,6 +31,7 @@ class CompensationPackagesRelationManager extends RelationManager
                 ->searchable()
                 ->preload()
                 ->required()
+                ->disabledOn(['editAttachment'])
                 ->visibleOn(['attach', 'editAttachment'])
                 ->options(
                     CompensationPackage::query()
@@ -53,11 +55,12 @@ class CompensationPackagesRelationManager extends RelationManager
                 TextColumn::make('compensationComponents.name')
                     ->searchable()
                     ->badge()
-                    ->label('Components'),
+                    ->label('Components')
+                    ,
                 TextColumn::make('start_date'),
                 TextColumn::make('end_date')
                     ->placeholder('Masih Aktif')
-                    ->color(fn ($state) => $state ? 'gray' : 'success'),
+                    ->color(fn($state) => $state ? 'gray' : 'success'),
             ])
             ->headerActions([
                 // CreateAction::make(),
@@ -79,6 +82,7 @@ class CompensationPackagesRelationManager extends RelationManager
                 //     ->schema($this->formPackageAssignments()),
                 Action::make('editAttachment')
                     ->icon('heroicon-o-pencil')
+                    ->visible(fn () => $this->pageClass === EditEmployeeAssignment::class)
                     ->schema($this->formPackageAssignments())
                     ->fillForm(function (CompensationPackage $record) {
                         // dd($record);
@@ -87,6 +91,14 @@ class CompensationPackagesRelationManager extends RelationManager
                             'start_date' => $record->start_date,
                             'end_date' => $record->end_date
                         ];
+                    })
+                    ->action(function (array $data, CompensationPackage $record) {
+                        if ($record->pivot) {
+                            $record->pivot->update([
+                                'start_date' => $data['start_date'],
+                                'end_date' => $data['end_date'],
+                            ]);
+                        }
                     })
                     ,
                 DetachAction::make(),

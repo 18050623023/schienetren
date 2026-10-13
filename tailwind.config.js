@@ -9,7 +9,10 @@ export default {
     "./resources/**/*.blade.php",
     "./resources/**/*.js",
     "./resources/**/*.vue",
-    "./app/Filament/**/*.php",],
+    "./app/Filament/**/*.php",
+    "./vendor/relaticle/flowforge/resources/views/**/*.blade.php",
+    "./vendor/filament/**/*.blade.php",
+  ],
   theme: {
     extend: {
         colors: {

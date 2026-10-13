@@ -9,6 +9,7 @@ use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Table;
+use Filament\Actions\DeleteAction;
 use Filament\Tables\Filters\TrashedFilter;
 use Illuminate\View\View;
 use Filament\Actions\RestoreAction;
@@ -35,6 +36,7 @@ class WorkSchedulesTable
                 ForceDeleteAction::make(),
                 ViewAction::make(),
                 EditAction::make(),
+                DeleteAction::make(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

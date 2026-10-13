@@ -46,37 +46,38 @@ trait HandlesAttendance
 
         $data = $this->form->getState();
 
+        // dd($data);
 
         // Validation Data
 
-        // Validasi request
+        // Validasi request (tanpa try-catch agar otomatis berhenti jika gagal)
         $this->validateRequest($data);
-
+        
         $data['logged_at'] = $this->loggedAt;
 
-        // dd($data);
 
         // Inisialize Variable untuk Photo attendance
         $employeeName = $employeeAssignment->employee->user->name;
         $folder = Str::slug($employeeName);
         $path = "images/attendance/{$folder}/";
-        $fileName = 'attendance-'.$data['date'].'-'.$data['type'].'.jpg';
+        $fileName = 'attendance-' . $data['date'] . '-' . $data['type'] . '.jpg';
         $data['filePath'] = $path . $fileName;
 
 
-        // double validate distance
-        if($data['map']['distance'] > $data['attendance_radius'] && $data['type'] == 'in') {
+        // double validate distance dengan aman
+        $distance = data_get($data, 'map.distance', 999999);
+        if ($distance > $data['attendance_radius'] && $data['type'] == 'in') {
             $this->dispatch('open-modal', id: 'distance-modal');
             Notification::make()
                 ->danger()
                 ->title('You are outside the attendance radius')
-                ->body('Jarak anda '.$geoLocationService->formatDistance($data['map']['distance'])  )
+                ->body('Jarak anda ' . $geoLocationService->formatDistance($data['map']['distance']))
                 ->send();
             return false;
         };
 
         // Resolve Context
-        $context = $attendanceService->resolveAttendanceContext( $employeeAssignment, $data );
+        $context = $attendanceService->resolveAttendanceContext($employeeAssignment, $data);
 
 
 
@@ -152,7 +153,7 @@ trait HandlesAttendance
             // };
 
 
-        // dd($data);
+            // dd($data);
             // if($context['working_day']) {
             //     // $this->dispatch('open-modal', id: 'absent-modal');
             //     $attendanceService->handleWorkingDay($status, $data, $context);
@@ -180,7 +181,6 @@ trait HandlesAttendance
             ->send();
 
         return true;
-
     }
 
     protected function validateRequest(array $data): void
@@ -239,26 +239,23 @@ trait HandlesAttendance
         $logged_date = $this->loggedAt->toDateString();
         // dd(Auth::user()->employees?->id);
         $assignment = $this->currentAssignment ??= EmployeeAssignment::with([
-                'employee',
-                'branch',
-                // 'attendance' => function ($query) {
-                //     $query
-                //         ->whereDate('created_at', $this->loggedAt);
-                // }
-            ])
+            'employee',
+            'branch',
+            // 'attendance' => function ($query) {
+            //     $query
+            //         ->whereDate('created_at', $this->loggedAt);
+            // }
+        ])
             ->where('employee_id', Auth::user()->employees?->id)
-            ->where('start_date', '<=',$logged_date )
+            ->where('start_date', '<=', $logged_date)
             ->where(function ($query) use ($logged_date) {
-                    $query->whereNull('end_date')
-                        ->orWhereDate('end_date', '>=', $logged_date);
-                })
+                $query->whereNull('end_date')
+                    ->orWhereDate('end_date', '>=', $logged_date);
+            })
             ->first();
 
         abort_if(! $assignment, 403, 'Anda belum ditugaskan.');
 
         return $assignment;
     }
-
 }
-
-?>

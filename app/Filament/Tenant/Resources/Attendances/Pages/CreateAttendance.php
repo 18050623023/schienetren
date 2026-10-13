@@ -54,7 +54,7 @@ class CreateAttendance extends CreateRecord
     protected function afterCreate(): void
     {
 
-    // 1. Ambil instance model Attendance yang baru saja dibuat/didapatkan dari langkah 1
+        // 1. Ambil instance model Attendance yang baru saja dibuat/didapatkan dari langkah 1
         $attendance = $this->getRecord();
 
         // 2. Ambil data mentah dari form state
@@ -71,16 +71,16 @@ class CreateAttendance extends CreateRecord
             'latitude' => $formData['latitude'] ?? null,
             'longitude' => $formData['longitude'] ?? null,
             'accuracy' => $formData['accuracy'] ?? null,
-            'distance_meter' => $formData['distance_meter'] ?? null,
-            'late_minute' => $formData['late_minute'] ?? 0,
-            'early_minute' => $formData['early_minute'] ?? 0,
-            'type' => $formData['type'], // check_in atau check_out sesuai pilihan form
+            // 'distance_meter' => $formData['distance_meter'] ?? null,
+            // 'late_minute' => $formData['late_minute'] ?? 0,
+            // 'early_minute' => $formData['early_minute'] ?? 0,
+            // 'type' => $formData['type'], // check_in atau check_out sesuai pilihan form
+            'distance' => $formData['distance'] ?? $formData['distance_meter'] ?? null,
+            'late_minutes' => $formData['late_minutes'] ?? $formData['late_minute'] ?? 0,
+            'early_minutes' => $formData['early_minutes'] ?? $formData['early_minute'] ?? 0,
+            'type' => $formData['type'], // in atau out sesuai pilihan form
             'notes' => $logNotes,
-            'status' => $formData['status'] ?? 'present',
+            // 'status' => $formData['status'] ?? 'present',
         ]);
-
     }
-
-
-
 }

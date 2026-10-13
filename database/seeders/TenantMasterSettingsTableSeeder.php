@@ -75,6 +75,46 @@ class TenantMasterSettingsTableSeeder extends Seeder
                 'created_at' => '2026-08-26 17:01:15',
                 'updated_at' => '2026-08-26 17:01:15',
             ),
+            7 => 
+            array (
+                'id' => 8,
+                'key' => 'repair_prefix',
+                'value' => '"REP"',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ),
+            8 => 
+            array (
+                'id' => 9,
+                'key' => 'po_prefix',
+                'value' => '"PO"',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ),
+            9 => 
+            array (
+                'id' => 10,
+                'key' => 'goods_receipt_prefix',
+                'value' => '"GR"',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ),
+            10 => 
+            array (
+                'id' => 11,
+                'key' => 'stock_transfer_prefix',
+                'value' => '"TRF"',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ),
+            11 => 
+            array (
+                'id' => 12,
+                'key' => 'journal_prefix',
+                'value' => '"JRN"',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ),
         ));
         
         

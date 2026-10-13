@@ -15,7 +15,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('plan_id')->constrained()->cascadeOnDelete();
             $table->foreignId('feature_id')->constrained()->cascadeOnDelete();
-            $table->string('value', 50);
+            $table->string('value', 50)->nullable();
             $table->unsignedInteger('sort_order')->default(0)->after('value');
 
             $table->unique(['plan_id', 'feature_id']);

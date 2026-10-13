@@ -95,7 +95,7 @@ class GoodsReceiptActionStatus
             // ✅ update GR
             $gr->status = 'posted';
             $gr->posted_at = now();
-            $gr->posted_by = Auth::user()->id;
+            $gr->posted_by = Auth::id() ?? $gr->received_by;
             $gr->save();
         });
 
@@ -129,11 +129,11 @@ class GoodsReceiptActionStatus
     {
         $gr->status = 'canceled';
         $gr->canceled_at = now();
-        $gr->canceled_by = Filament::auth()->user()->id;
+        $gr->canceled_by = Auth::id() ?? $gr->received_by;
         $gr->save();
 
         Notification::make()
-            ->title(fn() => 'Status Purchase Order diubah menjadi CANCELED')
+            ->title('Status Goods Receipt diubah menjadi CANCELED')
             ->success()
             ->send();
     }

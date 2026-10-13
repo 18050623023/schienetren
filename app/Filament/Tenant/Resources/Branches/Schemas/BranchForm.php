@@ -39,8 +39,19 @@ class BranchForm
                             ->required(),
 
                         Toggle::make('is_active')
-                            ->required(),
-                ]),
+                            ->required()
+                            ->live()
+                            ->rules([
+                                fn(string $operation, ?\Illuminate\Database\Eloquent\Model $record) => function (string $attribute, $value, \Closure $fail) use ($operation, $record) {
+                                    if ($value) {
+                                        $check = \App\Models\Tenant\Branch::checkActiveLimit($operation === 'edit' ? $record : null);
+                                        if (! $check->passed) {
+                                            $fail($check->message);
+                                        }
+                                    }
+                                },
+                            ]),
+                    ]),
                 Section::make('Location')
                     ->columns(2)
                     ->schema([
@@ -68,32 +79,32 @@ class BranchForm
                     ->config([
                         'mode' => 'admin',
                     ])
-                    // ->permanentCircle(function (Get $get) {
-                    //     // $employee_assignment_id = $get('employee_assignment_id');
-                    //     // if (!$employee_assignment_id) {
-                    //     //     // Notification::make()
-                    //     //     //     ->danger()
-                    //     //     //     ->title('Please select employee first')
-                    //     //     //     ->send();
-                    //     // }
+                // ->permanentCircle(function (Get $get) {
+                //     // $employee_assignment_id = $get('employee_assignment_id');
+                //     // if (!$employee_assignment_id) {
+                //     //     // Notification::make()
+                //     //     //     ->danger()
+                //     //     //     ->title('Please select employee first')
+                //     //     //     ->send();
+                //     // }
 
-                    //     // $assignment = EmployeeAssignment::with('branch')->find($employee_assignment_id);
+                //     // $assignment = EmployeeAssignment::with('branch')->find($employee_assignment_id);
 
-                    //     // if (!$assignment || !$assignment->branch) {
-                    //     //     Notification::make()
-                    //     //         ->danger()
-                    //     //         ->title('Branch location not found for this assignment')
-                    //     //         ->send();
-                    //     //     return null;
-                    //     // }
+                //     // if (!$assignment || !$assignment->branch) {
+                //     //     Notification::make()
+                //     //         ->danger()
+                //     //         ->title('Branch location not found for this assignment')
+                //     //         ->send();
+                //     //     return null;
+                //     // }
 
-                    //     return [
-                    //         7,
-                    //         -112.72933465285585,
-                    //         12 // berikan default jika null
-                    //     ];
-                    // })
-                    ,
+                //     return [
+                //         7,
+                //         -112.72933465285585,
+                //         12 // berikan default jika null
+                //     ];
+                // })
+                ,
             ]);
     }
 }

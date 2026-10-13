@@ -18,4 +18,9 @@ class DeviceType extends Model
     {
         return $this->hasMany(ChecklistTemplate::class);
     }
+
+    public function deviceModels()
+    {
+        return $this->hasMany(DeviceModel::class);
+    }
 }

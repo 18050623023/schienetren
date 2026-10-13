@@ -325,10 +325,14 @@ class Checkout extends Page implements HasForms
     
                             FileUpload::make('receipt_path')
                                 ->label('Unggah Bukti Pembayaran')
+                                ->image()
+                                ->maxSize(5120)
+                                ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'application/pdf'])
                                 ->visibility('private')
                                 ->directory(fn() => 'file/payment-subscription/receipts/' . Auth::id())
                                 ->getUploadedFileNameForStorageUsing(
-                                    fn(UploadedFile $file): string => 'receipt-' . now()->format('Y-m-d_His') . '.' . $file->getClientOriginalExtension(),
+                                    // fn(UploadedFile $file): string => 'receipt-' . now()->format('Y-m-d_His') . '.' . $file->getClientOriginalExtension(),
+                                    fn(UploadedFile $file): string => 'receipt-' . now()->format('Y-m-d_His') . '.' . ($file->guessExtension() ?? 'bin'),
                                 )
                                 ->required(),
                         ])->visible(fn(Get $get) => $get('payment_method') === 'bank_transfer'),

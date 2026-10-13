@@ -24,7 +24,7 @@ class LeaveBalancePage extends Page implements HasForms
 
     public function mount(): void
     {
-        if( ! Auth::user()->hasRole(['owner', 'admin', 'super_admin'])) {
+        if( ! Auth::user()->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin']))) {
 
             $this->form->fill([
                 'employee_id' => Auth::user()->employees()->first()?->id,
@@ -42,7 +42,7 @@ class LeaveBalancePage extends Page implements HasForms
                     ->options(Employee::all()->pluck('user.name', 'id'))
                     // ->default(Auth::user()->employees?->id)
                     ->live()
-                    ->disabled(fn () => ! Auth::user()->hasRole(['owner', 'admin', 'super_admin']))
+                    ->disabled(fn () => ! Auth::user()->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin'])))
                     // ->afterStateUpdated(function ($state) {
                     //     // $this->dispatch('employee-selected', employeeId: $state);
                     //     dd(Auth::user()->employees);

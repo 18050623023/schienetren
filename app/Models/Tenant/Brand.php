@@ -27,6 +27,11 @@ class Brand extends Model
         return $this->hasMany(RepairDevice::class);
     }
 
+    public function deviceModels()
+    {
+        return $this->hasMany(DeviceModel::class);
+    }
+
     public function scopeForProduct($query)
     {
         return $query->whereIn('type', ['product', 'both']);

@@ -14,10 +14,8 @@ class TenantMasterBrandsTableSeeder extends Seeder
      */
     public function run()
     {
-        
-
         \Illuminate\Support\Facades\DB::table('brands')->delete();
-        
+
         \Illuminate\Support\Facades\DB::table('brands')->insert(array (
             0 => 
             array (
@@ -51,16 +49,6 @@ class TenantMasterBrandsTableSeeder extends Seeder
             ),
             3 => 
             array (
-                'id' => 4,
-                'name' => 'Ramsta',
-                'type' => 'product',
-                'description' => NULL,
-                'deleted_at' => NULL,
-                'created_at' => '2026-08-11 23:51:59',
-                'updated_at' => '2026-08-11 23:51:59',
-            ),
-            4 => 
-            array (
                 'id' => 5,
                 'name' => 'Brand Alpha Seeder',
                 'type' => 'product',
@@ -69,7 +57,7 @@ class TenantMasterBrandsTableSeeder extends Seeder
                 'created_at' => '2026-08-14 15:20:42',
                 'updated_at' => '2026-08-14 15:20:42',
             ),
-            5 => 
+            4 => 
             array (
                 'id' => 6,
                 'name' => 'Brand Beta Seeder',
@@ -79,7 +67,7 @@ class TenantMasterBrandsTableSeeder extends Seeder
                 'created_at' => '2026-08-14 15:20:42',
                 'updated_at' => '2026-08-14 15:20:42',
             ),
-            6 => 
+            5 => 
             array (
                 'id' => 7,
                 'name' => 'Acer',
@@ -90,7 +78,5 @@ class TenantMasterBrandsTableSeeder extends Seeder
                 'updated_at' => '2026-08-16 03:16:50',
             ),
         ));
-        
-        
     }
 }

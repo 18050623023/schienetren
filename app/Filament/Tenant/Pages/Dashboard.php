@@ -2,11 +2,8 @@
 
 namespace App\Filament\Tenant\Pages;
 
-use App\Filament\Tenant\Widgets\WelcomeTenantWidget;
 use BackedEnum;
 use Filament\Pages\Dashboard as PagesDashboard;
-use Filament\Pages\Page;
-use Filament\Widgets\AccountWidget;
 use Illuminate\Support\Facades\Auth;
 
 class Dashboard extends PagesDashboard
@@ -31,5 +28,7 @@ class Dashboard extends PagesDashboard
         if ($user->hasRole(settingTenant('tenant_technical_roles', ['teknisi', 'technician']))) {
             return redirect()->to(TechnicianDashboard::getUrl());
         }
+
+        return redirect()->to(OwnerDashboard::getUrl());
     }
 }

@@ -74,6 +74,9 @@ class InvoiceForm
                                     ->label('Pilih Item')
                                     ->columns(2)
                                     ->types([
+                                        MorphToSelect\Type::make(\App\Models\Wallet::class)
+                                            ->titleAttribute('user_id')
+                                            ->label('Top Up Saldo'),
                                         MorphToSelect\Type::make(\App\Models\Plan::class)
                                             ->titleAttribute('name')
                                             ->label('Paket Langganan'),

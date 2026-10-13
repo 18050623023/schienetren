@@ -8,10 +8,12 @@
     "require": {
         "php": "^8.2",
         "eduardoribeirodev/filament-leaflet": "^5.2",
+        "emmanpbarrameda/filament-take-picture-field": "1.3",
         "filament/filament": "^4.2",
         "laravel/framework": "^12.0",
         "laravel/tinker": "^2.10.1",
-        "mjaschen/phpgeo": "^6.0",
+        "relaticle/flowforge": "*",
+        "saade/filament-autograph": "^4.2",
         "spatie/laravel-permission": "^6.23",
         "stancl/tenancy": "^3.9",
         "vinkla/hashids": "^13.0",

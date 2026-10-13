@@ -1,6 +1,10 @@
 <?php
 
 namespace App\Filament\Tenant\Resources\Products\Tables;
+use Filament\Tables\Actions\RestoreBulkAction;
+use Filament\Tables\Actions\ForceDeleteBulkAction;
+use Filament\Tables\Actions\RestoreAction;
+use Filament\Tables\Actions\ForceDeleteAction;
 
 use Filament\Actions\Action;
 use Filament\Infolists\Components\RepeatableEntry;

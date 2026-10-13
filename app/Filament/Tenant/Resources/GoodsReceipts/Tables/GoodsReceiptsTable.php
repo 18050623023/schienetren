@@ -40,44 +40,46 @@ class GoodsReceiptsTable
                 //
             ])
             ->recordActions([
-                Action::make('post')
-                    ->icon('heroicon-s-arrow-up-on-square-stack')
-                    ->color('success')
-                    ->visible(fn ($record) => in_array($record->status, ['draft']))
-                    ->requiresConfirmation()
-                    ->modalHeading('Post Receive')
-                    ->modalDescription(new HtmlString(
-                        'Yakin post Receive?. <br>' .
-                        'Receive Goods tidak bisa diubah setelah di konfirmasi karena akan mempengaruhi stock, ' .
-                        'Pastikan semua isian sudah benar.'
-                    ))
-                    ->action(fn (GoodsReceipts $record) =>
-                        GoodsReceiptActionStatus::confirmAction($record)
-                    ),
+                \Filament\Actions\ActionGroup::make([
+                    Action::make('post')
+                        ->label('Post / Konfirmasi Penerimaan')
+                        ->icon('heroicon-s-arrow-up-on-square-stack')
+                        ->color('success')
+                        ->visible(fn ($record) => in_array($record->status, ['draft']))
+                        ->requiresConfirmation()
+                        ->modalHeading('Post Receive')
+                        ->modalDescription(new HtmlString(
+                            'Yakin post Receive?. <br>' .
+                            'Receive Goods tidak bisa diubah setelah di konfirmasi karena akan mempengaruhi stock, ' .
+                            'Pastikan semua isian sudah benar.'
+                        ))
+                        ->action(fn (GoodsReceipts $record) =>
+                            GoodsReceiptActionStatus::confirmAction($record)
+                        ),
 
-                Action::make('Cancel')
-                    ->icon('heroicon-s-arrow-down-on-square-stack')
-                    ->color('danger')
-                    ->visible(fn ($record) => in_array($record->status, ['draft']))
-                    ->requiresConfirmation()
-                    ->modalHeading('Cancel Receive')
-                    ->modalDescription(new HtmlString(
-                        'Yakin Cancel Receive?. <br>' .
-                        'Receive Goods tidak bisa diubah setelah di cancel, ' .
-                        'Pastikan semua isian sudah benar.'
-                    ))
-                    ->action(fn (GoodsReceipts $record) =>
-                        GoodsReceiptActionStatus::cancelAction($record)
-                    ),
+                    Action::make('Cancel')
+                        ->icon('heroicon-s-arrow-down-on-square-stack')
+                        ->color('danger')
+                        ->visible(fn ($record) => in_array($record->status, ['draft']))
+                        ->requiresConfirmation()
+                        ->modalHeading('Cancel Receive')
+                        ->modalDescription(new HtmlString(
+                            'Yakin Cancel Receive?. <br>' .
+                            'Receive Goods tidak bisa diubah setelah di cancel, ' .
+                            'Pastikan semua isian sudah benar.'
+                        ))
+                        ->action(fn (GoodsReceipts $record) =>
+                            GoodsReceiptActionStatus::cancelAction($record)
+                        ),
 
+                    ViewAction::make(),
 
-                EditAction::make()
-                    ->visible(fn ($record) => in_array($record->status, ['draft']) ),
+                    EditAction::make()
+                        ->visible(fn ($record) => in_array($record->status, ['draft']) ),
 
-                ViewAction::make(),
-                DeleteAction::make()
-                    ->visible(fn ($record) => in_array($record->status, ['canceled']) ),
-
+                    DeleteAction::make()
+                        ->visible(fn ($record) => in_array($record->status, ['canceled']) ),
+                ]),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

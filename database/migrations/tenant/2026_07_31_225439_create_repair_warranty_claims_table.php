@@ -15,12 +15,13 @@ return new class extends Migration
             $table->id();
 
             $table->foreignId('repair_item_warranty_id')->constrained('repair_item_warranties')->onDelete('cascade');
+            $table->foreignId('new_repair_id')->nullable()->constrained('repairs')->nullOnDelete();
             $table->date('claim_date');
 
             $table->text('problems')->nullable();
             $table->text('solution')->nullable();
 
-            $table->enum('status', ['pending', 'completed', 'rejected'])->default('pending');
+            $table->enum('status', ['pending', 'in_progress', 'completed', 'rejected'])->default('pending');
 
             $table->foreignId('handled_by')->nullable()->constrained('users');
 

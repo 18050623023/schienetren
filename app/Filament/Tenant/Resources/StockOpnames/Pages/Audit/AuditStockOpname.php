@@ -42,7 +42,7 @@ class AuditStockOpname extends Page implements HasTable
 
     public function mount(): void
     {
-        $this->branchId = session('current_branch_id');
+        $this->branchId = filled(session('current_branch_id')) ? (int) session('current_branch_id') : null;
 
         if (!$this->branchId) {
             Notification::make()

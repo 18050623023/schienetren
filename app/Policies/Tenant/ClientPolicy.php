@@ -14,6 +14,9 @@ class ClientPolicy
     
     public function viewAny(authUser $authUser): bool
     {
+        if (!tenant()->hasFeatureCode(\App\Enums\TenantFeature::CLIENT)) {
+            return false;
+        }
         return $this->checkOwnership($authUser, 'viewAny:client');
     }
 

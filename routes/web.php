@@ -14,9 +14,12 @@ foreach (config('tenancy.central_domains') as $domain) {
 
 Route::redirect('/login', '/portal/login')->name('login');
 Route::redirect('/register', '/portal/register')->name('register');
+Route::get('/portal/logout', fn() => redirect('/portal/login'));
+Route::get('/admin/logout', fn() => redirect('/admin/login'));
 
 
-Route::get('/debug-db', function () {
+if (app()->isLocal()) {
+    Route::get('/debug-db', function () {
         $subdomain = request()->getHost();
 
         // Coba manual init tenancy
@@ -46,3 +49,4 @@ Route::get('/debug-db', function () {
             'Actual DB Connected' => $dbName,
         ]);
     });
+}

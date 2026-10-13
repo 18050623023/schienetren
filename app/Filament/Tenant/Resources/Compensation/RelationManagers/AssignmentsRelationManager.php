@@ -48,21 +48,21 @@ class AssignmentsRelationManager extends RelationManager
                         $assignment = CompensationAssignment::where('employee_assignment_id', $state)->exists();
                         if($assignment){
                             Notification::make()
-                            ->title('Assignment sudah ada')
-                            ->danger()
-                            ->send();
-                        }
+                                ->title('Assignment sudah ada')
+                                ->danger()
+                                ->send();
 
-                            // Kosongkan field
-                            $set('recordId', '');
+                            // Kosongkan field karena duplikat
+                            $set('recordId', null);
+                        }
                     }
-                })
-                ,
+                }),
 
             DatePicker::make('start_date')
                 ->required(),
 
-            DatePicker::make('end_date'),
+            DatePicker::make('end_date')
+                ->helperText('Kosongkan jika karyawan tetap.'),
         ];
     }
     // public function form(Schema $schema): Schema

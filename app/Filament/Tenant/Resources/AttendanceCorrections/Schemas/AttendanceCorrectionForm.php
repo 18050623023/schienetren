@@ -68,7 +68,7 @@ class AttendanceCorrectionForm
                 Select::make('status')
                     ->live()
                     ->default('pending')
-                    ->hidden(fn () => !Auth::user()->hasRole(['owner', 'admin', 'super_admin']))
+                    ->hidden(fn () => !Auth::user()->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin'])))
                     ->options([
                         'pending' => 'Pending',
                         'approved' => 'Approved',
@@ -90,13 +90,13 @@ class AttendanceCorrectionForm
                             ),
                     ]),
                 Textarea::make('reason')
-                    // ->hidden(fn () => Auth::user()->hasRole(['owner', 'admin', 'super_admin']))
-                    ->columnSpan(fn () => !Auth::user()->hasRole(['owner', 'admin', 'super_admin'])? 2 : 1)
+                    // ->hidden(fn () => Auth::user()->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin'])))
+                    ->columnSpan(fn () => !Auth::user()->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin']))? 2 : 1)
                     ->required(),
                 Textarea::make('review_notes')
                     ->live()
-                    ->required(fn (Get $get) => Auth::user()->hasRole(['owner', 'admin', 'super_admin']) || $get('status') != 'pending')
-                    ->hidden(fn (Get $get) => !Auth::user()->hasRole(['owner', 'admin', 'super_admin']) || $get('status') == 'pending'),
+                    ->required(fn (Get $get) => Auth::user()->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin'])) || $get('status') != 'pending')
+                    ->hidden(fn (Get $get) => !Auth::user()->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin'])) || $get('status') == 'pending'),
 
                 Select::make('requested_by')
                     ->visibleOn('view')
