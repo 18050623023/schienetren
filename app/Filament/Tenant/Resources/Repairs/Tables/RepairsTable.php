@@ -69,6 +69,27 @@ class RepairsTable
                 TextColumn::make('receivedBy.name')->label('Diterima Oleh'),
                 TextColumn::make('status')
                     ->badge(),
+                TextColumn::make('payment_status')
+                    ->label('Pembayaran')
+                    ->state(function (Repair $record): string {
+                        $invoice = $record->repairInvoice;
+                        if (! $invoice || $invoice->grand_total == 0) return 'Belum Dihitung';
+                        if ($invoice->status === 'refunded') return 'Refunded';
+                        if ((float)$invoice->remaining_amount <= 0 && $invoice->grand_total > 0) return 'Lunas';
+                        if ((float)$invoice->paid_amount > 0) {
+                            return 'Kurang Rp ' . number_format($invoice->remaining_amount, 0, ',', '.');
+                        }
+                        return 'Belum Bayar (Rp ' . number_format($invoice->remaining_amount, 0, ',', '.') . ')';
+                    })
+                    ->badge()
+                    ->color(function (Repair $record): string {
+                        $invoice = $record->repairInvoice;
+                        if (! $invoice || $invoice->grand_total == 0) return 'gray';
+                        if ($invoice->status === 'refunded') return 'danger';
+                        if ((float)$invoice->remaining_amount <= 0 && $invoice->grand_total > 0) return 'success';
+                        if ((float)$invoice->paid_amount > 0) return 'warning';
+                        return 'danger';
+                    }),
             ])
             ->filters([
                 TrashedFilter::make(),
@@ -118,6 +139,7 @@ class RepairsTable
                         ->modalHeading('Komisi Teknisi')
                         ->modalSubmitAction(false)
                         ->modalCancelActionLabel('Tutup')
+                        ->visible(fn() => Auth::user()->hasRole(settingTenant('tenant_bypass_roles', ['owner'])))
                         ->schema([
                             \Filament\Infolists\Components\RepeatableEntry::make('commissions')
                                 ->label('')
@@ -171,14 +193,14 @@ class RepairsTable
                                         ->date(),
                                     \Filament\Infolists\Components\TextEntry::make('end_date_cooldown')
                                         ->label('Sisa Waktu')
-                                        ->state(fn ($record) => $record->end_date)
+                                        ->state(fn($record) => $record->end_date)
                                         ->since()
                                         ->badge()
-                                        ->color(fn ($record) => $record->end_date && \Carbon\Carbon::parse($record->end_date)->isPast() ? 'danger' : 'success'),
+                                        ->color(fn($record) => $record->end_date && \Carbon\Carbon::parse($record->end_date)->isPast() ? 'danger' : 'success'),
                                     \Filament\Infolists\Components\TextEntry::make('status')
                                         ->label('Status')
                                         ->badge()
-                                        ->color(fn (string $state): string => match ($state) {
+                                        ->color(fn(string $state): string => match ($state) {
                                             'active' => 'success',
                                             'expired' => 'danger',
                                             'void' => 'danger',
@@ -202,18 +224,18 @@ class RepairsTable
                                                     && !$record->repairWarrantyClaims()->whereIn('status', ['pending', 'in_progress'])->exists();
                                             })
                                             ->action(function (array $data, \App\Models\Tenant\RepairItemWarranty $record) {
-                                                $warranty = $record->load('repairItem.repairDevice.technicians');
-                                                $originalTechnicianId = $warranty->repairItem?->repairDevice?->technicians?->first()?->id;
-                    
+                                                $warranty = $record->load('repairItem.repairDevice.technicians.employeeAssignment.employee');
+                                                $originalUserId = $warranty->repairItem?->repairDevice?->technicians?->first()?->employeeAssignment?->employee?->user_id ?? Auth::id();
+
                                                 \App\Models\Tenant\RepairWarrantyClaim::updateOrCreate([
                                                     'repair_item_warranty_id' => $record->id,
                                                     'status' => 'pending',
                                                 ], [
                                                     'claim_date' => now(),
                                                     'problems' => $data['problems'],
-                                                    'handled_by' => $originalTechnicianId,
+                                                    'handled_by' => $originalUserId,
                                                 ]);
-                    
+
                                                 \Filament\Notifications\Notification::make()
                                                     ->title('Klaim Garansi Berhasil Diajukan')
                                                     ->success()
@@ -298,8 +320,8 @@ class RepairsTable
                                 ->label('Nama Penerima')
                                 ->required()
                                 // ->datalist(fn() => \App\Models\Tenant\Client::pluck('name')->filter()->unique()->values()->toArray())
-                                ->datalist(fn (Repair $record) => [$record->client->name]),
-                                
+                                ->datalist(fn(Repair $record) => [$record->client->name]),
+
                             TakePicture::make('invoice_photo')
                                 ->label('Foto Bukti Serah Terima / Pengambilan')
                                 // ->multiple([

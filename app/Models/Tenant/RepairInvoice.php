@@ -90,12 +90,21 @@ class RepairInvoice extends Model
         }
 
         // Ambil riil pembayaran dari database untuk menghindari desync
-        $totalPaid = $this->repairPayments()->sum('amount');
-        $this->paid_amount = $totalPaid;
+        // $totalPaid = $this->repairPayments()->sum('amount');
+        // $this->paid_amount = $totalPaid;
+
+        // Ambil riil pembayaran dan refund dari database untuk menghindari desync
+        $totalIn = (float) $this->repairPayments()->where(fn($q) => $q->whereNull('type')->orWhere('type', '!=', 'refund'))->sum('amount');
+        $totalRefund = (float) $this->repairPayments()->where('type', 'refund')->sum('amount');
+        $this->paid_amount = max(0, $totalIn - $totalRefund);
         
-        $this->remaining_amount = $this->grand_total - $this->paid_amount;
+        // $this->remaining_amount = $this->grand_total - $this->paid_amount;
+        $this->remaining_amount = max(0, $this->grand_total - $this->paid_amount);
         
-        if ($this->remaining_amount <= 0 && $this->grand_total > 0) {
+        // if ($this->remaining_amount <= 0 && $this->grand_total > 0) {
+        if ($totalRefund > 0 && $this->paid_amount == 0 && $totalIn > 0) {
+            $this->status = 'refunded';
+        } elseif ($this->remaining_amount <= 0 && $this->grand_total > 0) {
             $this->status = 'paid';
             $this->remaining_amount = 0; // hindari sisa negatif karena presisi
         } elseif ($this->paid_amount > 0) {

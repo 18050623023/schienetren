@@ -39,13 +39,35 @@ class RepairWarrantyClaimsTable
                 TextColumn::make('status')
                     ->label('Status')
                     ->badge()
-                    ->color(fn (string $state): string => match ($state) {
-                        'pending' => 'warning',
-                        'in_progress' => 'info',
-                        'completed' => 'success',
-                        'rejected' => 'danger',
-                        default => 'gray',
+                    ->formatStateUsing(function ($record) {
+                        if ($record->refund_payment_id) {
+                            return 'Diretur & Refund';
+                        }
+                        return match ($record->status) {
+                            'pending' => 'Pending',
+                            'in_progress' => 'Diproses',
+                            'completed' => 'Selesai',
+                            'rejected' => 'Ditolak',
+                            default => $record->status,
+                        };
+                    })
+                    ->color(function ($record): string {
+                        if ($record->refund_payment_id) {
+                            return 'danger';
+                        }
+                        return match ($record->status) {
+                            'pending' => 'warning',
+                            'in_progress' => 'info',
+                            'completed' => 'success',
+                            'rejected' => 'danger',
+                            default => 'gray',
+                        };
                     }),
+                TextColumn::make('refund_amount')
+                    ->label('Refund')
+                    ->money('IDR')
+                    ->placeholder('-')
+                    ->sortable(),
                 TextColumn::make('handledBy.name')
                     ->label('Ditangani Oleh')
                     ->searchable(),
@@ -60,8 +82,10 @@ class RepairWarrantyClaimsTable
                     ])
             ])
             ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
+                \Filament\Actions\ActionGroup::make([
+                    ViewAction::make(),
+                    EditAction::make(),
+                ]),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

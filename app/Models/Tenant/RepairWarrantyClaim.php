@@ -13,9 +13,17 @@ class RepairWarrantyClaim extends Model
         'problems',
         'solution',
         'notes',
+        'refund_amount',
+        'refund_payment_id',
+        'return_item_action',
         'status',
         'handled_by',
     ];
+
+    public function refundPayment()
+    {
+        return $this->belongsTo(RepairPayment::class, 'refund_payment_id');
+    }
 
     public function repairItemWarranty()
     {

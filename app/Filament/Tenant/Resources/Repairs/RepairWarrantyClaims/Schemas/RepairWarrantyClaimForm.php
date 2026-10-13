@@ -221,6 +221,140 @@ class RepairWarrantyClaimForm
                                         redirect()->to(\App\Filament\Tenant\Resources\Repairs\RepairResource::getUrl('index') . '?tableAction=edit&tableActionRecord=' . $newRepairId);
                                     }
                                 }),
+                            Action::make('process_refund')
+                                ->label('Retur & Refund')
+                                ->icon('heroicon-o-arrow-uturn-left')
+                                ->color('danger')
+                                ->modalHeading('Proses Retur Sparepart & Refund Uang Customer')
+                                ->modalDescription('Proses ini akan mengembalikan uang ke pelanggan (tercatat di pengeluaran kas), membatalkan masa garansi (VOID), dan menyesuaikan stok sparepart.')
+                                ->modalSubmitActionLabel('Konfirmasi Retur & Refund')
+                                ->visible(fn ($record) => $record !== null && $record->status !== 'completed' && $record->status !== 'rejected' && empty($record->refund_payment_id))
+                                ->schema(function ($record) {
+                                    $item = $record?->repairItemWarranty?->repairItem;
+                                    $origPrice = $item?->subtotal_item ?? $item?->price ?? 0;
+                                    $productName = $item?->productVariant?->product?->name ?? '';
+                                    $variantName = $item?->productVariant?->name ?? '';
+                                    $fullItemName = trim($productName . ' ' . $variantName) ?: 'Sparepart / Servis';
+
+                                    return [
+                                        Placeholder::make('info_item')
+                                            ->label('Item yang Diretur')
+                                            ->content("{$fullItemName} (Harga Asal: Rp " . number_format($origPrice, 0, ',', '.') . ")"),
+                                        \Filament\Forms\Components\TextInput::make('refund_amount')
+                                            ->label('Nominal Pengembalian Dana (Refund)')
+                                            ->numeric()
+                                            ->prefix('Rp')
+                                            ->default($origPrice)
+                                            ->required()
+                                            ->helperText('Nominal uang riil yang dikembalikan ke pelanggan. Dapat disesuaikan bila ada potongan biaya admin/cek.')
+                                            ->minValue(0),
+                                        \Filament\Forms\Components\Select::make('payment_method_id')
+                                            ->label('Metode Pembayaran Keluar')
+                                            ->options(\App\Models\Tenant\PaymentMethod::pluck('name', 'id'))
+                                            ->required()
+                                            ->searchable()
+                                            ->preload()
+                                            ->helperText('Pilih akun/kas yang digunakan untuk mengeluarkan dana refund.'),
+                                        \Filament\Forms\Components\Select::make('return_item_action')
+                                            ->label('Perlakuan Fisik Sparepart Retur')
+                                            ->options([
+                                                'damaged' => 'Barang Rusak / Cacat (Disimpan untuk retur ke supplier / klaim vendor)',
+                                                'restock' => 'Masuk Kembali ke Stok Gudang Siap-Jual (Restock +1)',
+                                                'scrap' => 'Barang Dibuang / Limbah (Scrap)',
+                                            ])
+                                            ->default('damaged')
+                                            ->required(),
+                                        \Filament\Forms\Components\Textarea::make('refund_reason')
+                                            ->label('Alasan Retur & Pengembalian Dana')
+                                            ->required()
+                                            ->default('Pelanggan meminta pengembalian dana karena sparepart bermasalah.')
+                                            ->rows(2),
+                                    ];
+                                })
+                                ->action(function ($record, array $data) {
+                                    if (!$record) return;
+
+                                    \Illuminate\Support\Facades\DB::transaction(function () use ($record, $data) {
+                                        $warranty = $record->repairItemWarranty;
+                                        $repairItem = $warranty?->repairItem;
+                                        $repairDevice = $repairItem?->repairDevice;
+                                        $repair = $repairDevice?->repair;
+
+                                        if (!$repair) {
+                                            throw new \Exception('Data perbaikan asal tidak ditemukan.');
+                                        }
+
+                                        $invoice = \App\Models\Tenant\RepairInvoice::findOrCreateForRepair($repair);
+
+                                        // 1. Simpan pembayaran bertipe 'refund'
+                                        $payment = \App\Models\Tenant\RepairPayment::create([
+                                            'repair_invoice_id' => $invoice->id,
+                                            'type' => 'refund',
+                                            'payment_method_id' => $data['payment_method_id'],
+                                            'reference_number' => 'REF-' . strtoupper(\Illuminate\Support\Str::random(6)),
+                                            'amount' => (int) $data['refund_amount'],
+                                            'refund_reason' => $data['refund_reason'],
+                                            'payment_date' => now(),
+                                            'created_by' => \Illuminate\Support\Facades\Auth::id(),
+                                        ]);
+
+                                        // 2. Perlakuan fisik sparepart
+                                        if ($data['return_item_action'] === 'restock' && $repairItem && $repairItem->product_variant_id) {
+                                            $branchId = $repair->branch_id ?? session('current_branch_id');
+                                            $variant = $repairItem->productVariant;
+                                            if ($variant) {
+                                                \App\Models\Tenant\StockMovement::create([
+                                                    'branch_id' => $branchId,
+                                                    'product_id' => $variant->product_id,
+                                                    'product_variant_id' => $variant->id,
+                                                    'direction' => 'in',
+                                                    'quantity' => $repairItem->qty ?? 1,
+                                                    'note' => 'Restock barang retur klaim garansi #' . $record->id,
+                                                    'source_type' => get_class($record),
+                                                    'source_id' => $record->id,
+                                                ]);
+
+                                                $stock = \App\Models\Tenant\Stock::firstOrNew([
+                                                    'branch_id' => $branchId,
+                                                    'product_id' => $variant->product_id,
+                                                    'product_variant_id' => $variant->id,
+                                                ], ['stock' => 0]);
+                                                $stock->stock += ($repairItem->qty ?? 1);
+                                                $stock->save();
+                                            }
+                                        }
+
+                                        // 3. Batalkan masa garansi item (VOID)
+                                        if ($warranty) {
+                                            $warranty->update([
+                                                'status' => 'void',
+                                                'notes' => trim(($warranty->notes ?? '') . "\n[Sistem] Garansi dinonaktifkan (VOID) karena item telah diretur & di-refund sebesar Rp " . number_format($data['refund_amount'], 0, ',', '.')),
+                                            ]);
+                                        }
+
+                                        // 4. Update status klaim menjadi completed
+                                        $actionText = match ($data['return_item_action']) {
+                                            'restock' => 'Fisik barang di-restock ke gudang',
+                                            'scrap' => 'Fisik barang dibuang (scrap)',
+                                            default => 'Fisik barang ditandai rusak untuk klaim supplier',
+                                        };
+
+                                        $record->update([
+                                            'refund_amount' => $data['refund_amount'],
+                                            'refund_payment_id' => $payment->id,
+                                            'return_item_action' => $data['return_item_action'],
+                                            'status' => 'completed',
+                                            'solution' => 'Retur & Refund disetujui sebesar Rp ' . number_format($data['refund_amount'], 0, ',', '.') . " ({$actionText}).",
+                                            'notes' => trim(($record->notes ?? '') . "\n[Refund] " . $data['refund_reason']),
+                                        ]);
+                                    });
+
+                                    \Filament\Notifications\Notification::make()
+                                        ->title('Retur & Refund Berhasil Diproses')
+                                        ->body('Dana pengembalian sebesar Rp ' . number_format($data['refund_amount'], 0, ',', '.') . ' telah dicatat dan garansi telah dinonaktifkan (VOID).')
+                                        ->success()
+                                        ->send();
+                                }),
                             Action::make('take_job')
                                 ->label('Saya Kerjakan')
                                 ->icon('heroicon-m-hand-raised')
@@ -249,6 +383,29 @@ class RepairWarrantyClaimForm
                                     ->label('Catatan Internal'),
                             ]), 
                     ])->columns(3),
+
+                Section::make('Rincian Retur & Pengembalian Dana (Refund)')
+                    ->visible(fn ($record) => !empty($record?->refund_payment_id))
+                    ->schema([
+                        Placeholder::make('refund_amount_display')
+                            ->label('Nominal Refund')
+                            ->content(fn ($record) => 'Rp ' . number_format($record?->refund_amount ?? 0, 0, ',', '.')),
+                        Placeholder::make('refund_method_display')
+                            ->label('Metode Pengeluaran Kas')
+                            ->content(fn ($record) => $record?->refundPayment?->paymentMethod?->name ?? '-'),
+                        Placeholder::make('return_action_display')
+                            ->label('Status Fisik Barang')
+                            ->content(function ($record) {
+                                return match ($record?->return_item_action) {
+                                    'restock' => 'Dikembalikan ke Stok Gudang (Restock)',
+                                    'scrap' => 'Dibuang / Limbah (Scrap)',
+                                    default => 'Barang Rusak (Disiapkan untuk Supplier)',
+                                };
+                            }),
+                        Placeholder::make('refund_reason_display')
+                            ->label('Alasan Retur')
+                            ->content(fn ($record) => $record?->refundPayment?->refund_reason ?? '-'),
+                    ])->columns(4),
             ]);
     }
 }

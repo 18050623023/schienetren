@@ -19,10 +19,10 @@ class CreateRepair extends CreateRecord
     protected static string $resource = RepairResource::class;
 
 
-    // protected function mutateFormDataBeforeCreate(array $data): array
-    // {
-    //     return \App\Filament\Tenant\Resources\Repairs\Helpers\RepairFormLogic::mutateDataBeforeCreate($data);
-    // }
+    protected function mutateFormDataBeforeCreate(array $data): array
+    {
+        return \App\Filament\Tenant\Resources\Repairs\Helpers\RepairFormLogic::mutateDataBeforeCreate($data);
+    }
 
     // protected function afterCreate(): void
     // {

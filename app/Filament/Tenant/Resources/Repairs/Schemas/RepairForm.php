@@ -30,6 +30,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\HtmlString;
 use Saade\FilamentAutograph\Forms\Components\SignaturePad;
@@ -83,7 +84,10 @@ class RepairForm
                     })
                     ->columnSpanFull()
                     ->collapsible()
-                    ->visible(fn(?\App\Models\Tenant\Repair $record) => $record?->status == RepairStatus::Delivered)
+                    ->visible(function (?Model $record) {
+                        $repair = $record instanceof \App\Models\Tenant\Repair ? $record : $record?->repair;
+                        return $repair?->status == RepairStatus::Delivered;
+                    })
                     // ->collapsed(false)
                     ->columns(2)
                     ->schema([
@@ -91,30 +95,38 @@ class RepairForm
                             ->label('Tanggal Serah Terima'),
                         TextInput::make('recipient_name')
                             ->label('Nama Penerima')
-                            ->formatStateUsing(function (?\App\Models\Tenant\Repair $record) {
-                                return $record?->repairHandover()->where('type', 'pickup')->first()?->recipient_name;
+                            ->formatStateUsing(function (?Model $record) {
+                                $repair = $record instanceof \App\Models\Tenant\Repair ? $record : $record?->repair;
+                                return $repair?->repairHandover()->where('type', 'pickup')->first()?->recipient_name;
                             }),
                         FileUpload::make('invoice_photo')
+                            ->image()
+                            ->maxSize(5120)
                             ->openable()
                             ->downloadable()
                             // ->columnSpanFull()
                             ->label('Foto Bukti Serah Terima / Pengambilan')
-                            ->formatStateUsing(function (?\App\Models\Tenant\Repair $record) {
-                                return $record?->repairHandover()->where('type', 'pickup')->first()?->photo_path;
+                            ->formatStateUsing(function (?Model $record) {
+                                $repair = $record instanceof \App\Models\Tenant\Repair ? $record : $record?->repair;
+                                return $repair?->repairHandover()->where('type', 'pickup')->first()?->photo_path;
                             })
                             // ->multiple([
                             //     'max' => 3,
                             // ])
                             // ->collapsed()
-                            ->directory(fn(?\App\Models\Tenant\Repair $record) => "images/repair_photos/{$record->code}")
+                            ->directory(function (?Model $record) {
+                                $code = $record instanceof \App\Models\Tenant\Repair ? $record->code : $record?->repair?->code;
+                                return "images/repair_photos/{$code}";
+                            })
                             // ->getUploadedFileNameForStorageUsing(fn($file) => now()->timestamp . '.' . $file->getClientOriginalExtension())
                             ,
 
                             
                         \Filament\Forms\Components\Placeholder::make('signature_preview')
                             ->label('Tanda Tangan')
-                            ->content(function (\App\Models\Tenant\Repair $record) {
-                                $base64 = $record->repairHandover()->where('type', 'pickup')->first()?->signature;
+                            ->content(function (?Model $record) {
+                                $repair = $record instanceof \App\Models\Tenant\Repair ? $record : $record?->repair;
+                                $base64 = $repair?->repairHandover()->where('type', 'pickup')->first()?->signature;
                                 
                                 if ($base64) {
                                     return new \Illuminate\Support\HtmlString('<img src="' . $base64 . '" alt="Signature" class="max-w-xs rounded-lg border border-gray-300 dark:border-gray-700"/>');
@@ -208,25 +220,16 @@ class RepairForm
                             ->live()
                             ->preload()
                             ->optionsLimit(10)
-                            ->required()
+                            ->required(fn() => tenant()->hasFeatureCode(\App\Enums\TenantFeature::CLIENT))
                             ->searchable(['name', 'phone'])
                             ->placeholder('Pilih')
                             ->relationship('client', 'name')
                             ->getOptionLabelFromRecordUsing(fn($record) => "{$record->name} - 0{$record->phone}")
-                            // Sembunyikan jika tidak punya fitur client
                             ->hidden(fn() => !tenant()->hasFeatureCode(\App\Enums\TenantFeature::CLIENT))
-                            // Jika disembunyikan, otomatis isi dengan ID "Pelanggan Umum" milik tenant ini
-                            ->dehydrated(fn($state) => tenant()->hasFeatureCode(\App\Enums\TenantFeature::CLIENT) ? $state : tenant()->getDefaultClient()->id)
-                            ->createOptionForm(\App\Filament\Tenant\Resources\Clients\Schemas\ClientForm::getComponents())
-
-                        // ->suffixAction(
-                        //     Action::make('add_client')
-                        //         ->icon('heroicon-o-plus')
-                        //         ->url(route('filament.tenant.resources.clients.create'))
-                        //         ->openUrlInNewTab()
-                        //         ->tooltip('Add Client')
-                        // )
-                        ,
+                            ->default(fn() => !tenant()->hasFeatureCode(\App\Enums\TenantFeature::CLIENT) ? tenant()->getDefaultClient()?->id : null)
+                            ->dehydrateStateUsing(fn($state) => !tenant()->hasFeatureCode(\App\Enums\TenantFeature::CLIENT) ? tenant()->getDefaultClient()?->id : $state)
+                            ->dehydrated(true)
+                            ->createOptionForm(\App\Filament\Tenant\Resources\Clients\Schemas\ClientForm::getComponents()),
                         DateTimePicker::make('delivered_at')
                             ->default(now()),
                         Select::make('received_by')
