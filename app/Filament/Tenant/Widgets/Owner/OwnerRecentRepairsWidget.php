@@ -147,8 +147,8 @@ class OwnerRecentRepairsWidget extends BaseWidget
                     ->url(fn (): string => RepairResource::getUrl('index'))
                     ->icon('heroicon-m-arrow-right'),
             ])
-            // Klik pada baris tabel langsung membuka halaman edit/view transaksi servis
-            ->recordUrl(fn (Repair $record): string => RepairResource::getUrl('edit', ['record' => $record]))
+            // Klik pada baris tabel mengarahkan ke halaman servis dengan filter kode terkait
+            ->recordUrl(fn (Repair $record): string => RepairResource::getUrl('index', ['tableSearch' => $record->code]))
             ->paginated(false);
     }
 }
