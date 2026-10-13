@@ -25,9 +25,15 @@ class DebtReceivableOverviewWidget extends StatsOverviewWidget
 
     protected function getStats(): array
     {
+        $branchId = session('current_branch_id');
+
         // 1. Data Piutang Pelanggan
         $activeInvoices = RepairInvoice::where('remaining_amount', '>', 0)
             ->where('status', '!=', 'refunded');
+
+        if ($branchId) {
+            $activeInvoices->whereHas('repair', fn ($q) => $q->where('branch_id', $branchId));
+        }
 
         $totalReceivable = (float) (clone $activeInvoices)->sum('remaining_amount');
         $unpaidInvoiceCount = (clone $activeInvoices)->count();
@@ -42,13 +48,33 @@ class DebtReceivableOverviewWidget extends StatsOverviewWidget
         // 3. Data Hutang Supplier
         $activePOs = PurchaseOrder::where('remaining_amount', '>', 0)
             ->where('status', '!=', 'canceled');
+
+        if ($branchId) {
+            $activePOs->where('branch_id', $branchId);
+        }
+
         $totalSupplierDebt = (float) (clone $activePOs)->sum('remaining_amount');
         $unpaidPoCount = (clone $activePOs)->count();
 
         // 4. Kas Bersih Sederhana (Total Pembayaran Servis - Total Pengeluaran)
-        $totalCashIn = (float) RepairPayment::where(fn ($q) => $q->whereNull('type')->orWhere('type', '!=', 'refund'))->sum('amount');
-        $totalRefund = (float) RepairPayment::where('type', 'refund')->sum('amount');
-        $totalExpense = (float) FinanceExpense::sum('amount');
+
+        // $totalCashIn = (float) RepairPayment::where(fn ($q) => $q->whereNull('type')->orWhere('type', '!=', 'refund'))->sum('amount');
+        // $totalRefund = (float) RepairPayment::where('type', 'refund')->sum('amount');
+        // $totalExpense = (float) FinanceExpense::sum('amount');
+        
+        $paymentQuery = RepairPayment::query();
+        if ($branchId) {
+            $paymentQuery->whereHas('repairInvoice.repair', fn ($q) => $q->where('branch_id', $branchId));
+        }
+
+        $totalCashIn = (float) (clone $paymentQuery)->where(fn ($q) => $q->whereNull('type')->orWhere('type', '!=', 'refund'))->sum('amount');
+        $totalRefund = (float) (clone $paymentQuery)->where('type', 'refund')->sum('amount');
+
+        $expenseQuery = FinanceExpense::query();
+        if ($branchId) {
+            $expenseQuery->where('branch_id', $branchId);
+        }
+        $totalExpense = (float) $expenseQuery->sum('amount');
         $netOperatingCash = max(0, ($totalCashIn - $totalRefund) - $totalExpense);
 
         return [

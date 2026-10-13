@@ -60,6 +60,12 @@ class FinanceJournalResource extends Resource
         ];
     }
 
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()
+            ->when(session('current_branch_id'), fn (Builder $query, $branchId) => $query->where('branch_id', $branchId));
+    }
+
     public static function getRecordRouteBindingEloquentQuery(): Builder
     {
         return parent::getRecordRouteBindingEloquentQuery()

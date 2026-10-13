@@ -48,6 +48,10 @@ class CompletedRepairsTableWidget extends TableWidget
                 RepairDeviceStatus::Cancel->value,
             ]);
 
+        if ($branchId = session('current_branch_id')) {
+            $query->whereHas('repair', fn ($q) => $q->where('branch_id', $branchId));
+        }
+
         $user = Auth::user();
         if (!$user || $user->hasRole(array_merge((array) settingTenant('tenant_bypass_roles', ['owner'])))) {
             return $query;

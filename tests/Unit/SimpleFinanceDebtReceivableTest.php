@@ -74,4 +74,41 @@ class SimpleFinanceDebtReceivableTest extends TestCase
         $this->assertTrue(class_exists(PaySupplierDebtAction::class));
         $this->assertTrue(class_exists(DebtReceivableOverviewWidget::class));
     }
+
+    /**
+     * Test scoping session current_branch_id pada resources terbaru.
+     */
+    public function test_multi_branch_session_scoping(): void
+    {
+        // 1. Tanpa session current_branch_id
+        session()->forget('current_branch_id');
+        $expenseSqlNoBranch = \App\Filament\Tenant\Resources\FinanceExpenses\FinanceExpenseResource::getEloquentQuery()->toSql();
+        $this->assertStringNotContainsString('branch_id', $expenseSqlNoBranch);
+
+        // 2. Dengan session current_branch_id = 5
+        session(['current_branch_id' => 5]);
+
+        $expenseSql = \App\Filament\Tenant\Resources\FinanceExpenses\FinanceExpenseResource::getEloquentQuery()->toSql();
+        $this->assertStringContainsString('branch_id', $expenseSql);
+
+        $journalSql = \App\Filament\Tenant\Resources\FinanceJournals\FinanceJournalResource::getEloquentQuery()->toSql();
+        $this->assertStringContainsString('branch_id', $journalSql);
+
+        $receivableSql = CustomerReceivableResource::getEloquentQuery()->toSql();
+        $this->assertStringContainsString('branch_id', $receivableSql);
+
+        $payrollSql = \App\Filament\Tenant\Resources\HrPayrolls\HrPayrollResource::getEloquentQuery()->toSql();
+        $this->assertStringContainsString('branch_id', $payrollSql);
+
+        $poSql = \App\Filament\Tenant\Resources\PurchaseOrders\PurchaseOrderResource::getEloquentQuery()->toSql();
+        $this->assertStringContainsString('branch_id', $poSql);
+
+        $grSql = \App\Filament\Tenant\Resources\GoodsReceipts\GoodsReceiptsResource::getEloquentQuery()->toSql();
+        $this->assertStringContainsString('branch_id', $grSql);
+
+        $soSql = \App\Filament\Tenant\Resources\StockOpnames\StockOpnameResource::getEloquentQuery()->toSql();
+        $this->assertStringContainsString('branch_id', $soSql);
+
+        session()->forget('current_branch_id');
+    }
 }

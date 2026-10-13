@@ -34,9 +34,17 @@ class CustomerReceivableResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $count = RepairInvoice::where('remaining_amount', '>', 0)
-            ->where('status', '!=', 'refunded')
-            ->count();
+        $query = RepairInvoice::where('remaining_amount', '>', 0)
+            ->where('status', '!=', 'refunded');
+
+        // $count = RepairInvoice::where('remaining_amount', '>', 0)
+            // ->where('status', '!=', 'refunded')
+            // ->count();
+        if ($branchId = session('current_branch_id')) {
+            $query->whereHas('repair', fn ($q) => $q->where('branch_id', $branchId));
+        }
+
+        $count = $query->count();
 
         return $count > 0 ? (string) $count : null;
     }
@@ -51,6 +59,9 @@ class CustomerReceivableResource extends Resource
         return parent::getEloquentQuery()
             ->where('remaining_amount', '>', 0)
             ->where('status', '!=', 'refunded')
+            ->when(session('current_branch_id'), function (Builder $query, $branchId) {
+                $query->whereHas('repair', fn ($q) => $q->where('branch_id', $branchId));
+            })
             ->with(['repair.client', 'repair.branch', 'repairPayments.paymentMethod']);
     }
 

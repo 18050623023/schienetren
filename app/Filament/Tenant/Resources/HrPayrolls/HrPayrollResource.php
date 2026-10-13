@@ -37,6 +37,12 @@ class HrPayrollResource extends Resource
         // return true;
     }
 
+    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    {
+        return parent::getEloquentQuery()
+            ->when(session('current_branch_id'), fn (\Illuminate\Database\Eloquent\Builder $query, $branchId) => $query->where('branch_id', $branchId));
+    }
+
     public static function form(Schema $schema): Schema
     {
         return HrPayrollForm::configure($schema);

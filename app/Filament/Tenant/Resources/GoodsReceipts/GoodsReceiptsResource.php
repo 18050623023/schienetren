@@ -51,4 +51,12 @@ class GoodsReceiptsResource extends Resource
             'view' => ViewGoodsReceipt::route('/{record}'),
         ];
     }
+
+    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    {
+        return parent::getEloquentQuery()
+            ->when(session('current_branch_id'), fn (\Illuminate\Database\Eloquent\Builder $query, $branchId) => 
+                $query->whereHas('purchaseOrder', fn ($q) => $q->where('branch_id', $branchId))
+            );
+    }
 }
