@@ -30,9 +30,10 @@ Route::middleware([
         return 'This is your multi-tenant application. The id of the current tenant is ' . tenant('id');
     });
 
-    Route::get('/cek-status', App\Livewire\ClientRepairStatus::class)->name('client.repair.status');
+    Route::get('/cek-status', App\Livewire\ClientRepairStatus::class)->name('client.repair.status')->middleware(['throttle:15,1']);
     
     Route::get('/repairs/{repair}/print', function (\App\Models\Tenant\Repair $repair) {
+        abort_unless(auth('tenant')->user()?->can('view', $repair), 403);
         $repair->load(['client', 'branch', 'repairDevices.deviceType', 'repairDevices.repairItems', 'receivedBy']);
         return view('print.nota-pengambilan', compact('repair'));
     })->name('tenant.repairs.print')->middleware(['auth:tenant']);
