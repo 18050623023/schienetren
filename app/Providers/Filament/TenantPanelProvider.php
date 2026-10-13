@@ -106,6 +106,7 @@ class TenantPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
+                \App\Http\Middleware\CheckAttendanceMiddleware::class,
             ])
             ->plugin(ModalRepeaterPlugin::make());
             // ->plugin(

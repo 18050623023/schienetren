@@ -1,0 +1,33 @@
+<?php
+
+namespace App\Filament\Tenant\Pages;
+
+use Filament\Pages\Dashboard as BaseDashboard;
+use Illuminate\Support\Facades\Auth;
+use BackedEnum;
+use UnitEnum;
+use Filament\Support\Icons\Heroicon;
+
+class CsDashboard extends BaseDashboard
+{
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedHome;
+    protected static string $routePath = 'cs';
+    protected static ?string $title = 'Dashboard CS';
+    protected static ?string $navigationLabel = 'Dashboard';
+    
+    protected string $view = 'filament.tenant.pages.dashboard';
+
+    public static function canAccess(): bool
+    {
+        return Auth::user()->hasRole(settingTenant('tenant_cs_roles', ['customer_service']));
+    }
+
+    protected function getHeaderWidgets(): array
+    {
+        return [
+            \App\Filament\Tenant\Widgets\WelcomeTenantWidget::class,
+            \Filament\Widgets\AccountWidget::class,
+            \App\Filament\Tenant\Widgets\DailyOperationsWidget::class,
+        ];
+    }
+}

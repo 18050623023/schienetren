@@ -7,44 +7,29 @@ use BackedEnum;
 use Filament\Pages\Dashboard as PagesDashboard;
 use Filament\Pages\Page;
 use Filament\Widgets\AccountWidget;
+use Illuminate\Support\Facades\Auth;
 
 class Dashboard extends PagesDashboard
 {
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-home';
     protected string $view = 'filament.tenant.pages.dashboard';
 
-    protected function getHeaderWidgets(): array
+    protected static bool $shouldRegisterNavigation = false;
 
+    public function mount()
     {
-        return [
+        $user = Auth::user();
 
-            WelcomeTenantWidget::class,
-            AccountWidget::class,
-            // \App\Filament\Widgets\OrdersStatsWidget::class,
-        ];
+        if ($user->hasRole(settingTenant('tenant_bypass_roles', ['owner']))) {
+            return redirect()->to(OwnerDashboard::getUrl());
+        }
+        
+        if ($user->hasRole(settingTenant('tenant_cs_roles', ['customer_service']))) {
+            return redirect()->to(CsDashboard::getUrl());
+        }
+
+        if ($user->hasRole(settingTenant('tenant_technical_roles', ['teknisi', 'technician']))) {
+            return redirect()->to(TechnicianDashboard::getUrl());
+        }
     }
-
-
-    public function getColumns(): int | array
-    {
-        return 2;
-    }
-
-
-    // public function getWidgets(): array
-    // {
-    //     return [
-    //         AccountWidget::class,
-    //         WelcomeTenantWidget::class,
-    //     ];
-    // }
-
-    // protected function getWidgets(): array
-    // {
-    //     return [
-    //         // \App\Filament\Widgets\RevenueChart::class,
-    //         // \App\Filament\Widgets\ServicePopularityChart::class,
-    //         // \App\Filament\Widgets\CustomerAnalyticsChart::class,
-    //     ];
-    // }
 }

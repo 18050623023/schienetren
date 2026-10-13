@@ -36,6 +36,7 @@ class SettingsPage extends Page implements HasForms
     {
         $this->form->fill([
             'tenant_bypass_roles' => settingTenant('tenant_bypass_roles', ['owner']),
+            'tenant_cs_roles' => settingTenant('tenant_cs_roles', ['customer_service']),
             'tenant_technical_roles' => settingTenant('tenant_technical_roles', ['technician']),
             'invoice_prefix' => settingTenant('invoice_prefix', 'INV-'),
             'color_primary' => settingTenant('color_primary', '#007bff'),
@@ -73,6 +74,12 @@ class SettingsPage extends Page implements HasForms
                                     ->multiple()
                                     ->options(Role::pluck('name', 'name'))
                                     ->helperText('Role yang memiliki akses penuh untuk admin .'),
+
+                                Select::make('tenant_cs_roles')
+                                    ->label('Role Customer Service')
+                                    ->multiple()
+                                    ->options(Role::pluck('name', 'name'))
+                                    ->helperText('Role untuk customer service .'),
 
                                 Select::make('tenant_technical_roles')
                                     ->label('Role Technical Support')
