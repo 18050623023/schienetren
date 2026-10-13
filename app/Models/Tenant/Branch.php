@@ -73,6 +73,49 @@ class Branch extends Model
         return $this->hasMany(Repair::class);
     }
 
+    public function financeExpenses()
+    {
+        return $this->hasMany(FinanceExpense::class);
+    }
+
+    /**
+     * Helper untuk Finance Simple: Hitung Pemasukan (Total Pembayaran Servis yang Lunas)
+     */
+    public function getSimpleTotalIncome(?string $startDate = null, ?string $endDate = null): float
+    {
+        $query = \App\Models\Tenant\RepairPayment::whereHas('repairInvoice.repair', function ($q) {
+            $q->where('branch_id', $this->id);
+        });
+
+        if ($startDate && $endDate) {
+            $query->whereBetween('payment_date', [$startDate, $endDate]);
+        }
+
+        return (float) $query->sum('amount');
+    }
+
+    /**
+     * Helper untuk Finance Simple: Hitung Pengeluaran
+     */
+    public function getSimpleTotalExpense(?string $startDate = null, ?string $endDate = null): float
+    {
+        $query = $this->financeExpenses();
+        
+        if ($startDate && $endDate) {
+            $query->whereBetween('date', [$startDate, $endDate]);
+        }
+
+        return (float) $query->sum('amount');
+    }
+
+    /**
+     * Helper untuk Finance Simple: Laba Bersih
+     */
+    public function getSimpleNetProfit(?string $startDate = null, ?string $endDate = null): float
+    {
+        return $this->getSimpleTotalIncome($startDate, $endDate) - $this->getSimpleTotalExpense($startDate, $endDate);
+    }
+
     /**
      * Check if activating a branch exceeds the tenant's max_branch feature limit.
      * Returns a FeatureCheckResult.

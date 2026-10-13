@@ -35,7 +35,8 @@ class BranchSwitcher extends Component
         //     return;
         // }
         if ($property === 'setCurrentBranchId') {
-            session(['current_branch_id' => $this->setCurrentBranchId ?? null]);
+            // session(['current_branch_id' => $this->setCurrentBranchId ?? null]);
+            session(['current_branch_id' => filled($this->setCurrentBranchId) ? (int) $this->setCurrentBranchId : null]);
 
             Notification::make()
                 ->title('Berhasil')
@@ -52,7 +53,7 @@ class BranchSwitcher extends Component
         $branches = \App\Models\Tenant\Branch::all();
         $user = Auth::user();
         // $this->setCurrentBranchId = ($user->hasRole('owner')) ? Session::get('current_branch_id') : $user->branch_id;
-        $this->setCurrentBranchId = Session::get('current_branch_id') ;
+        $this->setCurrentBranchId = Session::get('current_branch_id');
         $tenant = tenant();
         // dd($currentBranchId);
 

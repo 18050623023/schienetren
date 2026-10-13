@@ -41,7 +41,12 @@ class SettingsPage extends Page implements HasForms
         $settings = [
             'tenant_bypass_roles' => settingTenant('tenant_bypass_roles', ['owner']),
             'tenant_technical_roles' => settingTenant('tenant_technical_roles', ['technician']),
-            'invoice_prefix' => settingTenant('invoice_prefix', 'INV-'),
+            'invoice_prefix' => settingTenant('invoice_prefix', 'INV'),
+            'repair_prefix' => settingTenant('repair_prefix', 'REP'),
+            'po_prefix' => settingTenant('po_prefix', 'PO'),
+            'goods_receipt_prefix' => settingTenant('goods_receipt_prefix', 'GR'),
+            'stock_transfer_prefix' => settingTenant('stock_transfer_prefix', 'TRF'),
+            'journal_prefix' => settingTenant('journal_prefix', 'JRN'),
             'color_primary' => settingTenant('color_primary', '#007bff'),
             'default_latitude' => settingTenant('default_latitude', '-7.258137'),
             'default_longitude' => settingTenant('default_longitude', '112.749306'),
@@ -83,10 +88,6 @@ class SettingsPage extends Page implements HasForms
                 ->label('Brand Name')
                 ->placeholder('Schienetren'),
 
-            TextInput::make('invoice_prefix')
-                ->label('Prefix Kode Invoice')
-                ->placeholder('INV-'),
-                
             TextInput::make('default_client_name')
                 ->label('Nama Klien Default')
                 ->placeholder('Pelanggan Umum')
@@ -96,6 +97,39 @@ class SettingsPage extends Page implements HasForms
             ColorPicker::make('color_primary')
                 ->label('Warna Utama Website')
                 ->nullable(),
+
+            Section::make('Prefix Penomoran Dokumen')
+                ->collapsible()
+                ->description('Format awalan kode otomatis untuk penomoran dokumen dan transaksi.')
+                ->columns(3)
+                ->columnSpanFull()
+                ->schema([
+                    TextInput::make('invoice_prefix')
+                        ->label('Prefix Invoice')
+                        ->placeholder('INV')
+                        ->helperText('Contoh: INV -> INV-CABANG-000001'),
+                    TextInput::make('repair_prefix')
+                        ->label('Prefix Servis / Repair')
+                        ->placeholder('REP')
+                        ->helperText('Contoh: REP -> REP-CABANG-000001'),
+                    TextInput::make('po_prefix')
+                        ->label('Prefix Purchase Order (PO)')
+                        ->placeholder('PO')
+                        ->helperText('Contoh: PO -> PO-20261013-XXXX'),
+                    TextInput::make('goods_receipt_prefix')
+                        ->label('Prefix Penerimaan Barang (GR)')
+                        ->placeholder('GR')
+                        ->helperText('Contoh: GR -> GR-20261013-XXXX'),
+                    TextInput::make('stock_transfer_prefix')
+                        ->label('Prefix Mutasi Stok (TRF)')
+                        ->placeholder('TRF')
+                        ->helperText('Contoh: TRF -> TRF-202610-XXXX'),
+                    TextInput::make('journal_prefix')
+                        ->label('Prefix Jurnal Akuntansi (JRN)')
+                        ->placeholder('JRN')
+                        ->helperText('Contoh: JRN -> JRN-202610-0001'),
+                ]),
+
             Grid::make(2)
                 ->columnSpanFull()
                 ->schema([

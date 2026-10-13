@@ -47,6 +47,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Support\Enums\FontWeight;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\SelectColumn;
+use Filament\Notifications\Notification;
 use Relaticle\Flowforge\Components\CardFlex;
 use App\Filament\Tenant\Resources\Repairs\Pages\Concerns\HandlesRepairItemSelection;
 
@@ -57,6 +58,85 @@ class TechnicianBoard extends BoardPage
     protected static ?string $navigationLabel = 'Technician Board';
     protected static ?string $title = 'Technician Kanban Board';
     protected static string | UnitEnum | null $navigationGroup = 'Work In Progress';
+
+    protected string $view = 'filament.tenant.pages.technician-board';
+
+    public string $activeTab = 'board';
+
+    protected function getBoardView(): string
+    {
+        return 'filament.tenant.pages.technician-board';
+    }
+
+
+    // canaccess
+    public static function canAccess(): bool
+    {
+        return Auth::user()?->hasRole(array_merge(
+            (array) settingTenant('tenant_technical_roles', ['technician']),
+            (array) settingTenant('tenant_bypass_roles', ['owner'])
+        ));
+        // return true;
+    }
+
+    public function moveCard(
+        string $cardId,
+        string $targetColumnId,
+        ?string $afterCardId = null,
+        ?string $beforeCardId = null
+    ): void {
+        $card = RepairDevice::find($cardId);
+
+        // Cegah perpindahan keluar dari status QC jika melalui drag-and-drop
+        if ($card && $card->status === RepairDeviceStatus::QC && $targetColumnId !== RepairDeviceStatus::QC->value) {
+            Notification::make()
+                ->title('Status QC Terkunci')
+                ->body('Status QC tidak dapat digeser manual. Silakan klik kartu untuk mengisi formulir hasil QC.')
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        
+
+        parent::moveCard($cardId, $targetColumnId, $afterCardId, $beforeCardId);
+    }
+
+    protected function isReadOnlyStatus(?RepairDeviceStatus $status): bool
+    {
+        return in_array($status?->value, [
+            RepairDeviceStatus::Todo->value,
+            RepairDeviceStatus::Escalated->value,
+            RepairDeviceStatus::ReadyPickup->value,
+            RepairDeviceStatus::Done->value,
+            RepairDeviceStatus::NotPossible->value,
+            RepairDeviceStatus::Cancel->value,
+        ]);
+    }
+
+    protected function mutateRecordDataForForm(array $data, Model $record): array
+    {
+        $data['repair_photos'] = $record->repairPhotos->mapWithKeys(function ($photo) {
+            $photoArr = $photo->toArray();
+            if (isset($photoArr['path'])) {
+                if (is_string($photoArr['path'])) {
+                    $decoded = json_decode($photoArr['path'], true);
+                    $photoArr['path'] = is_array($decoded) ? $decoded : [$photoArr['path']];
+                }
+                if (is_array($photoArr['path'])) {
+                    $photoArr['path'] = array_values($photoArr['path']);
+                }
+            }
+            return [(string) \Illuminate\Support\Str::uuid() => $photoArr];
+        })->toArray();
+
+        $data['repair_items'] = \App\Filament\Tenant\Resources\Repairs\Helpers\RepairFormLogic::mapRepairItemsForForm($record->repairItems);
+        $data['technicians'] = $record->technicians->mapWithKeys(fn($tech) => [(string) \Illuminate\Support\Str::uuid() => $tech->toArray()])->toArray();
+        return $data;
+    }
+
+
 
     public function board(Board $board): Board
     {
@@ -156,6 +236,11 @@ class TechnicianBoard extends BoardPage
             )
             ->columns(
                 collect(RepairDeviceStatus::cases())
+                    ->reject(fn(RepairDeviceStatus $status) => in_array($status, [
+                        RepairDeviceStatus::Done,
+                        RepairDeviceStatus::NotPossible,
+                        RepairDeviceStatus::Cancel,
+                    ]))
                     ->sortBy(fn(RepairDeviceStatus $status, int $key) => match ($status) {
                         RepairDeviceStatus::Escalated => -1, 
                         RepairDeviceStatus::Todo => -2,
@@ -286,7 +371,12 @@ class TechnicianBoard extends BoardPage
 
     public function getEloquentQuery(): Builder
     {
-        $query = RepairDevice::query();
+        $query = RepairDevice::query()
+            ->whereNotIn('status', [
+                RepairDeviceStatus::Done->value,
+                RepairDeviceStatus::NotPossible->value,
+                RepairDeviceStatus::Cancel->value,
+            ]);
         
         $user = Auth::user();
         if (!$user || $user->hasRole(array_merge((array) settingTenant('tenant_bypass_roles', ['owner'])))) {
@@ -346,49 +436,6 @@ class TechnicianBoard extends BoardPage
                 }
             });
         });
-    }
-
-    // canaccess
-    public static function canAccess(): bool
-    {
-        // return Auth::user()?->hasRole(array_merge(
-        //     (array) settingTenant('tenant_technical_roles', ['technician']),
-        //     (array) settingTenant('tenant_bypass_roles', ['owner'])
-        // ));
-        return true;
-    }
-
-    protected function isReadOnlyStatus(?RepairDeviceStatus $status): bool
-    {
-        return in_array($status?->value, [
-            RepairDeviceStatus::Todo->value,
-            RepairDeviceStatus::Escalated->value,
-            RepairDeviceStatus::ReadyPickup->value,
-            RepairDeviceStatus::Done->value,
-            RepairDeviceStatus::NotPossible->value,
-            RepairDeviceStatus::Cancel->value,
-        ]);
-    }
-
-    protected function mutateRecordDataForForm(array $data, Model $record): array
-    {
-        $data['repair_photos'] = $record->repairPhotos->mapWithKeys(function ($photo) {
-            $photoArr = $photo->toArray();
-            if (isset($photoArr['path'])) {
-                if (is_string($photoArr['path'])) {
-                    $decoded = json_decode($photoArr['path'], true);
-                    $photoArr['path'] = is_array($decoded) ? $decoded : [$photoArr['path']];
-                }
-                if (is_array($photoArr['path'])) {
-                    $photoArr['path'] = array_values($photoArr['path']);
-                }
-            }
-            return [(string) \Illuminate\Support\Str::uuid() => $photoArr];
-        })->toArray();
-
-        $data['repair_items'] = \App\Filament\Tenant\Resources\Repairs\Helpers\RepairFormLogic::mapRepairItemsForForm($record->repairItems);
-        $data['technicians'] = $record->technicians->mapWithKeys(fn($tech) => [(string) \Illuminate\Support\Str::uuid() => $tech->toArray()])->toArray();
-        return $data;
     }
 
     protected function getEditFormSchema(): array

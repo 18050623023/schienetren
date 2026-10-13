@@ -1,0 +1,7024 @@
+Table customers {
+}
+
+Table failed_jobs {
+  id bigint [primary key, not null]
+  uuid varchar [not null]
+  connection text [not null]
+  queue text [not null]
+  payload longtext [not null]
+  exception longtext [not null]
+  failed_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
+}
+
+Table invoice_items {
+  id bigint [primary key, not null]
+  invoice_id bigint [not null]
+  item_type varchar [not null]
+  item_id bigint [null]
+  tenant_id varchar [null]
+  qty int [not null, default: `1`]
+  price decimal [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table invoices {
+  id bigint [primary key, not null]
+  invoice_number varchar [not null]
+  user_id bigint [not null]
+  subtotal decimal [not null]
+  admin_fee decimal [not null, default: `0.00`]
+  promo_id bigint [null]
+  discount_amount decimal [not null, default: `0.00`]
+  unique_code int [not null, default: `0`]
+  total_amount decimal [not null]
+  status enum [not null, default: `unpaid`]
+  payment_channel enum [not null, default: `manual_transfer`]
+  paid_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table items {
+}
+
+Table migrations {
+  id int [primary key, not null]
+  migration varchar [not null]
+  batch int [not null]
+}
+
+Table password_reset_tokens {
+  email varchar [not null]
+  token varchar [not null]
+  created_at timestamp [null]
+}
+
+Table payments {
+}
+
+Table personal_access_tokens {
+}
+
+Table purchases {
+}
+
+Table stock_movements {
+  id bigint [primary key, not null]
+  branch_id bigint [not null]
+  product_id bigint [not null]
+  product_variant_id bigint [null]
+  direction enum [not null]
+  quantity int [not null]
+  note text [null]
+  source_type varchar [not null]
+  source_id bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table suppliers {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  company varchar [null]
+  whatsapp varchar [not null]
+  description text [null]
+  address text [null]
+  is_active tinyint [not null, default: `1`]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table users {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  phone varchar [null]
+  email varchar [not null]
+  email_verified_at timestamp [null]
+  password varchar [not null]
+  branch_id bigint [null]
+  two_factor_secret text [null]
+  two_factor_recovery_codes text [null]
+  two_factor_confirmed_at timestamp [null]
+  role varchar [not null, default: `client`]
+  remember_token varchar [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table tbl_bank {
+}
+
+Table tbl_kontak {
+}
+
+Table tbl_merek {
+}
+
+Table tbl_pelanggan {
+}
+
+Table tbl_produk {
+}
+
+Table tbl_token {
+}
+
+Table tbl_type {
+}
+
+Table tbl_user {
+}
+
+Table test {
+}
+
+Table transaksi {
+}
+
+Table adjusted_products {
+}
+
+Table adjustments {
+}
+
+Table brands {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  type enum [not null, default: `product`]
+  description text [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table cache {
+  key varchar [not null]
+  value mediumtext [not null]
+  expiration int [not null]
+}
+
+Table cache_locks {
+  key varchar [not null]
+  owner varchar [not null]
+  expiration int [not null]
+}
+
+Table cash_registers {
+}
+
+Table categories {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  type enum [not null]
+  description text [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table currencies {
+}
+
+Table customer_groups {
+}
+
+Table customers {
+}
+
+Table email_templates {
+}
+
+Table expense_categories {
+}
+
+Table expenses {
+}
+
+Table failed_jobs {
+  id bigint [primary key, not null]
+  uuid varchar [not null]
+  connection text [not null]
+  queue text [not null]
+  payload longtext [not null]
+  exception longtext [not null]
+  failed_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
+}
+
+Table job_batches {
+  id varchar [not null]
+  name varchar [not null]
+  total_jobs int [not null]
+  pending_jobs int [not null]
+  failed_jobs int [not null]
+  failed_job_ids longtext [not null]
+  options mediumtext [null]
+  cancelled_at int [null]
+  created_at int [not null]
+  finished_at int [null]
+}
+
+Table jobs {
+  id bigint [primary key, not null]
+  queue varchar [not null]
+  payload longtext [not null]
+  attempts tinyint [not null]
+  reserved_at int [null]
+  available_at int [not null]
+  created_at int [not null]
+}
+
+Table languages {
+}
+
+Table media {
+}
+
+Table migrations {
+  id int [primary key, not null]
+  migration varchar [not null]
+  batch int [not null]
+}
+
+Table model_has_permissions {
+  permission_id bigint [not null]
+  model_type varchar [not null]
+  model_id bigint [not null]
+}
+
+Table model_has_roles {
+  role_id bigint [not null]
+  model_type varchar [not null]
+  model_id bigint [not null]
+}
+
+Table movements {
+}
+
+Table notifications {
+}
+
+Table password_reset_tokens {
+  email varchar [not null]
+  token varchar [not null]
+  created_at timestamp [null]
+}
+
+Table permissions {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  guard_name varchar [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table price_histories {
+}
+
+Table printers {
+}
+
+Table product_attributes {
+}
+
+Table product_warehouse {
+}
+
+Table products {
+  id bigint [primary key, not null]
+  code varchar [not null]
+  name varchar [not null]
+  warranty_unit enum [null]
+  warranty_value smallint [null]
+  description text [null]
+  brand_id bigint [null]
+  unit_id bigint [null]
+  image varchar [null]
+  has_sn tinyint [not null, default: `0`]
+  has_variant tinyint [not null, default: `0`]
+  is_include_service tinyint [not null, default: `0`]
+  type enum [not null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table purchase_details {
+}
+
+Table purchase_payments {
+}
+
+Table purchase_return_details {
+}
+
+Table purchase_return_payments {
+}
+
+Table purchase_returns {
+}
+
+Table purchases {
+}
+
+Table quotation_details {
+}
+
+Table quotations {
+}
+
+Table role_has_permissions {
+  permission_id bigint [not null]
+  role_id bigint [not null]
+}
+
+Table roles {
+  deleted_at timestamp [null]
+  id bigint [primary key, not null]
+  name varchar [not null]
+  guard_name varchar [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table sale_details {
+}
+
+Table sale_payments {
+}
+
+Table sale_return_details {
+}
+
+Table sale_return_payments {
+}
+
+Table sale_returns {
+}
+
+Table sales {
+}
+
+Table sessions {
+  id varchar [not null]
+  user_id bigint [null]
+  ip_address varchar [null]
+  user_agent text [null]
+  payload longtext [not null]
+  last_activity int [not null]
+}
+
+Table settings {
+  id bigint [primary key, not null]
+  key varchar [not null]
+  value json [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table shippings {
+}
+
+Table suppliers {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  company varchar [null]
+  whatsapp varchar [not null]
+  description text [null]
+  address text [null]
+  is_active tinyint [not null, default: `1`]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table transfers {
+}
+
+Table user_warehouse {
+}
+
+Table users {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  phone varchar [null]
+  email varchar [not null]
+  email_verified_at timestamp [null]
+  password varchar [not null]
+  branch_id bigint [null]
+  two_factor_secret text [null]
+  two_factor_recovery_codes text [null]
+  two_factor_confirmed_at timestamp [null]
+  role varchar [not null, default: `client`]
+  remember_token varchar [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table warehouses {
+}
+
+Table kategori {
+}
+
+Table menus {
+}
+
+Table metode_pembayaran {
+}
+
+Table transactions {
+}
+
+Table users {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  phone varchar [null]
+  email varchar [not null]
+  email_verified_at timestamp [null]
+  password varchar [not null]
+  branch_id bigint [null]
+  two_factor_secret text [null]
+  two_factor_recovery_codes text [null]
+  two_factor_confirmed_at timestamp [null]
+  role varchar [not null, default: `client`]
+  remember_token varchar [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table kendaraan {
+}
+
+Table pelanggan {
+}
+
+Table sopir {
+}
+
+Table tarif {
+}
+
+Table transaksi {
+}
+
+Table barang {
+}
+
+Table barang_sn {
+}
+
+Table customer {
+}
+
+Table data_servis {
+}
+
+Table data_servis_sparepart {
+}
+
+Table data_servis_teknisi {
+}
+
+Table ekspedisi {
+}
+
+Table history_servis_tekinis {
+}
+
+Table hutang {
+}
+
+Table hutang_kembalian {
+}
+
+Table invoice {
+}
+
+Table invoice_pembelian {
+}
+
+Table invoice_pembelian_number {
+}
+
+Table kategori {
+}
+
+Table kategori_servis {
+}
+
+Table keranjang {
+}
+
+Table keranjang_pembelian {
+}
+
+Table keranjang_transfer {
+}
+
+Table laba_bersih {
+}
+
+Table pembelian {
+}
+
+Table penjualan {
+}
+
+Table piutang {
+}
+
+Table piutang_kembalian {
+}
+
+Table rekomendasi {
+}
+
+Table retur {
+}
+
+Table satuan {
+}
+
+Table servis {
+}
+
+Table supplier {
+}
+
+Table terlaris {
+}
+
+Table toko {
+}
+
+Table transfer {
+}
+
+Table transfer_produk_keluar {
+}
+
+Table transfer_produk_masuk {
+}
+
+Table transfer_select_cabang {
+}
+
+Table user {
+}
+
+Table bank {
+}
+
+Table brands {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  type enum [not null, default: `product`]
+  description text [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table cache {
+  key varchar [not null]
+  value mediumtext [not null]
+  expiration int [not null]
+}
+
+Table cache_locks {
+  key varchar [not null]
+  owner varchar [not null]
+  expiration int [not null]
+}
+
+Table categories {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  type enum [not null]
+  description text [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table customers {
+}
+
+Table expense_categories {
+}
+
+Table expense_items {
+}
+
+Table expense_payment {
+}
+
+Table expenses {
+}
+
+Table failed_jobs {
+  id bigint [primary key, not null]
+  uuid varchar [not null]
+  connection text [not null]
+  queue text [not null]
+  payload longtext [not null]
+  exception longtext [not null]
+  failed_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
+}
+
+Table job_batches {
+  id varchar [not null]
+  name varchar [not null]
+  total_jobs int [not null]
+  pending_jobs int [not null]
+  failed_jobs int [not null]
+  failed_job_ids longtext [not null]
+  options mediumtext [null]
+  cancelled_at int [null]
+  created_at int [not null]
+  finished_at int [null]
+}
+
+Table jobs {
+  id bigint [primary key, not null]
+  queue varchar [not null]
+  payload longtext [not null]
+  attempts tinyint [not null]
+  reserved_at int [null]
+  available_at int [not null]
+  created_at int [not null]
+}
+
+Table layout_settings {
+}
+
+Table layouts {
+}
+
+Table menu_permissions {
+}
+
+Table menus {
+}
+
+Table migrations {
+  id int [primary key, not null]
+  migration varchar [not null]
+  batch int [not null]
+}
+
+Table model_has_permissions {
+  permission_id bigint [not null]
+  model_type varchar [not null]
+  model_id bigint [not null]
+}
+
+Table model_has_roles {
+  role_id bigint [not null]
+  model_type varchar [not null]
+  model_id bigint [not null]
+}
+
+Table pajak {
+}
+
+Table password_reset_tokens {
+  email varchar [not null]
+  token varchar [not null]
+  created_at timestamp [null]
+}
+
+Table payment_methods {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  type enum [not null]
+  is_active tinyint [not null, default: `1`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table permissions {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  guard_name varchar [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table product_category {
+}
+
+Table product_images {
+}
+
+Table product_pricing {
+}
+
+Table products {
+  id bigint [primary key, not null]
+  code varchar [not null]
+  name varchar [not null]
+  warranty_unit enum [null]
+  warranty_value smallint [null]
+  description text [null]
+  brand_id bigint [null]
+  unit_id bigint [null]
+  image varchar [null]
+  has_sn tinyint [not null, default: `0`]
+  has_variant tinyint [not null, default: `0`]
+  is_include_service tinyint [not null, default: `0`]
+  type enum [not null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table purchase_expenses {
+}
+
+Table purchase_order_detail {
+}
+
+Table purchase_orders {
+  id bigint [primary key, not null]
+  code varchar [not null]
+  discount bigint [not null, default: `0`]
+  paid_amount bigint [not null, default: `0`]
+  remaining_amount bigint [not null, default: `0`]
+  branch_id bigint [not null]
+  supplier_id bigint [not null]
+  created_by bigint [not null]
+  canceled_by bigint [null]
+  confirmed_by bigint [null]
+  canceled_at timestamp [null]
+  confirmed_at timestamp [null]
+  total bigint [not null]
+  payment_method enum [not null, default: `cash`]
+  date date [not null]
+  status enum [not null, default: `draft`]
+  notes text [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table purchase_payments {
+}
+
+Table return_purchase {
+}
+
+Table return_purchase_detail {
+}
+
+Table return_sales_transaction_items {
+}
+
+Table return_sales_transactions {
+}
+
+Table role_has_permissions {
+  permission_id bigint [not null]
+  role_id bigint [not null]
+}
+
+Table roles {
+  deleted_at timestamp [null]
+  id bigint [primary key, not null]
+  name varchar [not null]
+  guard_name varchar [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table sales_transaction_items {
+}
+
+Table sales_transactions {
+}
+
+Table sessions {
+  id varchar [not null]
+  user_id bigint [null]
+  ip_address varchar [null]
+  user_agent text [null]
+  payload longtext [not null]
+  last_activity int [not null]
+}
+
+Table settings {
+  id bigint [primary key, not null]
+  key varchar [not null]
+  value json [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table stock_opname {
+}
+
+Table stock_opname_items {
+  id bigint [primary key, not null]
+  stock_opname_id bigint [not null]
+  branch_id bigint [not null]
+  product_id bigint [not null]
+  product_variant_id bigint [null]
+  system_qty int [not null]
+  actual_qty int [not null]
+  difference int [not null]
+  serials_found json [null]
+  serials_missing json [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table stock_opname_reason {
+}
+
+Table stock_transfer_expenses {
+}
+
+Table stock_transfer_items {
+  id bigint [primary key, not null]
+  stock_transfer_id bigint [not null]
+  product_id bigint [not null]
+  product_variant_id bigint [null]
+  qty_sent int [not null, default: `0`]
+  qty_received int [not null, default: `0`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table stock_transfer_payments {
+}
+
+Table stock_transfers {
+  id bigint [primary key, not null]
+  code varchar [not null]
+  from_branch_id bigint [not null]
+  to_branch_id bigint [not null]
+  date date [not null]
+  status enum [not null, default: `draft`]
+  notes text [null]
+  created_by bigint [not null]
+  shipped_by bigint [null]
+  received_by bigint [null]
+  canceled_by bigint [null]
+  shipped_at timestamp [null]
+  received_at timestamp [null]
+  canceled_at timestamp [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table store_layout_preferences {
+}
+
+Table store_user {
+}
+
+Table stores {
+}
+
+Table suppliers {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  company varchar [null]
+  whatsapp varchar [not null]
+  description text [null]
+  address text [null]
+  is_active tinyint [not null, default: `1`]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table units {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  description text [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table users {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  phone varchar [null]
+  email varchar [not null]
+  email_verified_at timestamp [null]
+  password varchar [not null]
+  branch_id bigint [null]
+  two_factor_secret text [null]
+  two_factor_recovery_codes text [null]
+  two_factor_confirmed_at timestamp [null]
+  role varchar [not null, default: `client`]
+  remember_token varchar [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table cache {
+  key varchar [not null]
+  value mediumtext [not null]
+  expiration int [not null]
+}
+
+Table cache_locks {
+  key varchar [not null]
+  owner varchar [not null]
+  expiration int [not null]
+}
+
+Table clients {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  phone varchar [not null]
+  whatsapp varchar [not null]
+  address text [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table domains {
+  id int [primary key, not null]
+  domain varchar [not null]
+  tenant_id varchar [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table failed_jobs {
+  id bigint [primary key, not null]
+  uuid varchar [not null]
+  connection text [not null]
+  queue text [not null]
+  payload longtext [not null]
+  exception longtext [not null]
+  failed_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
+}
+
+Table job_batches {
+  id varchar [not null]
+  name varchar [not null]
+  total_jobs int [not null]
+  pending_jobs int [not null]
+  failed_jobs int [not null]
+  failed_job_ids longtext [not null]
+  options mediumtext [null]
+  cancelled_at int [null]
+  created_at int [not null]
+  finished_at int [null]
+}
+
+Table jobs {
+  id bigint [primary key, not null]
+  queue varchar [not null]
+  payload longtext [not null]
+  attempts tinyint [not null]
+  reserved_at int [null]
+  available_at int [not null]
+  created_at int [not null]
+}
+
+Table menus {
+}
+
+Table migrations {
+  id int [primary key, not null]
+  migration varchar [not null]
+  batch int [not null]
+}
+
+Table model_has_permissions {
+  permission_id bigint [not null]
+  model_type varchar [not null]
+  model_id bigint [not null]
+}
+
+Table model_has_roles {
+  role_id bigint [not null]
+  model_type varchar [not null]
+  model_id bigint [not null]
+}
+
+Table password_reset_tokens {
+  email varchar [not null]
+  token varchar [not null]
+  created_at timestamp [null]
+}
+
+Table permissions {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  guard_name varchar [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table role_has_permissions {
+  permission_id bigint [not null]
+  role_id bigint [not null]
+}
+
+Table roles {
+  deleted_at timestamp [null]
+  id bigint [primary key, not null]
+  name varchar [not null]
+  guard_name varchar [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table sessions {
+  id varchar [not null]
+  user_id bigint [null]
+  ip_address varchar [null]
+  user_agent text [null]
+  payload longtext [not null]
+  last_activity int [not null]
+}
+
+Table tenants {
+  id varchar [not null]
+  business_name varchar [null]
+  user_id bigint [not null]
+  subscription_id bigint [null]
+  version int [not null, default: `1`]
+  is_active tinyint [not null, default: `1`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+  data json [null]
+}
+
+Table users {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  phone varchar [null]
+  email varchar [not null]
+  email_verified_at timestamp [null]
+  password varchar [not null]
+  branch_id bigint [null]
+  two_factor_secret text [null]
+  two_factor_recovery_codes text [null]
+  two_factor_confirmed_at timestamp [null]
+  role varchar [not null, default: `client`]
+  remember_token varchar [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table accounts {
+}
+
+Table brands {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  type enum [not null, default: `product`]
+  description text [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table breezy_sessions {
+}
+
+Table cache {
+  key varchar [not null]
+  value mediumtext [not null]
+  expiration int [not null]
+}
+
+Table cache_locks {
+  key varchar [not null]
+  owner varchar [not null]
+  expiration int [not null]
+}
+
+Table companies {
+}
+
+Table company_leads {
+}
+
+Table company_staff {
+}
+
+Table currencies {
+}
+
+Table customer_tag {
+}
+
+Table customers {
+}
+
+Table documents {
+}
+
+Table equipment {
+}
+
+Table equipment_task {
+}
+
+Table expenses {
+}
+
+Table failed_jobs {
+  id bigint [primary key, not null]
+  uuid varchar [not null]
+  connection text [not null]
+  queue text [not null]
+  payload longtext [not null]
+  exception longtext [not null]
+  failed_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
+}
+
+Table hirings {
+}
+
+Table invoices {
+  id bigint [primary key, not null]
+  invoice_number varchar [not null]
+  user_id bigint [not null]
+  subtotal decimal [not null]
+  admin_fee decimal [not null, default: `0.00`]
+  promo_id bigint [null]
+  discount_amount decimal [not null, default: `0.00`]
+  unique_code int [not null, default: `0`]
+  total_amount decimal [not null]
+  status enum [not null, default: `unpaid`]
+  payment_channel enum [not null, default: `manual_transfer`]
+  paid_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table job_batches {
+  id varchar [not null]
+  name varchar [not null]
+  total_jobs int [not null]
+  pending_jobs int [not null]
+  failed_jobs int [not null]
+  failed_job_ids longtext [not null]
+  options mediumtext [null]
+  cancelled_at int [null]
+  created_at int [not null]
+  finished_at int [null]
+}
+
+Table jobs {
+  id bigint [primary key, not null]
+  queue varchar [not null]
+  payload longtext [not null]
+  attempts tinyint [not null]
+  reserved_at int [null]
+  available_at int [not null]
+  created_at int [not null]
+}
+
+Table leads {
+}
+
+Table media {
+}
+
+Table migrations {
+  id int [primary key, not null]
+  migration varchar [not null]
+  batch int [not null]
+}
+
+Table model_has_permissions {
+  permission_id bigint [not null]
+  model_type varchar [not null]
+  model_id bigint [not null]
+}
+
+Table model_has_roles {
+  role_id bigint [not null]
+  model_type varchar [not null]
+  model_id bigint [not null]
+}
+
+Table notifications {
+}
+
+Table password_reset_tokens {
+  email varchar [not null]
+  token varchar [not null]
+  created_at timestamp [null]
+}
+
+Table permissions {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  guard_name varchar [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table quotes {
+}
+
+Table role_has_permissions {
+  permission_id bigint [not null]
+  role_id bigint [not null]
+}
+
+Table roles {
+  deleted_at timestamp [null]
+  id bigint [primary key, not null]
+  name varchar [not null]
+  guard_name varchar [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table sessions {
+  id varchar [not null]
+  user_id bigint [null]
+  ip_address varchar [null]
+  user_agent text [null]
+  payload longtext [not null]
+  last_activity int [not null]
+}
+
+Table tags {
+}
+
+Table tasks {
+}
+
+Table users {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  phone varchar [null]
+  email varchar [not null]
+  email_verified_at timestamp [null]
+  password varchar [not null]
+  branch_id bigint [null]
+  two_factor_secret text [null]
+  two_factor_recovery_codes text [null]
+  two_factor_confirmed_at timestamp [null]
+  role varchar [not null, default: `client`]
+  remember_token varchar [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table activity_log {
+}
+
+Table attachments {
+}
+
+Table attendances {
+  id bigint [primary key, not null]
+  employee_assignment_id bigint [not null]
+  date date [not null]
+  overtime int [not null, default: `0`]
+  requires_schedule_review tinyint [not null, default: `0`]
+  review_status enum [null, default: `pending`]
+  reviewed_by bigint [null]
+  attendance_type enum [not null, default: `working_day`]
+  status enum [not null, default: `present`]
+  notes text [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table categories {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  type enum [not null]
+  description text [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table ci_sessions {
+}
+
+Table clients {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  phone varchar [not null]
+  whatsapp varchar [not null]
+  address text [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table events {
+}
+
+Table group_permissions {
+}
+
+Table groups {
+}
+
+Table holidays {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  scope enum [not null, default: `national`]
+  recurrence_type enum [not null]
+  date date [null]
+  month tinyint [null]
+  day tinyint [null]
+  is_paid tinyint [not null, default: `1`]
+  is_active tinyint [not null, default: `1`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table inventory {
+}
+
+Table log {
+}
+
+Table migrations {
+  id int [primary key, not null]
+  migration varchar [not null]
+  batch int [not null]
+}
+
+Table models {
+}
+
+Table order_ref {
+}
+
+Table payments {
+}
+
+Table payrolls {
+}
+
+Table permissions {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  guard_name varchar [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table pos_register {
+}
+
+Table pos_settings {
+}
+
+Table purchase_items {
+}
+
+Table purchases {
+}
+
+Table reparation {
+}
+
+Table reparation_items {
+}
+
+Table salary {
+}
+
+Table sale_items {
+}
+
+Table sales {
+}
+
+Table settings {
+  id bigint [primary key, not null]
+  key varchar [not null]
+  value json [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table sms_gateways {
+}
+
+Table status {
+}
+
+Table status_logs {
+}
+
+Table suppliers {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  company varchar [null]
+  whatsapp varchar [not null]
+  description text [null]
+  address text [null]
+  is_active tinyint [not null, default: `1`]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table table_states {
+}
+
+Table tax_rates {
+}
+
+Table users {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  phone varchar [null]
+  email varchar [not null]
+  email_verified_at timestamp [null]
+  password varchar [not null]
+  branch_id bigint [null]
+  two_factor_secret text [null]
+  two_factor_recovery_codes text [null]
+  two_factor_confirmed_at timestamp [null]
+  role varchar [not null, default: `client`]
+  remember_token varchar [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table users_groups {
+}
+
+Table work_days {
+}
+
+Table activities {
+}
+
+Table address_types {
+}
+
+Table addresses {
+}
+
+Table audits {
+}
+
+Table calls {
+}
+
+Table clients {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  phone varchar [not null]
+  whatsapp varchar [not null]
+  address text [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table contact_contact_type {
+}
+
+Table contact_types {
+}
+
+Table contacts {
+}
+
+Table crm_team_invitations {
+}
+
+Table crm_team_user {
+}
+
+Table crm_teams {
+}
+
+Table deal_products {
+}
+
+Table deals {
+}
+
+Table deliveries {
+}
+
+Table delivery_products {
+}
+
+Table devices {
+}
+
+Table emails {
+}
+
+Table failed_jobs {
+  id bigint [primary key, not null]
+  uuid varchar [not null]
+  connection text [not null]
+  queue text [not null]
+  payload longtext [not null]
+  exception longtext [not null]
+  failed_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
+}
+
+Table field_groups {
+}
+
+Table field_models {
+}
+
+Table field_options {
+}
+
+Table field_values {
+}
+
+Table fields {
+}
+
+Table files {
+}
+
+Table industries {
+}
+
+Table invoice_lines {
+}
+
+Table invoices {
+  id bigint [primary key, not null]
+  invoice_number varchar [not null]
+  user_id bigint [not null]
+  subtotal decimal [not null]
+  admin_fee decimal [not null, default: `0.00`]
+  promo_id bigint [null]
+  discount_amount decimal [not null, default: `0.00`]
+  unique_code int [not null, default: `0`]
+  total_amount decimal [not null]
+  status enum [not null, default: `unpaid`]
+  payment_channel enum [not null, default: `manual_transfer`]
+  paid_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table labelables {
+}
+
+Table labels {
+}
+
+Table lead_sources {
+}
+
+Table lead_statuses {
+}
+
+Table leads {
+}
+
+Table logins {
+}
+
+Table lunches {
+}
+
+Table meetings {
+}
+
+Table migrations {
+  id int [primary key, not null]
+  migration varchar [not null]
+  batch int [not null]
+}
+
+Table model_has_permissions {
+  permission_id bigint [not null]
+  model_type varchar [not null]
+  model_id bigint [not null]
+}
+
+Table model_has_roles {
+  role_id bigint [not null]
+  model_type varchar [not null]
+  model_id bigint [not null]
+}
+
+Table notes {
+}
+
+Table order_products {
+}
+
+Table orders {
+}
+
+Table organisation_types {
+}
+
+Table organisations {
+}
+
+Table password_resets {
+}
+
+Table people {
+}
+
+Table permissions {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  guard_name varchar [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table personal_access_tokens {
+}
+
+Table phones {
+}
+
+Table pipeline_stage_probabilities {
+}
+
+Table pipeline_stages {
+}
+
+Table pipelines {
+}
+
+Table product_categories {
+}
+
+Table product_prices {
+}
+
+Table product_variations {
+}
+
+Table products {
+  id bigint [primary key, not null]
+  code varchar [not null]
+  name varchar [not null]
+  warranty_unit enum [null]
+  warranty_value smallint [null]
+  description text [null]
+  brand_id bigint [null]
+  unit_id bigint [null]
+  image varchar [null]
+  has_sn tinyint [not null, default: `0`]
+  has_variant tinyint [not null, default: `0`]
+  is_include_service tinyint [not null, default: `0`]
+  type enum [not null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table purchase_order_lines {
+}
+
+Table purchase_orders {
+  id bigint [primary key, not null]
+  code varchar [not null]
+  discount bigint [not null, default: `0`]
+  paid_amount bigint [not null, default: `0`]
+  remaining_amount bigint [not null, default: `0`]
+  branch_id bigint [not null]
+  supplier_id bigint [not null]
+  created_by bigint [not null]
+  canceled_by bigint [null]
+  confirmed_by bigint [null]
+  canceled_at timestamp [null]
+  confirmed_at timestamp [null]
+  total bigint [not null]
+  payment_method enum [not null, default: `cash`]
+  date date [not null]
+  status enum [not null, default: `draft`]
+  notes text [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table quote_products {
+}
+
+Table quotes {
+}
+
+Table role_has_permissions {
+  permission_id bigint [not null]
+  role_id bigint [not null]
+}
+
+Table roles {
+  deleted_at timestamp [null]
+  id bigint [primary key, not null]
+  name varchar [not null]
+  guard_name varchar [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table settings {
+  id bigint [primary key, not null]
+  key varchar [not null]
+  value json [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table tasks {
+}
+
+Table tax_rates {
+}
+
+Table timezones {
+}
+
+Table usage_requests {
+}
+
+Table users {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  phone varchar [null]
+  email varchar [not null]
+  email_verified_at timestamp [null]
+  password varchar [not null]
+  branch_id bigint [null]
+  two_factor_secret text [null]
+  two_factor_recovery_codes text [null]
+  two_factor_confirmed_at timestamp [null]
+  role varchar [not null, default: `client`]
+  remember_token varchar [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table xero_contacts {
+}
+
+Table xero_invoices {
+}
+
+Table xero_items {
+}
+
+Table xero_people {
+}
+
+Table xero_purchase_orders {
+}
+
+Table xero_tokens {
+}
+
+Table analytics_snapshots {
+}
+
+Table branches {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  code varchar [not null]
+  phone varchar [not null]
+  address varchar [not null]
+  latitude decimal [null]
+  longitude decimal [null]
+  attendance_radius int [not null, default: `10`]
+  is_active tinyint [not null, default: `1`]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table cache {
+  key varchar [not null]
+  value mediumtext [not null]
+  expiration int [not null]
+}
+
+Table cache_locks {
+  key varchar [not null]
+  owner varchar [not null]
+  expiration int [not null]
+}
+
+Table customers {
+}
+
+Table domains {
+  id int [primary key, not null]
+  domain varchar [not null]
+  tenant_id varchar [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table employees {
+  id bigint [primary key, not null]
+  code_pegawai varchar [not null]
+  user_id bigint [not null]
+  phone varchar [not null]
+  whatsapp varchar [not null]
+  address text [not null]
+  gender enum [not null]
+  join_date date [not null]
+  is_active tinyint [not null, default: `1`]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table failed_jobs {
+  id bigint [primary key, not null]
+  uuid varchar [not null]
+  connection text [not null]
+  queue text [not null]
+  payload longtext [not null]
+  exception longtext [not null]
+  failed_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
+}
+
+Table health_check_result_history_items {
+}
+
+Table job_batches {
+  id varchar [not null]
+  name varchar [not null]
+  total_jobs int [not null]
+  pending_jobs int [not null]
+  failed_jobs int [not null]
+  failed_job_ids longtext [not null]
+  options mediumtext [null]
+  cancelled_at int [null]
+  created_at int [not null]
+  finished_at int [null]
+}
+
+Table jobs {
+  id bigint [primary key, not null]
+  queue varchar [not null]
+  payload longtext [not null]
+  attempts tinyint [not null]
+  reserved_at int [null]
+  available_at int [not null]
+  created_at int [not null]
+}
+
+Table laundry_orders {
+}
+
+Table laundry_services {
+}
+
+Table migrations {
+  id int [primary key, not null]
+  migration varchar [not null]
+  batch int [not null]
+}
+
+Table model_has_permissions {
+  permission_id bigint [not null]
+  model_type varchar [not null]
+  model_id bigint [not null]
+}
+
+Table model_has_roles {
+  role_id bigint [not null]
+  model_type varchar [not null]
+  model_id bigint [not null]
+}
+
+Table password_reset_tokens {
+  email varchar [not null]
+  token varchar [not null]
+  created_at timestamp [null]
+}
+
+Table permissions {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  guard_name varchar [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table plans {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  slug varchar [not null]
+  price decimal [not null, default: `0.00`]
+  duration_in_days int [not null]
+  grace_period_days int [not null, default: `3`]
+  is_active tinyint [not null, default: `1`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table role_has_permissions {
+  permission_id bigint [not null]
+  role_id bigint [not null]
+}
+
+Table roles {
+  deleted_at timestamp [null]
+  id bigint [primary key, not null]
+  name varchar [not null]
+  guard_name varchar [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table sessions {
+  id varchar [not null]
+  user_id bigint [null]
+  ip_address varchar [null]
+  user_agent text [null]
+  payload longtext [not null]
+  last_activity int [not null]
+}
+
+Table subscription_plans {
+}
+
+Table subscriptions {
+  id bigint [primary key, not null]
+  user_id bigint [not null]
+  plan_id bigint [not null]
+  status enum [not null, default: `pending`]
+  auto_renew tinyint [not null, default: `1`]
+  price decimal [not null, default: `0.00`]
+  starts_at timestamp [null]
+  ends_at timestamp [null]
+  grace_period_ends_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table tenants {
+  id varchar [not null]
+  business_name varchar [null]
+  user_id bigint [not null]
+  subscription_id bigint [null]
+  version int [not null, default: `1`]
+  is_active tinyint [not null, default: `1`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+  data json [null]
+}
+
+Table transactions {
+}
+
+Table users {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  phone varchar [null]
+  email varchar [not null]
+  email_verified_at timestamp [null]
+  password varchar [not null]
+  branch_id bigint [null]
+  two_factor_secret text [null]
+  two_factor_recovery_codes text [null]
+  two_factor_confirmed_at timestamp [null]
+  role varchar [not null, default: `client`]
+  remember_token varchar [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table addon_features {
+  id bigint [primary key, not null]
+  addon_id bigint [not null]
+  feature_id bigint [not null]
+  value varchar [not null]
+}
+
+Table addons {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  code varchar [not null]
+  price decimal [not null, default: `0.00`]
+  duration_in_days int [not null]
+  grace_period_days int [not null, default: `3`]
+  is_active tinyint [not null, default: `1`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table attendance_corrections {
+  id bigint [primary key, not null]
+  attendance_id bigint [not null]
+  employee_assignment_id bigint [not null]
+  date date [not null]
+  actual_time_in datetime [null]
+  actual_time_out datetime [null]
+  status enum [not null, default: `pending`]
+  reason text [null]
+  requested_by bigint [null]
+  reviewed_by bigint [null]
+  reviewed_at timestamp [null]
+  review_notes text [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table attendance_logs {
+  id bigint [primary key, not null]
+  attendance_id bigint [not null]
+  employee_assignment_id bigint [not null]
+  logged_at datetime [not null, default: `2026-10-07 20:55:33`]
+  photo varchar [null]
+  latitude decimal [null]
+  longitude decimal [null]
+  accuracy int [null]
+  distance int [null]
+  late_minutes int [null, default: `0`]
+  early_minutes int [null, default: `0`]
+  type enum [not null, default: `in`]
+  notes text [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table attendances {
+  id bigint [primary key, not null]
+  employee_assignment_id bigint [not null]
+  date date [not null]
+  overtime int [not null, default: `0`]
+  requires_schedule_review tinyint [not null, default: `0`]
+  review_status enum [null, default: `pending`]
+  reviewed_by bigint [null]
+  attendance_type enum [not null, default: `working_day`]
+  status enum [not null, default: `present`]
+  notes text [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table bank_accounts {
+  id bigint [primary key, not null]
+  bank_name varchar [not null]
+  account_number varchar [not null]
+  account_holder varchar [not null]
+  is_active tinyint [not null, default: `1`]
+  instructions text [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table branches {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  code varchar [not null]
+  phone varchar [not null]
+  address varchar [not null]
+  latitude decimal [null]
+  longitude decimal [null]
+  attendance_radius int [not null, default: `10`]
+  is_active tinyint [not null, default: `1`]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table brands {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  type enum [not null, default: `product`]
+  description text [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table cache {
+  key varchar [not null]
+  value mediumtext [not null]
+  expiration int [not null]
+}
+
+Table cache_locks {
+  key varchar [not null]
+  owner varchar [not null]
+  expiration int [not null]
+}
+
+Table categories {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  type enum [not null]
+  description text [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table category_product {
+  category_id bigint [not null]
+  product_id bigint [not null]
+}
+
+Table checklist_templates {
+  id bigint [primary key, not null]
+  device_type_id bigint [not null]
+  name varchar [not null]
+  description text [null]
+  is_active tinyint [not null, default: `1`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table clients {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  phone varchar [not null]
+  whatsapp varchar [not null]
+  address text [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table compensation_assignments {
+  id bigint [primary key, not null]
+  employee_assignment_id bigint [not null]
+  compensation_package_id bigint [not null]
+  start_date date [not null]
+  end_date date [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table compensation_components {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  type enum [not null, default: `earning`]
+  is_active tinyint [not null, default: `1`]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table compensation_package_components {
+  id bigint [primary key, not null]
+  compensation_package_id bigint [not null]
+  compensation_component_id bigint [not null]
+  calc_type enum [not null, default: `fixed`]
+  value decimal [not null]
+  formula text [null]
+  based_on varchar [not null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table compensation_packages {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table device_model_product {
+  id bigint [primary key, not null]
+  product_id bigint [not null]
+  device_model_id bigint [not null]
+}
+
+Table device_models {
+  id bigint [primary key, not null]
+  device_type_id bigint [not null]
+  brand_id bigint [not null]
+  name varchar [not null]
+  description text [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table device_types {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table discounts {
+  id bigint [primary key, not null]
+  code varchar [not null]
+  name varchar [not null]
+  type enum [not null]
+  value decimal [not null]
+  min_transaction decimal [not null]
+  max_discount decimal [not null]
+  start_date date [not null]
+  end_date date [null]
+  is_active tinyint [not null, default: `1`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+  deleted_at timestamp [null]
+}
+
+Table domains {
+  id int [primary key, not null]
+  domain varchar [not null]
+  tenant_id varchar [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table employee_assignments {
+  id bigint [primary key, not null]
+  employee_id bigint [not null]
+  branch_id bigint [not null]
+  work_schedule_id bigint [not null]
+  start_date date [not null]
+  end_date date [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table employee_leave_balances {
+  id bigint [primary key, not null]
+  employee_id bigint [not null]
+  leave_type_id bigint [not null]
+  period_start date [not null]
+  period_end date [not null]
+  quota decimal [not null, default: `0.00`]
+  used decimal [not null, default: `0.00`]
+  remaining decimal [not null, default: `0.00`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table employee_role_assignments {
+  id bigint [primary key, not null]
+  employee_assignment_id bigint [not null]
+  role_id bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table employees {
+  id bigint [primary key, not null]
+  code_pegawai varchar [not null]
+  user_id bigint [not null]
+  phone varchar [not null]
+  whatsapp varchar [not null]
+  address text [not null]
+  gender enum [not null]
+  join_date date [not null]
+  is_active tinyint [not null, default: `1`]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table failed_jobs {
+  id bigint [primary key, not null]
+  uuid varchar [not null]
+  connection text [not null]
+  queue text [not null]
+  payload longtext [not null]
+  exception longtext [not null]
+  failed_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
+}
+
+Table features {
+  id bigint [primary key, not null]
+  code varchar [not null]
+  name varchar [not null]
+  type enum [not null]
+  description text [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table goods_receipts {
+  id bigint [primary key, not null]
+  code varchar [not null]
+  purchase_order_id bigint [not null]
+  received_by bigint [not null]
+  posted_by bigint [null]
+  canceled_by bigint [null]
+  posted_at timestamp [null]
+  canceled_at timestamp [null]
+  date date [not null]
+  status enum [not null, default: `draft`]
+  notes text [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table goods_receipts_items {
+  id bigint [primary key, not null]
+  goods_receipt_id bigint [not null]
+  purchase_order_item_id bigint [not null]
+  qty_received int [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table holiday_branch {
+  holiday_id bigint [not null]
+  branch_id bigint [not null]
+}
+
+Table holidays {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  scope enum [not null, default: `national`]
+  recurrence_type enum [not null]
+  date date [null]
+  month tinyint [null]
+  day tinyint [null]
+  is_paid tinyint [not null, default: `1`]
+  is_active tinyint [not null, default: `1`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table invoice_items {
+  id bigint [primary key, not null]
+  invoice_id bigint [not null]
+  item_type varchar [not null]
+  item_id bigint [null]
+  tenant_id varchar [null]
+  qty int [not null, default: `1`]
+  price decimal [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table invoices {
+  id bigint [primary key, not null]
+  invoice_number varchar [not null]
+  user_id bigint [not null]
+  subtotal decimal [not null]
+  admin_fee decimal [not null, default: `0.00`]
+  promo_id bigint [null]
+  discount_amount decimal [not null, default: `0.00`]
+  unique_code int [not null, default: `0`]
+  total_amount decimal [not null]
+  status enum [not null, default: `unpaid`]
+  payment_channel enum [not null, default: `manual_transfer`]
+  paid_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table job_batches {
+  id varchar [not null]
+  name varchar [not null]
+  total_jobs int [not null]
+  pending_jobs int [not null]
+  failed_jobs int [not null]
+  failed_job_ids longtext [not null]
+  options mediumtext [null]
+  cancelled_at int [null]
+  created_at int [not null]
+  finished_at int [null]
+}
+
+Table jobs {
+  id bigint [primary key, not null]
+  queue varchar [not null]
+  payload longtext [not null]
+  attempts tinyint [not null]
+  reserved_at int [null]
+  available_at int [not null]
+  created_at int [not null]
+}
+
+Table leave_attachments {
+  id bigint [primary key, not null]
+  leave_request_id bigint [not null]
+  file_name varchar [not null]
+  file_path varchar [not null]
+  created_by bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table leave_requests {
+  id bigint [primary key, not null]
+  employee_id bigint [not null]
+  leave_type_id bigint [not null]
+  start_date date [not null]
+  end_date date [not null]
+  total_days decimal [not null, default: `0.00`]
+  reason text [not null]
+  notes text [null]
+  status enum [not null, default: `pending`]
+  approved_by bigint [null]
+  rejected_by bigint [null]
+  approved_at timestamp [null]
+  rejected_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table leave_types {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  code varchar [not null]
+  default_quota int [null]
+  quota_per_request int [not null, default: `0`]
+  reset_period enum [not null, default: `none`]
+  is_paid tinyint [not null, default: `0`]
+  require_approval tinyint [not null, default: `1`]
+  is_unlimited tinyint [not null, default: `0`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table migrations {
+  id int [primary key, not null]
+  migration varchar [not null]
+  batch int [not null]
+}
+
+Table model_has_permissions {
+  permission_id bigint [not null]
+  model_type varchar [not null]
+  model_id bigint [not null]
+}
+
+Table model_has_roles {
+  role_id bigint [not null]
+  model_type varchar [not null]
+  model_id bigint [not null]
+}
+
+Table password_reset_tokens {
+  email varchar [not null]
+  token varchar [not null]
+  created_at timestamp [null]
+}
+
+Table payment_confirmations {
+  id bigint [primary key, not null]
+  invoice_id bigint [not null]
+  bank_account_id bigint [not null]
+  sender_bank_name varchar [not null]
+  sender_account_name varchar [not null]
+  transfer_amount decimal [not null]
+  proof_file_path varchar [not null]
+  notes text [null]
+  status enum [not null, default: `pending`]
+  reviewed_by bigint [null]
+  reviewed_at timestamp [null]
+  rejection_reason text [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table payment_methods {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  type enum [not null]
+  is_active tinyint [not null, default: `1`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table permissions {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  guard_name varchar [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table plan_features {
+  id bigint [primary key, not null]
+  plan_id bigint [not null]
+  feature_id bigint [not null]
+  value varchar [null]
+  sort_order bigint [null]
+}
+
+Table plans {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  slug varchar [not null]
+  price decimal [not null, default: `0.00`]
+  duration_in_days int [not null]
+  grace_period_days int [not null, default: `3`]
+  is_active tinyint [not null, default: `1`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table product_serials {
+  id bigint [primary key, not null]
+  branch_id bigint [not null]
+  product_variant_id bigint [not null]
+  serial_number varchar [not null]
+  status enum [not null, default: `available`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table product_variants {
+  id bigint [primary key, not null]
+  product_id bigint [not null]
+  name varchar [null]
+  sku varchar [null]
+  purchase_price bigint [not null]
+  sale_price bigint [not null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table products {
+  id bigint [primary key, not null]
+  code varchar [not null]
+  name varchar [not null]
+  warranty_unit enum [null]
+  warranty_value smallint [null]
+  description text [null]
+  brand_id bigint [null]
+  unit_id bigint [null]
+  image varchar [null]
+  has_sn tinyint [not null, default: `0`]
+  has_variant tinyint [not null, default: `0`]
+  is_include_service tinyint [not null, default: `0`]
+  type enum [not null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table promos {
+  id bigint [primary key, not null]
+  code varchar [not null]
+  name varchar [not null]
+  target enum [not null, default: `all`]
+  type enum [not null]
+  value decimal [not null]
+  min_spend decimal [not null, default: `0.00`]
+  max_discount decimal [null]
+  start_date timestamp [null]
+  end_date timestamp [null]
+  usage_limit int [null]
+  is_active tinyint [not null, default: `1`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table purchase_order_items {
+  id bigint [primary key, not null]
+  purchase_order_id bigint [not null]
+  product_id bigint [not null]
+  product_variant_id bigint [null]
+  qty int [not null, default: `0`]
+  qty_received int [not null, default: `0`]
+  qty_pending int [not null, default: `0`]
+  price bigint [not null]
+  subtotal bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table purchase_orders {
+  id bigint [primary key, not null]
+  code varchar [not null]
+  discount bigint [not null, default: `0`]
+  paid_amount bigint [not null, default: `0`]
+  remaining_amount bigint [not null, default: `0`]
+  branch_id bigint [not null]
+  supplier_id bigint [not null]
+  created_by bigint [not null]
+  canceled_by bigint [null]
+  confirmed_by bigint [null]
+  canceled_at timestamp [null]
+  confirmed_at timestamp [null]
+  total bigint [not null]
+  payment_method enum [not null, default: `cash`]
+  date date [not null]
+  status enum [not null, default: `draft`]
+  notes text [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repair_devices {
+  id bigint [primary key, not null]
+  repair_id bigint [not null]
+  repair_handover_id bigint [null]
+  device_type_id bigint [not null]
+  brand_id bigint [not null]
+  model varchar [null]
+  serial_number varchar [null]
+  imei int [null]
+  color varchar [null]
+  accessories text [null]
+  checklist json [null]
+  problems text [null]
+  diagnosis text [null]
+  notes text [null]
+  status varchar [null]
+  current_stage varchar [null, default: `hardware`]
+  estimated_finish datetime [null]
+  finished_at datetime [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repair_handovers {
+  id bigint [primary key, not null]
+  repair_id bigint [not null]
+  type enum [not null, default: `dropoff`]
+  recipient_name varchar [null]
+  photo_path varchar [null]
+  signature longtext [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repair_invoices {
+  id bigint [primary key, not null]
+  repair_id bigint [not null]
+  invoice_date date [not null]
+  invoice_number varchar [not null]
+  due_date date [null]
+  subtotal int [not null]
+  discount_id bigint [null]
+  discount_type enum [not null, default: `percentage`]
+  discount_value int [not null, default: `0`]
+  tax_id bigint [null]
+  tax_rate int [not null, default: `0`]
+  tax_amount int [not null, default: `0`]
+  shipping_fee int [not null, default: `0`]
+  grand_total int [not null]
+  paid_amount int [not null, default: `0`]
+  remaining_amount int [not null, default: `0`]
+  status enum [not null, default: `unpaid`]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repair_item_warranties {
+  id bigint [primary key, not null]
+  repair_item_id bigint [not null]
+  duration_value smallint [null]
+  duration_unit enum [null]
+  start_date date [not null]
+  end_date date [null]
+  status enum [not null, default: `active`]
+  notes text [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repair_items {
+  id bigint [primary key, not null]
+  repair_device_id bigint [not null]
+  product_variant_id bigint [null]
+  qty int [not null]
+  price bigint [not null]
+  discount_id bigint [null]
+  discount_type enum [not null, default: `percentage`]
+  discount_value bigint [not null, default: `0`]
+  subtotal_item bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repair_payments {
+  id bigint [primary key, not null]
+  repair_invoice_id bigint [not null]
+  payment_method_id bigint [not null]
+  reference_number varchar [not null]
+  amount int [not null]
+  notes text [null]
+  payment_date datetime [not null]
+  created_by bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repair_photos {
+  id bigint [primary key, not null]
+  repair_device_id bigint [not null]
+  type enum [not null, default: `before`]
+  path varchar [not null]
+  taken_by bigint [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repair_technician_commissions {
+  id bigint [primary key, not null]
+  repair_technician_id bigint [not null]
+  compensation_component_id bigint [not null]
+  repair_item_id bigint [null]
+  amount double [not null, default: `0`]
+  notes varchar [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repair_technicians {
+  id bigint [primary key, not null]
+  repair_device_id bigint [not null]
+  employee_assignment_id bigint [not null]
+  role enum [null, default: `primary`]
+  compensation_component_id bigint [null]
+  commission_rate int [not null, default: `0`]
+  commission_amount int [not null, default: `0`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repair_warranty_claims {
+  id bigint [primary key, not null]
+  repair_item_warranty_id bigint [not null]
+  new_repair_id bigint [null]
+  claim_date date [not null]
+  problems text [null]
+  solution text [null]
+  status enum [not null, default: `pending`]
+  handled_by bigint [null]
+  notes text [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repairs {
+  id bigint [primary key, not null]
+  code varchar [not null]
+  sequence int [not null]
+  branch_id bigint [not null]
+  client_id bigint [not null]
+  notes text [null]
+  status varchar [not null]
+  delivered_at datetime [null]
+  canceled_at datetime [null]
+  approved_by bigint [null]
+  created_by bigint [null]
+  received_by bigint [null]
+  canceled_by bigint [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table role_has_permissions {
+  permission_id bigint [not null]
+  role_id bigint [not null]
+}
+
+Table roles {
+  deleted_at timestamp [null]
+  id bigint [primary key, not null]
+  name varchar [not null]
+  guard_name varchar [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table sessions {
+  id varchar [not null]
+  user_id bigint [null]
+  ip_address varchar [null]
+  user_agent text [null]
+  payload longtext [not null]
+  last_activity int [not null]
+}
+
+Table settings {
+  id bigint [primary key, not null]
+  key varchar [not null]
+  value json [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table skill_employees {
+  id bigint [primary key, not null]
+  employee_id bigint [not null]
+  skill_specialization_id bigint [not null]
+  skill_level_id bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table skill_levels {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table skill_specializations {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table stock_movement_serials {
+  stock_movement_id bigint [not null]
+  product_serial_id bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table stock_movements {
+  id bigint [primary key, not null]
+  branch_id bigint [not null]
+  product_id bigint [not null]
+  product_variant_id bigint [null]
+  direction enum [not null]
+  quantity int [not null]
+  note text [null]
+  source_type varchar [not null]
+  source_id bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table stock_opname_item_serials {
+  id bigint [primary key, not null]
+  stock_opname_item_id bigint [not null]
+  product_id bigint [not null]
+  product_variant_id bigint [null]
+  serial_number varchar [not null]
+  product_serial_id bigint [null]
+  status enum [not null, default: `OK`]
+  note text [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table stock_opname_items {
+  id bigint [primary key, not null]
+  stock_opname_id bigint [not null]
+  branch_id bigint [not null]
+  product_id bigint [not null]
+  product_variant_id bigint [null]
+  system_qty int [not null]
+  actual_qty int [not null]
+  difference int [not null]
+  serials_found json [null]
+  serials_missing json [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table stock_opnames {
+  id bigint [primary key, not null]
+  branch_id bigint [not null]
+  reference varchar [not null]
+  date date [not null]
+  notes text [null]
+  type enum [not null, default: `regular`]
+  status enum [not null, default: `draft`]
+  created_by bigint [not null]
+  cenceled_by bigint [null]
+  posted_by bigint [null]
+  cenceled_at timestamp [null]
+  posted_at timestamp [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table stock_transfer_item_serials {
+  id bigint [primary key, not null]
+  stock_transfer_item_id bigint [not null]
+  product_serial_id bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table stock_transfer_items {
+  id bigint [primary key, not null]
+  stock_transfer_id bigint [not null]
+  product_id bigint [not null]
+  product_variant_id bigint [null]
+  qty_sent int [not null, default: `0`]
+  qty_received int [not null, default: `0`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table stock_transfers {
+  id bigint [primary key, not null]
+  code varchar [not null]
+  from_branch_id bigint [not null]
+  to_branch_id bigint [not null]
+  date date [not null]
+  status enum [not null, default: `draft`]
+  notes text [null]
+  created_by bigint [not null]
+  shipped_by bigint [null]
+  received_by bigint [null]
+  canceled_by bigint [null]
+  shipped_at timestamp [null]
+  received_at timestamp [null]
+  canceled_at timestamp [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table stocks {
+  id bigint [primary key, not null]
+  branch_id bigint [not null]
+  product_id bigint [not null]
+  product_variant_id bigint [null]
+  stock int [not null, default: `0`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table subscription_addons {
+  id bigint [primary key, not null]
+  subscription_id bigint [not null]
+  tenant_id varchar [null]
+  addon_id bigint [not null]
+  qty int [not null, default: `1`]
+  auto_renew tinyint [not null, default: `1`]
+  price decimal [not null, default: `0.00`]
+  starts_at timestamp [null]
+  ends_at timestamp [null]
+  grace_period_ends_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table subscriptions {
+  id bigint [primary key, not null]
+  user_id bigint [not null]
+  plan_id bigint [not null]
+  status enum [not null, default: `pending`]
+  auto_renew tinyint [not null, default: `1`]
+  price decimal [not null, default: `0.00`]
+  starts_at timestamp [null]
+  ends_at timestamp [null]
+  grace_period_ends_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table suppliers {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  company varchar [null]
+  whatsapp varchar [not null]
+  description text [null]
+  address text [null]
+  is_active tinyint [not null, default: `1`]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table taxes {
+  id bigint [primary key, not null]
+  code varchar [not null]
+  name varchar [not null]
+  rate int [not null]
+  type enum [not null]
+  description text [null]
+  is_active tinyint [not null, default: `1`]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table tenants {
+  id varchar [not null]
+  business_name varchar [null]
+  user_id bigint [not null]
+  subscription_id bigint [null]
+  version int [not null, default: `1`]
+  is_active tinyint [not null, default: `1`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+  data json [null]
+}
+
+Table units {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  description text [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table users {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  phone varchar [null]
+  email varchar [not null]
+  email_verified_at timestamp [null]
+  password varchar [not null]
+  branch_id bigint [null]
+  two_factor_secret text [null]
+  two_factor_recovery_codes text [null]
+  two_factor_confirmed_at timestamp [null]
+  role varchar [not null, default: `client`]
+  remember_token varchar [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table wallet_transactions {
+  id bigint [primary key, not null]
+  wallet_id bigint [not null]
+  type enum [not null]
+  category varchar [not null]
+  amount decimal [not null]
+  balance_before decimal [not null]
+  balance_after decimal [not null]
+  reference_id bigint [null]
+  reference_type varchar [null]
+  description varchar [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table wallets {
+  id bigint [primary key, not null]
+  user_id bigint [not null]
+  balance decimal [not null, default: `0.00`]
+  reserved_balance decimal [not null, default: `0.00`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table work_schedule_days {
+  id bigint [primary key, not null]
+  work_schedule_id bigint [not null]
+  work_shift_id bigint [not null]
+  day_of_week int [not null]
+  is_working_days tinyint [not null, default: `0`]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table work_schedule_overrides {
+  id bigint [primary key, not null]
+  employee_assignment_id bigint [not null]
+  work_shift_id bigint [not null]
+  date date [not null]
+  is_working_days tinyint [not null, default: `0`]
+  reason text [null]
+  approval_status enum [not null, default: `pending`]
+  type enum [not null, default: `custom_shift`]
+  approved_by bigint [null]
+  rejected_by bigint [null]
+  approved_at timestamp [null]
+  rejected_at timestamp [null]
+  created_by bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table work_schedules {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  is_active tinyint [not null, default: `0`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table work_shifts {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  start_time time [not null]
+  end_time time [not null]
+  break_minutes int [null]
+  late_tolerance int [null]
+  overtime_tolerance int [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table attendance_corrections {
+  id bigint [primary key, not null]
+  attendance_id bigint [not null]
+  employee_assignment_id bigint [not null]
+  date date [not null]
+  actual_time_in datetime [null]
+  actual_time_out datetime [null]
+  status enum [not null, default: `pending`]
+  reason text [null]
+  requested_by bigint [null]
+  reviewed_by bigint [null]
+  reviewed_at timestamp [null]
+  review_notes text [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table attendance_logs {
+  id bigint [primary key, not null]
+  attendance_id bigint [not null]
+  employee_assignment_id bigint [not null]
+  logged_at datetime [not null, default: `2026-10-07 20:55:33`]
+  photo varchar [null]
+  latitude decimal [null]
+  longitude decimal [null]
+  accuracy int [null]
+  distance int [null]
+  late_minutes int [null, default: `0`]
+  early_minutes int [null, default: `0`]
+  type enum [not null, default: `in`]
+  notes text [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table attendances {
+  id bigint [primary key, not null]
+  employee_assignment_id bigint [not null]
+  date date [not null]
+  overtime int [not null, default: `0`]
+  requires_schedule_review tinyint [not null, default: `0`]
+  review_status enum [null, default: `pending`]
+  reviewed_by bigint [null]
+  attendance_type enum [not null, default: `working_day`]
+  status enum [not null, default: `present`]
+  notes text [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table branches {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  code varchar [not null]
+  phone varchar [not null]
+  address varchar [not null]
+  latitude decimal [null]
+  longitude decimal [null]
+  attendance_radius int [not null, default: `10`]
+  is_active tinyint [not null, default: `1`]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table brands {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  type enum [not null, default: `product`]
+  description text [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table cache {
+  key varchar [not null]
+  value mediumtext [not null]
+  expiration int [not null]
+}
+
+Table cache_locks {
+  key varchar [not null]
+  owner varchar [not null]
+  expiration int [not null]
+}
+
+Table categories {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  type enum [not null]
+  description text [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table category_product {
+  category_id bigint [not null]
+  product_id bigint [not null]
+}
+
+Table checklist_templates {
+  id bigint [primary key, not null]
+  device_type_id bigint [not null]
+  name varchar [not null]
+  description text [null]
+  is_active tinyint [not null, default: `1`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table clients {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  phone varchar [not null]
+  whatsapp varchar [not null]
+  address text [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table compensation_assignments {
+  id bigint [primary key, not null]
+  employee_assignment_id bigint [not null]
+  compensation_package_id bigint [not null]
+  start_date date [not null]
+  end_date date [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table compensation_components {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  type enum [not null, default: `earning`]
+  is_active tinyint [not null, default: `1`]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table compensation_package_components {
+  id bigint [primary key, not null]
+  compensation_package_id bigint [not null]
+  compensation_component_id bigint [not null]
+  calc_type enum [not null, default: `fixed`]
+  value decimal [not null]
+  formula text [null]
+  based_on varchar [not null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table compensation_packages {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table device_model_product {
+  id bigint [primary key, not null]
+  product_id bigint [not null]
+  device_model_id bigint [not null]
+}
+
+Table device_models {
+  id bigint [primary key, not null]
+  device_type_id bigint [not null]
+  brand_id bigint [not null]
+  name varchar [not null]
+  description text [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table device_types {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table discounts {
+  id bigint [primary key, not null]
+  code varchar [not null]
+  name varchar [not null]
+  type enum [not null]
+  value decimal [not null]
+  min_transaction decimal [not null]
+  max_discount decimal [not null]
+  start_date date [not null]
+  end_date date [null]
+  is_active tinyint [not null, default: `1`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+  deleted_at timestamp [null]
+}
+
+Table employee_assignments {
+  id bigint [primary key, not null]
+  employee_id bigint [not null]
+  branch_id bigint [not null]
+  work_schedule_id bigint [not null]
+  start_date date [not null]
+  end_date date [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table employee_leave_balances {
+  id bigint [primary key, not null]
+  employee_id bigint [not null]
+  leave_type_id bigint [not null]
+  period_start date [not null]
+  period_end date [not null]
+  quota decimal [not null, default: `0.00`]
+  used decimal [not null, default: `0.00`]
+  remaining decimal [not null, default: `0.00`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table employee_role_assignments {
+  id bigint [primary key, not null]
+  employee_assignment_id bigint [not null]
+  role_id bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table employees {
+  id bigint [primary key, not null]
+  code_pegawai varchar [not null]
+  user_id bigint [not null]
+  phone varchar [not null]
+  whatsapp varchar [not null]
+  address text [not null]
+  gender enum [not null]
+  join_date date [not null]
+  is_active tinyint [not null, default: `1`]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table failed_jobs {
+  id bigint [primary key, not null]
+  uuid varchar [not null]
+  connection text [not null]
+  queue text [not null]
+  payload longtext [not null]
+  exception longtext [not null]
+  failed_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
+}
+
+Table finance_account_balances {
+}
+
+Table finance_account_categories {
+}
+
+Table finance_accounts {
+}
+
+Table finance_cash_shifts {
+}
+
+Table finance_expenses {
+}
+
+Table finance_journal_items {
+}
+
+Table finance_journals {
+}
+
+Table goods_receipts {
+  id bigint [primary key, not null]
+  code varchar [not null]
+  purchase_order_id bigint [not null]
+  received_by bigint [not null]
+  posted_by bigint [null]
+  canceled_by bigint [null]
+  posted_at timestamp [null]
+  canceled_at timestamp [null]
+  date date [not null]
+  status enum [not null, default: `draft`]
+  notes text [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table goods_receipts_items {
+  id bigint [primary key, not null]
+  goods_receipt_id bigint [not null]
+  purchase_order_item_id bigint [not null]
+  qty_received int [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table holiday_branch {
+  holiday_id bigint [not null]
+  branch_id bigint [not null]
+}
+
+Table holidays {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  scope enum [not null, default: `national`]
+  recurrence_type enum [not null]
+  date date [null]
+  month tinyint [null]
+  day tinyint [null]
+  is_paid tinyint [not null, default: `1`]
+  is_active tinyint [not null, default: `1`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table hr_payroll_items {
+}
+
+Table hr_payrolls {
+}
+
+Table job_batches {
+  id varchar [not null]
+  name varchar [not null]
+  total_jobs int [not null]
+  pending_jobs int [not null]
+  failed_jobs int [not null]
+  failed_job_ids longtext [not null]
+  options mediumtext [null]
+  cancelled_at int [null]
+  created_at int [not null]
+  finished_at int [null]
+}
+
+Table jobs {
+  id bigint [primary key, not null]
+  queue varchar [not null]
+  payload longtext [not null]
+  attempts tinyint [not null]
+  reserved_at int [null]
+  available_at int [not null]
+  created_at int [not null]
+}
+
+Table leave_attachments {
+  id bigint [primary key, not null]
+  leave_request_id bigint [not null]
+  file_name varchar [not null]
+  file_path varchar [not null]
+  created_by bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table leave_requests {
+  id bigint [primary key, not null]
+  employee_id bigint [not null]
+  leave_type_id bigint [not null]
+  start_date date [not null]
+  end_date date [not null]
+  total_days decimal [not null, default: `0.00`]
+  reason text [not null]
+  notes text [null]
+  status enum [not null, default: `pending`]
+  approved_by bigint [null]
+  rejected_by bigint [null]
+  approved_at timestamp [null]
+  rejected_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table leave_types {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  code varchar [not null]
+  default_quota int [null]
+  quota_per_request int [not null, default: `0`]
+  reset_period enum [not null, default: `none`]
+  is_paid tinyint [not null, default: `0`]
+  require_approval tinyint [not null, default: `1`]
+  is_unlimited tinyint [not null, default: `0`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table migrations {
+  id int [primary key, not null]
+  migration varchar [not null]
+  batch int [not null]
+}
+
+Table model_has_permissions {
+  permission_id bigint [not null]
+  model_type varchar [not null]
+  model_id bigint [not null]
+}
+
+Table model_has_roles {
+  role_id bigint [not null]
+  model_type varchar [not null]
+  model_id bigint [not null]
+}
+
+Table password_reset_tokens {
+  email varchar [not null]
+  token varchar [not null]
+  created_at timestamp [null]
+}
+
+Table payment_methods {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  type enum [not null]
+  is_active tinyint [not null, default: `1`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table permissions {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  guard_name varchar [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table product_serials {
+  id bigint [primary key, not null]
+  branch_id bigint [not null]
+  product_variant_id bigint [not null]
+  serial_number varchar [not null]
+  status enum [not null, default: `available`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table product_variants {
+  id bigint [primary key, not null]
+  product_id bigint [not null]
+  name varchar [null]
+  sku varchar [null]
+  purchase_price bigint [not null]
+  sale_price bigint [not null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table products {
+  id bigint [primary key, not null]
+  code varchar [not null]
+  name varchar [not null]
+  warranty_unit enum [null]
+  warranty_value smallint [null]
+  description text [null]
+  brand_id bigint [null]
+  unit_id bigint [null]
+  image varchar [null]
+  has_sn tinyint [not null, default: `0`]
+  has_variant tinyint [not null, default: `0`]
+  is_include_service tinyint [not null, default: `0`]
+  type enum [not null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table purchase_order_items {
+  id bigint [primary key, not null]
+  purchase_order_id bigint [not null]
+  product_id bigint [not null]
+  product_variant_id bigint [null]
+  qty int [not null, default: `0`]
+  qty_received int [not null, default: `0`]
+  qty_pending int [not null, default: `0`]
+  price bigint [not null]
+  subtotal bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table purchase_orders {
+  id bigint [primary key, not null]
+  code varchar [not null]
+  discount bigint [not null, default: `0`]
+  paid_amount bigint [not null, default: `0`]
+  remaining_amount bigint [not null, default: `0`]
+  branch_id bigint [not null]
+  supplier_id bigint [not null]
+  created_by bigint [not null]
+  canceled_by bigint [null]
+  confirmed_by bigint [null]
+  canceled_at timestamp [null]
+  confirmed_at timestamp [null]
+  total bigint [not null]
+  payment_method enum [not null, default: `cash`]
+  date date [not null]
+  status enum [not null, default: `draft`]
+  notes text [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repair_devices {
+  id bigint [primary key, not null]
+  repair_id bigint [not null]
+  repair_handover_id bigint [null]
+  device_type_id bigint [not null]
+  brand_id bigint [not null]
+  model varchar [null]
+  serial_number varchar [null]
+  imei int [null]
+  color varchar [null]
+  accessories text [null]
+  checklist json [null]
+  problems text [null]
+  diagnosis text [null]
+  notes text [null]
+  status varchar [null]
+  current_stage varchar [null, default: `hardware`]
+  estimated_finish datetime [null]
+  finished_at datetime [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repair_handovers {
+  id bigint [primary key, not null]
+  repair_id bigint [not null]
+  type enum [not null, default: `dropoff`]
+  recipient_name varchar [null]
+  photo_path varchar [null]
+  signature longtext [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repair_invoices {
+  id bigint [primary key, not null]
+  repair_id bigint [not null]
+  invoice_date date [not null]
+  invoice_number varchar [not null]
+  due_date date [null]
+  subtotal int [not null]
+  discount_id bigint [null]
+  discount_type enum [not null, default: `percentage`]
+  discount_value int [not null, default: `0`]
+  tax_id bigint [null]
+  tax_rate int [not null, default: `0`]
+  tax_amount int [not null, default: `0`]
+  shipping_fee int [not null, default: `0`]
+  grand_total int [not null]
+  paid_amount int [not null, default: `0`]
+  remaining_amount int [not null, default: `0`]
+  status enum [not null, default: `unpaid`]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repair_item_warranties {
+  id bigint [primary key, not null]
+  repair_item_id bigint [not null]
+  duration_value smallint [null]
+  duration_unit enum [null]
+  start_date date [not null]
+  end_date date [null]
+  status enum [not null, default: `active`]
+  notes text [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repair_items {
+  id bigint [primary key, not null]
+  repair_device_id bigint [not null]
+  product_variant_id bigint [null]
+  qty int [not null]
+  price bigint [not null]
+  discount_id bigint [null]
+  discount_type enum [not null, default: `percentage`]
+  discount_value bigint [not null, default: `0`]
+  subtotal_item bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repair_payments {
+  id bigint [primary key, not null]
+  repair_invoice_id bigint [not null]
+  payment_method_id bigint [not null]
+  reference_number varchar [not null]
+  amount int [not null]
+  notes text [null]
+  payment_date datetime [not null]
+  created_by bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repair_photos {
+  id bigint [primary key, not null]
+  repair_device_id bigint [not null]
+  type enum [not null, default: `before`]
+  path varchar [not null]
+  taken_by bigint [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repair_technician_commissions {
+  id bigint [primary key, not null]
+  repair_technician_id bigint [not null]
+  compensation_component_id bigint [not null]
+  repair_item_id bigint [null]
+  amount double [not null, default: `0`]
+  notes varchar [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repair_technicians {
+  id bigint [primary key, not null]
+  repair_device_id bigint [not null]
+  employee_assignment_id bigint [not null]
+  role enum [null, default: `primary`]
+  compensation_component_id bigint [null]
+  commission_rate int [not null, default: `0`]
+  commission_amount int [not null, default: `0`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repair_warranty_claims {
+  id bigint [primary key, not null]
+  repair_item_warranty_id bigint [not null]
+  new_repair_id bigint [null]
+  claim_date date [not null]
+  problems text [null]
+  solution text [null]
+  status enum [not null, default: `pending`]
+  handled_by bigint [null]
+  notes text [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repairs {
+  id bigint [primary key, not null]
+  code varchar [not null]
+  sequence int [not null]
+  branch_id bigint [not null]
+  client_id bigint [not null]
+  notes text [null]
+  status varchar [not null]
+  delivered_at datetime [null]
+  canceled_at datetime [null]
+  approved_by bigint [null]
+  created_by bigint [null]
+  received_by bigint [null]
+  canceled_by bigint [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table role_has_permissions {
+  permission_id bigint [not null]
+  role_id bigint [not null]
+}
+
+Table roles {
+  deleted_at timestamp [null]
+  id bigint [primary key, not null]
+  name varchar [not null]
+  guard_name varchar [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table sessions {
+  id varchar [not null]
+  user_id bigint [null]
+  ip_address varchar [null]
+  user_agent text [null]
+  payload longtext [not null]
+  last_activity int [not null]
+}
+
+Table settings {
+  id bigint [primary key, not null]
+  key varchar [not null]
+  value json [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table skill_employees {
+  id bigint [primary key, not null]
+  employee_id bigint [not null]
+  skill_specialization_id bigint [not null]
+  skill_level_id bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table skill_levels {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table skill_specializations {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table stock_movement_serials {
+  stock_movement_id bigint [not null]
+  product_serial_id bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table stock_movements {
+  id bigint [primary key, not null]
+  branch_id bigint [not null]
+  product_id bigint [not null]
+  product_variant_id bigint [null]
+  direction enum [not null]
+  quantity int [not null]
+  note text [null]
+  source_type varchar [not null]
+  source_id bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table stock_opname_item_serials {
+  id bigint [primary key, not null]
+  stock_opname_item_id bigint [not null]
+  product_id bigint [not null]
+  product_variant_id bigint [null]
+  serial_number varchar [not null]
+  product_serial_id bigint [null]
+  status enum [not null, default: `OK`]
+  note text [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table stock_opname_items {
+  id bigint [primary key, not null]
+  stock_opname_id bigint [not null]
+  branch_id bigint [not null]
+  product_id bigint [not null]
+  product_variant_id bigint [null]
+  system_qty int [not null]
+  actual_qty int [not null]
+  difference int [not null]
+  serials_found json [null]
+  serials_missing json [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table stock_opnames {
+  id bigint [primary key, not null]
+  branch_id bigint [not null]
+  reference varchar [not null]
+  date date [not null]
+  notes text [null]
+  type enum [not null, default: `regular`]
+  status enum [not null, default: `draft`]
+  created_by bigint [not null]
+  cenceled_by bigint [null]
+  posted_by bigint [null]
+  cenceled_at timestamp [null]
+  posted_at timestamp [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table stock_transfer_item_serials {
+  id bigint [primary key, not null]
+  stock_transfer_item_id bigint [not null]
+  product_serial_id bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table stock_transfer_items {
+  id bigint [primary key, not null]
+  stock_transfer_id bigint [not null]
+  product_id bigint [not null]
+  product_variant_id bigint [null]
+  qty_sent int [not null, default: `0`]
+  qty_received int [not null, default: `0`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table stock_transfers {
+  id bigint [primary key, not null]
+  code varchar [not null]
+  from_branch_id bigint [not null]
+  to_branch_id bigint [not null]
+  date date [not null]
+  status enum [not null, default: `draft`]
+  notes text [null]
+  created_by bigint [not null]
+  shipped_by bigint [null]
+  received_by bigint [null]
+  canceled_by bigint [null]
+  shipped_at timestamp [null]
+  received_at timestamp [null]
+  canceled_at timestamp [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table stocks {
+  id bigint [primary key, not null]
+  branch_id bigint [not null]
+  product_id bigint [not null]
+  product_variant_id bigint [null]
+  stock int [not null, default: `0`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table suppliers {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  company varchar [null]
+  whatsapp varchar [not null]
+  description text [null]
+  address text [null]
+  is_active tinyint [not null, default: `1`]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table taxes {
+  id bigint [primary key, not null]
+  code varchar [not null]
+  name varchar [not null]
+  rate int [not null]
+  type enum [not null]
+  description text [null]
+  is_active tinyint [not null, default: `1`]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table tenant_feature_limits {
+}
+
+Table tenant_feature_toggles {
+}
+
+Table units {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  description text [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table users {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  phone varchar [null]
+  email varchar [not null]
+  email_verified_at timestamp [null]
+  password varchar [not null]
+  branch_id bigint [null]
+  two_factor_secret text [null]
+  two_factor_recovery_codes text [null]
+  two_factor_confirmed_at timestamp [null]
+  role varchar [not null, default: `client`]
+  remember_token varchar [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table work_schedule_days {
+  id bigint [primary key, not null]
+  work_schedule_id bigint [not null]
+  work_shift_id bigint [not null]
+  day_of_week int [not null]
+  is_working_days tinyint [not null, default: `0`]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table work_schedule_overrides {
+  id bigint [primary key, not null]
+  employee_assignment_id bigint [not null]
+  work_shift_id bigint [not null]
+  date date [not null]
+  is_working_days tinyint [not null, default: `0`]
+  reason text [null]
+  approval_status enum [not null, default: `pending`]
+  type enum [not null, default: `custom_shift`]
+  approved_by bigint [null]
+  rejected_by bigint [null]
+  approved_at timestamp [null]
+  rejected_at timestamp [null]
+  created_by bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table work_schedules {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  is_active tinyint [not null, default: `0`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table work_shifts {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  start_time time [not null]
+  end_time time [not null]
+  break_minutes int [null]
+  late_tolerance int [null]
+  overtime_tolerance int [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table attendance_corrections {
+  id bigint [primary key, not null]
+  attendance_id bigint [not null]
+  employee_assignment_id bigint [not null]
+  date date [not null]
+  actual_time_in datetime [null]
+  actual_time_out datetime [null]
+  status enum [not null, default: `pending`]
+  reason text [null]
+  requested_by bigint [null]
+  reviewed_by bigint [null]
+  reviewed_at timestamp [null]
+  review_notes text [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table attendance_logs {
+  id bigint [primary key, not null]
+  attendance_id bigint [not null]
+  employee_assignment_id bigint [not null]
+  logged_at datetime [not null, default: `2026-10-07 20:55:33`]
+  photo varchar [null]
+  latitude decimal [null]
+  longitude decimal [null]
+  accuracy int [null]
+  distance int [null]
+  late_minutes int [null, default: `0`]
+  early_minutes int [null, default: `0`]
+  type enum [not null, default: `in`]
+  notes text [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table attendances {
+  id bigint [primary key, not null]
+  employee_assignment_id bigint [not null]
+  date date [not null]
+  overtime int [not null, default: `0`]
+  requires_schedule_review tinyint [not null, default: `0`]
+  review_status enum [null, default: `pending`]
+  reviewed_by bigint [null]
+  attendance_type enum [not null, default: `working_day`]
+  status enum [not null, default: `present`]
+  notes text [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table branches {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  code varchar [not null]
+  phone varchar [not null]
+  address varchar [not null]
+  latitude decimal [null]
+  longitude decimal [null]
+  attendance_radius int [not null, default: `10`]
+  is_active tinyint [not null, default: `1`]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table brands {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  type enum [not null, default: `product`]
+  description text [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table cache {
+  key varchar [not null]
+  value mediumtext [not null]
+  expiration int [not null]
+}
+
+Table cache_locks {
+  key varchar [not null]
+  owner varchar [not null]
+  expiration int [not null]
+}
+
+Table categories {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  type enum [not null]
+  description text [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table category_product {
+  category_id bigint [not null]
+  product_id bigint [not null]
+}
+
+Table checklist_templates {
+  id bigint [primary key, not null]
+  device_type_id bigint [not null]
+  name varchar [not null]
+  description text [null]
+  is_active tinyint [not null, default: `1`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table clients {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  phone varchar [not null]
+  whatsapp varchar [not null]
+  address text [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table compensation_assignments {
+  id bigint [primary key, not null]
+  employee_assignment_id bigint [not null]
+  compensation_package_id bigint [not null]
+  start_date date [not null]
+  end_date date [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table compensation_components {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  type enum [not null, default: `earning`]
+  is_active tinyint [not null, default: `1`]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table compensation_package_components {
+  id bigint [primary key, not null]
+  compensation_package_id bigint [not null]
+  compensation_component_id bigint [not null]
+  calc_type enum [not null, default: `fixed`]
+  value decimal [not null]
+  formula text [null]
+  based_on varchar [not null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table compensation_packages {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table device_model_product {
+  id bigint [primary key, not null]
+  product_id bigint [not null]
+  device_model_id bigint [not null]
+}
+
+Table device_models {
+  id bigint [primary key, not null]
+  device_type_id bigint [not null]
+  brand_id bigint [not null]
+  name varchar [not null]
+  description text [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table device_types {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table discounts {
+  id bigint [primary key, not null]
+  code varchar [not null]
+  name varchar [not null]
+  type enum [not null]
+  value decimal [not null]
+  min_transaction decimal [not null]
+  max_discount decimal [not null]
+  start_date date [not null]
+  end_date date [null]
+  is_active tinyint [not null, default: `1`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+  deleted_at timestamp [null]
+}
+
+Table employee_assignments {
+  id bigint [primary key, not null]
+  employee_id bigint [not null]
+  branch_id bigint [not null]
+  work_schedule_id bigint [not null]
+  start_date date [not null]
+  end_date date [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table employee_leave_balances {
+  id bigint [primary key, not null]
+  employee_id bigint [not null]
+  leave_type_id bigint [not null]
+  period_start date [not null]
+  period_end date [not null]
+  quota decimal [not null, default: `0.00`]
+  used decimal [not null, default: `0.00`]
+  remaining decimal [not null, default: `0.00`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table employee_role_assignments {
+  id bigint [primary key, not null]
+  employee_assignment_id bigint [not null]
+  role_id bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table employees {
+  id bigint [primary key, not null]
+  code_pegawai varchar [not null]
+  user_id bigint [not null]
+  phone varchar [not null]
+  whatsapp varchar [not null]
+  address text [not null]
+  gender enum [not null]
+  join_date date [not null]
+  is_active tinyint [not null, default: `1`]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table failed_jobs {
+  id bigint [primary key, not null]
+  uuid varchar [not null]
+  connection text [not null]
+  queue text [not null]
+  payload longtext [not null]
+  exception longtext [not null]
+  failed_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
+}
+
+Table finance_account_balances {
+}
+
+Table finance_account_categories {
+}
+
+Table finance_accounts {
+}
+
+Table finance_cash_shifts {
+}
+
+Table finance_expenses {
+}
+
+Table finance_journal_items {
+}
+
+Table finance_journals {
+}
+
+Table goods_receipts {
+  id bigint [primary key, not null]
+  code varchar [not null]
+  purchase_order_id bigint [not null]
+  received_by bigint [not null]
+  posted_by bigint [null]
+  canceled_by bigint [null]
+  posted_at timestamp [null]
+  canceled_at timestamp [null]
+  date date [not null]
+  status enum [not null, default: `draft`]
+  notes text [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table goods_receipts_items {
+  id bigint [primary key, not null]
+  goods_receipt_id bigint [not null]
+  purchase_order_item_id bigint [not null]
+  qty_received int [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table holiday_branch {
+  holiday_id bigint [not null]
+  branch_id bigint [not null]
+}
+
+Table holidays {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  scope enum [not null, default: `national`]
+  recurrence_type enum [not null]
+  date date [null]
+  month tinyint [null]
+  day tinyint [null]
+  is_paid tinyint [not null, default: `1`]
+  is_active tinyint [not null, default: `1`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table hr_payroll_items {
+}
+
+Table hr_payrolls {
+}
+
+Table job_batches {
+  id varchar [not null]
+  name varchar [not null]
+  total_jobs int [not null]
+  pending_jobs int [not null]
+  failed_jobs int [not null]
+  failed_job_ids longtext [not null]
+  options mediumtext [null]
+  cancelled_at int [null]
+  created_at int [not null]
+  finished_at int [null]
+}
+
+Table jobs {
+  id bigint [primary key, not null]
+  queue varchar [not null]
+  payload longtext [not null]
+  attempts tinyint [not null]
+  reserved_at int [null]
+  available_at int [not null]
+  created_at int [not null]
+}
+
+Table leave_attachments {
+  id bigint [primary key, not null]
+  leave_request_id bigint [not null]
+  file_name varchar [not null]
+  file_path varchar [not null]
+  created_by bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table leave_requests {
+  id bigint [primary key, not null]
+  employee_id bigint [not null]
+  leave_type_id bigint [not null]
+  start_date date [not null]
+  end_date date [not null]
+  total_days decimal [not null, default: `0.00`]
+  reason text [not null]
+  notes text [null]
+  status enum [not null, default: `pending`]
+  approved_by bigint [null]
+  rejected_by bigint [null]
+  approved_at timestamp [null]
+  rejected_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table leave_types {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  code varchar [not null]
+  default_quota int [null]
+  quota_per_request int [not null, default: `0`]
+  reset_period enum [not null, default: `none`]
+  is_paid tinyint [not null, default: `0`]
+  require_approval tinyint [not null, default: `1`]
+  is_unlimited tinyint [not null, default: `0`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table migrations {
+  id int [primary key, not null]
+  migration varchar [not null]
+  batch int [not null]
+}
+
+Table model_has_permissions {
+  permission_id bigint [not null]
+  model_type varchar [not null]
+  model_id bigint [not null]
+}
+
+Table model_has_roles {
+  role_id bigint [not null]
+  model_type varchar [not null]
+  model_id bigint [not null]
+}
+
+Table password_reset_tokens {
+  email varchar [not null]
+  token varchar [not null]
+  created_at timestamp [null]
+}
+
+Table payment_methods {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  type enum [not null]
+  is_active tinyint [not null, default: `1`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table permissions {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  guard_name varchar [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table product_serials {
+  id bigint [primary key, not null]
+  branch_id bigint [not null]
+  product_variant_id bigint [not null]
+  serial_number varchar [not null]
+  status enum [not null, default: `available`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table product_variants {
+  id bigint [primary key, not null]
+  product_id bigint [not null]
+  name varchar [null]
+  sku varchar [null]
+  purchase_price bigint [not null]
+  sale_price bigint [not null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table products {
+  id bigint [primary key, not null]
+  code varchar [not null]
+  name varchar [not null]
+  warranty_unit enum [null]
+  warranty_value smallint [null]
+  description text [null]
+  brand_id bigint [null]
+  unit_id bigint [null]
+  image varchar [null]
+  has_sn tinyint [not null, default: `0`]
+  has_variant tinyint [not null, default: `0`]
+  is_include_service tinyint [not null, default: `0`]
+  type enum [not null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table purchase_order_items {
+  id bigint [primary key, not null]
+  purchase_order_id bigint [not null]
+  product_id bigint [not null]
+  product_variant_id bigint [null]
+  qty int [not null, default: `0`]
+  qty_received int [not null, default: `0`]
+  qty_pending int [not null, default: `0`]
+  price bigint [not null]
+  subtotal bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table purchase_orders {
+  id bigint [primary key, not null]
+  code varchar [not null]
+  discount bigint [not null, default: `0`]
+  paid_amount bigint [not null, default: `0`]
+  remaining_amount bigint [not null, default: `0`]
+  branch_id bigint [not null]
+  supplier_id bigint [not null]
+  created_by bigint [not null]
+  canceled_by bigint [null]
+  confirmed_by bigint [null]
+  canceled_at timestamp [null]
+  confirmed_at timestamp [null]
+  total bigint [not null]
+  payment_method enum [not null, default: `cash`]
+  date date [not null]
+  status enum [not null, default: `draft`]
+  notes text [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repair_devices {
+  id bigint [primary key, not null]
+  repair_id bigint [not null]
+  repair_handover_id bigint [null]
+  device_type_id bigint [not null]
+  brand_id bigint [not null]
+  model varchar [null]
+  serial_number varchar [null]
+  imei int [null]
+  color varchar [null]
+  accessories text [null]
+  checklist json [null]
+  problems text [null]
+  diagnosis text [null]
+  notes text [null]
+  status varchar [null]
+  current_stage varchar [null, default: `hardware`]
+  estimated_finish datetime [null]
+  finished_at datetime [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repair_handovers {
+  id bigint [primary key, not null]
+  repair_id bigint [not null]
+  type enum [not null, default: `dropoff`]
+  recipient_name varchar [null]
+  photo_path varchar [null]
+  signature longtext [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repair_invoices {
+  id bigint [primary key, not null]
+  repair_id bigint [not null]
+  invoice_date date [not null]
+  invoice_number varchar [not null]
+  due_date date [null]
+  subtotal int [not null]
+  discount_id bigint [null]
+  discount_type enum [not null, default: `percentage`]
+  discount_value int [not null, default: `0`]
+  tax_id bigint [null]
+  tax_rate int [not null, default: `0`]
+  tax_amount int [not null, default: `0`]
+  shipping_fee int [not null, default: `0`]
+  grand_total int [not null]
+  paid_amount int [not null, default: `0`]
+  remaining_amount int [not null, default: `0`]
+  status enum [not null, default: `unpaid`]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repair_item_warranties {
+  id bigint [primary key, not null]
+  repair_item_id bigint [not null]
+  duration_value smallint [null]
+  duration_unit enum [null]
+  start_date date [not null]
+  end_date date [null]
+  status enum [not null, default: `active`]
+  notes text [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repair_items {
+  id bigint [primary key, not null]
+  repair_device_id bigint [not null]
+  product_variant_id bigint [null]
+  qty int [not null]
+  price bigint [not null]
+  discount_id bigint [null]
+  discount_type enum [not null, default: `percentage`]
+  discount_value bigint [not null, default: `0`]
+  subtotal_item bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repair_payments {
+  id bigint [primary key, not null]
+  repair_invoice_id bigint [not null]
+  payment_method_id bigint [not null]
+  reference_number varchar [not null]
+  amount int [not null]
+  notes text [null]
+  payment_date datetime [not null]
+  created_by bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repair_photos {
+  id bigint [primary key, not null]
+  repair_device_id bigint [not null]
+  type enum [not null, default: `before`]
+  path varchar [not null]
+  taken_by bigint [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repair_technician_commissions {
+  id bigint [primary key, not null]
+  repair_technician_id bigint [not null]
+  compensation_component_id bigint [not null]
+  repair_item_id bigint [null]
+  amount double [not null, default: `0`]
+  notes varchar [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repair_technicians {
+  id bigint [primary key, not null]
+  repair_device_id bigint [not null]
+  employee_assignment_id bigint [not null]
+  role enum [null, default: `primary`]
+  compensation_component_id bigint [null]
+  commission_rate int [not null, default: `0`]
+  commission_amount int [not null, default: `0`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repair_warranty_claims {
+  id bigint [primary key, not null]
+  repair_item_warranty_id bigint [not null]
+  new_repair_id bigint [null]
+  claim_date date [not null]
+  problems text [null]
+  solution text [null]
+  status enum [not null, default: `pending`]
+  handled_by bigint [null]
+  notes text [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repairs {
+  id bigint [primary key, not null]
+  code varchar [not null]
+  sequence int [not null]
+  branch_id bigint [not null]
+  client_id bigint [not null]
+  notes text [null]
+  status varchar [not null]
+  delivered_at datetime [null]
+  canceled_at datetime [null]
+  approved_by bigint [null]
+  created_by bigint [null]
+  received_by bigint [null]
+  canceled_by bigint [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table role_has_permissions {
+  permission_id bigint [not null]
+  role_id bigint [not null]
+}
+
+Table roles {
+  deleted_at timestamp [null]
+  id bigint [primary key, not null]
+  name varchar [not null]
+  guard_name varchar [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table sessions {
+  id varchar [not null]
+  user_id bigint [null]
+  ip_address varchar [null]
+  user_agent text [null]
+  payload longtext [not null]
+  last_activity int [not null]
+}
+
+Table settings {
+  id bigint [primary key, not null]
+  key varchar [not null]
+  value json [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table skill_employees {
+  id bigint [primary key, not null]
+  employee_id bigint [not null]
+  skill_specialization_id bigint [not null]
+  skill_level_id bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table skill_levels {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table skill_specializations {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table stock_movement_serials {
+  stock_movement_id bigint [not null]
+  product_serial_id bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table stock_movements {
+  id bigint [primary key, not null]
+  branch_id bigint [not null]
+  product_id bigint [not null]
+  product_variant_id bigint [null]
+  direction enum [not null]
+  quantity int [not null]
+  note text [null]
+  source_type varchar [not null]
+  source_id bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table stock_opname_item_serials {
+  id bigint [primary key, not null]
+  stock_opname_item_id bigint [not null]
+  product_id bigint [not null]
+  product_variant_id bigint [null]
+  serial_number varchar [not null]
+  product_serial_id bigint [null]
+  status enum [not null, default: `OK`]
+  note text [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table stock_opname_items {
+  id bigint [primary key, not null]
+  stock_opname_id bigint [not null]
+  branch_id bigint [not null]
+  product_id bigint [not null]
+  product_variant_id bigint [null]
+  system_qty int [not null]
+  actual_qty int [not null]
+  difference int [not null]
+  serials_found json [null]
+  serials_missing json [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table stock_opnames {
+  id bigint [primary key, not null]
+  branch_id bigint [not null]
+  reference varchar [not null]
+  date date [not null]
+  notes text [null]
+  type enum [not null, default: `regular`]
+  status enum [not null, default: `draft`]
+  created_by bigint [not null]
+  cenceled_by bigint [null]
+  posted_by bigint [null]
+  cenceled_at timestamp [null]
+  posted_at timestamp [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table stock_transfer_item_serials {
+  id bigint [primary key, not null]
+  stock_transfer_item_id bigint [not null]
+  product_serial_id bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table stock_transfer_items {
+  id bigint [primary key, not null]
+  stock_transfer_id bigint [not null]
+  product_id bigint [not null]
+  product_variant_id bigint [null]
+  qty_sent int [not null, default: `0`]
+  qty_received int [not null, default: `0`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table stock_transfers {
+  id bigint [primary key, not null]
+  code varchar [not null]
+  from_branch_id bigint [not null]
+  to_branch_id bigint [not null]
+  date date [not null]
+  status enum [not null, default: `draft`]
+  notes text [null]
+  created_by bigint [not null]
+  shipped_by bigint [null]
+  received_by bigint [null]
+  canceled_by bigint [null]
+  shipped_at timestamp [null]
+  received_at timestamp [null]
+  canceled_at timestamp [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table stocks {
+  id bigint [primary key, not null]
+  branch_id bigint [not null]
+  product_id bigint [not null]
+  product_variant_id bigint [null]
+  stock int [not null, default: `0`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table suppliers {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  company varchar [null]
+  whatsapp varchar [not null]
+  description text [null]
+  address text [null]
+  is_active tinyint [not null, default: `1`]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table taxes {
+  id bigint [primary key, not null]
+  code varchar [not null]
+  name varchar [not null]
+  rate int [not null]
+  type enum [not null]
+  description text [null]
+  is_active tinyint [not null, default: `1`]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table tenant_feature_limits {
+}
+
+Table tenant_feature_toggles {
+}
+
+Table units {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  description text [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table users {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  phone varchar [null]
+  email varchar [not null]
+  email_verified_at timestamp [null]
+  password varchar [not null]
+  branch_id bigint [null]
+  two_factor_secret text [null]
+  two_factor_recovery_codes text [null]
+  two_factor_confirmed_at timestamp [null]
+  role varchar [not null, default: `client`]
+  remember_token varchar [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table work_schedule_days {
+  id bigint [primary key, not null]
+  work_schedule_id bigint [not null]
+  work_shift_id bigint [not null]
+  day_of_week int [not null]
+  is_working_days tinyint [not null, default: `0`]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table work_schedule_overrides {
+  id bigint [primary key, not null]
+  employee_assignment_id bigint [not null]
+  work_shift_id bigint [not null]
+  date date [not null]
+  is_working_days tinyint [not null, default: `0`]
+  reason text [null]
+  approval_status enum [not null, default: `pending`]
+  type enum [not null, default: `custom_shift`]
+  approved_by bigint [null]
+  rejected_by bigint [null]
+  approved_at timestamp [null]
+  rejected_at timestamp [null]
+  created_by bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table work_schedules {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  is_active tinyint [not null, default: `0`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table work_shifts {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  start_time time [not null]
+  end_time time [not null]
+  break_minutes int [null]
+  late_tolerance int [null]
+  overtime_tolerance int [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table attendance_corrections {
+  id bigint [primary key, not null]
+  attendance_id bigint [not null]
+  employee_assignment_id bigint [not null]
+  date date [not null]
+  actual_time_in datetime [null]
+  actual_time_out datetime [null]
+  status enum [not null, default: `pending`]
+  reason text [null]
+  requested_by bigint [null]
+  reviewed_by bigint [null]
+  reviewed_at timestamp [null]
+  review_notes text [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table attendance_logs {
+  id bigint [primary key, not null]
+  attendance_id bigint [not null]
+  employee_assignment_id bigint [not null]
+  logged_at datetime [not null, default: `2026-10-07 20:55:33`]
+  photo varchar [null]
+  latitude decimal [null]
+  longitude decimal [null]
+  accuracy int [null]
+  distance int [null]
+  late_minutes int [null, default: `0`]
+  early_minutes int [null, default: `0`]
+  type enum [not null, default: `in`]
+  notes text [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table attendances {
+  id bigint [primary key, not null]
+  employee_assignment_id bigint [not null]
+  date date [not null]
+  overtime int [not null, default: `0`]
+  requires_schedule_review tinyint [not null, default: `0`]
+  review_status enum [null, default: `pending`]
+  reviewed_by bigint [null]
+  attendance_type enum [not null, default: `working_day`]
+  status enum [not null, default: `present`]
+  notes text [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table branches {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  code varchar [not null]
+  phone varchar [not null]
+  address varchar [not null]
+  latitude decimal [null]
+  longitude decimal [null]
+  attendance_radius int [not null, default: `10`]
+  is_active tinyint [not null, default: `1`]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table brands {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  type enum [not null, default: `product`]
+  description text [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table cache {
+  key varchar [not null]
+  value mediumtext [not null]
+  expiration int [not null]
+}
+
+Table cache_locks {
+  key varchar [not null]
+  owner varchar [not null]
+  expiration int [not null]
+}
+
+Table categories {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  type enum [not null]
+  description text [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table category_product {
+  category_id bigint [not null]
+  product_id bigint [not null]
+}
+
+Table checklist_templates {
+  id bigint [primary key, not null]
+  device_type_id bigint [not null]
+  name varchar [not null]
+  description text [null]
+  is_active tinyint [not null, default: `1`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table clients {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  phone varchar [not null]
+  whatsapp varchar [not null]
+  address text [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table compensation_assignments {
+  id bigint [primary key, not null]
+  employee_assignment_id bigint [not null]
+  compensation_package_id bigint [not null]
+  start_date date [not null]
+  end_date date [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table compensation_components {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  type enum [not null, default: `earning`]
+  is_active tinyint [not null, default: `1`]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table compensation_package_components {
+  id bigint [primary key, not null]
+  compensation_package_id bigint [not null]
+  compensation_component_id bigint [not null]
+  calc_type enum [not null, default: `fixed`]
+  value decimal [not null]
+  formula text [null]
+  based_on varchar [not null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table compensation_packages {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table device_types {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table discounts {
+  id bigint [primary key, not null]
+  code varchar [not null]
+  name varchar [not null]
+  type enum [not null]
+  value decimal [not null]
+  min_transaction decimal [not null]
+  max_discount decimal [not null]
+  start_date date [not null]
+  end_date date [null]
+  is_active tinyint [not null, default: `1`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+  deleted_at timestamp [null]
+}
+
+Table employee_assignments {
+  id bigint [primary key, not null]
+  employee_id bigint [not null]
+  branch_id bigint [not null]
+  work_schedule_id bigint [not null]
+  start_date date [not null]
+  end_date date [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table employee_leave_balances {
+  id bigint [primary key, not null]
+  employee_id bigint [not null]
+  leave_type_id bigint [not null]
+  period_start date [not null]
+  period_end date [not null]
+  quota decimal [not null, default: `0.00`]
+  used decimal [not null, default: `0.00`]
+  remaining decimal [not null, default: `0.00`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table employee_role_assignments {
+  id bigint [primary key, not null]
+  employee_assignment_id bigint [not null]
+  role_id bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table employees {
+  id bigint [primary key, not null]
+  code_pegawai varchar [not null]
+  user_id bigint [not null]
+  phone varchar [not null]
+  whatsapp varchar [not null]
+  address text [not null]
+  gender enum [not null]
+  join_date date [not null]
+  is_active tinyint [not null, default: `1`]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table failed_jobs {
+  id bigint [primary key, not null]
+  uuid varchar [not null]
+  connection text [not null]
+  queue text [not null]
+  payload longtext [not null]
+  exception longtext [not null]
+  failed_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
+}
+
+Table goods_receipts {
+  id bigint [primary key, not null]
+  code varchar [not null]
+  purchase_order_id bigint [not null]
+  received_by bigint [not null]
+  posted_by bigint [null]
+  canceled_by bigint [null]
+  posted_at timestamp [null]
+  canceled_at timestamp [null]
+  date date [not null]
+  status enum [not null, default: `draft`]
+  notes text [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table goods_receipts_items {
+  id bigint [primary key, not null]
+  goods_receipt_id bigint [not null]
+  purchase_order_item_id bigint [not null]
+  qty_received int [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table holiday_branch {
+  holiday_id bigint [not null]
+  branch_id bigint [not null]
+}
+
+Table holidays {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  scope enum [not null, default: `national`]
+  recurrence_type enum [not null]
+  date date [null]
+  month tinyint [null]
+  day tinyint [null]
+  is_paid tinyint [not null, default: `1`]
+  is_active tinyint [not null, default: `1`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table job_batches {
+  id varchar [not null]
+  name varchar [not null]
+  total_jobs int [not null]
+  pending_jobs int [not null]
+  failed_jobs int [not null]
+  failed_job_ids longtext [not null]
+  options mediumtext [null]
+  cancelled_at int [null]
+  created_at int [not null]
+  finished_at int [null]
+}
+
+Table jobs {
+  id bigint [primary key, not null]
+  queue varchar [not null]
+  payload longtext [not null]
+  attempts tinyint [not null]
+  reserved_at int [null]
+  available_at int [not null]
+  created_at int [not null]
+}
+
+Table leave_attachments {
+  id bigint [primary key, not null]
+  leave_request_id bigint [not null]
+  file_name varchar [not null]
+  file_path varchar [not null]
+  created_by bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table leave_requests {
+  id bigint [primary key, not null]
+  employee_id bigint [not null]
+  leave_type_id bigint [not null]
+  start_date date [not null]
+  end_date date [not null]
+  total_days decimal [not null, default: `0.00`]
+  reason text [not null]
+  notes text [null]
+  status enum [not null, default: `pending`]
+  approved_by bigint [null]
+  rejected_by bigint [null]
+  approved_at timestamp [null]
+  rejected_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table leave_types {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  code varchar [not null]
+  default_quota int [null]
+  quota_per_request int [not null, default: `0`]
+  reset_period enum [not null, default: `none`]
+  is_paid tinyint [not null, default: `0`]
+  require_approval tinyint [not null, default: `1`]
+  is_unlimited tinyint [not null, default: `0`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table migrations {
+  id int [primary key, not null]
+  migration varchar [not null]
+  batch int [not null]
+}
+
+Table model_has_permissions {
+  permission_id bigint [not null]
+  model_type varchar [not null]
+  model_id bigint [not null]
+}
+
+Table model_has_roles {
+  role_id bigint [not null]
+  model_type varchar [not null]
+  model_id bigint [not null]
+}
+
+Table password_reset_tokens {
+  email varchar [not null]
+  token varchar [not null]
+  created_at timestamp [null]
+}
+
+Table payment_methods {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  type enum [not null]
+  is_active tinyint [not null, default: `1`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table permissions {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  guard_name varchar [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table product_serials {
+  id bigint [primary key, not null]
+  branch_id bigint [not null]
+  product_variant_id bigint [not null]
+  serial_number varchar [not null]
+  status enum [not null, default: `available`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table product_variants {
+  id bigint [primary key, not null]
+  product_id bigint [not null]
+  name varchar [null]
+  sku varchar [null]
+  purchase_price bigint [not null]
+  sale_price bigint [not null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table products {
+  id bigint [primary key, not null]
+  code varchar [not null]
+  name varchar [not null]
+  warranty_unit enum [null]
+  warranty_value smallint [null]
+  description text [null]
+  brand_id bigint [null]
+  unit_id bigint [null]
+  image varchar [null]
+  has_sn tinyint [not null, default: `0`]
+  has_variant tinyint [not null, default: `0`]
+  is_include_service tinyint [not null, default: `0`]
+  type enum [not null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table purchase_order_items {
+  id bigint [primary key, not null]
+  purchase_order_id bigint [not null]
+  product_id bigint [not null]
+  product_variant_id bigint [null]
+  qty int [not null, default: `0`]
+  qty_received int [not null, default: `0`]
+  qty_pending int [not null, default: `0`]
+  price bigint [not null]
+  subtotal bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table purchase_orders {
+  id bigint [primary key, not null]
+  code varchar [not null]
+  discount bigint [not null, default: `0`]
+  paid_amount bigint [not null, default: `0`]
+  remaining_amount bigint [not null, default: `0`]
+  branch_id bigint [not null]
+  supplier_id bigint [not null]
+  created_by bigint [not null]
+  canceled_by bigint [null]
+  confirmed_by bigint [null]
+  canceled_at timestamp [null]
+  confirmed_at timestamp [null]
+  total bigint [not null]
+  payment_method enum [not null, default: `cash`]
+  date date [not null]
+  status enum [not null, default: `draft`]
+  notes text [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repair_devices {
+  id bigint [primary key, not null]
+  repair_id bigint [not null]
+  repair_handover_id bigint [null]
+  device_type_id bigint [not null]
+  brand_id bigint [not null]
+  model varchar [null]
+  serial_number varchar [null]
+  imei int [null]
+  color varchar [null]
+  accessories text [null]
+  checklist json [null]
+  problems text [null]
+  diagnosis text [null]
+  notes text [null]
+  status varchar [null]
+  current_stage varchar [null, default: `hardware`]
+  estimated_finish datetime [null]
+  finished_at datetime [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repair_invoices {
+  id bigint [primary key, not null]
+  repair_id bigint [not null]
+  invoice_date date [not null]
+  invoice_number varchar [not null]
+  due_date date [null]
+  subtotal int [not null]
+  discount_id bigint [null]
+  discount_type enum [not null, default: `percentage`]
+  discount_value int [not null, default: `0`]
+  tax_id bigint [null]
+  tax_rate int [not null, default: `0`]
+  tax_amount int [not null, default: `0`]
+  shipping_fee int [not null, default: `0`]
+  grand_total int [not null]
+  paid_amount int [not null, default: `0`]
+  remaining_amount int [not null, default: `0`]
+  status enum [not null, default: `unpaid`]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repair_item_warranties {
+  id bigint [primary key, not null]
+  repair_item_id bigint [not null]
+  duration_value smallint [null]
+  duration_unit enum [null]
+  start_date date [not null]
+  end_date date [null]
+  status enum [not null, default: `active`]
+  notes text [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repair_items {
+  id bigint [primary key, not null]
+  repair_device_id bigint [not null]
+  product_variant_id bigint [null]
+  qty int [not null]
+  price bigint [not null]
+  discount_id bigint [null]
+  discount_type enum [not null, default: `percentage`]
+  discount_value bigint [not null, default: `0`]
+  subtotal_item bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repair_payments {
+  id bigint [primary key, not null]
+  repair_invoice_id bigint [not null]
+  payment_method_id bigint [not null]
+  reference_number varchar [not null]
+  amount int [not null]
+  notes text [null]
+  payment_date datetime [not null]
+  created_by bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repair_photos {
+  id bigint [primary key, not null]
+  repair_device_id bigint [not null]
+  type enum [not null, default: `before`]
+  path varchar [not null]
+  taken_by bigint [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repair_technicians {
+  id bigint [primary key, not null]
+  repair_device_id bigint [not null]
+  employee_assignment_id bigint [not null]
+  role enum [null, default: `primary`]
+  compensation_component_id bigint [null]
+  commission_rate int [not null, default: `0`]
+  commission_amount int [not null, default: `0`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repair_warranty_claims {
+  id bigint [primary key, not null]
+  repair_item_warranty_id bigint [not null]
+  new_repair_id bigint [null]
+  claim_date date [not null]
+  problems text [null]
+  solution text [null]
+  status enum [not null, default: `pending`]
+  handled_by bigint [null]
+  notes text [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table repairs {
+  id bigint [primary key, not null]
+  code varchar [not null]
+  sequence int [not null]
+  branch_id bigint [not null]
+  client_id bigint [not null]
+  notes text [null]
+  status varchar [not null]
+  delivered_at datetime [null]
+  canceled_at datetime [null]
+  approved_by bigint [null]
+  created_by bigint [null]
+  received_by bigint [null]
+  canceled_by bigint [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table role_has_permissions {
+  permission_id bigint [not null]
+  role_id bigint [not null]
+}
+
+Table roles {
+  deleted_at timestamp [null]
+  id bigint [primary key, not null]
+  name varchar [not null]
+  guard_name varchar [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table sessions {
+  id varchar [not null]
+  user_id bigint [null]
+  ip_address varchar [null]
+  user_agent text [null]
+  payload longtext [not null]
+  last_activity int [not null]
+}
+
+Table settings {
+  id bigint [primary key, not null]
+  key varchar [not null]
+  value json [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table skill_employees {
+  id bigint [primary key, not null]
+  employee_id bigint [not null]
+  skill_specialization_id bigint [not null]
+  skill_level_id bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table skill_levels {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table skill_specializations {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table stock_movement_serials {
+  stock_movement_id bigint [not null]
+  product_serial_id bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table stock_movements {
+  id bigint [primary key, not null]
+  branch_id bigint [not null]
+  product_id bigint [not null]
+  product_variant_id bigint [null]
+  direction enum [not null]
+  quantity int [not null]
+  note text [null]
+  source_type varchar [not null]
+  source_id bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table stock_opname_item_serials {
+  id bigint [primary key, not null]
+  stock_opname_item_id bigint [not null]
+  product_id bigint [not null]
+  product_variant_id bigint [null]
+  serial_number varchar [not null]
+  product_serial_id bigint [null]
+  status enum [not null, default: `OK`]
+  note text [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table stock_opname_items {
+  id bigint [primary key, not null]
+  stock_opname_id bigint [not null]
+  branch_id bigint [not null]
+  product_id bigint [not null]
+  product_variant_id bigint [null]
+  system_qty int [not null]
+  actual_qty int [not null]
+  difference int [not null]
+  serials_found json [null]
+  serials_missing json [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table stock_opnames {
+  id bigint [primary key, not null]
+  branch_id bigint [not null]
+  reference varchar [not null]
+  date date [not null]
+  notes text [null]
+  type enum [not null, default: `regular`]
+  status enum [not null, default: `draft`]
+  created_by bigint [not null]
+  cenceled_by bigint [null]
+  posted_by bigint [null]
+  cenceled_at timestamp [null]
+  posted_at timestamp [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table stock_transfer_item_serials {
+  id bigint [primary key, not null]
+  stock_transfer_item_id bigint [not null]
+  product_serial_id bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table stock_transfer_items {
+  id bigint [primary key, not null]
+  stock_transfer_id bigint [not null]
+  product_id bigint [not null]
+  product_variant_id bigint [null]
+  qty_sent int [not null, default: `0`]
+  qty_received int [not null, default: `0`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table stock_transfers {
+  id bigint [primary key, not null]
+  code varchar [not null]
+  from_branch_id bigint [not null]
+  to_branch_id bigint [not null]
+  date date [not null]
+  status enum [not null, default: `draft`]
+  notes text [null]
+  created_by bigint [not null]
+  shipped_by bigint [null]
+  received_by bigint [null]
+  canceled_by bigint [null]
+  shipped_at timestamp [null]
+  received_at timestamp [null]
+  canceled_at timestamp [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table stocks {
+  id bigint [primary key, not null]
+  branch_id bigint [not null]
+  product_id bigint [not null]
+  product_variant_id bigint [null]
+  stock int [not null, default: `0`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table suppliers {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  company varchar [null]
+  whatsapp varchar [not null]
+  description text [null]
+  address text [null]
+  is_active tinyint [not null, default: `1`]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table taxes {
+  id bigint [primary key, not null]
+  code varchar [not null]
+  name varchar [not null]
+  rate int [not null]
+  type enum [not null]
+  description text [null]
+  is_active tinyint [not null, default: `1`]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table units {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  description text [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table users {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  phone varchar [null]
+  email varchar [not null]
+  email_verified_at timestamp [null]
+  password varchar [not null]
+  branch_id bigint [null]
+  two_factor_secret text [null]
+  two_factor_recovery_codes text [null]
+  two_factor_confirmed_at timestamp [null]
+  role varchar [not null, default: `client`]
+  remember_token varchar [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table work_schedule_days {
+  id bigint [primary key, not null]
+  work_schedule_id bigint [not null]
+  work_shift_id bigint [not null]
+  day_of_week int [not null]
+  is_working_days tinyint [not null, default: `0`]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table work_schedule_overrides {
+  id bigint [primary key, not null]
+  employee_assignment_id bigint [not null]
+  work_shift_id bigint [not null]
+  date date [not null]
+  is_working_days tinyint [not null, default: `0`]
+  reason text [null]
+  approval_status enum [not null, default: `pending`]
+  type enum [not null, default: `custom_shift`]
+  approved_by bigint [null]
+  rejected_by bigint [null]
+  approved_at timestamp [null]
+  rejected_at timestamp [null]
+  created_by bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table work_schedules {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  is_active tinyint [not null, default: `0`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table work_shifts {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  start_time time [not null]
+  end_time time [not null]
+  break_minutes int [null]
+  late_tolerance int [null]
+  overtime_tolerance int [null]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table branches {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  code varchar [not null]
+  phone varchar [not null]
+  address varchar [not null]
+  latitude decimal [null]
+  longitude decimal [null]
+  attendance_radius int [not null, default: `10`]
+  is_active tinyint [not null, default: `1`]
+  deleted_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table cache {
+  key varchar [not null]
+  value mediumtext [not null]
+  expiration int [not null]
+}
+
+Table cache_locks {
+  key varchar [not null]
+  owner varchar [not null]
+  expiration int [not null]
+}
+
+Table failed_jobs {
+  id bigint [primary key, not null]
+  uuid varchar [not null]
+  connection text [not null]
+  queue text [not null]
+  payload longtext [not null]
+  exception longtext [not null]
+  failed_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
+}
+
+Table job_batches {
+  id varchar [not null]
+  name varchar [not null]
+  total_jobs int [not null]
+  pending_jobs int [not null]
+  failed_jobs int [not null]
+  failed_job_ids longtext [not null]
+  options mediumtext [null]
+  cancelled_at int [null]
+  created_at int [not null]
+  finished_at int [null]
+}
+
+Table jobs {
+  id bigint [primary key, not null]
+  queue varchar [not null]
+  payload longtext [not null]
+  attempts tinyint [not null]
+  reserved_at int [null]
+  available_at int [not null]
+  created_at int [not null]
+}
+
+Table migrations {
+  id int [primary key, not null]
+  migration varchar [not null]
+  batch int [not null]
+}
+
+Table model_has_permissions {
+  permission_id bigint [not null]
+  model_type varchar [not null]
+  model_id bigint [not null]
+}
+
+Table model_has_roles {
+  role_id bigint [not null]
+  model_type varchar [not null]
+  model_id bigint [not null]
+}
+
+Table password_reset_tokens {
+  email varchar [not null]
+  token varchar [not null]
+  created_at timestamp [null]
+}
+
+Table permissions {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  guard_name varchar [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table role_has_permissions {
+  permission_id bigint [not null]
+  role_id bigint [not null]
+}
+
+Table roles {
+  deleted_at timestamp [null]
+  id bigint [primary key, not null]
+  name varchar [not null]
+  guard_name varchar [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table sessions {
+  id varchar [not null]
+  user_id bigint [null]
+  ip_address varchar [null]
+  user_agent text [null]
+  payload longtext [not null]
+  last_activity int [not null]
+}
+
+Table users {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  phone varchar [null]
+  email varchar [not null]
+  email_verified_at timestamp [null]
+  password varchar [not null]
+  branch_id bigint [null]
+  two_factor_secret text [null]
+  two_factor_recovery_codes text [null]
+  two_factor_confirmed_at timestamp [null]
+  role varchar [not null, default: `client`]
+  remember_token varchar [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table cache {
+  key varchar [not null]
+  value mediumtext [not null]
+  expiration int [not null]
+}
+
+Table cache_locks {
+  key varchar [not null]
+  owner varchar [not null]
+  expiration int [not null]
+}
+
+Table domains {
+  id int [primary key, not null]
+  domain varchar [not null]
+  tenant_id varchar [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table failed_jobs {
+  id bigint [primary key, not null]
+  uuid varchar [not null]
+  connection text [not null]
+  queue text [not null]
+  payload longtext [not null]
+  exception longtext [not null]
+  failed_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
+}
+
+Table job_batches {
+  id varchar [not null]
+  name varchar [not null]
+  total_jobs int [not null]
+  pending_jobs int [not null]
+  failed_jobs int [not null]
+  failed_job_ids longtext [not null]
+  options mediumtext [null]
+  cancelled_at int [null]
+  created_at int [not null]
+  finished_at int [null]
+}
+
+Table jobs {
+  id bigint [primary key, not null]
+  queue varchar [not null]
+  payload longtext [not null]
+  attempts tinyint [not null]
+  reserved_at int [null]
+  available_at int [not null]
+  created_at int [not null]
+}
+
+Table migrations {
+  id int [primary key, not null]
+  migration varchar [not null]
+  batch int [not null]
+}
+
+Table model_has_permissions {
+  permission_id bigint [not null]
+  model_type varchar [not null]
+  model_id bigint [not null]
+}
+
+Table model_has_roles {
+  role_id bigint [not null]
+  model_type varchar [not null]
+  model_id bigint [not null]
+}
+
+Table password_reset_tokens {
+  email varchar [not null]
+  token varchar [not null]
+  created_at timestamp [null]
+}
+
+Table permissions {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  guard_name varchar [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table role_has_permissions {
+  permission_id bigint [not null]
+  role_id bigint [not null]
+}
+
+Table roles {
+  deleted_at timestamp [null]
+  id bigint [primary key, not null]
+  name varchar [not null]
+  guard_name varchar [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table sessions {
+  id varchar [not null]
+  user_id bigint [null]
+  ip_address varchar [null]
+  user_agent text [null]
+  payload longtext [not null]
+  last_activity int [not null]
+}
+
+Table tenants {
+  id varchar [not null]
+  business_name varchar [null]
+  user_id bigint [not null]
+  subscription_id bigint [null]
+  version int [not null, default: `1`]
+  is_active tinyint [not null, default: `1`]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+  data json [null]
+}
+
+Table users {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  phone varchar [null]
+  email varchar [not null]
+  email_verified_at timestamp [null]
+  password varchar [not null]
+  branch_id bigint [null]
+  two_factor_secret text [null]
+  two_factor_recovery_codes text [null]
+  two_factor_confirmed_at timestamp [null]
+  role varchar [not null, default: `client`]
+  remember_token varchar [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table barang {
+}
+
+Table barang_sn {
+}
+
+Table customer {
+}
+
+Table data_servis {
+}
+
+Table data_servis_sparepart {
+}
+
+Table data_servis_teknisi {
+}
+
+Table ekspedisi {
+}
+
+Table history_servis_tekinis {
+}
+
+Table hutang {
+}
+
+Table hutang_kembalian {
+}
+
+Table invoice {
+}
+
+Table invoice_pembelian {
+}
+
+Table invoice_pembelian_number {
+}
+
+Table kategori {
+}
+
+Table kategori_servis {
+}
+
+Table keranjang {
+}
+
+Table keranjang_pembelian {
+}
+
+Table keranjang_transfer {
+}
+
+Table laba_bersih {
+}
+
+Table pembelian {
+}
+
+Table penjualan {
+}
+
+Table piutang {
+}
+
+Table piutang_kembalian {
+}
+
+Table rekomendasi {
+}
+
+Table retur {
+}
+
+Table satuan {
+}
+
+Table servis {
+}
+
+Table supplier {
+}
+
+Table terlaris {
+}
+
+Table toko {
+}
+
+Table transfer {
+}
+
+Table transfer_produk_keluar {
+}
+
+Table transfer_produk_masuk {
+}
+
+Table transfer_select_cabang {
+}
+
+Table user {
+}
+
+Table cache {
+  key varchar [not null]
+  value mediumtext [not null]
+  expiration int [not null]
+}
+
+Table cache_locks {
+  key varchar [not null]
+  owner varchar [not null]
+  expiration int [not null]
+}
+
+Table failed_jobs {
+  id bigint [primary key, not null]
+  uuid varchar [not null]
+  connection text [not null]
+  queue text [not null]
+  payload longtext [not null]
+  exception longtext [not null]
+  failed_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
+}
+
+Table guests {
+}
+
+Table job_batches {
+  id varchar [not null]
+  name varchar [not null]
+  total_jobs int [not null]
+  pending_jobs int [not null]
+  failed_jobs int [not null]
+  failed_job_ids longtext [not null]
+  options mediumtext [null]
+  cancelled_at int [null]
+  created_at int [not null]
+  finished_at int [null]
+}
+
+Table jobs {
+  id bigint [primary key, not null]
+  queue varchar [not null]
+  payload longtext [not null]
+  attempts tinyint [not null]
+  reserved_at int [null]
+  available_at int [not null]
+  created_at int [not null]
+}
+
+Table migrations {
+  id int [primary key, not null]
+  migration varchar [not null]
+  batch int [not null]
+}
+
+Table password_reset_tokens {
+  email varchar [not null]
+  token varchar [not null]
+  created_at timestamp [null]
+}
+
+Table prewedding_images {
+}
+
+Table sessions {
+  id varchar [not null]
+  user_id bigint [null]
+  ip_address varchar [null]
+  user_agent text [null]
+  payload longtext [not null]
+  last_activity int [not null]
+}
+
+Table users {
+  id bigint [primary key, not null]
+  name varchar [not null]
+  phone varchar [null]
+  email varchar [not null]
+  email_verified_at timestamp [null]
+  password varchar [not null]
+  branch_id bigint [null]
+  two_factor_secret text [null]
+  two_factor_recovery_codes text [null]
+  two_factor_confirmed_at timestamp [null]
+  role varchar [not null, default: `client`]
+  remember_token varchar [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table weddings {
+}
+
+Ref: invoice_items.invoice_id > invoices.id
+Ref: invoices.promo_id > promos.id
+Ref: invoices.user_id > users.id
+Ref: stock_movements.branch_id > branches.id
+Ref: stock_movements.product_id > products.id
+Ref: stock_movements.product_variant_id > product_variants.id
+Ref: users.branch_id > branches.id
+Ref: model_has_permissions.permission_id > permissions.id
+Ref: model_has_roles.role_id > roles.id
+Ref: products.brand_id > brands.id
+Ref: products.unit_id > units.id
+Ref: role_has_permissions.permission_id > permissions.id
+Ref: role_has_permissions.role_id > roles.id
+Ref: users.branch_id > branches.id
+Ref: users.branch_id > branches.id
+Ref: model_has_permissions.permission_id > permissions.id
+Ref: model_has_roles.role_id > roles.id
+Ref: products.brand_id > brands.id
+Ref: products.unit_id > units.id
+Ref: purchase_orders.branch_id > branches.id
+Ref: purchase_orders.canceled_by > users.id
+Ref: purchase_orders.confirmed_by > users.id
+Ref: purchase_orders.created_by > users.id
+Ref: purchase_orders.supplier_id > suppliers.id
+Ref: role_has_permissions.permission_id > permissions.id
+Ref: role_has_permissions.role_id > roles.id
+Ref: stock_opname_items.branch_id > branches.id
+Ref: stock_opname_items.product_id > products.id
+Ref: stock_opname_items.product_variant_id > product_variants.id
+Ref: stock_opname_items.stock_opname_id > stock_opnames.id
+Ref: stock_transfer_items.product_id > products.id
+Ref: stock_transfer_items.product_variant_id > product_variants.id
+Ref: stock_transfer_items.stock_transfer_id > stock_transfers.id
+Ref: stock_transfers.canceled_by > users.id
+Ref: stock_transfers.created_by > users.id
+Ref: stock_transfers.from_branch_id > branches.id
+Ref: stock_transfers.received_by > users.id
+Ref: stock_transfers.shipped_by > users.id
+Ref: stock_transfers.to_branch_id > branches.id
+Ref: users.branch_id > branches.id
+Ref: domains.tenant_id > tenants.id
+Ref: model_has_permissions.permission_id > permissions.id
+Ref: model_has_roles.role_id > roles.id
+Ref: role_has_permissions.permission_id > permissions.id
+Ref: role_has_permissions.role_id > roles.id
+Ref: tenants.user_id > users.id
+Ref: users.branch_id > branches.id
+Ref: invoices.promo_id > promos.id
+Ref: invoices.user_id > users.id
+Ref: model_has_permissions.permission_id > permissions.id
+Ref: model_has_roles.role_id > roles.id
+Ref: role_has_permissions.permission_id > permissions.id
+Ref: role_has_permissions.role_id > roles.id
+Ref: users.branch_id > branches.id
+Ref: attendances.employee_assignment_id > employee_assignments.id
+Ref: attendances.reviewed_by > users.id
+Ref: users.branch_id > branches.id
+Ref: invoices.promo_id > promos.id
+Ref: invoices.user_id > users.id
+Ref: model_has_permissions.permission_id > permissions.id
+Ref: model_has_roles.role_id > roles.id
+Ref: products.brand_id > brands.id
+Ref: products.unit_id > units.id
+Ref: purchase_orders.branch_id > branches.id
+Ref: purchase_orders.canceled_by > users.id
+Ref: purchase_orders.confirmed_by > users.id
+Ref: purchase_orders.created_by > users.id
+Ref: purchase_orders.supplier_id > suppliers.id
+Ref: role_has_permissions.permission_id > permissions.id
+Ref: role_has_permissions.role_id > roles.id
+Ref: users.branch_id > branches.id
+Ref: domains.tenant_id > tenants.id
+Ref: employees.user_id > users.id
+Ref: model_has_permissions.permission_id > permissions.id
+Ref: model_has_roles.role_id > roles.id
+Ref: role_has_permissions.permission_id > permissions.id
+Ref: role_has_permissions.role_id > roles.id
+Ref: subscriptions.plan_id > plans.id
+Ref: subscriptions.user_id > users.id
+Ref: tenants.user_id > users.id
+Ref: users.branch_id > branches.id
+Ref: addon_features.addon_id > addons.id
+Ref: addon_features.feature_id > features.id
+Ref: attendance_corrections.attendance_id > attendances.id
+Ref: attendance_corrections.employee_assignment_id > employee_assignments.id
+Ref: attendance_corrections.requested_by > users.id
+Ref: attendance_corrections.reviewed_by > users.id
+Ref: attendance_logs.attendance_id > attendances.id
+Ref: attendance_logs.employee_assignment_id > employee_assignments.id
+Ref: attendances.employee_assignment_id > employee_assignments.id
+Ref: attendances.reviewed_by > users.id
+Ref: category_product.category_id > categories.id
+Ref: category_product.product_id > products.id
+Ref: checklist_templates.device_type_id > device_types.id
+Ref: compensation_assignments.compensation_package_id > compensation_packages.id
+Ref: compensation_assignments.employee_assignment_id > employee_assignments.id
+Ref: compensation_package_components.compensation_component_id > compensation_components.id
+Ref: compensation_package_components.compensation_package_id > compensation_packages.id
+Ref: device_model_product.device_model_id > device_models.id
+Ref: device_model_product.product_id > products.id
+Ref: device_models.brand_id > brands.id
+Ref: device_models.device_type_id > device_types.id
+Ref: domains.tenant_id > tenants.id
+Ref: employee_assignments.branch_id > branches.id
+Ref: employee_assignments.employee_id > employees.id
+Ref: employee_assignments.work_schedule_id > work_schedules.id
+Ref: employee_leave_balances.employee_id > employees.id
+Ref: employee_leave_balances.leave_type_id > leave_types.id
+Ref: employee_role_assignments.employee_assignment_id > employee_assignments.id
+Ref: employee_role_assignments.role_id > roles.id
+Ref: employees.user_id > users.id
+Ref: goods_receipts.canceled_by > users.id
+Ref: goods_receipts.posted_by > users.id
+Ref: goods_receipts.purchase_order_id > purchase_orders.id
+Ref: goods_receipts.received_by > users.id
+Ref: goods_receipts_items.goods_receipt_id > goods_receipts.id
+Ref: goods_receipts_items.purchase_order_item_id > purchase_order_items.id
+Ref: holiday_branch.branch_id > branches.id
+Ref: holiday_branch.holiday_id > holidays.id
+Ref: invoice_items.invoice_id > invoices.id
+Ref: invoices.promo_id > promos.id
+Ref: invoices.user_id > users.id
+Ref: leave_attachments.created_by > users.id
+Ref: leave_attachments.leave_request_id > leave_requests.id
+Ref: leave_requests.approved_by > users.id
+Ref: leave_requests.employee_id > employees.id
+Ref: leave_requests.leave_type_id > leave_types.id
+Ref: leave_requests.rejected_by > users.id
+Ref: model_has_permissions.permission_id > permissions.id
+Ref: model_has_roles.role_id > roles.id
+Ref: payment_confirmations.bank_account_id > bank_accounts.id
+Ref: payment_confirmations.invoice_id > invoices.id
+Ref: plan_features.feature_id > features.id
+Ref: plan_features.plan_id > plans.id
+Ref: product_serials.branch_id > branches.id
+Ref: product_serials.product_variant_id > product_variants.id
+Ref: product_variants.product_id > products.id
+Ref: products.brand_id > brands.id
+Ref: products.unit_id > units.id
+Ref: purchase_order_items.product_id > products.id
+Ref: purchase_order_items.product_variant_id > product_variants.id
+Ref: purchase_order_items.purchase_order_id > purchase_orders.id
+Ref: purchase_orders.branch_id > branches.id
+Ref: purchase_orders.canceled_by > users.id
+Ref: purchase_orders.confirmed_by > users.id
+Ref: purchase_orders.created_by > users.id
+Ref: purchase_orders.supplier_id > suppliers.id
+Ref: repair_devices.brand_id > brands.id
+Ref: repair_devices.device_type_id > device_types.id
+Ref: repair_devices.repair_handover_id > repair_handovers.id
+Ref: repair_devices.repair_id > repairs.id
+Ref: repair_handovers.repair_id > repairs.id
+Ref: repair_invoices.discount_id > discounts.id
+Ref: repair_invoices.repair_id > repairs.id
+Ref: repair_invoices.tax_id > taxes.id
+Ref: repair_item_warranties.repair_item_id > repair_items.id
+Ref: repair_items.discount_id > discounts.id
+Ref: repair_items.product_variant_id > product_variants.id
+Ref: repair_items.repair_device_id > repair_devices.id
+Ref: repair_payments.created_by > users.id
+Ref: repair_payments.payment_method_id > payment_methods.id
+Ref: repair_payments.repair_invoice_id > repair_invoices.id
+Ref: repair_photos.repair_device_id > repair_devices.id
+Ref: repair_photos.taken_by > users.id
+Ref: repair_technician_commissions.compensation_component_id > compensation_components.id
+Ref: repair_technician_commissions.repair_item_id > repair_items.id
+Ref: repair_technician_commissions.repair_technician_id > repair_technicians.id
+Ref: repair_technicians.compensation_component_id > compensation_components.id
+Ref: repair_technicians.employee_assignment_id > employee_assignments.id
+Ref: repair_technicians.repair_device_id > repair_devices.id
+Ref: repair_warranty_claims.handled_by > users.id
+Ref: repair_warranty_claims.new_repair_id > repairs.id
+Ref: repair_warranty_claims.repair_item_warranty_id > repair_item_warranties.id
+Ref: repairs.approved_by > users.id
+Ref: repairs.branch_id > branches.id
+Ref: repairs.canceled_by > users.id
+Ref: repairs.client_id > clients.id
+Ref: repairs.created_by > users.id
+Ref: repairs.received_by > users.id
+Ref: role_has_permissions.permission_id > permissions.id
+Ref: role_has_permissions.role_id > roles.id
+Ref: skill_employees.employee_id > employees.id
+Ref: skill_employees.skill_level_id > skill_levels.id
+Ref: skill_employees.skill_specialization_id > skill_specializations.id
+Ref: stock_movement_serials.product_serial_id > product_serials.id
+Ref: stock_movement_serials.stock_movement_id > stock_movements.id
+Ref: stock_movements.branch_id > branches.id
+Ref: stock_movements.product_id > products.id
+Ref: stock_movements.product_variant_id > product_variants.id
+Ref: stock_opname_item_serials.product_id > products.id
+Ref: stock_opname_item_serials.product_serial_id > product_serials.id
+Ref: stock_opname_item_serials.product_variant_id > product_variants.id
+Ref: stock_opname_item_serials.stock_opname_item_id > stock_opname_items.id
+Ref: stock_opname_items.branch_id > branches.id
+Ref: stock_opname_items.product_id > products.id
+Ref: stock_opname_items.product_variant_id > product_variants.id
+Ref: stock_opname_items.stock_opname_id > stock_opnames.id
+Ref: stock_opnames.branch_id > branches.id
+Ref: stock_opnames.cenceled_by > users.id
+Ref: stock_opnames.created_by > users.id
+Ref: stock_opnames.posted_by > users.id
+Ref: stock_transfer_item_serials.product_serial_id > product_serials.id
+Ref: stock_transfer_item_serials.stock_transfer_item_id > stock_transfer_items.id
+Ref: stock_transfer_items.product_id > products.id
+Ref: stock_transfer_items.product_variant_id > product_variants.id
+Ref: stock_transfer_items.stock_transfer_id > stock_transfers.id
+Ref: stock_transfers.canceled_by > users.id
+Ref: stock_transfers.created_by > users.id
+Ref: stock_transfers.from_branch_id > branches.id
+Ref: stock_transfers.received_by > users.id
+Ref: stock_transfers.shipped_by > users.id
+Ref: stock_transfers.to_branch_id > branches.id
+Ref: stocks.branch_id > branches.id
+Ref: stocks.product_id > products.id
+Ref: stocks.product_variant_id > product_variants.id
+Ref: subscription_addons.addon_id > addons.id
+Ref: subscription_addons.subscription_id > subscriptions.id
+Ref: subscriptions.plan_id > plans.id
+Ref: subscriptions.user_id > users.id
+Ref: tenants.user_id > users.id
+Ref: users.branch_id > branches.id
+Ref: wallet_transactions.wallet_id > wallets.id
+Ref: wallets.user_id > users.id
+Ref: work_schedule_days.work_schedule_id > work_schedules.id
+Ref: work_schedule_days.work_shift_id > work_shifts.id
+Ref: work_schedule_overrides.approved_by > users.id
+Ref: work_schedule_overrides.created_by > users.id
+Ref: work_schedule_overrides.employee_assignment_id > employee_assignments.id
+Ref: work_schedule_overrides.rejected_by > users.id
+Ref: work_schedule_overrides.work_shift_id > work_shifts.id
+Ref: attendance_corrections.attendance_id > attendances.id
+Ref: attendance_corrections.employee_assignment_id > employee_assignments.id
+Ref: attendance_corrections.requested_by > users.id
+Ref: attendance_corrections.reviewed_by > users.id
+Ref: attendance_logs.attendance_id > attendances.id
+Ref: attendance_logs.employee_assignment_id > employee_assignments.id
+Ref: attendances.employee_assignment_id > employee_assignments.id
+Ref: attendances.reviewed_by > users.id
+Ref: category_product.category_id > categories.id
+Ref: category_product.product_id > products.id
+Ref: checklist_templates.device_type_id > device_types.id
+Ref: compensation_assignments.compensation_package_id > compensation_packages.id
+Ref: compensation_assignments.employee_assignment_id > employee_assignments.id
+Ref: compensation_package_components.compensation_component_id > compensation_components.id
+Ref: compensation_package_components.compensation_package_id > compensation_packages.id
+Ref: device_model_product.device_model_id > device_models.id
+Ref: device_model_product.product_id > products.id
+Ref: device_models.brand_id > brands.id
+Ref: device_models.device_type_id > device_types.id
+Ref: employee_assignments.branch_id > branches.id
+Ref: employee_assignments.employee_id > employees.id
+Ref: employee_assignments.work_schedule_id > work_schedules.id
+Ref: employee_leave_balances.employee_id > employees.id
+Ref: employee_leave_balances.leave_type_id > leave_types.id
+Ref: employee_role_assignments.employee_assignment_id > employee_assignments.id
+Ref: employee_role_assignments.role_id > roles.id
+Ref: employees.user_id > users.id
+Ref: goods_receipts.canceled_by > users.id
+Ref: goods_receipts.posted_by > users.id
+Ref: goods_receipts.purchase_order_id > purchase_orders.id
+Ref: goods_receipts.received_by > users.id
+Ref: goods_receipts_items.goods_receipt_id > goods_receipts.id
+Ref: goods_receipts_items.purchase_order_item_id > purchase_order_items.id
+Ref: holiday_branch.branch_id > branches.id
+Ref: holiday_branch.holiday_id > holidays.id
+Ref: leave_attachments.created_by > users.id
+Ref: leave_attachments.leave_request_id > leave_requests.id
+Ref: leave_requests.approved_by > users.id
+Ref: leave_requests.employee_id > employees.id
+Ref: leave_requests.leave_type_id > leave_types.id
+Ref: leave_requests.rejected_by > users.id
+Ref: model_has_permissions.permission_id > permissions.id
+Ref: model_has_roles.role_id > roles.id
+Ref: product_serials.branch_id > branches.id
+Ref: product_serials.product_variant_id > product_variants.id
+Ref: product_variants.product_id > products.id
+Ref: products.brand_id > brands.id
+Ref: products.unit_id > units.id
+Ref: purchase_order_items.product_id > products.id
+Ref: purchase_order_items.product_variant_id > product_variants.id
+Ref: purchase_order_items.purchase_order_id > purchase_orders.id
+Ref: purchase_orders.branch_id > branches.id
+Ref: purchase_orders.canceled_by > users.id
+Ref: purchase_orders.confirmed_by > users.id
+Ref: purchase_orders.created_by > users.id
+Ref: purchase_orders.supplier_id > suppliers.id
+Ref: repair_devices.brand_id > brands.id
+Ref: repair_devices.device_type_id > device_types.id
+Ref: repair_devices.repair_handover_id > repair_handovers.id
+Ref: repair_devices.repair_id > repairs.id
+Ref: repair_handovers.repair_id > repairs.id
+Ref: repair_invoices.discount_id > discounts.id
+Ref: repair_invoices.repair_id > repairs.id
+Ref: repair_invoices.tax_id > taxes.id
+Ref: repair_item_warranties.repair_item_id > repair_items.id
+Ref: repair_items.discount_id > discounts.id
+Ref: repair_items.product_variant_id > product_variants.id
+Ref: repair_items.repair_device_id > repair_devices.id
+Ref: repair_payments.created_by > users.id
+Ref: repair_payments.payment_method_id > payment_methods.id
+Ref: repair_payments.repair_invoice_id > repair_invoices.id
+Ref: repair_photos.repair_device_id > repair_devices.id
+Ref: repair_photos.taken_by > users.id
+Ref: repair_technician_commissions.compensation_component_id > compensation_components.id
+Ref: repair_technician_commissions.repair_item_id > repair_items.id
+Ref: repair_technician_commissions.repair_technician_id > repair_technicians.id
+Ref: repair_technicians.compensation_component_id > compensation_components.id
+Ref: repair_technicians.employee_assignment_id > employee_assignments.id
+Ref: repair_technicians.repair_device_id > repair_devices.id
+Ref: repair_warranty_claims.handled_by > users.id
+Ref: repair_warranty_claims.new_repair_id > repairs.id
+Ref: repair_warranty_claims.repair_item_warranty_id > repair_item_warranties.id
+Ref: repairs.approved_by > users.id
+Ref: repairs.branch_id > branches.id
+Ref: repairs.canceled_by > users.id
+Ref: repairs.client_id > clients.id
+Ref: repairs.created_by > users.id
+Ref: repairs.received_by > users.id
+Ref: role_has_permissions.permission_id > permissions.id
+Ref: role_has_permissions.role_id > roles.id
+Ref: skill_employees.employee_id > employees.id
+Ref: skill_employees.skill_level_id > skill_levels.id
+Ref: skill_employees.skill_specialization_id > skill_specializations.id
+Ref: stock_movement_serials.product_serial_id > product_serials.id
+Ref: stock_movement_serials.stock_movement_id > stock_movements.id
+Ref: stock_movements.branch_id > branches.id
+Ref: stock_movements.product_id > products.id
+Ref: stock_movements.product_variant_id > product_variants.id
+Ref: stock_opname_item_serials.product_id > products.id
+Ref: stock_opname_item_serials.product_serial_id > product_serials.id
+Ref: stock_opname_item_serials.product_variant_id > product_variants.id
+Ref: stock_opname_item_serials.stock_opname_item_id > stock_opname_items.id
+Ref: stock_opname_items.branch_id > branches.id
+Ref: stock_opname_items.product_id > products.id
+Ref: stock_opname_items.product_variant_id > product_variants.id
+Ref: stock_opname_items.stock_opname_id > stock_opnames.id
+Ref: stock_opnames.branch_id > branches.id
+Ref: stock_opnames.cenceled_by > users.id
+Ref: stock_opnames.created_by > users.id
+Ref: stock_opnames.posted_by > users.id
+Ref: stock_transfer_item_serials.product_serial_id > product_serials.id
+Ref: stock_transfer_item_serials.stock_transfer_item_id > stock_transfer_items.id
+Ref: stock_transfer_items.product_id > products.id
+Ref: stock_transfer_items.product_variant_id > product_variants.id
+Ref: stock_transfer_items.stock_transfer_id > stock_transfers.id
+Ref: stock_transfers.canceled_by > users.id
+Ref: stock_transfers.created_by > users.id
+Ref: stock_transfers.from_branch_id > branches.id
+Ref: stock_transfers.received_by > users.id
+Ref: stock_transfers.shipped_by > users.id
+Ref: stock_transfers.to_branch_id > branches.id
+Ref: stocks.branch_id > branches.id
+Ref: stocks.product_id > products.id
+Ref: stocks.product_variant_id > product_variants.id
+Ref: users.branch_id > branches.id
+Ref: work_schedule_days.work_schedule_id > work_schedules.id
+Ref: work_schedule_days.work_shift_id > work_shifts.id
+Ref: work_schedule_overrides.approved_by > users.id
+Ref: work_schedule_overrides.created_by > users.id
+Ref: work_schedule_overrides.employee_assignment_id > employee_assignments.id
+Ref: work_schedule_overrides.rejected_by > users.id
+Ref: work_schedule_overrides.work_shift_id > work_shifts.id
+Ref: attendance_corrections.attendance_id > attendances.id
+Ref: attendance_corrections.employee_assignment_id > employee_assignments.id
+Ref: attendance_corrections.requested_by > users.id
+Ref: attendance_corrections.reviewed_by > users.id
+Ref: attendance_logs.attendance_id > attendances.id
+Ref: attendance_logs.employee_assignment_id > employee_assignments.id
+Ref: attendances.employee_assignment_id > employee_assignments.id
+Ref: attendances.reviewed_by > users.id
+Ref: category_product.category_id > categories.id
+Ref: category_product.product_id > products.id
+Ref: checklist_templates.device_type_id > device_types.id
+Ref: compensation_assignments.compensation_package_id > compensation_packages.id
+Ref: compensation_assignments.employee_assignment_id > employee_assignments.id
+Ref: compensation_package_components.compensation_component_id > compensation_components.id
+Ref: compensation_package_components.compensation_package_id > compensation_packages.id
+Ref: device_model_product.device_model_id > device_models.id
+Ref: device_model_product.product_id > products.id
+Ref: device_models.brand_id > brands.id
+Ref: device_models.device_type_id > device_types.id
+Ref: employee_assignments.branch_id > branches.id
+Ref: employee_assignments.employee_id > employees.id
+Ref: employee_assignments.work_schedule_id > work_schedules.id
+Ref: employee_leave_balances.employee_id > employees.id
+Ref: employee_leave_balances.leave_type_id > leave_types.id
+Ref: employee_role_assignments.employee_assignment_id > employee_assignments.id
+Ref: employee_role_assignments.role_id > roles.id
+Ref: employees.user_id > users.id
+Ref: goods_receipts.canceled_by > users.id
+Ref: goods_receipts.posted_by > users.id
+Ref: goods_receipts.purchase_order_id > purchase_orders.id
+Ref: goods_receipts.received_by > users.id
+Ref: goods_receipts_items.goods_receipt_id > goods_receipts.id
+Ref: goods_receipts_items.purchase_order_item_id > purchase_order_items.id
+Ref: holiday_branch.branch_id > branches.id
+Ref: holiday_branch.holiday_id > holidays.id
+Ref: leave_attachments.created_by > users.id
+Ref: leave_attachments.leave_request_id > leave_requests.id
+Ref: leave_requests.approved_by > users.id
+Ref: leave_requests.employee_id > employees.id
+Ref: leave_requests.leave_type_id > leave_types.id
+Ref: leave_requests.rejected_by > users.id
+Ref: model_has_permissions.permission_id > permissions.id
+Ref: model_has_roles.role_id > roles.id
+Ref: product_serials.branch_id > branches.id
+Ref: product_serials.product_variant_id > product_variants.id
+Ref: product_variants.product_id > products.id
+Ref: products.brand_id > brands.id
+Ref: products.unit_id > units.id
+Ref: purchase_order_items.product_id > products.id
+Ref: purchase_order_items.product_variant_id > product_variants.id
+Ref: purchase_order_items.purchase_order_id > purchase_orders.id
+Ref: purchase_orders.branch_id > branches.id
+Ref: purchase_orders.canceled_by > users.id
+Ref: purchase_orders.confirmed_by > users.id
+Ref: purchase_orders.created_by > users.id
+Ref: purchase_orders.supplier_id > suppliers.id
+Ref: repair_devices.brand_id > brands.id
+Ref: repair_devices.device_type_id > device_types.id
+Ref: repair_devices.repair_handover_id > repair_handovers.id
+Ref: repair_devices.repair_id > repairs.id
+Ref: repair_handovers.repair_id > repairs.id
+Ref: repair_invoices.discount_id > discounts.id
+Ref: repair_invoices.repair_id > repairs.id
+Ref: repair_invoices.tax_id > taxes.id
+Ref: repair_item_warranties.repair_item_id > repair_items.id
+Ref: repair_items.discount_id > discounts.id
+Ref: repair_items.product_variant_id > product_variants.id
+Ref: repair_items.repair_device_id > repair_devices.id
+Ref: repair_payments.created_by > users.id
+Ref: repair_payments.payment_method_id > payment_methods.id
+Ref: repair_payments.repair_invoice_id > repair_invoices.id
+Ref: repair_photos.repair_device_id > repair_devices.id
+Ref: repair_photos.taken_by > users.id
+Ref: repair_technician_commissions.compensation_component_id > compensation_components.id
+Ref: repair_technician_commissions.repair_item_id > repair_items.id
+Ref: repair_technician_commissions.repair_technician_id > repair_technicians.id
+Ref: repair_technicians.compensation_component_id > compensation_components.id
+Ref: repair_technicians.employee_assignment_id > employee_assignments.id
+Ref: repair_technicians.repair_device_id > repair_devices.id
+Ref: repair_warranty_claims.handled_by > users.id
+Ref: repair_warranty_claims.new_repair_id > repairs.id
+Ref: repair_warranty_claims.repair_item_warranty_id > repair_item_warranties.id
+Ref: repairs.approved_by > users.id
+Ref: repairs.branch_id > branches.id
+Ref: repairs.canceled_by > users.id
+Ref: repairs.client_id > clients.id
+Ref: repairs.created_by > users.id
+Ref: repairs.received_by > users.id
+Ref: role_has_permissions.permission_id > permissions.id
+Ref: role_has_permissions.role_id > roles.id
+Ref: skill_employees.employee_id > employees.id
+Ref: skill_employees.skill_level_id > skill_levels.id
+Ref: skill_employees.skill_specialization_id > skill_specializations.id
+Ref: stock_movement_serials.product_serial_id > product_serials.id
+Ref: stock_movement_serials.stock_movement_id > stock_movements.id
+Ref: stock_movements.branch_id > branches.id
+Ref: stock_movements.product_id > products.id
+Ref: stock_movements.product_variant_id > product_variants.id
+Ref: stock_opname_item_serials.product_id > products.id
+Ref: stock_opname_item_serials.product_serial_id > product_serials.id
+Ref: stock_opname_item_serials.product_variant_id > product_variants.id
+Ref: stock_opname_item_serials.stock_opname_item_id > stock_opname_items.id
+Ref: stock_opname_items.branch_id > branches.id
+Ref: stock_opname_items.product_id > products.id
+Ref: stock_opname_items.product_variant_id > product_variants.id
+Ref: stock_opname_items.stock_opname_id > stock_opnames.id
+Ref: stock_opnames.branch_id > branches.id
+Ref: stock_opnames.cenceled_by > users.id
+Ref: stock_opnames.created_by > users.id
+Ref: stock_opnames.posted_by > users.id
+Ref: stock_transfer_item_serials.product_serial_id > product_serials.id
+Ref: stock_transfer_item_serials.stock_transfer_item_id > stock_transfer_items.id
+Ref: stock_transfer_items.product_id > products.id
+Ref: stock_transfer_items.product_variant_id > product_variants.id
+Ref: stock_transfer_items.stock_transfer_id > stock_transfers.id
+Ref: stock_transfers.canceled_by > users.id
+Ref: stock_transfers.created_by > users.id
+Ref: stock_transfers.from_branch_id > branches.id
+Ref: stock_transfers.received_by > users.id
+Ref: stock_transfers.shipped_by > users.id
+Ref: stock_transfers.to_branch_id > branches.id
+Ref: stocks.branch_id > branches.id
+Ref: stocks.product_id > products.id
+Ref: stocks.product_variant_id > product_variants.id
+Ref: users.branch_id > branches.id
+Ref: work_schedule_days.work_schedule_id > work_schedules.id
+Ref: work_schedule_days.work_shift_id > work_shifts.id
+Ref: work_schedule_overrides.approved_by > users.id
+Ref: work_schedule_overrides.created_by > users.id
+Ref: work_schedule_overrides.employee_assignment_id > employee_assignments.id
+Ref: work_schedule_overrides.rejected_by > users.id
+Ref: work_schedule_overrides.work_shift_id > work_shifts.id
+Ref: attendance_corrections.attendance_id > attendances.id
+Ref: attendance_corrections.employee_assignment_id > employee_assignments.id
+Ref: attendance_corrections.requested_by > users.id
+Ref: attendance_corrections.reviewed_by > users.id
+Ref: attendance_logs.attendance_id > attendances.id
+Ref: attendance_logs.employee_assignment_id > employee_assignments.id
+Ref: attendances.employee_assignment_id > employee_assignments.id
+Ref: attendances.reviewed_by > users.id
+Ref: category_product.category_id > categories.id
+Ref: category_product.product_id > products.id
+Ref: checklist_templates.device_type_id > device_types.id
+Ref: compensation_assignments.compensation_package_id > compensation_packages.id
+Ref: compensation_assignments.employee_assignment_id > employee_assignments.id
+Ref: compensation_package_components.compensation_component_id > compensation_components.id
+Ref: compensation_package_components.compensation_package_id > compensation_packages.id
+Ref: employee_assignments.branch_id > branches.id
+Ref: employee_assignments.employee_id > employees.id
+Ref: employee_assignments.work_schedule_id > work_schedules.id
+Ref: employee_leave_balances.employee_id > employees.id
+Ref: employee_leave_balances.leave_type_id > leave_types.id
+Ref: employee_role_assignments.employee_assignment_id > employee_assignments.id
+Ref: employee_role_assignments.role_id > roles.id
+Ref: employees.user_id > users.id
+Ref: goods_receipts.canceled_by > users.id
+Ref: goods_receipts.posted_by > users.id
+Ref: goods_receipts.purchase_order_id > purchase_orders.id
+Ref: goods_receipts.received_by > users.id
+Ref: goods_receipts_items.goods_receipt_id > goods_receipts.id
+Ref: goods_receipts_items.purchase_order_item_id > purchase_order_items.id
+Ref: holiday_branch.branch_id > branches.id
+Ref: holiday_branch.holiday_id > holidays.id
+Ref: leave_attachments.created_by > users.id
+Ref: leave_attachments.leave_request_id > leave_requests.id
+Ref: leave_requests.approved_by > users.id
+Ref: leave_requests.employee_id > employees.id
+Ref: leave_requests.leave_type_id > leave_types.id
+Ref: leave_requests.rejected_by > users.id
+Ref: model_has_permissions.permission_id > permissions.id
+Ref: model_has_roles.role_id > roles.id
+Ref: product_serials.branch_id > branches.id
+Ref: product_serials.product_variant_id > product_variants.id
+Ref: product_variants.product_id > products.id
+Ref: products.brand_id > brands.id
+Ref: products.unit_id > units.id
+Ref: purchase_order_items.product_id > products.id
+Ref: purchase_order_items.product_variant_id > product_variants.id
+Ref: purchase_order_items.purchase_order_id > purchase_orders.id
+Ref: purchase_orders.branch_id > branches.id
+Ref: purchase_orders.canceled_by > users.id
+Ref: purchase_orders.confirmed_by > users.id
+Ref: purchase_orders.created_by > users.id
+Ref: purchase_orders.supplier_id > suppliers.id
+Ref: repair_devices.brand_id > brands.id
+Ref: repair_devices.device_type_id > device_types.id
+Ref: repair_devices.repair_handover_id > repair_handovers.id
+Ref: repair_devices.repair_id > repairs.id
+Ref: repair_invoices.discount_id > discounts.id
+Ref: repair_invoices.repair_id > repairs.id
+Ref: repair_invoices.tax_id > taxes.id
+Ref: repair_item_warranties.repair_item_id > repair_items.id
+Ref: repair_items.discount_id > discounts.id
+Ref: repair_items.product_variant_id > product_variants.id
+Ref: repair_items.repair_device_id > repair_devices.id
+Ref: repair_payments.created_by > users.id
+Ref: repair_payments.payment_method_id > payment_methods.id
+Ref: repair_payments.repair_invoice_id > repair_invoices.id
+Ref: repair_photos.repair_device_id > repair_devices.id
+Ref: repair_photos.taken_by > users.id
+Ref: repair_technicians.compensation_component_id > compensation_components.id
+Ref: repair_technicians.employee_assignment_id > employee_assignments.id
+Ref: repair_technicians.repair_device_id > repair_devices.id
+Ref: repair_warranty_claims.handled_by > users.id
+Ref: repair_warranty_claims.new_repair_id > repairs.id
+Ref: repair_warranty_claims.repair_item_warranty_id > repair_item_warranties.id
+Ref: repairs.approved_by > users.id
+Ref: repairs.branch_id > branches.id
+Ref: repairs.canceled_by > users.id
+Ref: repairs.client_id > clients.id
+Ref: repairs.created_by > users.id
+Ref: repairs.received_by > users.id
+Ref: role_has_permissions.permission_id > permissions.id
+Ref: role_has_permissions.role_id > roles.id
+Ref: skill_employees.employee_id > employees.id
+Ref: skill_employees.skill_level_id > skill_levels.id
+Ref: skill_employees.skill_specialization_id > skill_specializations.id
+Ref: stock_movement_serials.product_serial_id > product_serials.id
+Ref: stock_movement_serials.stock_movement_id > stock_movements.id
+Ref: stock_movements.branch_id > branches.id
+Ref: stock_movements.product_id > products.id
+Ref: stock_movements.product_variant_id > product_variants.id
+Ref: stock_opname_item_serials.product_id > products.id
+Ref: stock_opname_item_serials.product_serial_id > product_serials.id
+Ref: stock_opname_item_serials.product_variant_id > product_variants.id
+Ref: stock_opname_item_serials.stock_opname_item_id > stock_opname_items.id
+Ref: stock_opname_items.branch_id > branches.id
+Ref: stock_opname_items.product_id > products.id
+Ref: stock_opname_items.product_variant_id > product_variants.id
+Ref: stock_opname_items.stock_opname_id > stock_opnames.id
+Ref: stock_opnames.branch_id > branches.id
+Ref: stock_opnames.cenceled_by > users.id
+Ref: stock_opnames.created_by > users.id
+Ref: stock_opnames.posted_by > users.id
+Ref: stock_transfer_item_serials.product_serial_id > product_serials.id
+Ref: stock_transfer_item_serials.stock_transfer_item_id > stock_transfer_items.id
+Ref: stock_transfer_items.product_id > products.id
+Ref: stock_transfer_items.product_variant_id > product_variants.id
+Ref: stock_transfer_items.stock_transfer_id > stock_transfers.id
+Ref: stock_transfers.canceled_by > users.id
+Ref: stock_transfers.created_by > users.id
+Ref: stock_transfers.from_branch_id > branches.id
+Ref: stock_transfers.received_by > users.id
+Ref: stock_transfers.shipped_by > users.id
+Ref: stock_transfers.to_branch_id > branches.id
+Ref: stocks.branch_id > branches.id
+Ref: stocks.product_id > products.id
+Ref: stocks.product_variant_id > product_variants.id
+Ref: users.branch_id > branches.id
+Ref: work_schedule_days.work_schedule_id > work_schedules.id
+Ref: work_schedule_days.work_shift_id > work_shifts.id
+Ref: work_schedule_overrides.approved_by > users.id
+Ref: work_schedule_overrides.created_by > users.id
+Ref: work_schedule_overrides.employee_assignment_id > employee_assignments.id
+Ref: work_schedule_overrides.rejected_by > users.id
+Ref: work_schedule_overrides.work_shift_id > work_shifts.id
+Ref: model_has_permissions.permission_id > permissions.id
+Ref: model_has_roles.role_id > roles.id
+Ref: role_has_permissions.permission_id > permissions.id
+Ref: role_has_permissions.role_id > roles.id
+Ref: users.branch_id > branches.id
+Ref: domains.tenant_id > tenants.id
+Ref: model_has_permissions.permission_id > permissions.id
+Ref: model_has_roles.role_id > roles.id
+Ref: role_has_permissions.permission_id > permissions.id
+Ref: role_has_permissions.role_id > roles.id
+Ref: tenants.user_id > users.id
+Ref: users.branch_id > branches.id
+Ref: users.branch_id > branches.id
