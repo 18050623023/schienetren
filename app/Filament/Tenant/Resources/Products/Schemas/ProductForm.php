@@ -12,6 +12,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -118,6 +119,33 @@ class ProductForm
                                     'type' => 'product',
                                 ])->getKey();
                             }),
+
+                        Select::make('compatibleModels')
+                            ->label('Kompatibel Untuk')
+                            ->multiple()
+                            ->searchable()
+                            ->preload()
+                            ->relationship('compatibleModels', 'name', fn ($query) => $query->with('brand'))
+                            ->getOptionLabelFromRecordUsing(fn ($record) => $record->brand ? "{$record->brand->name} - {$record->name}" : $record->name)
+                            ->createOptionForm([
+                                Grid::make(2)
+                                ->schema([
+                                    Select::make('brand_id')
+                                        ->relationship('brand', 'name')
+                                        ->required()
+                                        ->searchable()
+                                        ->preload(),
+                                    TextInput::make('name')
+                                        ->required()
+                                        ->label('Model Name'),
+                                    Select::make('device_type_id')
+                                        ->relationship('deviceType', 'name')
+                                        ->required()
+                                        ->searchable()
+                                        ->preload(),
+                                    Textarea::make('description'),
+                                ])
+                            ]),
 
                         // TextInput::make('garansi')
                         //     ->required()

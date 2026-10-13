@@ -208,6 +208,7 @@
         </template>
 
     {{-- Interact with the `state` property in Alpine.js --}}
+        {{-- <input type="hidden" {{ $applyStateBindingModifiers('wire:model') }}="{{ $getStatePath() }}" x-model="photoData"> --}}
     </div>
 </x-dynamic-component>
 
@@ -507,8 +508,10 @@
                 this.photoData = imageData;
                 this.stopCamera();
                 this.showingPreview = true;
-
-                this.$wire.set(this.statePath, imageData);
+                
+                this.$wire.$set(this.statePath, imageData);
+                this.$wire.call('submitAttendance');
+                
                 // this.$wire.call(
                 //     'submit'
                 // )

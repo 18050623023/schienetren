@@ -7,6 +7,7 @@ use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Repeater\TableColumn;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
@@ -22,7 +23,7 @@ class RepairFormItem
             ->heading('Pemakaian Alokasi Sparepart Gudang')
             ->icon('heroicon-o-cube')
             // ->columnSpanFull()
-            ->columnSpan(7)
+            // ->columnSpan(7)
             ->visible(fn(Get $get, $livewire) => $checkAddItems($get, $livewire))
             ->headerActions([
                 // Tombol Hijau Pemanggil Modal Inventori (Gambar 2)
@@ -31,7 +32,11 @@ class RepairFormItem
                     ->icon('heroicon-m-plus')
                     ->color('success')
                     ->button()
-                    ->disabled(function (Get $get) use ($parentGet) {
+                    ->disabled(function (Get $get, string $operation) use ($parentGet) {
+                        if ($operation === 'view') {
+                            return true;
+                        }
+
                         return empty(RepairFormDevice::getNestedFieldValue($get, 'branch_id', $parentGet)) && empty(session('current_branch_id'));
                     })
                     ->modalHeading('Inventori Stok Sparepart Gudang')
@@ -67,6 +72,38 @@ class RepairFormItem
                             'eventName' => 'repair-item-selected',
                         ]);
                     }),
+
+                Action::make('open_service_modal')
+                    ->label('Tambah Jasa')
+                    ->icon('heroicon-m-wrench-screwdriver')
+                    ->color('info')
+                    ->button()
+                    
+                    ->disabled(function (Get $get, string $operation) use ($parentGet) {
+                        if ($operation === 'view') {
+                            return true;
+                        }
+
+                        return empty(RepairFormDevice::getNestedFieldValue($get, 'branch_id', $parentGet)) && empty(session('current_branch_id'));
+                    })
+                    // ->disabled(function (Get $get) use ($parentGet) {
+                    //     return empty(RepairFormDevice::getNestedFieldValue($get, 'branch_id', $parentGet)) && empty(session('current_branch_id'));
+                    // })
+                    ->modalHeading('Pilih Layanan Jasa / Service')
+                    ->modalWidth(Width::FiveExtraLarge)
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel('Tutup')
+                    ->modalContent(function ($component, Get $get) use ($parentGet) {
+                        $containerStatePath = $component->getContainer()->getStatePath();
+                        $targetStatePath = $containerStatePath ? "{$containerStatePath}.repair_items" : 'repair_items';
+
+                        return view('livewire.components.table-selector-modal-wrapper', [
+                            'preset' => 'service_variant',
+                            'params' => [],
+                            'statePath' => $targetStatePath,
+                            'eventName' => 'repair-item-selected',
+                        ]);
+                    }),
             ])
             ->schema([
                 Repeater::make('repair_items')
@@ -98,9 +135,10 @@ class RepairFormItem
                             ->default(false),
                         Hidden::make('max_stock'),
 
-                        TextInput::make('name')
-                            // ->label('Nama')
-                            // ->columnSpan(2)
+                        Textarea::make('name')
+                            ->columnSpan(2)
+                            ->autosize()
+                            ->rows(1)
                             ->readOnly(),
 
                         TextInput::make('price')
@@ -118,7 +156,7 @@ class RepairFormItem
                             ->numeric()
                             ->default(1)
                             ->minValue(1)
-                            ->maxValue(fn(Get $get) => $get('max_stock'))
+                            ->maxValue(fn(Get $get) => filled($get('max_stock')) ? $get('max_stock') : null)
                             ->disabled(fn(Get $get) => (bool) $get('has_sn'))
                             ->dehydrated(true)
                             ->live()
@@ -137,6 +175,7 @@ class RepairFormItem
                             ->default('Non-SN')
                             ->suffixAction(
                                 Action::make('select_serial')
+                                    ->disabled(fn($operation)=>$operation==='view')
                                     ->icon('heroicon-m-qr-code')
                                     ->tooltip('Pilih Serial Number')
                                     ->visible(fn(Get $get) => (bool) $get('has_sn'))

@@ -4,11 +4,15 @@ namespace App\Providers\Filament;
 
 use App\Filament\Schemas\Components\BranchSwitcher;
 use App\Filament\Tenant\Pages\Dashboard as PagesDashboard;
+use App\Filament\Tenant\Pages\Auth\CustomEditProfile;
 use App\Filament\Tenant\Widgets\WelcomeTenantWidget;
+use Filament\Actions\Action;
+use Filament\Enums\UserMenuPosition;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\MenuItem;
 use Filament\Notifications\Livewire\Notifications;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
@@ -27,9 +31,9 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
-use Filament\Actions\Action;
 use Saade\FilamentFullCalendar\FilamentFullCalendarPlugin;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
 use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
@@ -54,10 +58,12 @@ class TenantPanelProvider extends PanelProvider
             // ->domain('{tenant}.'.env('TENANCY_CENTRAL_DOMAIN'))
             ->authGuard('tenant')
             ->login()
-            ->profile()
+            // ->userMenu(position: UserMenuPosition::Sidebar)
+            ->brandName(fn() => settingTenant('brand_name', 'Schienetren'))
             ->userMenuItems([
-                'profile' => fn (Action $action) => $action->label(fn() => filament()->auth()->user()->name),
+                'profile' => fn(Action $action) => $action->label(Auth::user()?->name),
             ])
+            ->profile(CustomEditProfile::class, isSimple: false)
             ->colors([
                 'primary' => Color::Amber,
             ])
@@ -66,6 +72,7 @@ class TenantPanelProvider extends PanelProvider
                 Js::make('geofence-map', resource_path('/js/geofence-map.js')),
             ])
             // ->viteTheme('resources/css/app.css')
+            // ->viteTheme('resources/css/filament/tenant/theme.css')
             ->sidebarCollapsibleOnDesktop()
             ->sidebarWidth('18rem')
             ->renderHook(
@@ -106,18 +113,25 @@ class TenantPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
+                \App\Http\Middleware\CheckAttendanceMiddleware::class,
             ])
-            ->plugin(ModalRepeaterPlugin::make());
+            ->tenantMiddleware([
+                InitializeTenancyByDomain::class,
+                PreventAccessFromCentralDomains::class,
+                ScopeSessions::class,
+            ])
+            ->plugin(ModalRepeaterPlugin::make())
+            ->plugin(\Relaticle\Flowforge\FlowforgePlugin::make());
             // ->plugin(
-                // FilamentFullCalendarPlugin::make()
-                //     // ->schedulerLicenseKey()
-                //     ->selectable()
-                // ->editable()
-                // ->timezone('Asia/Jakarta')
-                // ->locale('')
-                // ->plugins()
-                // ->config()
+            // FilamentFullCalendarPlugin::make()
+            //     // ->schedulerLicenseKey()
+            //     ->selectable()
+            // ->editable()
+            // ->timezone('Asia/Jakarta')
+            // ->locale('')
+            // ->plugins()
+            // ->config()
             // )
-            ;
+        ;
     }
 }

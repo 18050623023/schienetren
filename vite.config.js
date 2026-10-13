@@ -10,6 +10,7 @@ export default defineConfig({
                 'resources/js/app.js',
                 'resources/js/geofence-map.js',
                 'resources/css/filament/portal/theme.css',
+                'resources/css/filament/tenant/theme.css',
             ],
             refresh: true,
         }),

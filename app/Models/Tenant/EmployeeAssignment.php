@@ -12,7 +12,6 @@ class EmployeeAssignment extends Model implements Ownable
 {
     use SoftDeletes;
 
-
     protected $fillable = [
         'employee_id',
         'branch_id',
@@ -20,12 +19,6 @@ class EmployeeAssignment extends Model implements Ownable
         'start_date',
         'end_date',
     ];
-
-    // Compensation Flow
-    //     $assignment = EmployeeAssignment::with([
-    //          'roles',
-    //          'compensations.package.components'
-    //          ])->find($id);
 
     public function employee()
     {
@@ -57,14 +50,21 @@ class EmployeeAssignment extends Model implements Ownable
         return $this->hasMany(Attendance::class);
     }
 
+    public function repairTechnicians()
+    {
+        return $this->hasMany(RepairTechnician::class);
+    }
+
+    public function repairTechnicianCommissions(): \Illuminate\Database\Eloquent\Relations\HasManyThrough
+    {
+        return $this->hasManyThrough(RepairTechnicianCommission::class, RepairTechnician::class);
+    }
 
     public function compensationPackages(): BelongsToMany
     {
         return $this->belongsToMany(
             CompensationPackage::class,
             'compensation_assignments',
-            // 'employee_assignment_id',
-            // 'compensation_package_id',
         )
             ->withPivot([
                 'start_date',
@@ -73,24 +73,9 @@ class EmployeeAssignment extends Model implements Ownable
             ->withTimestamps();
     }
 
-
-
-    // public function employeeRoles()
-    // {
-    //     return $this->belongsToMany(EmployeeRole::class, 'employee_role_assignments', 'employee_assignment_id', 'employee_role_id');
-    // }
-
     public function roles()
     {
         return $this->belongsToMany(config('permission.models.role'), 'employee_role_assignments', 'employee_assignment_id', app(PermissionRegistrar::class)->pivotRole);
-    }
-
-    /**
-     * @inheritDoc
-     */
-    public function getOwnerId()
-    {
-        return $this->employee->user_id ?? null;
     }
 
     /**
@@ -116,5 +101,13 @@ class EmployeeAssignment extends Model implements Ownable
                     ->orWhereDate('end_date', '>=', today());
             })
             ->exists();
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function getOwnerId()
+    {
+        return $this->employee->user_id ?? null;
     }
 }

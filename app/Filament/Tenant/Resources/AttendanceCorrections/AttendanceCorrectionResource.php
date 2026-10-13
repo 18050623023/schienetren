@@ -21,7 +21,8 @@ class AttendanceCorrectionResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
-    protected static ?string $recordTitleAttribute = 'Attendance Correction';
+    // protected static ?string $recordTitleAttribute = 'Attendance Correction';
+    protected static ?string $recordTitleAttribute = 'date';
     protected static string|UnitEnum|null $navigationGroup = 'Attendance';
 
     public static function form(Schema $schema): Schema

@@ -17,6 +17,11 @@ class GoodsReceipts extends Model
         'notes',
     ];
 
+    protected static function booted()
+    {
+        static::observe(\App\Observers\Tenant\GoodsReceiptsObserver::class);
+    }
+
 
     public function canDelete()
     {
@@ -37,5 +42,4 @@ class GoodsReceipts extends Model
     {
         return $this->belongsTo(User::class, 'received_by');
     }
-
 }

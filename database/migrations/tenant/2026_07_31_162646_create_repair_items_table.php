@@ -13,14 +13,19 @@ return new class extends Migration
     {
         Schema::create('repair_items', function (Blueprint $table) {
             $table->id();
+            
             $table->foreignId('repair_device_id')->constrained('repair_devices')->onDelete('cascade');
             $table->foreignId('product_variant_id')->nullable()->constrained()->nullOnDelete();
+
             $table->integer('qty');
             $table->bigInteger('price');
+
             $table->foreignId('discount_id')->nullable()->constrained('discounts')->nullOnDelete();
             $table->enum('discount_type', ['fixed', 'percentage'])->default('percentage');
             $table->bigInteger('discount_value')->default(0);
+
             $table->bigInteger('subtotal_item');
+
             $table->timestamps();
         });
     }

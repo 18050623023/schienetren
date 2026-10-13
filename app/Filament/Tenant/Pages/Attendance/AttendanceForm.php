@@ -190,11 +190,14 @@ class AttendanceForm  /* extends AttendancePage */
                         TextInput::make('latitude')
                             ->required()
                             ->live()
-                            ,
+                            ->disabled()
+                            ->dehydrated(),
 
                         TextInput::make('longitude')
                             ->required()
-                            ->live(),
+                            ->live()
+                            ->disabled()
+                            ->dehydrated(),
 
                         GeofenceMap::make('map')
                             ->columnSpanFull()
@@ -269,6 +272,7 @@ class AttendanceForm  /* extends AttendancePage */
                         })
                     // ->columnSpan(fn (Get $get) => $get('type') === 'in' ? 1 : 2 )
                     ->afterStateUpdated(function ($state, Get $get, AttendancePage $livewire) {
+                        // dd($state);
                         $livewire->submitAttendance();
                     })
                     // ->label('Take Picture')

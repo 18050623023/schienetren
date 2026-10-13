@@ -46,7 +46,26 @@ class BranchesTable
                     ->pickMarker(fn(Marker $marker) => $marker->black())
                     ->static(),    // Disable interactions in table preview
 
-                ToggleColumn::make('is_active'),
+                ToggleColumn::make('is_active')
+                    ->updateStateUsing(function ($record, $state) {
+                        if ($state) {
+                            $check = \App\Models\Tenant\Branch::checkActiveLimit($record);
+
+                            if (! $check->passed) {
+                                \Filament\Notifications\Notification::make()
+                                    ->danger()
+                                    ->title($check->message)
+                                    ->send();
+                                    
+                                return ['error' => $check->message];
+                            }
+                        }
+
+                        $record->is_active = $state;
+                        $record->save();
+
+                        return $state;
+                    }),
                 TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()

@@ -38,7 +38,7 @@ class StockTransferForm
                     ->schema([
                         TextInput::make('code')
                             ->label('Nomor Mutasi')
-                            ->default(fn () => 'TRF-' . date('Ym') . '-' . strtoupper(Str::random(4)))
+                            ->default(fn () => rtrim(settingTenant('stock_transfer_prefix', 'TRF'), '-') . '-' . date('Ym') . '-' . strtoupper(Str::random(4)))
                             ->readOnly()
                             ->required()
                             ->unique(ignoreRecord: true),

@@ -37,7 +37,8 @@ class EmployeesTable
                 //
             ])
             ->recordActions([
-                ViewAction::make(),
+                ViewAction::make()
+                    ->modalWidth('5xl'),
                 EditAction::make(),
                 DeleteAction::make(),
             ])

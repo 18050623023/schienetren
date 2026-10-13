@@ -51,6 +51,11 @@ class Product extends Model
         return $this->belongsToMany(Category::class);
     }
 
+    public function compatibleModels()
+    {
+        return $this->belongsToMany(DeviceModel::class, 'device_model_product');
+    }
+
     public function variants()
     {
         return $this->hasMany(ProductVariant::class);

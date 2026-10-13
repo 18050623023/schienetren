@@ -15,6 +15,7 @@ return new class extends Migration
             $table->id();
             
             $table->foreignId('repair_id')->constrained('repairs')->onDelete('cascade');
+            $table->foreignId('repair_handover_id')->nullable()->constrained('repair_handovers')->nullOnDelete();
             $table->foreignId('device_type_id')->constrained('device_types')->onDelete('cascade');
             $table->foreignId('brand_id')->constrained('brands')->onDelete('cascade');
 
@@ -31,6 +32,7 @@ return new class extends Migration
             $table->text('notes')->nullable();
 
             $table->string('status')->nullable(); // enum helper class
+            $table->string('current_stage')->default('hardware');
             $table->dateTime('estimated_finish')->nullable();
             $table->dateTime('finished_at')->nullable();
             $table->timestamps();

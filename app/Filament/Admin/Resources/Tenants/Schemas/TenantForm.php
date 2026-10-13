@@ -13,6 +13,11 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
+use Filament\Infolists\Components\RepeatableEntry;
+use Filament\Infolists\Components\TextEntry;
+use Filament\Forms\Components\Placeholder;
+use Illuminate\Support\HtmlString;
+use Illuminate\Support\Facades\DB;
 
 class TenantForm
 {
@@ -59,8 +64,6 @@ class TenantForm
                 //     ->placeholder('contoh: mylaundry.test')
                 //     ->helperText('Gunakan subdomain tenant, misal: tenant1.saaslaundry.test'),
 
-                Toggle::make('is_active')
-                    ->required(),
 
                 Select::make('subscription_id')
                     ->label('Active Subscription')
@@ -75,6 +78,65 @@ class TenantForm
                     ->searchable()
                     ->preload(),
                 
+                Toggle::make('is_active')
+                    ->required(),
+                Section::make('Addon dan Feature Aktif')
+                    ->columnSpanFull()
+                    ->description('Daftar fitur tambahan dan limit fitur yang sedang aktif pada bisnis ini.')
+                    ->schema([
+                        RepeatableEntry::make('subscriptionAddons') // Pastikan ada relasi subscriptionAddons() di model Tenant
+                            ->hiddenLabel()
+                            ->schema([
+                                TextEntry::make('addon.name')
+                                    ->label('Nama Addon')
+                                    ->weight('bold'),
+                                TextEntry::make('ends_at')
+                                    ->label('Berlaku Sampai')
+                                    ->date('d F Y')
+                                    ->badge()
+                                    ->color(fn ($state) => $state->isPast() ? 'danger' : 'success'),
+                            ])
+                            ->columns(2),
+
+
+                        RepeatableEntry::make('tenantFeatureLimits')
+                            ->hiddenLabel()
+                            ->state(function ($record) {
+                                if (!$record) return [];
+                                
+                                try {
+                                    return $record->run(function () {
+                                        if (!\Illuminate\Support\Facades\Schema::hasTable('tenant_feature_limits')) {
+                                            return [];
+                                        }
+                                        // Ambil data dan ubah menjadi array of array agar bisa dibaca oleh Infolist
+                                        return DB::table('tenant_feature_limits')
+                                            ->get()
+                                            ->map(fn($item) => (array) $item)
+                                            ->toArray();
+                                    });
+                                } catch (\Exception $e) {
+                                    return [];
+                                }
+                            })
+                            ->schema([
+                                TextEntry::make('feature_code')
+                                    ->label('Feature Code')
+                                    ->weight('bold'),
+                                TextEntry::make('feature_type')
+                                    ->label('Type'),
+                                TextEntry::make('max_value')
+                                    ->label('Max Value')
+                                    ->badge()
+                                    ->color('primary'),
+                                TextEntry::make('is_expired')
+                                    ->label('Expired?')
+                                    ->formatStateUsing(fn ($state) => $state ? 'Yes' : 'No')
+                                    ->badge()
+                                    ->color(fn ($state) => $state ? 'danger' : 'success'),
+                            ])
+                            ->columns(4)
+                    ]),
             ]);
     }
 }

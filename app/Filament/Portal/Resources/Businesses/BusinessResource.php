@@ -73,6 +73,7 @@ class BusinessResource extends Resource
     public static function canEdit(Model $record): bool
     {
         return $record->user_id === Auth::id();
+        // return true;
     }
 
     public static function canDelete(Model $record): bool

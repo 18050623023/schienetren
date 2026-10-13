@@ -13,6 +13,7 @@ class CreateProduct extends CreateRecord
     
     protected function handleRecordCreation(array $data): Model
     {
+        // dd($data);
         // Ambil input default variant jika has_variant = false
         $defaultSku   = $data['sku'] ?? null;
         $defaultPurchasePrice = $data['purchase_price'] ?? 0;

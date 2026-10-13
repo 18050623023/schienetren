@@ -20,7 +20,7 @@ class EmployeeAssignmentForm
     public static function configure(Schema $schema): Schema
     {
         return $schema
-            // ->columns(3)
+            ->columns(3)
             ->components([
                 Select::make('employee_id')
                     ->required()

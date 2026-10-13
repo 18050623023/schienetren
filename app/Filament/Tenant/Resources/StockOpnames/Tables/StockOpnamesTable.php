@@ -1,11 +1,6 @@
 <?php
 
 namespace App\Filament\Tenant\Resources\StockOpnames\Tables;
-use Filament\Tables\Actions\RestoreBulkAction;
-use Filament\Tables\Actions\ForceDeleteBulkAction;
-use Filament\Tables\Actions\RestoreAction;
-use Filament\Tables\Actions\ForceDeleteAction;
-
 use App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\Actions\ActionStatus;
 use App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\Actions\StockOpnameAction;
 use App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\AuditStockOpname;
@@ -17,6 +12,10 @@ use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\ForceDeleteAction;
+use Filament\Actions\ForceDeleteBulkAction;
+use Filament\Actions\RestoreAction;
+use Filament\Actions\RestoreBulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Select;
 use Filament\Schemas\Components\View;
@@ -82,67 +81,67 @@ class StockOpnamesTable
                 ])
             ])
             ->recordActions([
-                RestoreAction::make(),
-                ForceDeleteAction::make(),
-                Action::make('post')
-                    ->icon('heroicon-s-arrow-up-on-square-stack')
-                    ->color('success')
-                    ->label(fn (StockOpname $record) =>
-                        $record->type === 'initial'
-                            ? 'Post Initial'
-                            : 'Post Audit'
-                    )
-                    ->visible(function (StockOpname $record) {
-                        return $record->status === 'draft';
-                    })
-                    ->requiresConfirmation()
-                    ->modalHeading('Confirm Posting Stock')
-                    ->modalDescription(ModalDescriptions::stockAuditPost())
-                    ->action(fn (StockOpname $record) =>
-                        ActionStatus::initialStockPost($record)
-                    ),
+                \Filament\Actions\ActionGroup::make([
+                    RestoreAction::make(),
+                    ForceDeleteAction::make(),
+                    Action::make('post')
+                        ->icon('heroicon-s-arrow-up-on-square-stack')
+                        ->color('success')
+                        ->label(fn (StockOpname $record) =>
+                            $record->type === 'initial'
+                                ? 'Post Initial'
+                                : 'Post Audit'
+                        )
+                        ->visible(function (StockOpname $record) {
+                            return $record->status === 'draft';
+                        })
+                        ->requiresConfirmation()
+                        ->modalHeading('Confirm Posting Stock')
+                        ->modalDescription(ModalDescriptions::stockAuditPost())
+                        ->action(fn (StockOpname $record) =>
+                            ActionStatus::initialStockPost($record)
+                        ),
 
-                Action::make('edit')
-                    ->icon('heroicon-s-pencil-square')
-                    ->label('Edit')
-                    ->visible(fn ($record) => in_array($record->status, ['draft', 'in_progress']) && $record->type === 'regular')
-                    ->requiresConfirmation()
-                    ->url(fn (StockOpname $record) =>
-                        StockOpnameResource::getUrl('audit', [
-                            'token' => Crypt::encryptString(
-                                $record->id . '|edit'
-                            ),
-                        ])
-                    ),
+                    Action::make('edit')
+                        ->icon('heroicon-s-pencil-square')
+                        ->label('Edit')
+                        ->visible(fn ($record) => in_array($record->status, ['draft', 'in_progress']) && $record->type === 'regular')
+                        ->requiresConfirmation()
+                        ->url(fn (StockOpname $record) =>
+                            StockOpnameResource::getUrl('audit', [
+                                'token' => Crypt::encryptString(
+                                    $record->id . '|edit'
+                                ),
+                            ])
+                        ),
 
-                Action::make('cancel')
-                    ->icon('heroicon-s-x-mark')
-                    ->label('Cancel')
-                    ->color('danger')
-                    ->visible(fn ($record) => in_array($record->status, ['draft', 'in_progress']) )
-                    ->requiresConfirmation()
-                    ->modalHeading('Confirm Posting Stock')
-                    ->modalDescription(fn (StockOpname $record) =>
-                        $record->type === 'initial'
-                            ? ModalDescriptions::initialStockCancel()
-                            : ModalDescriptions::stockAuditCancel()
-                    )
-                    ->action(fn (StockOpname $record) =>
+                    Action::make('cancel')
+                        ->icon('heroicon-s-x-mark')
+                        ->label('Cancel')
+                        ->color('danger')
+                        ->visible(fn ($record) => in_array($record->status, ['draft', 'in_progress']) )
+                        ->requiresConfirmation()
+                        // ->modalHeading('Confirm Posting Stock')
+                        ->modalDescription(fn (StockOpname $record) =>
+                            $record->type === 'initial'
+                                ? ModalDescriptions::initialStockCancel()
+                                : ModalDescriptions::stockAuditCancel()
+                        )
+                        ->action(fn (StockOpname $record) =>
+                            $record->type === 'initial'
+                                ? ActionStatus::initialStockCancel($record)
+                                : ActionStatus::stockAuditCancel($record)
+                        )
+                        ->modalHeading(fn (StockOpname $record) =>
+                            $record->type === 'initial'
+                                ? 'Initial Stock Detail'
+                                : 'Stock Audit Detail'
+                        ),
 
-                        $record->type === 'initial'
-                            ? ActionStatus::initialStockCancel($record)
-                            : ActionStatus::stockAuditCancel($record)
-
-                    )
-                    ->modalHeading(fn (StockOpname $record) =>
-                        $record->type === 'initial'
-                            ? 'Initial Stock Detail'
-                            : 'Stock Audit Detail'
-                    ),
-
-                ViewAction::make()
-                    ->icon('heroicon-s-eye')
-                    ->label('View')
+                    ViewAction::make()
+                        ->icon('heroicon-s-eye')
+                        ->label('View'),
+                ]),
             ])
             ->toolbarActions([
                 // BulkActionGroup::make([

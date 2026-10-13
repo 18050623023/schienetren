@@ -8,13 +8,20 @@ class RepairPayment extends Model
 {
     protected $fillable = [
         'repair_invoice_id',
+        'type',
         'payment_method_id',
         'reference_number',
         'amount',
         'notes',
+        'refund_reason',
         'payment_date',
         'created_by',
     ];
+
+    protected static function booted()
+    {
+        static::observe(\App\Observers\Tenant\RepairPaymentObserver::class);
+    }
 
     public function repairInvoice()
     {

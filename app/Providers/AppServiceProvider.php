@@ -22,6 +22,14 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        \Filament\Support\Facades\FilamentColor::register([
+            'danger' => \Filament\Support\Colors\Color::Red,
+            'gray' => \Filament\Support\Colors\Color::Zinc,
+            'info' => \Filament\Support\Colors\Color::Blue,
+            'primary' => \Filament\Support\Colors\Color::Amber,
+            'success' => \Filament\Support\Colors\Color::Green,
+            'warning' => \Filament\Support\Colors\Color::Amber,
+        ]);
         Relation::morphMap([
             'plan' => \App\Models\Plan::class,
             'addon' => \App\Models\Addon::class,

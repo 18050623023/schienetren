@@ -55,7 +55,7 @@ class StockOpnameForm
                             ->schema([
                                 Forms\Components\Select::make('product_id')
                                     ->label('Product')
-                                    ->options(Product::all()->pluck('name', 'id')->toArray())
+                                    ->options(Product::all()->where('type', 'product')->pluck('name', 'id')->toArray())
                                     ->searchable()
                                     ->reactive()
                                     // ->afterStateUpdated(fn (callable $set) => $set('product_variant_id', null))
@@ -172,11 +172,12 @@ class StockOpnameForm
                                     ->addable(false)
                                     ->columns(4)
                                     ->columnSpanFull()
+                                    ->grid(3)
                                     ->schema([
                                         Forms\Components\TextInput::make('serial_number')
                                             ->label('Serial')
                                             ->required()
-                                            ->columnSpan(2)
+                                            ->columnSpan(fn($record, $livewire)=>($record?->type == 'regular' && $livewire instanceof ViewRecord) ? 2 : 4)
                                             ->maxLength(255)
                                             ->rule(function ($get) {
 

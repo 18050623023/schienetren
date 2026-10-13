@@ -34,6 +34,6 @@ class CompensationPackageComponent extends Model
 
     public function component(): BelongsTo
     {
-        return $this->belongsTo(CompensationComponent::class);
+        return $this->belongsTo(CompensationComponent::class, 'compensation_component_id');
     }
 }

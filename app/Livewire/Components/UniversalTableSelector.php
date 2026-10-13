@@ -35,10 +35,23 @@ class UniversalTableSelector extends Component implements HasForms, HasTable, Ha
         return $table
             ->query($query)
             ->columns($columns)
-            ->actions([
+            ->recordActions([
                 ActionsAction::make('select')
                     ->label('Pilih')
                     ->button()
+                    ->disabled(function (Model $record) {
+                        if ($record instanceof ProductVariant) {
+                             if ($record->product?->type === 'service') {
+                                 return false;
+                             }
+                             $branchId = $this->params['branch_id'] ?? $this->params['branchId'] ?? null;
+                             $usedQuantities = $this->params['used_quantities'] ?? [];
+                             $stock = $record->getStock($branchId);
+                             $used = $usedQuantities[$record->id] ?? 0;
+                             return ($stock - $used) <= 0;
+                        }
+                        return false;
+                    })
                     ->action(fn (Model $record) => $this->selectRecord($record))
             ]);
     }
@@ -58,19 +71,22 @@ class UniversalTableSelector extends Component implements HasForms, HasTable, Ha
                 [
                     TextColumn::make('product.name')
                         ->label('Produk')
+                        ->formatStateUsing(function ($state, ProductVariant $record) {
+                            $productName = $state ?? '-';
+                            $variantName = $record->name ?: ($record->product?->has_variant ? '-' : 'Default / Non-Varian');
+                            return "{$productName} - {$variantName}";
+                        })
                         ->description(fn (ProductVariant $record) => $record->product?->brand?->name)
                         ->searchable(query: function (Builder $query, string $search): Builder {
-                            return $query->whereHas('product', function ($q) use ($search) {
+                            return $query->where(function ($q) use ($search) {
                                 $q->where('name', 'like', "%{$search}%")
-                                    ->orWhereHas('brand', fn ($b) => $b->where('name', 'like', "%{$search}%"));
+                                  ->orWhereHas('product', function ($p) use ($search) {
+                                      $p->where('name', 'like', "%{$search}%")
+                                        ->orWhereHas('brand', fn ($b) => $b->where('name', 'like', "%{$search}%"));
+                                  });
                             });
                         })
                         ->sortable(),
-
-                    TextColumn::make('name')
-                        ->label('Varian')
-                        ->formatStateUsing(fn ($state, ProductVariant $record) => $record->name ?: ($record->product?->has_variant ? '-' : 'Default / Non-Varian'))
-                        ->searchable(),
 
                     TextColumn::make('sku')
                         ->label('SKU')
@@ -85,9 +101,54 @@ class UniversalTableSelector extends Component implements HasForms, HasTable, Ha
 
                     TextColumn::make('stock')
                         ->label('Stok Cabang Asal')
-                        ->state(fn (ProductVariant $record) => $record->getStock($branchId) . ' ' . ($record->product?->unit?->name ?? 'pcs'))
+                        ->state(function (ProductVariant $record) use ($branchId, $params) {
+                            $stock = $record->getStock($branchId);
+                            $usedQuantities = $params['used_quantities'] ?? [];
+                            $used = $usedQuantities[$record->id] ?? 0;
+                            $remaining = max(0, $stock - $used);
+                            return $remaining . ' ' . ($record->product?->unit?->name ?? 'pcs');
+                        })
                         ->badge()
-                        ->color('success'),
+                        ->color(fn ($state) => str_starts_with((string)$state, '0') ? 'danger' : 'success'),
+                    TextColumn::make('sale_price')
+                        ->label('Harga Jual')
+                        ->formatStateUsing(fn ($state) => 'Rp ' . number_format($state, 0, ',', '.'))
+                        ->sortable(),
+                ]
+            ],
+
+            'service_variant' => [
+                ProductVariant::query()
+                    ->with(['product.brand', 'product.unit'])
+                    ->whereHas('product', fn ($q) => $q->where('type', 'service')),
+                [
+                    TextColumn::make('product.name')
+                        ->label('Nama Jasa')
+                        ->formatStateUsing(function ($state, ProductVariant $record) {
+                            $productName = $state ?? '-';
+                            $variantName = $record->name ?: ($record->product?->has_variant ? '-' : 'Default / Non-Varian');
+                            return "{$productName} - {$variantName}";
+                        })
+                        ->description(fn (ProductVariant $record) => $record->product?->brand?->name)
+                        ->searchable(query: function (Builder $query, string $search): Builder {
+                            return $query->where(function ($q) use ($search) {
+                                $q->where('name', 'like', "%{$search}%")
+                                  ->orWhereHas('product', function ($p) use ($search) {
+                                      $p->where('name', 'like', "%{$search}%")
+                                        ->orWhereHas('brand', fn ($b) => $b->where('name', 'like', "%{$search}%"));
+                                  });
+                            });
+                        })
+                        ->sortable(),
+                        
+                    TextColumn::make('sku')
+                        ->label('SKU')
+                        ->searchable()
+                        ->copyable(),
+                    TextColumn::make('sale_price')
+                        ->label('Harga Jual')
+                        ->formatStateUsing(fn ($state) => 'Rp ' . number_format($state, 0, ',', '.'))
+                        ->sortable(),
                 ]
             ],
 
@@ -132,10 +193,42 @@ class UniversalTableSelector extends Component implements HasForms, HasTable, Ha
             default => 'record-selected',
         };
 
+        $itemData = [];
+        if ($record instanceof ProductVariant) {
+            $p = $record->product;
+            $brand = $p?->brand?->name ? "{$p->brand->name} " : '';
+            $name = $brand . ($p?->name ?? '-') . ($record->name && $p?->has_variant ? " - {$record->name}" : '');
+            $price = (float) ($record->sale_price ?? $p?->price ?? 0);
+            $unit = $p?->warranty_unit?->value ?? $p?->warranty_unit;
+            $warranty = $p?->warranty_value ? "{$p->warranty_value} {$unit}" : 'Tidak ada';
+
+            $itemData = [
+                'product_id' => $record->product_id,
+                'product_variant_id' => $record->id,
+                'name' => $name,
+                'price' => $price,
+                'warranty' => $warranty,
+                'has_sn' => (bool) $p?->has_sn,
+                'qty' => 1,
+                'sn' => $p?->has_sn ? null : 'Non-SN',
+                'product_serial_id' => null,
+                'subtotal' => $price,
+                'subtotal_item' => $price,
+                'max_stock' => $p?->type === 'service' ? null : $record->getStock($this->params['branch_id'] ?? $this->params['branchId'] ?? null),
+            ];
+        } elseif ($record instanceof ProductSerial) {
+            $itemData = [
+                'id' => $record->id,
+                'serial_number' => $record->serial_number,
+                'product_variant_id' => $record->product_variant_id,
+            ];
+        }
+
         $this->dispatch(
             $event,
             recordId: $record->getKey(),
-            statePath: $this->statePath
+            statePath: $this->statePath,
+            item: $itemData
         );
     }
 

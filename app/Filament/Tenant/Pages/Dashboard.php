@@ -19,6 +19,7 @@ class Dashboard extends PagesDashboard
         return [
 
             WelcomeTenantWidget::class,
+            \App\Filament\Tenant\Widgets\DebtReceivableOverviewWidget::class,
             AccountWidget::class,
             // \App\Filament\Widgets\OrdersStatsWidget::class,
         ];

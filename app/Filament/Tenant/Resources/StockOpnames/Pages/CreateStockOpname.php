@@ -10,6 +10,7 @@ use App\Models\Tenant\ProductSerial;
 use App\Models\Tenant\Stock;
 use App\Models\Tenant\StockOpname;
 use App\Models\Tenant\StockOpnameItem;
+use App\Models\Tenant\StockOpnameItemSerial;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
@@ -68,8 +69,18 @@ class CreateStockOpname extends CreateRecord
             ->modalHeading('Confirm Initial Stock')
             ->modalDescription(ModalDescriptions::initialStockSubmit())
             ->modalCancelActionLabel('Cancel')
-            ->modalSubmitActionLabel('Confirm')
-            ->action(fn (CreateStockOpname $livewire) => $livewire->create())
+            ->modalSubmitActionLabel('Confirm')            
+            // ->action(fn (CreateStockOpname $livewire) => $livewire->create())
+            ->action(function (CreateStockOpname $livewire) {
+                try {
+                    $livewire->create();
+                } catch (\Illuminate\Validation\ValidationException $e) {
+                    // Menangkap ValidationException agar action dianggap "selesai" oleh Filament,
+                    // sehingga modal konfirmasi akan tertutup secara otomatis.
+                    // Kemudian kita kembalikan error ke form agar user tahu field mana yang salah.
+                    $livewire->setErrorBag($e->validator->errors());
+                }
+            })
             // ->action(function (CreateStockOpname $livewire) {
             //     // $livewire->validate(); // validasi form
             //     $validator = Validator::make(
@@ -145,16 +156,14 @@ class CreateStockOpname extends CreateRecord
                 $productAll = Product::all();
                 $product = $productAll->find($item['product_id']);
 
-                // \Illuminate\Support\Facades\Log::info('P DEBUG' . json_encode($product));
                 if ($product && $product->has_sn && ! empty($item['serials'])) {
-
-                    // dd($item['product_variant_id'] ?? null);
                     foreach ($item['serials'] as $s) {
-                        ProductSerial::create([
-                            'branch_id' => $data['branch_id'],
-                            'product_variant_id' => $item['product_variant_id'],
+                        StockOpnameItemSerial::create([
+                            'stock_opname_item_id' => $opnameItem->id,
+                            'product_id' => $item['product_id'],
+                            'product_variant_id' => $item['product_variant_id'] ?? null,
                             'serial_number' => $s['serial_number'],
-                            'status' => 'available',
+                            'status' => 'EXTRA',
                         ]);
                     }
                 }

@@ -130,6 +130,20 @@ class SubmitCheckout
     private function processWalletPayment(Invoice $invoice, $totalAmount, $user)
     {
         $wallet = $user->wallet()->firstOrCreate([]);
+        // Pessimistic lock row wallet untuk mencegah race condition overdraft
+        $wallet = \App\Models\Wallet::where('id', $wallet->id)->lockForUpdate()->first();
+
+        // Idempotent: cegah pemotongan saldo berulang jika mutasi invoice ini sudah ada
+        $existingTx = WalletTransaction::where('wallet_id', $wallet->id)
+            ->where('reference_type', Invoice::class)
+            ->where('reference_id', $invoice->id)
+            ->first();
+
+        if ($existingTx) {
+            BillingService::payInvoice($invoice);
+            return;
+        }
+
         $balanceBefore = $wallet->balance ?? 0;
         
         if ($balanceBefore < $totalAmount) {

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "4a1f865cf1fb814673285fcf26fa4102",
+    "content-hash": "21f45fe85e6ad0fb46c2f96cd89a076a",
     "packages": [
         {
             "name": "blade-ui-kit/blade-heroicons",
@@ -966,6 +966,82 @@
                 }
             ],
             "time": "2025-03-06T22:45:56+00:00"
+        },
+        {
+            "name": "emmanpbarrameda/filament-take-picture-field",
+            "version": "v1.3.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/emmanpbarrameda/filament-take-picture-field.git",
+                "reference": "823dcc4e76c47d0a51ca773981f6742341593f0e"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/emmanpbarrameda/filament-take-picture-field/zipball/823dcc4e76c47d0a51ca773981f6742341593f0e",
+                "reference": "823dcc4e76c47d0a51ca773981f6742341593f0e",
+                "shasum": ""
+            },
+            "require": {
+                "filament/forms": "^4.0|^5.0",
+                "php": "^8.1|^8.2|^8.3",
+                "spatie/laravel-package-tools": "^1.15.0"
+            },
+            "require-dev": {
+                "filament/filament": "^4.0|^5.0",
+                "laravel/framework": "^10.0|^11.0|^12.0|^13.0",
+                "nunomaduro/collision": "^7.0|^8.0",
+                "orchestra/testbench": "^8.0|^9.0",
+                "pestphp/pest": "^2.0|^3.0",
+                "pestphp/pest-plugin-arch": "^2.0|^3.0",
+                "pestphp/pest-plugin-laravel": "^2.0|^3.0"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "emmanpbarrameda\\FilamentTakePictureField\\FilamentTakePictureFieldServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "emmanpbarrameda\\FilamentTakePictureField\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "emmanpbarrameda",
+                    "email": "emmanpbarramed@gmail.com",
+                    "role": "Software Engineer"
+                }
+            ],
+            "description": "FilamentTakePictureField Component for Filament Forms",
+            "homepage": "https://github.com/emmanpbarrameda/filament-take-picture-field",
+            "keywords": [
+                "emmanpbarrameda",
+                "filament",
+                "filament-picture",
+                "filament-take-picture",
+                "filament-take-picture-field",
+                "form-component",
+                "laravel",
+                "take-picture"
+            ],
+            "support": {
+                "issues": "https://github.com/emmanpbarrameda/filament-take-picture-field/issues",
+                "source": "https://github.com/emmanpbarrameda/filament-take-picture-field"
+            },
+            "funding": [
+                {
+                    "url": "https://github.com/emmanpbarrameda",
+                    "type": "github"
+                }
+            ],
+            "time": "2026-04-30T04:20:12+00:00"
         },
         {
             "name": "facade/ignition-contracts",
@@ -3477,89 +3553,6 @@
             "time": "2026-06-02T08:18:44+00:00"
         },
         {
-            "name": "mjaschen/phpgeo",
-            "version": "6.0.2",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/mjaschen/phpgeo.git",
-                "reference": "8152f70d8ed257665fd73f82f2e6a88707309786"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/mjaschen/phpgeo/zipball/8152f70d8ed257665fd73f82f2e6a88707309786",
-                "reference": "8152f70d8ed257665fd73f82f2e6a88707309786",
-                "shasum": ""
-            },
-            "require": {
-                "php": "^8.2"
-            },
-            "require-dev": {
-                "phpstan/phpstan": "^2.0",
-                "phpunit/phpunit": "^11.0",
-                "squizlabs/php_codesniffer": "^3.7"
-            },
-            "type": "library",
-            "autoload": {
-                "psr-4": {
-                    "Location\\": "src/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Marcus Jaschen",
-                    "email": "mjaschen@gmail.com",
-                    "homepage": "https://www.marcusjaschen.de/"
-                }
-            ],
-            "description": "Simple Yet Powerful Geo Library",
-            "homepage": "https://phpgeo.marcusjaschen.de/",
-            "keywords": [
-                "Polygon",
-                "area",
-                "bearing",
-                "bounds",
-                "calculation",
-                "coordinate",
-                "distance",
-                "earth",
-                "ellipsoid",
-                "geo",
-                "geofence",
-                "gis",
-                "gps",
-                "haversine",
-                "length",
-                "perpendicular",
-                "point",
-                "polyline",
-                "projection",
-                "simplify",
-                "track",
-                "vincenty"
-            ],
-            "support": {
-                "docs": "https://phpgeo.marcusjaschen.de/Installation.html",
-                "email": "mjaschen@gmail.com",
-                "issues": "https://github.com/mjaschen/phpgeo/issues",
-                "source": "https://github.com/mjaschen/phpgeo/tree/6.0.2"
-            },
-            "funding": [
-                {
-                    "url": "https://www.paypal.com/paypalme/mjaschen",
-                    "type": "custom"
-                },
-                {
-                    "url": "https://github.com/mjaschen",
-                    "type": "github"
-                }
-            ],
-            "time": "2025-12-02T13:10:24+00:00"
-        },
-        {
             "name": "monolog/monolog",
             "version": "3.10.0",
             "source": {
@@ -5191,6 +5184,87 @@
             "time": "2026-06-18T03:57:49+00:00"
         },
         {
+            "name": "relaticle/flowforge",
+            "version": "v3.0.7",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/relaticle/flowforge.git",
+                "reference": "8418d129f765127fd7c307548d483c3831caccdd"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/relaticle/flowforge/zipball/8418d129f765127fd7c307548d483c3831caccdd",
+                "reference": "8418d129f765127fd7c307548d483c3831caccdd",
+                "shasum": ""
+            },
+            "require": {
+                "ext-bcmath": "*",
+                "filament/filament": "^4.0",
+                "php": "^8.3",
+                "spatie/laravel-package-tools": "^1.15.0"
+            },
+            "require-dev": {
+                "larastan/larastan": "^3.0",
+                "laravel/pint": "^1.0",
+                "nunomaduro/collision": "^8.0",
+                "orchestra/testbench": "^10.0",
+                "pestphp/pest": "^4.0",
+                "pestphp/pest-plugin-arch": "^4.0",
+                "pestphp/pest-plugin-laravel": "^4.0",
+                "pestphp/pest-plugin-livewire": "^4.0",
+                "phpstan/extension-installer": "^1.4",
+                "phpstan/phpstan-deprecation-rules": "^2.0",
+                "phpstan/phpstan-phpunit": "^2.0",
+                "spatie/laravel-ray": "^1.26"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "aliases": {
+                        "Flowforge": "Relaticle\\Flowforge\\Facades\\Flowforge"
+                    },
+                    "providers": [
+                        "Relaticle\\Flowforge\\FlowforgeServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Relaticle\\Flowforge\\": "src/",
+                    "Relaticle\\Flowforge\\Database\\Factories\\": "database/factories/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "manukminasyan",
+                    "email": "manuk.minasyan1@gmail.com",
+                    "role": "Developer"
+                }
+            ],
+            "description": "Flowforge is a lightweight Kanban board package for Filament that works with existing Eloquent models.",
+            "homepage": "https://github.com/relaticle/flowforge",
+            "keywords": [
+                "Relaticle",
+                "flowforge",
+                "laravel"
+            ],
+            "support": {
+                "issues": "https://github.com/relaticle/flowforge/issues",
+                "source": "https://github.com/relaticle/flowforge"
+            },
+            "funding": [
+                {
+                    "url": "https://github.com/Relaticle",
+                    "type": "github"
+                }
+            ],
+            "time": "2026-04-17T10:46:21+00:00"
+        },
+        {
             "name": "ryangjchandler/blade-capture-directive",
             "version": "v1.1.1",
             "source": {
@@ -5267,6 +5341,86 @@
                 }
             ],
             "time": "2026-03-19T10:36:26+00:00"
+        },
+        {
+            "name": "saade/filament-autograph",
+            "version": "v4.2.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/saade/filament-autograph.git",
+                "reference": "e7564d94d40db4209ebcbb59290b2a6593aad4f0"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/saade/filament-autograph/zipball/e7564d94d40db4209ebcbb59290b2a6593aad4f0",
+                "reference": "e7564d94d40db4209ebcbb59290b2a6593aad4f0",
+                "shasum": ""
+            },
+            "require": {
+                "filament/filament": "^4.0|^5.0",
+                "filament/forms": "^4.0|^5.0",
+                "php": "^8.1",
+                "spatie/laravel-package-tools": "^1.15.0"
+            },
+            "require-dev": {
+                "laravel/pint": "^1.0",
+                "nunomaduro/collision": "^8.0",
+                "nunomaduro/larastan": "^3.0",
+                "orchestra/testbench": "^9.0",
+                "pestphp/pest": "^3.0",
+                "pestphp/pest-plugin-arch": "^3.0",
+                "pestphp/pest-plugin-laravel": "^3.0",
+                "phpstan/extension-installer": "^1.1",
+                "phpstan/phpstan-deprecation-rules": "^2.0",
+                "phpstan/phpstan-phpunit": "^2.0",
+                "spatie/laravel-ray": "^1.26"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "aliases": {
+                        "FilamentAutograph": "Saade\\FilamentAutograph\\Facades\\FilamentAutograph"
+                    },
+                    "providers": [
+                        "Saade\\FilamentAutograph\\FilamentAutographServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Saade\\FilamentAutograph\\": "src/",
+                    "Saade\\FilamentAutograph\\Database\\Factories\\": "database/factories/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Saade",
+                    "email": "saade@outlook.com.br",
+                    "role": "Developer"
+                }
+            ],
+            "description": "A Filament package to manage signatures.",
+            "homepage": "https://github.com/saade/filament-autograph",
+            "keywords": [
+                "filament-autograph",
+                "laravel",
+                "saade"
+            ],
+            "support": {
+                "issues": "https://github.com/saade/filament-autograph/issues",
+                "source": "https://github.com/saade/filament-autograph"
+            },
+            "funding": [
+                {
+                    "url": "https://github.com/saade",
+                    "type": "github"
+                }
+            ],
+            "time": "2026-08-04T01:20:01+00:00"
         },
         {
             "name": "scrivo/highlight.php",

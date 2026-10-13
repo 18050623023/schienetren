@@ -57,5 +57,15 @@ class TenantDatabaseSeeder extends Seeder
         ]);
 
         $owner->assignRole('owner');
+
+        $this->call([
+            InventorySeeder::class,
+
+            // =========================================================================
+            // [BARU DITAMBAHKAN] Seeder Master Data Riil dari DS Komputer (Laptop & Sparepart)
+            // Tanpa menghapus atau menimpa seeder lama (aman dan idempotent)
+            // =========================================================================
+            DsKomputerMasterSeeder::class,
+        ]);
     }
 }

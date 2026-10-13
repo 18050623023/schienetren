@@ -40,7 +40,8 @@ class PlanForm
                         \Filament\Forms\Components\TextInput::make('value')
                             ->label('Value / Limit')
                             ->placeholder('e.g. 10, unlimited')
-                            ->required(),
+                            // ->required()
+                            ,
                     ])
                     ->columns(2)
                     ->columnSpanFull(),

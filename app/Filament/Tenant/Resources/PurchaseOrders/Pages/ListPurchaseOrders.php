@@ -32,8 +32,12 @@ class ListPurchaseOrders extends ListRecords
             'complete' => Tab::make('Orderan Selesai')
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('status', '=', 'completed')),
 
-            'remaining' => Tab::make('Pembelian Belum Lunas')
-                ->modifyQueryUsing(fn (Builder $query) => $query->where('remaining_amount', '!=', 0)),
+            // 'remaining' => Tab::make('Pembelian Belum Lunas')
+                // ->modifyQueryUsing(fn (Builder $query) => $query->where('remaining_amount', '!=', 0)),
+            'remaining' => Tab::make('Hutang Belum Lunas')
+                ->modifyQueryUsing(fn (Builder $query) => $query->where('remaining_amount', '>', 0)->where('status', '!=', 'canceled'))
+                ->badge(fn () => \App\Models\Tenant\PurchaseOrder::where('remaining_amount', '>', 0)->where('status', '!=', 'canceled')->count() ?: null)
+                ->badgeColor('danger'),
         ];
     }
 }

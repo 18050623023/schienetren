@@ -88,6 +88,11 @@ class BillingService
      */
     public static function payInvoice(Invoice $invoice)
     {
+        // Kunci invoice dan pastikan belum berstatus paid untuk mencegah dobel aktivasi paket / topup
+        $lockedInvoice = Invoice::where('id', $invoice->id)->lockForUpdate()->first();
+        if ($lockedInvoice && $lockedInvoice->status === 'paid' && $lockedInvoice->paid_at !== null) {
+            return;
+        }
         $invoice->update([
             'status' => 'paid',
             'paid_at' => now(),
@@ -107,6 +112,17 @@ class BillingService
     private static function processTopup($user, $amount, $invoiceId)
     {
         $wallet = $user->wallet()->firstOrCreate([]);
+        $wallet = \App\Models\Wallet::where('id', $wallet->id)->lockForUpdate()->first();
+
+        // Idempotent: cegah penambahan saldo berulang untuk invoice yang sama
+        $existingTx = WalletTransaction::where('wallet_id', $wallet->id)
+            ->where('reference_type', Invoice::class)
+            ->where('reference_id', $invoiceId)
+            ->first();
+
+        if ($existingTx) {
+            return;
+        }
         $balanceBefore = $wallet->balance ?? 0;
         $balanceAfter = $balanceBefore + $amount;
 
