@@ -18,6 +18,7 @@ class GoodsReceiptsForm
             ->components([
                 Forms\Components\TextInput::make('code')
                     ->label('Goods Receipt Code')
+                    ->default(fn () => rtrim(settingTenant('goods_receipt_prefix', 'GR'), '-') . '-' . date('Ymd') . '-' . strtoupper(\Illuminate\Support\Str::random(4)))
                     ->required()
                     ->columnSpan(2),
 
@@ -81,11 +82,11 @@ class GoodsReceiptsForm
                             ->dehydrated(),
 
                         Forms\Components\DatePicker::make('date')
-                            ->readOnly()
+                            ->default(now())
                             ->label('Received Date')
                             ->required(),
 
-                        Forms\Components\TextArea::make('note')
+                        Forms\Components\TextArea::make('notes')
                             ->label('Catatan')
                             ->columnSpan(2),
                     ]),

@@ -27,7 +27,9 @@ class InventoryStockPicker extends Component implements HasTable, HasActions, Ha
     {
         // dd($branchId);
         $this->targetStatePath = $targetStatePath;
-        $this->branchId = $branchId ?? session('current_branch_id');
+        // $this->branchId = $branchId ?? session('current_branch_id');
+        $branchId = $branchId ?? session('current_branch_id');
+        $this->branchId = filled($branchId) ? (int) $branchId : null;
     }
 
     public function table(Table $table): Table
@@ -35,7 +37,7 @@ class InventoryStockPicker extends Component implements HasTable, HasActions, Ha
         return $table
             ->query(
                 Stock::query()
-                    ->when($this->branchId, fn ($q) => $q->where('branch_id', $this->branchId))
+                    ->when($this->branchId, fn($q) => $q->where('branch_id', $this->branchId))
                     ->where('stock', '>', 0)
                     ->with(['product.brand', 'productVariant'])
             )
@@ -44,14 +46,14 @@ class InventoryStockPicker extends Component implements HasTable, HasActions, Ha
                     ->label('Kode Barang')
                     ->searchable()
                     ->sortable()
-                    ->state(fn (Stock $record) => $record->productVariant?->sku ?? $record->product?->code ?? '-'),
+                    ->state(fn(Stock $record) => $record->productVariant?->sku ?? $record->product?->code ?? '-'),
 
                 TextColumn::make('product.name')
                     ->label('Nama Komponen')
                     ->searchable()
                     ->sortable()
                     ->limit(30) // Memotong teks di 30 karakter lalu menambahkan '...'
-                    ->tooltip(fn ($state): ?string => $state)
+                    ->tooltip(fn($state): ?string => $state)
                     ->state(function (Stock $record) {
                         $p = $record->product;
                         $v = $record->productVariant;
@@ -64,7 +66,7 @@ class InventoryStockPicker extends Component implements HasTable, HasActions, Ha
                     ->label('Harga Jual')
                     ->money('IDR')
                     ->sortable()
-                    ->state(fn (Stock $record) => (int) ($record->productVariant?->sale_price ?? $record->product?->price ?? 0)),
+                    ->state(fn(Stock $record) => (int) ($record->productVariant?->sale_price ?? $record->product?->price ?? 0)),
 
                 TextColumn::make('stock')
                     ->label('Sisa Stok')

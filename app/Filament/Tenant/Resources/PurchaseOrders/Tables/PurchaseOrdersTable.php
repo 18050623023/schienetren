@@ -7,6 +7,7 @@ use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\ForceDeleteAction;
 
+use App\Filament\Tenant\Resources\PurchaseOrders\Actions\PaySupplierDebtAction;
 use App\Filament\Tenant\Resources\PurchaseOrders\Actions\PurchaseOrderActionStatus;
 use App\Models\Tenant\PurchaseOrder;
 use Filament\Actions\Action;
@@ -27,13 +28,29 @@ class PurchaseOrdersTable
         return $table
             ->columns([
                 TextColumn::make('code')
-                    ->searchable(),
+                    ->label('Kode PO')
+                    ->searchable()
+                    ->sortable(),
                 TextColumn::make('supplier.name')
+                    ->label('Supplier')
                     ->searchable(),
                 TextColumn::make('branch.name')
+                    ->label('Cabang')
                     ->searchable(),
                 TextColumn::make('total')
-                    ->searchable(),
+                    ->label('Total PO')
+                    ->money('IDR', locale: 'id')
+                    ->sortable(),
+                TextColumn::make('paid_amount')
+                    ->label('Dibayar')
+                    ->money('IDR', locale: 'id')
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('remaining_amount')
+                    ->label('Sisa Hutang')
+                    ->money('IDR', locale: 'id')
+                    ->badge()
+                    ->color(fn ($state): string => (float)$state > 0 ? 'danger' : 'success')
+                    ->sortable(),
                 TextColumn::make('payment_method')
                     ->label('Metode')
                     ->searchable(),
@@ -53,51 +70,58 @@ class PurchaseOrdersTable
                 //
             ])
             ->recordActions([
-                RestoreAction::make(),
-                ForceDeleteAction::make(),
-                Action::make('receive')
-                    ->label('Peneriman Barang')
-                    ->visible(fn ($record) => in_array($record->status, ['confirmed','partially']))
-                    ->url(fn ($record) => route('filament.tenant.resources.goods-receipts.create', [
-                        'poid' => Hashids::encode($record->id)
-                    ])),
+                \Filament\Actions\ActionGroup::make([
+                    PaySupplierDebtAction::configure(Action::make('pay_debt')),
 
-                Action::make('Confirm')
-                    ->icon('heroicon-s-arrow-up-on-square-stack')
-                    ->color('success')
-                    ->visible(fn ($record) => in_array($record->status, ['draft']))
-                    ->requiresConfirmation()
-                    ->modalHeading('Confirm Purchase Order')
-                    ->modalDescription(new HtmlString(
-                        'Yakin Confirmasi Purchase?. <br>' .
-                        'Purchase tidak bisa diubah setelah di konfirmasi, ' .
-                        'Pastikan semua isian sudah benar.'
-                    ))
-                    ->action(fn (PurchaseOrder $record) =>
-                        PurchaseOrderActionStatus::confirmAction($record)
-                    ),
-                Action::make('Cancel')
-                    ->icon('heroicon-s-arrow-down-on-square-stack')
-                    ->color('danger')
-                    ->visible(fn ($record) => in_array($record->status, ['draft']))
-                    ->requiresConfirmation()
-                    ->modalHeading('Cancel Purchase Order')
-                    ->modalDescription(new HtmlString(
-                        'Yakin Cancel Purchase?. <br>' .
-                        'Purchase tidak bisa diubah setelah di cancel, ' .
-                        'Pastikan semua isian sudah benar.'
-                    ))
-                    ->action(fn (PurchaseOrder $record) =>
-                        PurchaseOrderActionStatus::cancelAction($record)
-                    ),
+                    Action::make('receive')
+                        ->label('Penerimaan Barang')
+                        ->icon('heroicon-o-truck')
+                        ->color('warning')
+                        ->visible(fn ($record) => in_array($record->status, ['confirmed','partially']))
+                        ->url(fn ($record) => route('filament.tenant.resources.goods-receipts.create', [
+                            'poid' => Hashids::encode($record->id)
+                        ])),
 
-                EditAction::make()
-                    ->visible(fn ($record) => in_array($record->status, ['draft']) )
-                ,
-                ViewAction::make()
-                    ->icon('heroicon-s-eye')
-                    ->label('View')
-                    // ->modal(),
+                    Action::make('Confirm')
+                        ->icon('heroicon-s-arrow-up-on-square-stack')
+                        ->color('success')
+                        ->visible(fn ($record) => in_array($record->status, ['draft']))
+                        ->requiresConfirmation()
+                        ->modalHeading('Confirm Purchase Order')
+                        ->modalDescription(new HtmlString(
+                            'Yakin Confirmasi Purchase?. <br>' .
+                            'Purchase tidak bisa diubah setelah di konfirmasi, ' .
+                            'Pastikan semua isian sudah benar.'
+                        ))
+                        ->action(fn (PurchaseOrder $record) =>
+                            PurchaseOrderActionStatus::confirmAction($record)
+                        ),
+
+                    Action::make('Cancel')
+                        ->icon('heroicon-s-arrow-down-on-square-stack')
+                        ->color('danger')
+                        ->visible(fn ($record) => in_array($record->status, ['draft']))
+                        ->requiresConfirmation()
+                        ->modalHeading('Cancel Purchase Order')
+                        ->modalDescription(new HtmlString(
+                            'Yakin Cancel Purchase?. <br>' .
+                            'Purchase tidak bisa diubah setelah di cancel, ' .
+                            'Pastikan semua isian sudah benar.'
+                        ))
+                        ->action(fn (PurchaseOrder $record) =>
+                            PurchaseOrderActionStatus::cancelAction($record)
+                        ),
+
+                    ViewAction::make()
+                        ->icon('heroicon-s-eye')
+                        ->label('View'),
+
+                    EditAction::make()
+                        ->visible(fn ($record) => in_array($record->status, ['draft'])),
+
+                    RestoreAction::make(),
+                    ForceDeleteAction::make(),
+                ]),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

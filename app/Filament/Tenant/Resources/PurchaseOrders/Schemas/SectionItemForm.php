@@ -220,11 +220,12 @@ class SectionItemForm
         $set('../../total', $total);
 
         // hitung sisa
-        $total = $get('../../total') ?? 0;
-        $discount = $get('../../discount') ?? 0;
-        $paid_amount = $get('../../paid_amount') ?? 0;
+        $total = (float) ($get('../../total') ?? 0);
+        $discount = (float) ($get('../../discount') ?? 0);
+        $paid_amount = (float) ($get('../../paid_amount') ?? 0);
 
-        $set('../../remaining_amount', $paid_amount - ($total - $discount));
+        $netTotal = max(0, $total - $discount);
+        $set('../../remaining_amount', max(0, $netTotal - $paid_amount));
     }
 }
 

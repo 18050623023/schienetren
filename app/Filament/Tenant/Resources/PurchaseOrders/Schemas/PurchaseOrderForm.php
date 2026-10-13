@@ -25,6 +25,7 @@ class PurchaseOrderForm
                     ->columns(2)
                     ->schema([
                         Forms\Components\TextInput::make('code')
+                            ->default(fn () => rtrim(settingTenant('po_prefix', 'PO'), '-') . '-' . date('Ymd') . '-' . strtoupper(\Illuminate\Support\Str::random(4)))
                             ->required()
                             ->columnSpan(2),
                         Forms\Components\Select::make('created_by')
@@ -61,12 +62,13 @@ class PurchaseOrderForm
                         Forms\Components\Select::make('branch_id')
                             ->label('Cabang')
                             ->relationship('branch', 'name')
+                            ->default(fn () => session('current_branch_id') ?? 1)
                             ->required(),
                         Forms\Components\DatePicker::make('date')
                             ->label('Tanggal')
                             ->default(now())
                             ->required(),
-                        Forms\Components\TextArea::make('note')
+                        Forms\Components\TextArea::make('notes')
                             ->label('Catatan')
                             ->columnSpan(2),
                     ]),
@@ -89,6 +91,7 @@ class PurchaseOrderForm
                             ->label('Total Pembayaran')
                             ->numeric()
                             ->prefix('Rp')
+                            ->default(0)
                             ->required()
                             ->live(debounce: 800)
                             ->afterStateUpdated(fn ($get, $set) => self::hitungSisa($get, $set))
@@ -97,6 +100,7 @@ class PurchaseOrderForm
                         Forms\Components\TextInput::make('discount')
                             ->numeric()
                             ->prefix('Rp')
+                            ->default(0)
                             ->live(debounce: 800)
                             ->afterStateUpdated(fn ($get, $set) => self::hitungSisa($get, $set))
                             ,
@@ -129,10 +133,11 @@ class PurchaseOrderForm
 
     public static function hitungSisa($get, $set)
     {
-        $total = $get('total') ?? 0;
-        $discount = $get('discount') ?? 0;
-        $paid_amount = $get('paid_amount') ?? 0;
+        $total = (float) ($get('total') ?? 0);
+        $discount = (float) ($get('discount') ?? 0);
+        $paid_amount = (float) ($get('paid_amount') ?? 0);
 
-        $set('remaining_amount', $paid_amount - ($total - $discount));
+        $netTotal = max(0, $total - $discount);
+        $set('remaining_amount', max(0, $netTotal - $paid_amount));
     }
 }
