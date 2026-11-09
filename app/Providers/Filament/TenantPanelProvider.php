@@ -3,7 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Schemas\Components\BranchSwitcher;
-use App\Filament\Tenant\Pages\Dashboard as PagesDashboard;
+use App\Filament\Tenant\Pages\Dashboard\Dashboard as PagesDashboard;
 use App\Filament\Tenant\Pages\Auth\CustomEditProfile;
 use App\Filament\Tenant\Widgets\WelcomeTenantWidget;
 use Filament\Actions\Action;

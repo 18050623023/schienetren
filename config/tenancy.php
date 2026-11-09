@@ -13,16 +13,21 @@ return [
 
     'domain_model' => Domain::class,
 
+    'main_domain' => env('TENANCY_CENTRAL_DOMAIN', 'schienetren.test'),
+
     /**
      * The list of domains hosting your central app.
      *
      * Only relevant if you're using the domain or subdomain identification middleware.
      */
-    'central_domains' => [
-        '127.0.0.1',
-        'localhost',
-        'schienetren.test',
-    ],
+    'central_domains' => array_values(array_filter(array_unique(array_merge(
+        [
+            '127.0.0.1',
+            'localhost',
+        ],
+        explode(',', (string) env('TENANCY_CENTRAL_DOMAINS', '')),
+        [env('TENANCY_CENTRAL_DOMAIN', 'schienetren.test')],
+    )))),
 
 
     'resolvers' => [

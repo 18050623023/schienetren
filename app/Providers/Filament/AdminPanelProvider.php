@@ -37,13 +37,13 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            ->domain(env('TENANCY_CENTRAL_DOMAIN'))
+            ->domain(config('tenancy.main_domain'))
             ->login()
             ->profile()
             ->userMenuItems([
                 'profile' => fn(Action $action) => $action->label(fn() => filament()->auth()->user()->name),
             ])
-            ->registration()
+            // ->registration() // Dinonaktifkan untuk keamanan (admin central dibuat via CLI / seeder)
             ->colors([
                 'primary' => Color::Green,
             ])

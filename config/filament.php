@@ -118,5 +118,5 @@ return [
     'system_route_prefix' => 'filament',
 
 
-    'domain' => 'schienetren.test',
+    'domain' => env('TENANCY_CENTRAL_DOMAIN', 'schienetren.test'),
 ];

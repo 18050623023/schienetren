@@ -59,11 +59,11 @@ class TenantDatabaseSeeder extends Seeder
         $owner->assignRole('owner');
 
         $this->call([
-            InventorySeeder::class,
+            // InventorySeeder dinonaktifkan agar database hanya memuat master data murni (tanpa dummy dummy inventory/transaksi)
+            // InventorySeeder::class,
 
             // =========================================================================
-            // [BARU DITAMBAHKAN] Seeder Master Data Riil dari DS Komputer (Laptop & Sparepart)
-            // Tanpa menghapus atau menimpa seeder lama (aman dan idempotent)
+            // Master Data Riil dari DS Komputer (Laptop & Sparepart)
             // =========================================================================
             DsKomputerMasterSeeder::class,
         ]);

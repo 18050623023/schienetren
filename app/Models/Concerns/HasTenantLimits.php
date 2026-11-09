@@ -39,7 +39,7 @@ trait HasTenantLimits
         }
 
         $maxLimit = $tenant->getFeatureValue($feature);
-        if ($maxLimit === false) {
+        if ($maxLimit === null || $maxLimit === false || $maxLimit < 0) {
             return \App\DTOs\FeatureCheckResult::passed(); // Unlimited atau fitur tidak ditemukan
         }
 

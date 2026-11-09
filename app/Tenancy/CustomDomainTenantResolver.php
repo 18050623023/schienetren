@@ -12,7 +12,7 @@ class CustomDomainTenantResolver extends DomainTenantResolver
     {
         $domain = $args[0];
 
-        if ($domain === env('TENANCY_CENTRAL_DOMAIN')) {
+        if (in_array($domain, config('tenancy.central_domains', []))) {
             // Kembalikan parent behaviour: jangan identifikasi tenant
             throw new \Stancl\Tenancy\Exceptions\TenantCouldNotBeIdentifiedOnDomainException($domain);
         }
