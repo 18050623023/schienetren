@@ -1,4 +1,4 @@
-# Schienetren — Vertical SaaS ERP Service & Retail Multi-Branch
+# Schienetren � Vertical SaaS ERP Service & Retail Multi-Branch
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="220" alt="Laravel Logo">
@@ -6,7 +6,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Laravel-12.x-FF2D20?style=for-the-badge&logo=laravel&logoColor=white" alt="Laravel 12">
-  <img src="https://img.shields.io/badge/Filament-v4.2-FDAE4B?style=for-the-badge&logo=filament&logoColor=black" alt="Filament PHP v4">
+  <img src="https://img.shields.io/badge/Filament-v4-FDAE4B?style=for-the-badge&logo=filament&logoColor=black" alt="Filament PHP v4">
   <img src="https://img.shields.io/badge/PHP-^8.2-777BB4?style=for-the-badge&logo=php&logoColor=white" alt="PHP 8.2+">
   <img src="https://img.shields.io/badge/Multi--Tenancy-Database--per--Tenant-007ACC?style=for-the-badge" alt="Database per Tenant">
   <img src="https://img.shields.io/badge/Database-MySQL%208-4479A1?style=for-the-badge&logo=mysql&logoColor=white" alt="MySQL 8">
@@ -15,133 +15,158 @@
 
 ---
 
-## 📌 1. Tentang Aplikasi (Overview)
+## ?? 1. Tentang Aplikasi (Overview)
 
-**Schienetren** adalah platform **Vertical SaaS ERP (Enterprise Resource Planning berbasis Software-as-a-Service)** yang dikembangkan khusus untuk menjawab kebutuhan operasional bisnis **Jasa Reparasi Elektronik (Laptop, Komputer, Smartphone, Konsol/Gadget)** dan **Toko Retail Komputer Multi-Cabang (*Multi-Branch*)**.
+**Schienetren** adalah platform **Vertical SaaS ERP** yang dikembangkan khusus untuk **Jasa Reparasi Elektronik** (Laptop, Komputer, Smartphone, Konsol/Gadget) dan **Toko Retail Komputer Multi-Cabang**.
 
-Berbeda dari ERP horizontal generik (seperti Odoo, ERPNext, atau Accurate) yang memerlukan penyesuaian rumit untuk industri servis teknis, Schienetren dirancang *out-of-the-box* dengan alur kerja nyata:
+Berbeda dari ERP horizontal generik yang memerlukan penyesuaian rumit, Schienetren dirancang *out-of-the-box* untuk alur kerja nyata bisnis servis teknis:
 - Penerimaan unit fisik (*intake*) dengan checklist kondisi dan dokumentasi foto.
-- Pembagian kerja teknisi berbasis **Kanban Board**.
-- **Gerbang Quality Control (QC Gate)** wajib uji sebelum unit dapat diserahkan ke pelanggan.
-- **Berita acara serah terima dengan Tanda Tangan Digital** (*digital signature*) langsung dari layar sentuh/mouse.
-- Otomatisasi **komisi teknisi** yang terhubung langsung ke modul penggajian (*payroll*).
-- Penanganan **Garansi, Retur Suku Cadang, dan Klaim RMA (*Return Merchandise Authorization*)**.
-- Pelacakan status pengerjaan transparan secara publik tanpa login oleh pelanggan.
+- Pembagian kerja teknisi berbasis **Kanban Board** drag-and-drop.
+- **Gerbang Quality Control (QC Gate)** wajib sebelum unit dapat diserahkan.
+- **Berita acara serah terima dengan Tanda Tangan Digital** langsung dari layar sentuh/mouse.
+- Otomatisasi **komisi teknisi** terhubung langsung ke modul penggajian.
+- Penanganan **Garansi, Retur Suku Cadang, dan Klaim RMA**.
+- Pelacakan status pengerjaan transparan tanpa login oleh pelanggan.
 
-### 🏛️ Arsitektur Multi-Tenancy (Database-per-Tenant)
-Schienetren menggunakan paket arsitektur multi-tenant `stancl/tenancy` dengan pendekatan **Database-per-Tenant**:
-1. **Central Database (`schienetren`):** Menyimpan data akun super admin, katalog paket langganan (*plans*), fitur & limit kuota, invoice tagihan, dan daftar tenant/domain.
-2. **Tenant Databases (`tenant__{id}`):** Setiap mitra bisnis/toko memiliki basis data MySQL fisik terpisah secara otomatis. Hal ini menjamin:
-   - **Isolasi Keamanan 100%:** Data pelanggan, inventaris, dan keuangan antar-toko tidak tercampur di tingkat basis data.
+### ??? Arsitektur Multi-Tenancy (Database-per-Tenant)
+
+Menggunakan paket `stancl/tenancy` dengan pendekatan **Database-per-Tenant**:
+
+1. **Central Database (`schienetren`):** Menyimpan akun super admin, paket langganan, fitur & limit, wallet, invoice, promo, dan daftar tenant/domain.
+2. **Tenant Databases (`tenant__{id}`):** Setiap mitra bisnis memiliki database MySQL fisik terpisah secara otomatis, menjamin:
+   - **Isolasi Keamanan 100%:** Data antar-toko tidak tercampur di tingkat basis data.
    - **Performa Tinggi:** Ukuran tabel tidak membengkak karena dibagi per tenant.
-   - **Kemudahan Backup & Restore:** Pencadangan data dapat dilakukan per entitas bisnis tanpa mengganggu tenant lain.
+   - **Kemudahan Backup & Restore:** Per entitas bisnis, tanpa mengganggu tenant lain.
 
-### 🎛️ Struktur 3 Panel Filament + 1 Portal Publik
-Aplikasi dipisahkan secara modular ke dalam 3 panel administrasi Filament PHP dan 1 portal publik:
-1. **Central Admin Panel (`/admin` pada domain utama, misal `schienetren.test/admin`):**
-   Panel kontrol pengelola SaaS untuk mengelola paket langganan, fitur kuota, addon, verifikasi transfer pembayaran manual, dan aktivasi tenant.
-2. **Customer Portal Panel (`/portal` pada domain utama, misal `schienetren.test/portal`):**
-   Portal layanan mandiri (*self-service*) bagi calon/pemilik bisnis mitra untuk registrasi, pemesanan paket langganan, dan checkout tenant baru.
-3. **Tenant Operations Panel (`/admin` pada subdomain tenant, misal `dscom.schienetren.test/admin`):**
-   Ruang kerja harian tim operasional toko (Owner, Branch Manager, CS/Kasir, Teknisi, Gudang, HRD, Akuntan) yang dilengkapi fitur **Branch Switcher** untuk beralih cabang instan tanpa relogin.
-4. **Public Repair Tracking (`/cek-status` pada subdomain tenant, misal `dscom.schienetren.test/cek-status`):**
-   Halaman pencarian publik yang dilindungi *rate limiter* bagi pelanggan untuk melacak progres servis secara transparan menggunakan nomor nota servis / hash unik.
+### ??? Struktur 3 Panel Filament + 1 Portal Publik
+
+1. **Central Admin Panel** (`schienetren.test/admin`): Pengelolaan paket, fitur, addon, promo/kupon, verifikasi pembayaran, dan aktivasi tenant.
+2. **Customer Portal Panel** (`schienetren.test/portal`): Self-service pemilik bisnis untuk registrasi, pilih paket, checkout dengan kode promo, dan upload bukti transfer.
+3. **Tenant Operations Panel** (`lalacom.schienetren.test/admin`): Ruang kerja harian tim operasional toko dengan **Branch Switcher** dan **Dashboard per Peran** (Owner, CS/Kasir, Teknisi).
+4. **Public Repair Tracking** (`lalacom.schienetren.test/cek-status`): Halaman publik dilindungi *rate limiter* untuk pelanggan melacak progres servis.
 
 ---
 
-## ✨ 2. Macam-Macam Fitur (Features Breakdown)
+## ? 2. Fitur-Fitur Sistem
 
-### 🛠️ A. Manajemen Servis & Reparasi (Repairs & RMA)
-- **Intake & Diagnosa Awal:** Pencatatan keluhan, estimasi biaya, kelengkapan unit bawaan, checklist kondisi fisik, dan dokumentasi foto sebelum unit dikerjakan.
-- **Papan Kanban Teknisi (*Technician Board*):** Visualisasi alur kerja reparasi interaktif (Antrian $\rightarrow$ Diagnosa $\rightarrow$ Menunggu Konfirmasi/Sparepart $\rightarrow$ Pengerjaan $\rightarrow$ QC $\rightarrow$ Selesai).
-- **Gerbang Quality Control (QC Gate):** Verifikasi fungsi teknis wajib lolos checklist pengujian sebelum status unit dapat diubah menjadi siap diambil.
-- **Serah Terima & Digital Signature:** Pengambilan unit dilengkapi tanda tangan digital pelanggan di layar monitor/tablet menggunakan `filament-autograph`.
-- **Cetak Dokumen:** Cetak otomatis Nota Tanda Terima Masuk dan Nota Pengambilan/Faktur Servis.
-- **Garansi & Klaim RMA:** Pelacakan masa aktif garansi jasa & suku cadang, pencatatan klaim garansi ulang, retur sparepart cacat pabrik, hingga pengembalian dana (*refund*).
-- **Kalkulasi Komisi Teknisi:** Perhitungan bagi hasil jasa teknisi otomatis tercatat saat servis selesai/lunas.
+### ??? A. Manajemen Servis & Reparasi
+- **Intake & Diagnosa:** Pencatatan keluhan, estimasi biaya, checklist kondisi fisik, dan dokumentasi foto sebelum unit dikerjakan.
+- **Papan Kanban Teknisi:** Visualisasi alur reparasi drag-and-drop (Antrian ? Diagnosa ? Menunggu Konfirmasi/Sparepart ? Pengerjaan ? QC ? Selesai).
+- **QC Gate:** Checklist pengujian wajib lolos sebelum status bisa diubah ke "siap diambil".
+- **Serah Terima & Digital Signature:** Tanda tangan digital pelanggan via `filament-autograph`.
+- **Cetak Dokumen:** Nota Tanda Terima Masuk dan Nota Pengambilan/Faktur Servis.
+- **Garansi & Klaim RMA:** Pelacakan masa garansi jasa & suku cadang, klaim ulang, retur sparepart cacat, hingga refund.
+- **Komisi Teknisi:** Kalkulasi bagi hasil otomatis saat servis selesai/lunas, terhubung ke payroll.
 
-### 📦 B. Manajemen Inventaris & Rantai Pasok (Inventory & SCM)
-- **Master Data Lengkap:** Kategori, Brand, Unit satuan, Master Produk, dan Varian.
-- **Pelacakan Serial Number (SN):** Manajemen nomor serial unik unit barang untuk pelacakan garansi dan riwayat perpindahan produk.
-- **Purchase Order (PO) & Penerimaan Barang (Goods Receipt):** Siklus pengadaan barang ke supplier, persetujuan PO, dan proses penerimaan barang (GR) dengan auto-input nomor serial ke stok cabang.
-- **Transfer Stok Antar-Cabang (*Stock Transfer*):** Distribusi barang antar cabang toko dengan validasi nomor serial keluar dan verifikasi terima di cabang tujuan.
-- **Stock Opname & Audit Fisik:** Audit berkala (Draft $\rightarrow$ In-Progress $\rightarrow$ Verified) dengan rekonsiliasi otomatis ke riwayat pergerakan stok (*Stock Movement*).
+### ?? B. Manajemen Inventaris & Rantai Pasok
+- **Master Data:** Kategori, Brand, Unit satuan, Master Produk, dan Varian.
+- **Pelacakan Serial Number (SN):** Manajemen nomor serial unik untuk pelacakan garansi dan riwayat perpindahan.
+- **Purchase Order (PO) & Goods Receipt:** Siklus pengadaan ke supplier dengan auto-input SN ke stok cabang.
+- **Transfer Stok Antar-Cabang:** Distribusi barang dengan validasi SN keluar dan verifikasi terima di cabang tujuan.
+- **Stock Opname & Audit Fisik:** Audit berkala (Draft ? In-Progress ? Verified) dengan rekonsiliasi otomatis ke riwayat stok.
+- **Kasir POS Ritel:** Penjualan sparepart/aksesori, cetak struk, pelacakan stok real-time.
 
-### 👥 C. Sumber Daya Manusia & Presensi (HRM & Attendance)
-- **Penugasan Multi-Cabang (*Employee Assignments*):** Satu karyawan dapat ditugaskan ke beberapa cabang dengan peran dan shift kerja yang berbeda.
-- **Presensi Geofencing GPS & Selfie:** Absensi berbasis radius koordinat cabang menggunakan peta Leaflet (`filament-leaflet`) dan verifikasi swafoto kamera live (`filament-take-picture-field`).
-- **Manajemen Jadwal & Shift:** Pengaturan jam kerja fleksibel, shift malam/pagi, jadwal hari libur nasional, dan lembur/override shift.
-- **Manajemen Cuti & Izin:** Pengajuan cuti (*Leave Requests*) dengan kuota saldo cuti tahunan dan upload bukti lampiran (surat dokter, dll).
-- **Sistem Penggajian Otomatis (*Payroll*):** Pembuatan slip gaji bulanan otomatis mengkalkulasi: `Gaji Pokok + Kompensasi/Tunjangan + Komisi Riil Servis Teknisi - Potongan Keterlambatan/Absen`.
+### ?? C. SDM & Presensi
+- **Penugasan Multi-Cabang:** Satu karyawan dapat ditugaskan ke beberapa cabang dengan peran dan shift berbeda.
+- **Presensi Geofencing GPS & Selfie:** Absensi berbasis radius koordinat peta Leaflet dan verifikasi swafoto kamera live.
+- **Manajemen Jadwal & Shift:** Shift fleksibel, jadwal libur nasional, lembur, dan override shift.
+- **Cuti & Izin:** Pengajuan cuti dengan kuota saldo tahunan dan upload bukti lampiran.
+- **Payroll Otomatis:** Slip gaji bulanan: `Gaji Pokok + Tunjangan/Kompensasi + Komisi Riil Servis - Potongan Keterlambatan/Absen`.
 
-### 💰 D. Keuangan & Akuntansi (Dual-Mode Finance)
-- **Mode Sederhana (*Finance Simple*):**
-  - Pencatatan kas kecil & pengeluaran operasional toko (*expenses*).
-  - Pembayaran hutang invoice pembelian ke supplier (*Pay Supplier Debt*).
-  - Monitoring piutang servis pelanggan yang belum lunas (*Customer Receivables*).
+### ?? D. Keuangan & Akuntansi (Dual-Mode)
+- **Finance Simple:**
+  - Kas kecil & pengeluaran operasional harian.
+  - Pembayaran hutang invoice pembelian ke supplier.
+  - Monitoring piutang servis pelanggan yang belum lunas.
   - Ringkasan pemasukan, pengeluaran, dan estimasi laba kotor harian.
-- **Mode Lanjutan (*Finance Advance - Double Entry*):**
-  - Bagan Akun Standar (*Chart of Accounts - CoA*).
-  - Jurnal Umum otomatis ter-generate dari transaksi kasir/servis/PO serta entri jurnal manual berpasangan (Debit/Kredit).
-  - Shifting kasir (buka & tutup laci kasir) dengan pencatatan selisih kas fisik.
-  - Laporan Keuangan: Buku Besar (*General Ledger*), Neraca Saldo (*Trial Balance*), Laba/Rugi (*Profit & Loss*), dan Neraca Keuangan (*Balance Sheet*).
+- **Finance Advance (Double-Entry):**
+  - Chart of Accounts (CoA) standar akuntansi.
+  - Jurnal otomatis dari setiap transaksi (kasir, servis, PO) + entri manual Debit/Kredit.
+  - Shifting kasir (buka & tutup laci) dengan pencatatan selisih kas fisik.
+  - Laporan: Buku Besar, Neraca Saldo, Laba/Rugi, dan Neraca Keuangan.
 
-### 🏢 E. Tata Kelola Multi-Cabang & Hak Akses (RBAC)
-- **Peralihan Cabang (*Branch Switcher*):** Tombol ganti cabang pada header navigasi untuk membatasi tampilan data hanya pada cabang aktif yang dipilih via session.
-- **Role-Based Access Control Granular:** Pemisahan izin akses berbasis peran menggunakan `spatie/laravel-permission` (Owner, Branch Manager, Kasir/Admin CS, Teknisi Senior, Teknisi Junior, Finance, Gudang).
+### ?? E. Tata Kelola Multi-Cabang & RBAC
+- **Branch Switcher:** Ganti cabang aktif via header tanpa relogin.
+- **Dashboard per Peran:** Dasbor berbeda untuk Owner (revenue chart, financial overview), CS/Kasir (daftar servis aktif), dan Teknisi (antrian pekerjaan).
+- **RBAC Granular:** Berbasis `spatie/laravel-permission` (Owner, Branch Manager, Kasir/CS, Teknisi Senior, Teknisi Junior, Finance, Gudang).
 
-### 🌐 F. Manajemen Platform SaaS (Central & Portal)
-- **Katalog Paket Langganan (*Plans*):** Pengaturan batasan pengguna (*max users*), batasan cabang (*max branches*), dan fitur aktif/nonaktif.
-- **Sistem Addon & Topup:** Penambahan kuota cabang atau fitur tertentu secara fleksibel.
-- **Checkout & Konfirmasi Pembayaran:** Registrasi bisnis baru, pemilihan paket, upload bukti transfer manual bank, dan verifikasi oleh admin central.
+### ?? F. Platform SaaS (Central & Portal)
+- **Paket Langganan:** Konfigurasi batas pengguna, cabang, produk, dan fitur aktif per paket.
+- **Addon & Topup:** Penambahan kuota cabang atau fitur secara fleksibel di luar paket.
+- **Promo & Kode Kupon:** Kode promo (fixed/persentase, target servis/ritel, batas penggunaan) yang dapat dipakai tenant saat checkout.
+- **Wallet Tenant:** Saldo internal tenant; topup via transfer manual yang diverifikasi admin.
+- **Checkout & Konfirmasi Pembayaran:** Registrasi bisnis, pilih paket, upload bukti transfer, verifikasi admin.
+
+### ?? G. Laporan Lanjutan (Advanced Reports)
+Empat modul laporan dengan filter tanggal, cabang, dan ekspor data:
+- **Laporan Servis:** Performa teknisi, tren pendapatan servis, distribusi status reparasi.
+- **Laporan Keuangan:** Arus kas, jurnal, saldo akun, laba/rugi per periode.
+- **Laporan SDM:** Rekap absensi, kinerja cuti, distribusi shift karyawan.
+- **Laporan Inventaris:** Pergerakan stok, produk terlaris, nilai inventaris, audit opname.
+
+### ??? H. Feature Gating & Graceful Degradation
+
+Schienetren mengadopsi **Feature Gating** berbasis paket langganan dan sakelar mandiri tenant (`tenant()->hasFeatureCode(...)`). Ketika fitur dinonaktifkan, sistem menerapkan **Graceful Degradation** agar operasional dasar tetap berjalan tanpa *crash*.
+
+| No | Kode Fitur | Tipe | Nama Fitur | Perilaku Saat Nonaktif (Fallback) |
+|:--:| :--- | :---: | :--- | :--- |
+| 1 | `TENANT` | limit | Maksimal Bisnis Toko | Pembuatan toko baru diblokir jika kuota habis. |
+| 2 | `MAX_USER` | limit | Kuota Staf / Pengguna | Tombol tambah user dinonaktifkan jika mencapai kuota. |
+| 3 | `MAX_BRANCH` | limit | Kuota Cabang Toko | Pembuatan cabang baru diblokir saat batas tercapai. |
+| 4 | `MAX_PRODUCT` | limit | Kuota Katalog Produk | Tambah produk/sparepart baru diblokir saat batas tercapai. |
+| 5 | `MAX_MONTHLY_REPAIR` | limit | Kuota Servis / Bulan | Form penerimaan unit baru terkunci hingga pergantian bulan. |
+| 6 | `KANBAN_TECHNICIAN` | boolean | Papan Kanban Teknisi | Menu Kanban disembunyikan; progres dikelola lewat tabel antrian. |
+| 7 | `POS` | boolean | Kasir Penjualan Ritel | Menu POS & Penjualan Ritel disembunyikan. |
+| 8 | `PURCHASE_ORDER` | boolean | Pengadaan & PO | Menu Purchase Order & Goods Receipt disembunyikan. |
+| 9 | `STOCK_TRANSFER` | boolean | Mutasi Stok Antar Cabang | Menu transfer stok disembunyikan. |
+| 10 | `STOCK_OPNAME` | boolean | Audit & Penyesuaian Stok | Menu Stock Opname disembunyikan. |
+| 11 | `FINANCE_ADVANCE` | boolean | Keuangan Double-Entry | Menu Jurnal, CoA, & Laporan disembunyikan; fallback ke Finance Simple. |
+| 12 | `LEAVE` | boolean | Pengajuan Cuti | Menu Cuti disembunyikan; absensi murni evaluasi jam hadir/alpa. |
+| 13 | `HOLIDAY` | boolean | Kalender Libur Nasional | Menu Hari Libur disembunyikan; libur mengikuti shift reguler. |
+| 14 | `SHIFT_MANAGEMENT` | boolean | Manajemen Shift Kerja | Menu Shift disembunyikan; absensi fallback ke jadwal standar Senin�Sabtu 08:00�17:00. |
+| 15 | `PAYROLL` | boolean | Penggajian Otomatis | Menu Payroll disembunyikan; kalkulasi bulanan dinonaktifkan. |
+| 16 | `ATTENDANCE_GEOFENCE` | boolean | Presensi Geofencing GPS | Presensi berjalan tanpa pengecekan radius koordinat. |
+| 17 | `SKILL_MANAGEMENT` | boolean | Matriks Skill Teknisi | Menu Skill & Spesialisasi disembunyikan. |
+| 18 | `ADVANCED_REPORTS` | boolean | Laporan Lanjutan | Menu laporan lanjutan disembunyikan; tenant hanya dapat ringkasan dasbor bawaan. |
+
+> [!NOTE]
+> Untuk dokumentasi checklist teknis implementasi (Policy, Model Hook, Observers, Form Schema), lihat [tenant_features_master_plan.md](docs/tenant_features_master_plan.md).
 
 ---
 
-## 💻 3. Kebutuhan Sistem (System Requirements)
-
-Pastikan lingkungan server atau mesin lokal Anda telah memenuhi spesifikasi berikut:
+## ?? 3. Kebutuhan Sistem
 
 | Kebutuhan | Versi Minimal | Keterangan |
 | :--- | :--- | :--- |
 | **PHP** | `>= 8.2` | Direkomendasikan PHP 8.2 atau 8.3 |
-| **Ekstensi PHP Wajib** | - | `pdo_mysql`, `mbstring`, `openssl`, `tokenizer`, `xml`, `ctype`, `json`, `bcmath`, `curl`, `fileinfo`, `gd` atau `imagick` |
-| **Basis Data** | MySQL `>= 8.0` / MariaDB `>= 10.4` | User database membutuhkan hak akses `CREATE DATABASE` untuk fitur multi-tenant otomatis |
-| **Dependency Manager (PHP)** | Composer `>= 2.x` | Pengelolaan pustaka Laravel & Filament |
-| **Node.js & NPM** | Node `>= 18.x` / `>= 20.x` & NPM `>= 9.x` | Kompilasi aset Vite & Tailwind CSS |
-| **Web Server** | Laragon / Nginx / Apache | Sangat disarankan **Laragon** di Windows untuk auto-resolving virtual host `*.test` |
+| **Ekstensi PHP** | - | `pdo_mysql`, `mbstring`, `openssl`, `tokenizer`, `xml`, `ctype`, `json`, `bcmath`, `curl`, `fileinfo`, `gd` / `imagick` |
+| **Basis Data** | MySQL `>= 8.0` / MariaDB `>= 10.4` | User DB butuh hak `CREATE DATABASE` untuk multi-tenant otomatis |
+| **Composer** | `>= 2.x` | Pengelolaan pustaka PHP |
+| **Node.js & NPM** | Node `>= 18.x`, NPM `>= 9.x` | Kompilasi aset Vite & Tailwind CSS |
+| **Web Server** | Laragon / Nginx / Apache | **Laragon** direkomendasikan di Windows untuk auto-resolving `*.test` |
 
 ---
 
-## 🚀 4. Tutorial Pemasangan (Installation Guide)
-
-Ikuti langkah-langkah di bawah ini untuk memasang dan menjalankan proyek Schienetren di komputer lokal Anda:
+## ?? 4. Instalasi
 
 ### Langkah 1: Clone Repository
-Buka terminal dan clone repository ke folder web server Anda (misal `C:\laragon\www\`):
 ```bash
 cd C:\laragon\www
 git clone https://github.com/username/schienetren.git
 cd schienetren
 ```
 
-### Langkah 2: Salin File Konfigurasi Environment (`.env`)
-Salin file `.env.example` menjadi `.env`:
+### Langkah 2: Salin & Edit `.env`
 ```bash
 cp .env.example .env
 ```
-Buka file `.env` dan sesuaikan konfigurasi domain dan database MySQL Anda:
+Sesuaikan variabel berikut:
 ```env
-APP_NAME=Schienetren
-APP_ENV=local
-APP_KEY=
-APP_DEBUG=true
 APP_URL=http://schienetren.test
 
-# Konfigurasi Domain Multi-Tenancy
 TENANCY_CENTRAL_DOMAIN=schienetren.test
 TENANCY_DOMAIN={tenant}.schienetren.test
 
-# Konfigurasi Database Central
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
 DB_PORT=3306
@@ -151,165 +176,208 @@ DB_PASSWORD=
 ```
 
 > [!IMPORTANT]
-> Pastikan `DB_USERNAME` memiliki hak akses (privilege) untuk membuat database baru (`CREATE DATABASE`), karena modul tenant akan membuat database terisolasi baru (misal `tenant__dscom`) secara otomatis.
+> `DB_USERNAME` harus memiliki hak `CREATE DATABASE` agar database tenant terisolasi dapat dibuat otomatis.
 
 ### Langkah 3: Konfigurasi Virtual Host & Local Domain
-Jika menggunakan **Laragon**:
-1. Buat folder proyek bernama `schienetren` di `C:\laragon\www\schienetren`.
-2. Klik kanan Laragon $\rightarrow$ **Quick app / Virtual Hosts** atau restart Laragon agar domain `schienetren.test` otomatis terdeteksi.
-3. Buka file `C:\Windows\System32\drivers\etc\hosts` (Run as Administrator) dan pastikan baris berikut tersedia:
-   ```text
-   127.0.0.1 schienetren.test
-   127.0.0.1 dscom.schienetren.test
-   ```
-   *(Domain `dscom.schienetren.test` adalah contoh subdomain default tenant percontohan).*
+Jika menggunakan **Laragon**: restart agar `schienetren.test` otomatis terdeteksi.
 
-### Langkah 4: Install Dependensi PHP (Composer)
-Jalankan composer install:
+Tambahkan ke `C:\Windows\System32\drivers\etc\hosts` (Run as Administrator):
+```text
+127.0.0.1 schienetren.test
+127.0.0.1 lalacom.schienetren.test
+```
+
+### Langkah 4�10: Instalasi Lengkap
 ```bash
+# 4. Install dependensi PHP
 composer install
-```
 
-### Langkah 5: Generate Application Key
-Generate kunci enkripsi Laravel:
-```bash
+# 5. Generate app key
 php artisan key:generate
-```
 
-### Langkah 6: Buat Database Central di MySQL
-Buka MySQL client (HeidiSQL, DBeaver, phpMyAdmin, atau terminal) dan buat basis data central:
-```sql
-CREATE DATABASE IF NOT EXISTS schienetren CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-```
+# 6. Buat database central di MySQL client:
+# CREATE DATABASE IF NOT EXISTS schienetren CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
-### Langkah 7: Jalankan Migrasi & Seeder Database Central
-Eksekusi migrasi tabel sistem SaaS dan data awal:
-```bash
+# 7. Migrasi & seeder central (buat akun Super Admin, paket, hak akses)
 php artisan migrate --seed
-```
-*Perintah ini akan membuat akun Super Admin SaaS, paket langganan master, dan hak akses central.*
 
-### Langkah 8: Inisialisasi Tenant & Database Tenant
-Untuk menyiapkan data tenant pertama (misal tenant contoh dengan id `schienetren` atau subdomain `dscom`):
-
-**Opsi A (Melalui Registrasi Portal Web):**
-1. Buka browser ke `http://schienetren.test/portal/register`.
-2. Daftarkan akun mitra baru, pilih paket, lalu selesaikan pendaftaran unit bisnis. Sistem akan otomatis membuat basis data fisik tenant dan menjalankan migrasi tenant di balik layar.
-
-**Opsi B (Melalui Artisan Command / Seeder):**
-Jika Anda sudah memiliki record tenant di database central, jalankan migrasi dan seeder khusus tenant:
-```bash
-# Menjalankan migrasi pada seluruh tenant database
+# 8a. [Via Portal] Registrasi tenant di http://schienetren.test/portal/register
+# 8b. [Via Artisan] Jika record tenant sudah ada di database central:
 php artisan tenants:migrate
-
-# Mengisi master data awal ke dalam tenant database (Cabang, Role, Kategori, Produk, Karyawan)
 php artisan tenants:seed --class=TenantDatabaseSeeder
-```
 
-### Langkah 9: Install Dependensi Frontend & Kompilasi Aset
-Pasang paket Node.js dan bangun aset CSS/JS:
-```bash
-npm install
-npm run build
-```
-Untuk mode pengembangan aktif:
-```bash
+# 9. Install frontend & build aset
+npm install && npm run build
+# atau mode dev:
 npm run dev
-```
 
-### Langkah 10: Buat Tautan Simbolik Storage (*Storage Symlink*)
-Pastikan folder storage publik dapat diakses untuk foto bukti servis, nota, dan avatar:
-```bash
+# 10. Buat storage symlink
 php artisan storage:link
 ```
 
 ---
 
-## 🔑 5. Akun & Kredensial Default
+## ?? 5. Akun Default
 
-Setelah proses seeding selesai, Anda dapat masuk ke sistem menggunakan kredensial bawaan berikut:
-
-### 1. Central Admin SaaS (Kelola Platform & Langganan)
-- **URL Panel:** [http://schienetren.test/admin](http://schienetren.test/admin)
-- **Email:** `admin@admin.com`
-- **Password:** `password`
-- **Role:** Super Administrator
-
-### 2. Customer Portal (Portal Pemilik Bisnis Mitra)
-- **URL Portal:** [http://schienetren.test/portal](http://schienetren.test/portal)
-- **Aksi:** Registrasi mandiri pemilik bengkel/toko untuk membuka tenant baru.
-
-### 3. Tenant Operations Panel (Operasional Toko & Servis)
-- **URL Panel:** [http://dscom.schienetren.test/admin](http://dscom.schienetren.test/admin)
-- **Email:** `admin@tenant.com`
-- **Password:** `password`
-- **Role:** Owner (Hak Akses Penuh Tenant)
-
-### 4. Pelacakan Servis Pelanggan (Tanpa Login)
-- **URL Portal:** [http://dscom.schienetren.test/cek-status](http://dscom.schienetren.test/cek-status)
-- **Fitur:** Pelanggan memasukkan nomor nota servis (misal: `REP-KTT-000001`) untuk melihat detail tahapan perbaikan unit mereka.
+| Panel | URL | Email | Password | Role |
+| :--- | :--- | :--- | :--- | :--- |
+| **Central Admin** | `http://schienetren.test/admin` | `admin@admin.com` | `password` | Super Administrator |
+| **Customer Portal** | `http://schienetren.test/portal` | *(registrasi mandiri)* | � | Pemilik Bisnis Mitra |
+| **Tenant Operations** | `http://lalacom.schienetren.test/admin` | `admin@tenant.com` | `password` | Owner Tenant |
+| **Tracking Publik** | `http://lalacom.schienetren.test/cek-status` | *(tanpa login)* | � | Pelanggan |
 
 ---
 
-## 📂 6. Struktur Direktori Utama
+## ?? 6. Struktur Direktori Utama
 
 ```text
 schienetren/
-├── app/
-│   ├── Filament/
-│   │   ├── Admin/          # Resource & Widget untuk Central Admin Panel (/admin)
-│   │   ├── Portal/         # Resource & Halaman Checkout/Billing Mitra (/portal)
-│   │   └── Tenant/         # Resource, Pages & Widgets Operasional Tenant (/admin subdomain)
-│   │       └── Resources/  # Modul: Repairs, Inventory, Attendances, Payroll, Finance, dll.
-│   ├── Livewire/           # Komponen interaktif (BranchSwitcher, ClientRepairStatus, dll.)
-│   ├── Models/             # Central Models (Tenant, User, Plan, Subscription, dll.)
-│   │   └── Tenant/         # Tenant-scoped Models (Repair, Product, Stock, Employee, dll.)
-│   ├── Providers/
-│   │   ├── Filament/       # AdminPanelProvider, PortalPanelProvider, TenantPanelProvider
-│   │   └── TenancyServiceProvider.php # Lifecycle pipeline tenancy & database bootstrapping
-│   └── Services/           # Layanan bisnis (Billing, Payroll, Payment, dsb.)
-├── config/
-│   └── tenancy.php         # Konfigurasi sentral stancl/tenancy & database isolation
-├── database/
-│   ├── migrations/         # Migrasi basis data central
-│   │   └── tenant/         # Migrasi skema khusus untuk database tenant
-│   └── seeders/            # Seeder central dan TenantDatabaseSeeder
-├── routes/
-│   ├── web.php             # Routing domain central (Landing page, redirection)
-│   ├── tenant.php          # Routing subdomain tenant (Cek-status, cetak nota)
-│   └── console.php         # Jadwal cron (auto-renew subscription, payroll, cleaner)
-└── resources/
-    └── views/              # Template Blade (nota cetak, komponen khusus, tracking)
++-- app/
+�   +-- Console/Commands/    # Artisan commands: payroll, auto-renew, storage cleaner, dll.
+�   +-- Enums/               # TenantFeature, RepairStatus, RepairDeviceStatus, dll.
+�   +-- Filament/
+�   �   +-- Admin/           # Resource & Widget Central Admin Panel
+�   �   +-- Portal/          # Halaman Checkout, Billing Portal Mitra
+�   �   +-- Tenant/
+�   �       +-- Pages/       # Dashboard (per-role), POS, Kanban, Absensi, Laporan, Settings
+�   �       +-- Resources/   # 44 resource: Repair, Inventory, HR, Finance, dll.
+�   �       +-- Widgets/     # Owner charts, Daily Operations, Leave Balance, dll.
+�   +-- Jobs/                # SetupTenant (async provisioning database tenant baru)
+�   +-- Livewire/            # BranchSwitcher, ClientRepairStatus, InventoryStockPicker, dll.
+�   +-- Models/
+�   �   +-- *.php            # Central Models (Tenant, User, Plan, Subscription, Wallet, Promo, dll.)
+�   �   +-- Tenant/          # 78 Tenant Models (Repair, Product, Stock, Employee, Finance, dll.)
+�   +-- Observers/Tenant/    # RepairPaymentObserver, PurchaseOrderObserver, dll.
+�   +-- Policies/            # Policy RBAC per resource
+�   +-- Providers/
+�   �   +-- Filament/        # AdminPanelProvider, PortalPanelProvider, TenantPanelProvider
+�   �   +-- TenancyServiceProvider.php
+�   +-- Services/
+�       +-- AttendanceService.php
+�       +-- BillingService.php
+�       +-- FinanceAccountingService.php
+�       +-- PayrollCalculationService.php
+�       +-- Stock/           # StockAdjustmentService, StockMovementService
+�       +-- Pos/             # PosCheckoutService
+�       +-- Reports/         # FinanceReport, HrReport, InventoryReport, ServiceReport
+�       +-- Payment/         # ManualTransferService (aktif), MidtransService (planned)
++-- config/
+�   +-- tenancy.php          # Konfigurasi stancl/tenancy & database isolation
++-- database/
+�   +-- migrations/          # 23 migrasi central
+�   �   +-- tenant/          # 72 migrasi skema database tenant
+�   +-- seeders/             # Seeder central & TenantDatabaseSeeder
++-- routes/
+�   +-- web.php              # Domain central
+�   +-- tenant.php           # Subdomain tenant (cek-status, cetak nota)
+�   +-- console.php          # Cron: storage cleaner (02:00), auto-renew (00:05), payroll (28 tiap bulan 23:00)
++-- resources/views/         # Blade (nota cetak, komponen tracking, dll.)
 ```
 
 ---
 
-## ⚡ 7. Perintah Artisan Pendukung
-
-Beberapa perintah artisan khusus yang berguna selama operasional:
+## ? 7. Perintah Artisan Pendukung
 
 ```bash
-# Melakukan migrasi ulang hanya pada tabel database tenant
+# Migrasi & seeder tenant
 php artisan tenants:migrate
-
-# Melakukan rollback migrasi tenant
 php artisan tenants:rollback
-
-# Menjalankan seeder master data pada tenant tertentu
 php artisan tenants:seed --class=TenantDatabaseSeeder
 
-# Menjalankan generate payroll bulanan secara otomatis
-php artisan payroll:auto-generate
+# Otomasi terjadwal (dijalankan scheduler, bisa ditest manual)
+php artisan payroll:auto-generate       # Generate slip gaji bulanan
+php artisan subscriptions:auto-renew    # Perpanjang langganan aktif
+php artisan storage:clean-orphans       # Hapus file orphan di storage
 
-# Menjalankan auto-renew masa aktif langganan tenant
-php artisan subscriptions:auto-renew
-
-# Membersihkan file storage yang tidak lagi terikat pada record
-php artisan storage:clean-orphans
+# Utilitas dev / maintenance
+php artisan tenants:artisan "shield:generate --all"  # Sync permissions Shield ke semua tenant
+php artisan sync-permissions-to-tenants              # Sinkronisasi permission ke database tenant
 ```
+
+> [!NOTE]
+> Integrasi payment gateway **Midtrans** tersedia sebagai *planned feature* (`MidtransService`). Saat ini sistem menggunakan alur transfer manual dengan verifikasi admin.
 
 ---
 
-## 📄 8. Lisensi
+## ?? 8. Lisensi
 
-Proyek Schienetren dilisensikan di bawah lisensi terbuka [MIT License](https://opensource.org/licenses/MIT).
+Proyek Schienetren dilisensikan di bawah [MIT License](https://opensource.org/licenses/MIT).
+
+
+
+---
+
+## 🚀 9. Panduan Deployment Production
+
+Sebelum menjalankan aplikasi di server live / production, ikuti checklist kesiapan berikut:
+
+### 1. Hardening File `.env` Server
+Pastikan parameter berikut diterapkan di file `.env` server production:
+```env
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://domain-utama-anda.com
+
+TENANCY_CENTRAL_DOMAIN=domain-utama-anda.com
+TENANCY_CENTRAL_DOMAINS=domain-utama-anda.com
+
+# Wajib true saat menggunakan HTTPS
+SESSION_SECURE_COOKIE=true
+SESSION_HTTP_ONLY=true
+```
+
+> [!WARNING]
+> Jangan biarkan `APP_DEBUG=true` di server production karena akan membocorkan stack trace, kredensial database, dan variabel lingkungan saat terjadi exception/error.
+
+### 2. Hak Akses Database (Multi-Tenancy)
+Karena sistem membuat database secara dinamis per tenant (`tenant__<id>`), pastikan user MySQL server memiliki hak akses untuk membuat database baru:
+```sql
+GRANT ALL PRIVILEGES ON `tenant__%`.* TO 'user_mysql'@'localhost';
+FLUSH PRIVILEGES;
+```
+
+### 3. Konfigurasi Web Server (Nginx)
+Arahkan DocumentRoot web server tepat ke subfolder `/public`, **bukan ke root project**:
+```nginx
+server {
+    listen 80;
+    server_name domain-utama-anda.com *.domain-utama-anda.com;
+    root /var/www/schienetren/public;
+
+    index index.php index.html;
+
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    location ~ \.php$ {
+        fastcgi_pass unix:/var/run/php/php8.2-fpm.sock;
+        fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+        include fastcgi_params;
+    }
+
+    # Blokir akses langsung ke file tersembunyi/sensitif
+    location ~ /\.(env|git|htaccess) {
+        deny all;
+    }
+}
+```
+
+### 4. Perintah Rilis di Server Production
+Jalankan urutan perintah berikut di server saat deploy atau update:
+```bash
+# 1. Pasang dependensi tanpa paket dev
+composer install --no-dev --optimize-autoloader
+
+# 2. Migrasi database central
+php artisan migrate --force
+
+# 3. Aktifkan cache production untuk performa & keamanan
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+php artisan filament:cache-components
+
+# 4. Pastikan symlink storage terhubung
+php artisan storage:link
+```
