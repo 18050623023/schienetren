@@ -29,6 +29,15 @@ class Repair extends Model
 
     protected static function booted(): void
     {
+        parent::booted();
+
+        static::creating(function (Repair $repair) {
+            $check = static::checkMonthlyRepairLimit();
+            if (!$check->passed) {
+                throw new \Exception($check->message);
+            }
+        });
+
         static::updated(function (Repair $repair) {
             // if ($repair->isDirty('status')) {
             if ($repair->wasChanged('status') && $repair->status === RepairStatus::Delivered) {
@@ -247,5 +256,86 @@ class Repair extends Model
     public function warrantyClaim()
     {
         return $this->hasOne(RepairWarrantyClaim::class, 'new_repair_id');
+    }
+
+    public function scopeBetweenDates($query, $from, $to)
+    {
+        if ($from) {
+            $query->whereDate('created_at', '>=', $from);
+        }
+        if ($to) {
+            $query->whereDate('created_at', '<=', $to);
+        }
+        return $query;
+    }
+
+    public function scopeForBranch($query, $branchId)
+    {
+        if (!$branchId) {
+            return $query;
+        }
+        return $query->where('branch_id', $branchId);
+    }
+
+    public function scopeStatus($query, $status)
+    {
+        if (!$status) {
+            return $query;
+        }
+        return $query->where('status', $status);
+    }
+
+    public function scopeForClient($query, $clientId)
+    {
+        if (!$clientId) {
+            return $query;
+        }
+        return $query->where('client_id', $clientId);
+    }
+
+    public function scopeForTechnician($query, $assignmentId)
+    {
+        if (!$assignmentId) {
+            return $query;
+        }
+        return $query->whereHas('repairDevices.technicians', function ($q) use ($assignmentId) {
+            $q->where('employee_assignment_id', $assignmentId);
+        });
+    }
+
+    public static function checkMonthlyRepairLimit(?self $record = null): \App\DTOs\FeatureCheckResult
+    {
+        $tenant = tenant();
+        if (!$tenant) {
+            return \App\DTOs\FeatureCheckResult::passed();
+        }
+
+        // Cek status toggle on/off dari fitur
+        $toggle = \App\Models\Tenant\FeatureToggle::where('feature_code', \App\Enums\TenantFeature::MAX_MONTHLY_REPAIR->value)->first();
+        if ($toggle && !$toggle->is_enabled) {
+            return \App\DTOs\FeatureCheckResult::disabled('Fitur kuota tiket servis bulanan sedang dinonaktifkan.');
+        }
+
+        $maxLimit = $tenant->getFeatureValue(\App\Enums\TenantFeature::MAX_MONTHLY_REPAIR);
+        if ($maxLimit === null || $maxLimit === false || $maxLimit < 0) {
+            return \App\DTOs\FeatureCheckResult::passed(); // Unlimited
+        }
+
+        $startOfMonth = now()->startOfMonth();
+        $endOfMonth = now()->endOfMonth();
+
+        $currentCount = static::whereBetween('created_at', [$startOfMonth, $endOfMonth])->count();
+
+        if ($record && !empty($record->exists)) {
+            if ($record->created_at && $record->created_at->between($startOfMonth, $endOfMonth)) {
+                $currentCount--;
+            }
+        }
+
+        if ($currentCount >= $maxLimit) {
+            return \App\DTOs\FeatureCheckResult::limitExceeded("Batas kuota servis bulanan ({$maxLimit} tiket) telah tercapai untuk bulan " . now()->translatedFormat('F Y') . ".");
+        }
+
+        return \App\DTOs\FeatureCheckResult::passed();
     }
 }

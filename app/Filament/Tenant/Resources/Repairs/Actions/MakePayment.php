@@ -122,7 +122,7 @@ class MakePayment
                         [
                             'payment_method_id' => null,
                             'amount' => $remaining > 0 ? $remaining : null,
-                            'reference_number' => 'PAY-' . strtoupper(Str::random(6)),
+                            'reference_number' => rtrim(settingTenant('pay_repair_prefix', 'PAY'), '-') . '-' . strtoupper(Str::random(6)),
                             'payment_date' => now()->format('Y-m-d H:i:s'),
                             'notes' => null,
                         ]

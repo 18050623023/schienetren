@@ -9,6 +9,7 @@ use Filament\Actions\RestoreAction;
 use Filament\Actions\ForceDeleteAction;
 
 use App\Enums\RepairStatus;
+use App\Enums\TenantFeature;
 use App\Filament\Tenant\Resources\Repairs\Actions\MakePayment;
 use App\Filament\Tenant\Resources\Repairs\Helpers\RepairFormLogic;
 use App\Models\Tenant\Repair;
@@ -255,6 +256,7 @@ class RepairsTable
                         ->label('Kirim WA')
                         ->icon('heroicon-o-chat-bubble-left-ellipsis')
                         ->color('success')
+                        ->visible(fn (Repair $record): bool => !empty($record->client?->whatsapp ?? $record->client?->phone))
                         ->url(function (Repair $record) {
                             // Ambil nomor WA atau Phone
                             $phone = $record->client->whatsapp ?? $record->client->phone;

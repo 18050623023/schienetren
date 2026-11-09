@@ -206,4 +206,49 @@ class RepairDevice extends Model
     {
         return $this->belongsTo(RepairHandover::class);
     }
+
+    public function scopeBetweenDates($query, $from, $to)
+    {
+        if ($from) {
+            $query->whereDate('created_at', '>=', $from);
+        }
+        if ($to) {
+            $query->whereDate('created_at', '<=', $to);
+        }
+        return $query;
+    }
+
+    public function scopeForBranch($query, $branchId)
+    {
+        if (!$branchId) {
+            return $query;
+        }
+        return $query->whereHas('repair', function ($q) use ($branchId) {
+            $q->where('branch_id', $branchId);
+        });
+    }
+
+    public function scopeForBrand($query, $brandId)
+    {
+        if (!$brandId) {
+            return $query;
+        }
+        return $query->where('brand_id', $brandId);
+    }
+
+    public function scopeForDeviceType($query, $deviceTypeId)
+    {
+        if (!$deviceTypeId) {
+            return $query;
+        }
+        return $query->where('device_type_id', $deviceTypeId);
+    }
+
+    public function scopeStatus($query, $status)
+    {
+        if (!$status) {
+            return $query;
+        }
+        return $query->where('status', $status);
+    }
 }

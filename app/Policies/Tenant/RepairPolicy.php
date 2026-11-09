@@ -24,6 +24,10 @@ class RepairPolicy
 
     public function create(authUser $authUser): bool
     {
+        if (!Repair::checkMonthlyRepairLimit()->passed) {
+            return false;
+        }
+
         return $this->checkOwnership($authUser, 'create:repair');
     }
 

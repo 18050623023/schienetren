@@ -27,6 +27,11 @@ class RepairResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = '';
 
+    public static function canCreate(): bool
+    {
+        return Repair::checkMonthlyRepairLimit()->passed && parent::canCreate();
+    }
+
     public static function form(Schema $schema): Schema
     {
         return RepairForm::configure($schema);

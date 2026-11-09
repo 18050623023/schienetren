@@ -91,7 +91,7 @@
 
         <div class="header">
             <h1>NOTA PENGAMBILAN & GARANSI</h1>
-            <p>{{ $repair->branch?->name ?? 'Cabang Utama' }}</p>
+            <p>{{ $repair->branch?->name ?? settingTenant('brand_name', 'Cabang Utama') }}</p>
         </div>
 
         <div class="row">
@@ -143,12 +143,7 @@
 
         <div class="notes">
             <strong>SYARAT DAN KETENTUAN (GARANSI & PENGAMBILAN):</strong>
-            <ol style="margin: 5px 0 0; padding-left: 15px;">
-                <li>Nota ini adalah bukti sah pengambilan perangkat. Harap dibawa saat mengambil perangkat.</li>
-                <li>Garansi berlaku sesuai dengan kesepakatan jenis perbaikan dan tidak berlaku untuk kerusakan akibat kelalaian pengguna (jatuh, kena air, dll).</li>
-                <li>Perangkat yang tidak diambil lebih dari 30 hari sejak pemberitahuan selesai, di luar tanggung jawab kami.</li>
-                <li>Segel garansi yang rusak atau robek akan membatalkan garansi.</li>
-            </ol>
+            <div style="margin-top: 5px; line-height: 1.4; white-space: pre-line;">{{ settingTenant('repair_terms_and_conditions', "1. Nota ini adalah bukti sah pengambilan perangkat. Harap dibawa saat mengambil perangkat.\n2. Garansi berlaku sesuai dengan kesepakatan jenis perbaikan dan tidak berlaku untuk kerusakan akibat kelalaian pengguna (jatuh, kena air, dll).\n3. Perangkat yang tidak diambil lebih dari " . settingTenant('repair_uncollected_days_limit', 30) . " hari sejak pemberitahuan selesai, di luar tanggung jawab kami.\n4. Segel garansi yang rusak atau robek akan membatalkan garansi.") }}</div>
         </div>
 
         <div class="footer">

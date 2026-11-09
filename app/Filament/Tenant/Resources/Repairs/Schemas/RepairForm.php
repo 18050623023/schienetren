@@ -218,18 +218,15 @@ class RepairForm
                             ->dehydrated(true),
 
                         Select::make('client_id')
+                            ->label('Pelanggan')
                             ->live()
                             ->preload()
                             ->optionsLimit(10)
-                            ->required(fn() => tenant()->hasFeatureCode(\App\Enums\TenantFeature::CLIENT))
+                            ->required()
                             ->searchable(['name', 'phone'])
-                            ->placeholder('Pilih')
+                            ->placeholder('Pilih Pelanggan')
                             ->relationship('client', 'name')
                             ->getOptionLabelFromRecordUsing(fn($record) => "{$record->name} - 0{$record->phone}")
-                            ->hidden(fn() => !tenant()->hasFeatureCode(\App\Enums\TenantFeature::CLIENT))
-                            ->default(fn() => !tenant()->hasFeatureCode(\App\Enums\TenantFeature::CLIENT) ? tenant()->getDefaultClient()?->id : null)
-                            ->dehydrateStateUsing(fn($state) => !tenant()->hasFeatureCode(\App\Enums\TenantFeature::CLIENT) ? tenant()->getDefaultClient()?->id : $state)
-                            ->dehydrated(true)
                             ->createOptionForm(\App\Filament\Tenant\Resources\Clients\Schemas\ClientForm::getComponents()),
                         DateTimePicker::make('delivered_at')
                             ->default(now()),

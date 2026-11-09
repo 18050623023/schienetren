@@ -21,7 +21,11 @@ class RepairWarrantyClaimResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return \Illuminate\Support\Facades\Auth::user()?->hasRole(settingTenant('tenant_technical_roles', ['technician']))
+        // return "";
+        return \Illuminate\Support\Facades\Auth::user()?->hasRole(array_merge(
+            (array) settingTenant('tenant_technical_roles', ['technician']),
+            (array) settingTenant('tenant_bypass_roles', ['owner'])
+        ))
             ? 'Work In Progress'
             : '';
     }

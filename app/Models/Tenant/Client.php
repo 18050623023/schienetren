@@ -22,4 +22,23 @@ class Client extends Model
         return $this->hasMany(Repair::class);
     }
 
+    public function repairs()
+    {
+        return $this->hasMany(Repair::class);
+    }
+
+    public function scopeForBranch($query, $branchId)
+    {
+        if (!$branchId) {
+            return $query;
+        }
+        return $query->whereHas('repair', function ($q) use ($branchId) {
+            $q->where('branch_id', $branchId);
+        });
+    }
+
+    public function scopeHasRepairs($query)
+    {
+        return $query->has('repair');
+    }
 }

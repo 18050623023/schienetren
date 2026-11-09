@@ -44,7 +44,7 @@ class RepairPaymentObserver
             }
 
             // Mode Finance Advance: (ponytail: upgrade path for double-entry journal)
-            if (\App\Helpers\FeatureHelper::isFinanceAdvanceEnabled()) {
+            if (tenant()->hasFeatureCode(\App\Enums\TenantFeature::FINANCE_ADVANCE)) {
                 // Siap diimplementasikan saat modul Finance Advance diuji penuh
             }
 
@@ -52,7 +52,7 @@ class RepairPaymentObserver
         }
 
         // 3. Penanganan Pembayaran Masuk Normal
-        if (!\App\Helpers\FeatureHelper::isFinanceAdvanceEnabled()) {
+        if (!tenant()->hasFeatureCode(\App\Enums\TenantFeature::FINANCE_ADVANCE)) {
             return;
         }
 

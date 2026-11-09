@@ -37,4 +37,41 @@ class RepairPayment extends Model
     {
         return $this->belongsTo(User::class, 'created_by');
     }
+
+    public function scopeBetweenDates($query, $from, $to)
+    {
+        if ($from) {
+            $query->whereDate('payment_date', '>=', $from);
+        }
+        if ($to) {
+            $query->whereDate('payment_date', '<=', $to);
+        }
+        return $query;
+    }
+
+    public function scopeForBranch($query, $branchId)
+    {
+        if (!$branchId) {
+            return $query;
+        }
+        return $query->whereHas('repairInvoice.repair', function ($q) use ($branchId) {
+            $q->where('branch_id', $branchId);
+        });
+    }
+
+    public function scopeForPaymentMethod($query, $methodId)
+    {
+        if (!$methodId) {
+            return $query;
+        }
+        return $query->where('payment_method_id', $methodId);
+    }
+
+    public function scopeType($query, $type)
+    {
+        if (!$type) {
+            return $query;
+        }
+        return $query->where('type', $type);
+    }
 }
