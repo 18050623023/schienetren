@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Filament\Tenant\Pages;
+namespace App\Filament\Tenant\Pages\Dashboard;
 
 use BackedEnum;
 use Filament\Pages\Dashboard as PagesDashboard;
@@ -9,8 +9,8 @@ use Illuminate\Support\Facades\Auth;
 class Dashboard extends PagesDashboard
 {
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-home';
-    protected string $view = 'filament.tenant.pages.dashboard';
-
+    // protected string $view = 'filament.tenant.pages.dashboard.index';
+    
     protected static bool $shouldRegisterNavigation = false;
 
     public function mount()

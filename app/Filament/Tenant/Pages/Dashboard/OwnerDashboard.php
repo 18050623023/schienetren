@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Filament\Tenant\Pages;
+namespace App\Filament\Tenant\Pages\Dashboard;
 
 use BackedEnum;
 use Filament\Pages\Dashboard as BaseDashboard;

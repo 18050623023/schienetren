@@ -1,25 +1,23 @@
 <?php
 
-namespace App\Filament\Tenant\Pages;
+namespace App\Filament\Tenant\Pages\Dashboard;
 
+use BackedEnum;
 use Filament\Pages\Dashboard as BaseDashboard;
 use Illuminate\Support\Facades\Auth;
-use BackedEnum;
-use UnitEnum;
-use Filament\Support\Icons\Heroicon;
 
-class CsDashboard extends BaseDashboard
+class TechnicianDashboard extends BaseDashboard
 {
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedHome;
-    protected static string $routePath = 'cs';
-    protected static ?string $title = 'Dashboard CS';
+    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-home';
+    protected static string $routePath = 'teknisi';
+    protected static ?string $title = 'Dashboard Teknisi';
     protected static ?string $navigationLabel = 'Dashboard';
-    
-    protected string $view = 'filament.tenant.pages.dashboard';
+
+    // protected string $view = 'filament.tenant.pages.dashboard.index';
 
     public static function canAccess(): bool
     {
-        return Auth::user()->hasRole(settingTenant('tenant_cs_roles', ['customer_service']));
+        return Auth::user()->hasRole(settingTenant('tenant_technical_roles', ['teknisi', 'technician']));
     }
 
     protected function getHeaderWidgets(): array
