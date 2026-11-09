@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Widgets;
 
+use App\Enums\TenantFeature;
 use App\Filament\Tenant\Resources\EmployeeLeaveBalances\EmployeeLeaveBalanceResource;
 use App\Filament\Tenant\Resources\LeaveRequests\LeaveRequestResource;
 use App\Models\Tenant\EmployeeLeaveBalance;
@@ -15,6 +16,11 @@ use Livewire\Attributes\On;
 class LeaveBalanceStatWidget extends StatsOverviewWidget
 {
     public int|string|null $employeeId = null;
+
+    public static function canView(): bool
+    {
+        return tenant()->hasFeatureCode(TenantFeature::LEAVE);
+    }
 
     public function mount( $employeeId = null): void
     {

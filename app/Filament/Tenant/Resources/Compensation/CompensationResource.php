@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\Compensation;
 
+use App\Enums\TenantFeature;
 use App\Filament\Tenant\Resources\Compensation\Pages\CreateCompensation;
 use App\Filament\Tenant\Resources\Compensation\Pages\EditCompensation;
 use App\Filament\Tenant\Resources\Compensation\Pages\ListCompensation;
@@ -18,6 +19,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use UnitEnum;
 
 class CompensationResource extends Resource
 {
@@ -25,7 +27,18 @@ class CompensationResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
-    protected static ?string $recordTitleAttribute = 'Compensation';
+    protected static ?string $recordTitleAttribute = 'Compensation';    
+    protected static string|UnitEnum|null $navigationGroup = 'Employees';
+
+    public static function canViewAny(): bool
+    {
+        if (!tenant()->hasFeatureCode(TenantFeature::PAYROLL)) {
+            return false;
+        }
+
+        return \Illuminate\Support\Facades\Auth::user()?->can('viewAny:compensation_package') ?? true;
+    }
+
 
     public static function form(Schema $schema): Schema
     {

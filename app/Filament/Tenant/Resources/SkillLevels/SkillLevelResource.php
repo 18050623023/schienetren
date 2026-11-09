@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\SkillLevels;
 
+use App\Enums\TenantFeature;
 use App\Filament\Tenant\Resources\SkillLevels\Pages\CreateSkillLevel;
 use App\Filament\Tenant\Resources\SkillLevels\Pages\EditSkillLevel;
 use App\Filament\Tenant\Resources\SkillLevels\Pages\ListSkillLevels;
@@ -24,6 +25,15 @@ class SkillLevelResource extends Resource
     protected static ?string $recordTitleAttribute = 'Skill Level';
     // protected static string|UnitEnum|null $navigationGroup = 'Skills';
     protected static bool $shouldRegisterNavigation = false;
+
+    public static function canViewAny(): bool
+    {
+        if (!tenant()->hasFeatureCode(TenantFeature::SKILL_MANAGEMENT)) {
+            return false;
+        }
+
+        return \Illuminate\Support\Facades\Auth::user()?->can('viewAny:skill_level') ?? true;
+    }
 
     public static function form(Schema $schema): Schema
     {

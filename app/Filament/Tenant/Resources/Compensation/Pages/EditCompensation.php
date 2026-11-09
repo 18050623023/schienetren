@@ -12,7 +12,8 @@ use Filament\Schemas\Schema;
 class EditCompensation extends EditRecord
 {
     protected static string $resource = CompensationResource::class;
-    protected string $view = 'filament.resources.compensation-packages.edit';
+    // protected string $view = 'filament.resources.compensation-packages.edit';
+    protected string $view = 'filament.tenant.resources.compensation-packages.edit';
 
     protected function getHeaderActions(): array
     {

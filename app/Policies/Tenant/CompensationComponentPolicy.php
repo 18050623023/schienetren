@@ -2,6 +2,7 @@
 
 namespace App\Policies\Tenant;
 
+use App\Enums\TenantFeature;
 use App\Models\Tenant\User as authUser;
 use App\Models\Tenant\CompensationComponent;
 use Illuminate\Auth\Access\Response;
@@ -14,6 +15,10 @@ class CompensationComponentPolicy
     
     public function viewAny(authUser $authUser): bool
     {
+        if (!tenant()->hasFeatureCode(TenantFeature::PAYROLL)) {
+            return false;
+        }
+
         return $this->checkOwnership($authUser, 'viewAny:compensation_component');
     }
 
@@ -24,11 +29,19 @@ class CompensationComponentPolicy
 
     public function create(authUser $authUser): bool
     {
+        if (!tenant()->hasFeatureCode(TenantFeature::PAYROLL)) {
+            return false;
+        }
+
         return $this->checkOwnership($authUser, 'create:compensation_component');
     }
 
     public function update(authUser $authUser, CompensationComponent $compensation_component): bool
     {
+        if (!tenant()->hasFeatureCode(TenantFeature::PAYROLL)) {
+            return false;
+        }
+
         return $this->checkOwnership($authUser, 'update:compensation_component', $compensation_component);
     }
 

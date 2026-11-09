@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\WorkSchedules;
 
+use App\Enums\TenantFeature;
 use App\Filament\Tenant\Resources\WorkSchedules\Pages\CreateWorkSchedule;
 use App\Filament\Tenant\Resources\WorkSchedules\Pages\EditWorkSchedule;
 use App\Filament\Tenant\Resources\WorkSchedules\Pages\ListWorkSchedules;
@@ -24,6 +25,15 @@ class WorkScheduleResource extends Resource
     protected static ?string $recordTitleAttribute = 'Work Schedule';
 
     protected static string|UnitEnum|null $navigationGroup = 'Schedules';
+
+    public static function canViewAny(): bool
+    {
+        if (!tenant()->hasFeatureCode(TenantFeature::SHIFT_MANAGEMENT)) {
+            return false;
+        }
+
+        return \Illuminate\Support\Facades\Auth::user()?->can('viewAny:work_schedule') ?? true;
+    }
 
     public static function form(Schema $schema): Schema
     {

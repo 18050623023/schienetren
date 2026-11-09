@@ -57,19 +57,28 @@ class AttendanceService
             'employee.user'
         ]);
 
+        // $workScheduleOverride = \App\Models\Tenant\WorkScheduleOverride::approvedForAssignmentAndDate($assignment->id, $data['logged_at'])->first();
+        $hasShiftManagement = tenant()->hasFeatureCode(\App\Enums\TenantFeature::SHIFT_MANAGEMENT);
 
-        $workScheduleOverride = \App\Models\Tenant\WorkScheduleOverride::approvedForAssignmentAndDate($assignment->id, $data['logged_at'])->first();
+        $workScheduleOverride = $hasShiftManagement
+            ? \App\Models\Tenant\WorkScheduleOverride::approvedForAssignmentAndDate($assignment->id, $data['logged_at'])->first()
+            : null;
         $holiday = Holiday::forBranchAndDate($assignment->branch_id, $data['logged_at'])->get();
 
-
-        $workShift = $assignment->workSchedule?->workScheduleToday?->workShift;
-        $isAssignmentWorkingDay = $assignment->isWorkingDay($data['logged_at']);
+        if ($hasShiftManagement) {
+            $workShift = $assignment->workSchedule?->workScheduleToday?->workShift;
+            $isAssignmentWorkingDay = $assignment->isWorkingDay($data['logged_at']);
+        } else {
+            $defaultSchedule = \App\Models\Tenant\WorkSchedule::getDefaultSchedule();
+            $workShift = $defaultSchedule?->workScheduleToday?->workShift;
+            $loggedAtCarbon = $data['logged_at'] instanceof Carbon ? $data['logged_at'] : Carbon::parse($data['logged_at']);
+            $isAssignmentWorkingDay = (int) $loggedAtCarbon->dayOfWeekIso <= 6;
+        }
 
         // Penentuan Working Day
         $isEffectiveWorkingDay = $isAssignmentWorkingDay;
 
         // Penetapan attendance type
-
         $attendanceType = 'working_day';
 
         $isHoliday = $holiday->isNotEmpty();

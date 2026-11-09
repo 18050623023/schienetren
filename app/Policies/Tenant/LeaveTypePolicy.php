@@ -2,6 +2,7 @@
 
 namespace App\Policies\Tenant;
 
+use App\Enums\TenantFeature;
 use App\Models\Tenant\User as authUser;
 use App\Models\Tenant\LeaveType;
 use Illuminate\Auth\Access\Response;
@@ -14,6 +15,10 @@ class LeaveTypePolicy
     
     public function viewAny(authUser $authUser): bool
     {
+        if (!tenant()->hasFeatureCode(TenantFeature::LEAVE)) {
+            return false;
+        }
+
         return $this->checkOwnership($authUser, 'viewAny:leave_type');
     }
 
@@ -24,6 +29,10 @@ class LeaveTypePolicy
 
     public function create(authUser $authUser): bool
     {
+        if (!tenant()->hasFeatureCode(TenantFeature::LEAVE)) {
+            return false;
+        }
+
         return $this->checkOwnership($authUser, 'create:leave_type');
     }
 

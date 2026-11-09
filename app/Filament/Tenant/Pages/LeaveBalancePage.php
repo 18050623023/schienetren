@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Pages;
 
+use App\Enums\TenantFeature;
 use App\Filament\Tenant\Widgets\LeaveBalanceStatWidget;
 use App\Models\Tenant\Employee;
 use Filament\Forms\Components\Select;
@@ -21,6 +22,13 @@ class LeaveBalancePage extends Page implements HasForms
 
     // public ?int $employeeId = null;
     public ?array $data = [];
+
+    // canAccess
+    public static function canAccess(): bool
+    {
+        return tenant()->hasFeatureCode(TenantFeature::LEAVE)
+            && !Auth::user()->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin']));
+    }
 
     public function mount(): void
     {

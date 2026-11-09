@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\HrPayrolls;
 
+use App\Enums\TenantFeature;
 use App\Filament\Tenant\Resources\HrPayrolls\Pages\EditHrPayroll;
 use App\Filament\Tenant\Resources\HrPayrolls\Pages\ListHrPayrolls;
 use App\Filament\Tenant\Resources\HrPayrolls\Pages\ViewHrPayroll;
@@ -28,13 +29,17 @@ class HrPayrollResource extends Resource
 
     protected static ?string $navigationLabel = 'Penggajian (Payroll)';
 
-    // canaccess
     public static function canAccess(): bool
     {
-        return Auth::user()?->hasRole(
-            settingTenant('tenant_bypass_roles', ['owner'])
-        );
-        // return true;
+        return tenant()->hasFeatureCode(TenantFeature::PAYROLL)
+            && Auth::user()?->hasRole(
+                settingTenant('tenant_bypass_roles', ['owner'])
+            );
+    }
+
+    public static function canViewAny(): bool
+    {
+        return static::canAccess();
     }
 
     public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder

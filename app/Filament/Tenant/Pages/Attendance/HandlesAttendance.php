@@ -18,9 +18,13 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use App\Enums\TenantFeature;
 
 /**
  * @property \Filament\Forms\Form $form
+ * @property \Carbon\Carbon|null $loggedAt
+ * @method mixed dispatch(string $event, ...$params)
+ * @method void fillAttendanceForm()
  */
 trait HandlesAttendance
 {
@@ -52,7 +56,7 @@ trait HandlesAttendance
 
         // Validasi request (tanpa try-catch agar otomatis berhenti jika gagal)
         $this->validateRequest($data);
-        
+
         $data['logged_at'] = $this->loggedAt;
 
 
@@ -64,17 +68,19 @@ trait HandlesAttendance
         $data['filePath'] = $path . $fileName;
 
 
-        // double validate distance dengan aman
-        $distance = data_get($data, 'map.distance', 999999);
-        if ($distance > $data['attendance_radius'] && $data['type'] == 'in') {
-            $this->dispatch('open-modal', id: 'distance-modal');
-            Notification::make()
-                ->danger()
-                ->title('You are outside the attendance radius')
-                ->body('Jarak anda ' . $geoLocationService->formatDistance($data['map']['distance']))
-                ->send();
-            return false;
-        };
+        // double validate distance dengan aman jika fitur geofence aktif
+        if (tenant()->hasFeatureCode(TenantFeature::ATTENDANCE_GEOFENCE)) {
+            $distance = data_get($data, 'map.distance', 999999);
+            if ($distance > $data['attendance_radius'] && $data['type'] == 'in') {
+                $this->dispatch('open-modal', id: 'distance-modal');
+                Notification::make()
+                    ->danger()
+                    ->title('You are outside the attendance radius')
+                    ->body('Jarak anda ' . $geoLocationService->formatDistance($data['map']['distance']))
+                    ->send();
+                return false;
+            }
+        }
 
         // Resolve Context
         $context = $attendanceService->resolveAttendanceContext($employeeAssignment, $data);
@@ -185,6 +191,8 @@ trait HandlesAttendance
 
     protected function validateRequest(array $data): void
     {
+        $isGeofence = tenant()->hasFeatureCode(TenantFeature::ATTENDANCE_GEOFENCE);
+
         Validator::make($data, [
             'type' => ['required', Rule::in(['in', 'out'])],
 
@@ -198,9 +206,13 @@ trait HandlesAttendance
             'latitude' => ['required', 'numeric'],
             'longitude' => ['required', 'numeric'],
 
-            'map.latitude' => ['required', 'numeric'],
-            'map.longitude' => ['required', 'numeric'],
-            'map.distance' => ['required', 'numeric'],
+            // 'map.latitude' => ['required', 'numeric'],
+            // 'map.longitude' => ['required', 'numeric'],
+            // 'map.distance' => ['required', 'numeric'],
+
+            'map.latitude' => [$isGeofence ? 'required' : 'nullable', 'numeric'],
+            'map.longitude' => [$isGeofence ? 'required' : 'nullable', 'numeric'],
+            'map.distance' => [$isGeofence ? 'required' : 'nullable', 'numeric'],
             'map.accuracy' => ['nullable', 'numeric'],
 
             'photo' => ['required', 'string'],

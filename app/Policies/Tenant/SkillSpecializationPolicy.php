@@ -2,6 +2,7 @@
 
 namespace App\Policies\Tenant;
 
+use App\Enums\TenantFeature;
 use App\Models\Tenant\User as authUser;
 use App\Models\Tenant\SkillSpecialization;
 use Illuminate\Auth\Access\Response;
@@ -14,6 +15,10 @@ class SkillSpecializationPolicy
     
     public function viewAny(authUser $authUser): bool
     {
+        if (!tenant()->hasFeatureCode(TenantFeature::SKILL_MANAGEMENT)) {
+            return false;
+        }
+
         return $this->checkOwnership($authUser, 'viewAny:skill_specialization');
     }
 
@@ -24,11 +29,19 @@ class SkillSpecializationPolicy
 
     public function create(authUser $authUser): bool
     {
+        if (!tenant()->hasFeatureCode(TenantFeature::SKILL_MANAGEMENT)) {
+            return false;
+        }
+
         return $this->checkOwnership($authUser, 'create:skill_specialization');
     }
 
     public function update(authUser $authUser, SkillSpecialization $skill_specialization): bool
     {
+        if (!tenant()->hasFeatureCode(TenantFeature::SKILL_MANAGEMENT)) {
+            return false;
+        }
+
         return $this->checkOwnership($authUser, 'update:skill_specialization', $skill_specialization);
     }
 

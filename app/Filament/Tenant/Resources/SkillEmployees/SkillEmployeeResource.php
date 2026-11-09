@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\SkillEmployees;
 
+use App\Enums\TenantFeature;
 use App\Filament\Tenant\Resources\SkillEmployees\Pages\CreateSkillEmployee;
 use App\Filament\Tenant\Resources\SkillEmployees\Pages\EditSkillEmployee;
 use App\Filament\Tenant\Resources\SkillEmployees\Pages\ListSkillEmployees;
@@ -23,7 +24,16 @@ class SkillEmployeeResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     protected static ?string $recordTitleAttribute = 'Employee Skill ';
-    // protected static string|UnitEnum|null $navigationGroup = 'Skills';
+    protected static string|UnitEnum|null $navigationGroup = 'Employees';
+
+    public static function canViewAny(): bool
+    {
+        if (!tenant()->hasFeatureCode(TenantFeature::SKILL_MANAGEMENT)) {
+            return false;
+        }
+
+        return \Illuminate\Support\Facades\Auth::user()?->can('viewAny:skill_employee') ?? true;
+    }
 
     // public static function shouldRegisterNavigation(): bool
     // {

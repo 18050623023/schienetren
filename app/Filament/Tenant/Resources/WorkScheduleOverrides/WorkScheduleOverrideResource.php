@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\WorkScheduleOverrides;
 
+use App\Enums\TenantFeature;
 use App\Filament\Tenant\Resources\WorkScheduleOverrides\Pages\CreateWorkScheduleOverride;
 use App\Filament\Tenant\Resources\WorkScheduleOverrides\Pages\EditWorkScheduleOverride;
 use App\Filament\Tenant\Resources\WorkScheduleOverrides\Pages\ListWorkScheduleOverrides;
@@ -24,6 +25,15 @@ class WorkScheduleOverrideResource extends Resource
     protected static ?string $recordTitleAttribute = 'Work Schedule Override';
 
     protected static string|UnitEnum|null $navigationGroup = 'Schedules';
+
+    public static function canViewAny(): bool
+    {
+        if (!tenant()->hasFeatureCode(TenantFeature::SHIFT_MANAGEMENT)) {
+            return false;
+        }
+
+        return \Illuminate\Support\Facades\Auth::user()?->can('viewAny:work_schedule_override') ?? true;
+    }
 
     public static function form(Schema $schema): Schema
     {

@@ -14,8 +14,9 @@ use Filament\Schemas\Components\EmptyState;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
-use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\HtmlString;
+use App\Enums\TenantFeature;
+use Filament\Support\Icons\Heroicon;
 
 class AttendanceForm  /* extends AttendancePage */
 {
@@ -206,27 +207,28 @@ class AttendanceForm  /* extends AttendancePage */
                             ->latitudeField('latitude')
                             ->longitudeField('longitude')
                             ->afterStateUpdated(function ($state, Get $get, AttendancePage $livewire) {
+                                if (tenant()->hasFeatureCode(TenantFeature::ATTENDANCE_GEOFENCE)) {
+                                    // Cek Akurasi GPS
+                                    if (isset($state['accuracy']) && $state['accuracy'] > 150) {
+                                        Notification::make()
+                                            ->danger()
+                                            ->title('Akurasi GPS Lemah')
+                                            ->body('Sinyal GPS Anda meleset sejauh ' . $state['accuracy'] . ' meter. Mohon pindah ke area terbuka.')
+                                            ->send();
+                                        return null;
+                                    }
 
-                                // Cek Akurasi GPS
-                                if(isset($state['accuracy']) && $state['accuracy'] > 150){
-                                    Notification::make()
-                                        ->danger()
-                                        ->title('Akurasi GPS Lemah')
-                                        ->body('Sinyal GPS Anda meleset sejauh ' . $state['accuracy'] . ' meter. Mohon pindah ke area terbuka.')
-                                        ->send();
-                                    return null;
-                                }
-
-                                // Cek Jarak Radius
-                                if($state['distance'] > $get('attendance_radius')){
-                                    $livewire->dispatch('open-modal', id: 'distance-modal');
-                                    Notification::make()
-                                        ->danger()
-                                        ->title('You are outside the attendance radius')
-                                        ->body('Jarak anda '.app(GeoLocationService::class)->formatDistance($state['distance'])  )
-                                        // ->description()
-                                        ->send();
-                                    return null;
+                                    // Cek Jarak Radius
+                                    // if($state['distance'] > $get('attendance_radius')){
+                                    if (isset($state['distance']) && $state['distance'] > $get('attendance_radius')) {
+                                        $livewire->dispatch('open-modal', id: 'distance-modal');
+                                        Notification::make()
+                                            ->danger()
+                                            ->title('You are outside the attendance radius')
+                                            ->body('Jarak anda ' . app(GeoLocationService::class)->formatDistance($state['distance']))
+                                            ->send();
+                                        return null;
+                                    }
                                 }
                             })
                             ->config(function (Get $get) {
@@ -267,9 +269,13 @@ class AttendanceForm  /* extends AttendancePage */
                 TakePicture::make('photo')
                     ->live()
                     ->hidden(function (Get $get) {
-                            $distance = data_get($get('map'), 'distance');
-                            return $distance > $get('attendance_radius');
-                        })
+                        if (!tenant()->hasFeatureCode(TenantFeature::ATTENDANCE_GEOFENCE)) {
+                            return false;
+                        }
+
+                        $distance = data_get($get('map'), 'distance');
+                        return $distance > $get('attendance_radius');
+                    })
                     // ->columnSpan(fn (Get $get) => $get('type') === 'in' ? 1 : 2 )
                     ->afterStateUpdated(function ($state, Get $get, AttendancePage $livewire) {
                         // dd($state);

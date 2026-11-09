@@ -26,6 +26,18 @@ class WorkScheduleOverride extends Model implements Ownable
         'is_working_days' => 'boolean',
     ];
 
+    protected static function booted(): void
+    {
+        static::creating(function (WorkScheduleOverride $override) {
+            if (!tenant()->hasFeatureCode(\App\Enums\TenantFeature::SHIFT_MANAGEMENT)) {
+                throw new \Illuminate\Validation\ValidationException(
+                    validator([], []),
+                    ['feature' => 'Fitur Shift Management tidak aktif pada paket tenant ini.']
+                );
+            }
+        });
+    }
+
     public function employeeAssignment()
     {
         return $this->belongsTo(EmployeeAssignment::class);

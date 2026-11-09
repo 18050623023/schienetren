@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\CompensationPackageComponentBasedOn;
+use App\Enums\TenantFeature;
 use App\Models\Tenant\Attendance;
 use App\Models\Tenant\Branch;
 use App\Models\Tenant\CompensationPackage;
@@ -11,6 +12,7 @@ use App\Models\Tenant\EmployeeAssignment;
 use App\Models\Tenant\HrPayroll;
 use App\Models\Tenant\RepairDevice;
 use App\Models\Tenant\RepairTechnicianCommission;
+use App\Models\Tenant\Sale;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -22,6 +24,10 @@ class PayrollCalculationService
      */
     public function generatePeriodPayroll(int $branchId, string $period, ?int $employeeId = null): Collection
     {
+        if (!tenant()->hasFeatureCode(TenantFeature::PAYROLL)) {
+            return collect();
+        }
+
         $startDate = Carbon::parse($period . '-01')->startOfMonth();
         $endDate = Carbon::parse($period . '-01')->endOfMonth();
 
@@ -59,6 +65,10 @@ class PayrollCalculationService
      */
     public function calculatePayroll(int $employeeId, string $period, int $branchId, ?EmployeeAssignment $assignment = null): ?HrPayroll
     {
+        if (!tenant()->hasFeatureCode(TenantFeature::PAYROLL)) {
+            return null;
+        }
+
         $startDate = Carbon::parse($period . '-01')->startOfMonth();
         $endDate = Carbon::parse($period . '-01')->endOfMonth();
 
@@ -201,11 +211,24 @@ class PayrollCalculationService
                         break;
 
                     case CompensationPackageComponentBasedOn::Sales:
-                        // Sediakan slot komisi penjualan untuk modul POS di masa depan
+                        $salesTotal = 0;
+                        $userId = $assignment->employee?->user_id;
+                        if ($userId) {
+                            $salesTotal = (float) Sale::completed()
+                                ->where('cashier_id', $userId)
+                                ->where('branch_id', $assignment->branch_id)
+                                ->betweenDates($startDate, $endDate)
+                                ->sum('grand_total');
+                        }
+
+                        $rate = (float) $cpc->value;
+                        $salesCommission = ($rate <= 100 && $rate > 0) ? ($salesTotal * ($rate / 100)) : min($salesTotal, $rate);
+
+                        $totalCommission += $salesCommission;
                         $items[] = [
                             'type' => 'commission',
                             'name' => $compName,
-                            'amount' => 0,
+                            'amount' => $salesCommission,
                         ];
                         break;
 
