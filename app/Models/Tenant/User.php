@@ -3,6 +3,7 @@
 namespace App\Models\Tenant;
 
 use App\Policies\Tenant\UserPolicy;
+use App\Models\Concerns\HasTenantLimits;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
@@ -17,7 +18,7 @@ use Stancl\Tenancy\Database\Concerns\TenantConnection;
 class User extends Authenticatable implements FilamentUser
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasRoles, Notifiable,TenantConnection;
+    use HasFactory, HasRoles, Notifiable, TenantConnection, HasTenantLimits;
 
     protected $guard_name = 'tenant';
 
@@ -113,5 +114,27 @@ class User extends Authenticatable implements FilamentUser
                         ->orWhereDate('end_date', '>=', today());
                 });
         });
+    }
+
+    protected static function booted(): void
+    {
+        parent::booted();
+
+        static::creating(function ($user) {
+            $check = static::checkUserLimit();
+            if (!$check->passed) {
+                throw new \Exception($check->message);
+            }
+        });
+    }
+
+    public static function checkUserLimit(?self $record = null): \App\DTOs\FeatureCheckResult
+    {
+        return self::checkFeatureLimit(
+            \App\Enums\TenantFeature::MAX_USER,
+            'pengguna / staf toko',
+            null,
+            $record
+        );
     }
 }

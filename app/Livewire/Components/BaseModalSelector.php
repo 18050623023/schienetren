@@ -17,7 +17,7 @@ use Livewire\Component;
 
 abstract class BaseModalSelector extends Component implements HasForms, HasTable, HasActions
 {
-    
+
 
     use InteractsWithActions;
     use InteractsWithForms;
@@ -34,7 +34,7 @@ abstract class BaseModalSelector extends Component implements HasForms, HasTable
                 ActionsAction::make('select')
                     ->label('Pilih')
                     ->button()
-                    ->action(fn (Model $record) => $this->selectRecord($record))
+                    ->action(fn(Model $record) => $this->selectRecord($record))
             ]);
     }
 
@@ -44,14 +44,16 @@ abstract class BaseModalSelector extends Component implements HasForms, HasTable
     protected function selectRecord(Model $record)
     {
         // dd($record->getKey(), $this->statePath);
-        $this->dispatch('record-selected', 
-            recordId: $record->getKey(), 
+        $this->dispatch(
+            'record-selected',
+            recordId: $record->getKey(),
             statePath: $this->statePath
         );
     }
 
     public function render()
     {
-        return view('livewire.components.base-modal-selector');
+        // return view('livewire.components.base-modal-selector');
+        return view('livewire.common.table-modal');
     }
 }
