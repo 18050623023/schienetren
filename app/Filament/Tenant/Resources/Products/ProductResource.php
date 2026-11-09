@@ -28,6 +28,11 @@ class ProductResource extends Resource
     // protected static string|UnitEnum|null $navigationGroup = 'Products Setting';
     // protected static ?string $cluster = StocksCluster::class;
 
+    public static function canCreate(): bool
+    {
+        return Product::checkProductLimit()->passed && parent::canCreate();
+    }
+
     // public static function shouldRegisterNavigation(): bool
     // {
     //     return false;

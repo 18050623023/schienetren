@@ -19,6 +19,10 @@ class ViewPurchaseOrder extends ViewRecord
                 \Filament\Actions\Action::make('pay_debt')
             ),
 
+            \App\Filament\Tenant\Resources\PurchaseOrders\Actions\UploadSupplierInvoiceAction::configure(
+                \Filament\Actions\Action::make('upload_invoice')
+            ),
+
             \Filament\Actions\Action::make('receive')
                 ->label('Penerimaan Barang')
                 ->icon('heroicon-o-truck')

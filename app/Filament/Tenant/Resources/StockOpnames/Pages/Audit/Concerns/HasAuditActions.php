@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\Concerns;
 
+use App\Enums\TenantFeature;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use App\Models\Tenant\StockOpname;
@@ -50,6 +51,8 @@ trait HasAuditActions
 
     protected function startAudit(): void
     {
+        abort_unless(tenant()->hasFeatureCode(TenantFeature::STOCK_OPNAME), 403, 'Fitur Stock Opname tidak aktif.');
+
         $this->stockOpname = StockOpname::create([
             'branch_id'  => $this->branchId,
             'reference'  => AuditStockOpnameHelper::generateReference(),
@@ -69,6 +72,8 @@ trait HasAuditActions
 
     protected function finishAudit(): void
     {
+        abort_unless(tenant()->hasFeatureCode(TenantFeature::STOCK_OPNAME), 403, 'Fitur Stock Opname tidak aktif.');
+
         $this->stockOpname->update([
             'status'       => 'draft',
             'created_at' => now(),

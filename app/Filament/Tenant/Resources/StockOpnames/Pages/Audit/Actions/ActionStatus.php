@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\Actions;
 
+use App\Enums\TenantFeature;
 use App\Models\Tenant\ProductSerial;
 use App\Models\Tenant\Stock;
 use App\Models\Tenant\StockMovement;
@@ -18,6 +19,10 @@ class ActionStatus
     {
         if ($opname->status !== 'draft') {
             abort(403, 'Stock opname sudah diproses, tidak bisa di-post.');
+        }
+
+        if ($opname->type === 'regular') {
+            abort_unless(tenant()->hasFeatureCode(TenantFeature::STOCK_OPNAME), 403, 'Fitur Stock Opname tidak aktif pada paket langganan Anda.');
         }
 
         DB::transaction(function () use ($opname) {
@@ -108,7 +113,8 @@ class ActionStatus
     protected static function postAuditItem(StockOpname $opname, $item): void
     {
         $difference = $item->actual_qty - $item->system_qty;
-        $opnameSerials = $item->serials->pluck('product_serial_id')->filter()->toArray();
+                // $opnameSerials = $item->serials->pluck('product_serial_id')->filter()->toArray();
+        $opnameSerials = $item->serials->where('status', '!=', 'LOST')->pluck('product_serial_id')->filter()->toArray();
 
         // MERUBAH STATUS SERIAL YANG TIDAK ADA DI OPNAME
         // Missing serial
@@ -123,6 +129,8 @@ class ActionStatus
 
         // loop serial
         foreach ($item->serials as $serial) {
+            $targetStatus = ($serial->status === 'LOST') ? 'lost' : 'available';
+
             // Update product serial yang ada di stock opname
             // Extra serial
             $productSerial = ProductSerial::updateOrCreate(
@@ -132,17 +140,23 @@ class ActionStatus
                     'serial_number' => $serial->serial_number,
                 ],
                 [
-                    'status' => 'available',
+                    // 'status' => 'available',
+                    'status' => $targetStatus,
                 ]
             );
 
-            if ($productSerial->status !== 'available') {
+            // if ($productSerial->status !== 'available') {
+            if ($productSerial->status !== $targetStatus) {
                 $productSerial->update([
-                    'status' => 'available',
+                    // 'status' => 'available',
+                    'status' => $targetStatus,
                 ]);
             }
 
-            $serialIds[] = $productSerial->id;
+            if ($targetStatus === 'available') {
+                $serialIds[] = $productSerial->id;
+            }
+        }
 
             // if($difference !== 0){
 
@@ -150,7 +164,6 @@ class ActionStatus
             //         $productSerial->id
             //     ]);
             // }
-        }
 
         //Buat movement jika terdapat perubahan jumlah stock
         $movement = null;
@@ -263,6 +276,8 @@ class ActionStatus
             if ($record->type !== 'regular') {
                 abort(403, 'Bukan audit stock.');
             }
+
+            abort_unless(tenant()->hasFeatureCode(TenantFeature::STOCK_OPNAME), 403, 'Fitur Stock Opname tidak aktif pada paket langganan Anda.');
 
             $record->update(['status' => 'canceled']   );
 

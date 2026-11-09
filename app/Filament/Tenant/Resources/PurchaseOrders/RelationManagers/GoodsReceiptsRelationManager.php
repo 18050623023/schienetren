@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\PurchaseOrders\RelationManagers;
 
+use App\Enums\TenantFeature;
 use Filament\Actions\ViewAction;
 use Filament\Forms;
 use Filament\Forms\Components\Repeater\TableColumn;
@@ -10,10 +11,16 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class GoodsReceiptsRelationManager extends RelationManager
 {
     protected static string $relationship = 'goodsReceipts';
+
+    public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
+    {
+        return tenant()->hasFeatureCode(TenantFeature::PURCHASE_ORDER);
+    }
 
     public function form(Schema $schema): Schema
     {
@@ -34,8 +41,18 @@ class GoodsReceiptsRelationManager extends RelationManager
                         Forms\Components\DatePicker::make('date')
                             ->label('Received Date'),
 
-                        Forms\Components\TextArea::make('note')
+                        Forms\Components\TextArea::make('notes')
                             ->label('Catatan'),
+
+                        Forms\Components\FileUpload::make('attachment')
+                            ->label('Lampiran Surat Jalan')
+                            // ->disk('public')
+                            ->directory('purchases/goods-receipts')
+                            ->openable()
+                            ->downloadable()
+                            ->disabled()
+                            ->dehydrated(false)
+                            ->columnSpan(3),
                     ]),
 
                 Section::make('Items')
@@ -93,10 +110,16 @@ class GoodsReceiptsRelationManager extends RelationManager
                     ->label('Status')
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
-                        'confirmed' => 'success',
+                        'confirmed', 'posted' => 'success',
                         'canceled' => 'danger',
                         default => 'gray',
-                    })
+                    }),
+                TextColumn::make('attachment')
+                    ->label('Surat Jalan')
+                    ->badge()
+                    ->formatStateUsing(fn ($state) => $state ? 'Ada' : '-')
+                    ->color(fn ($state) => $state ? 'success' : 'gray')
+                    ->toggleable(isToggledHiddenByDefault: true),
 
             ])
             ->filters([

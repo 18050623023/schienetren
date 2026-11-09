@@ -7,6 +7,8 @@ use App\Filament\Tenant\Resources\StockTransfers\Pages\EditStockTransfer;
 use App\Filament\Tenant\Resources\StockTransfers\Pages\ListStockTransfers;
 use App\Filament\Tenant\Resources\StockTransfers\Schemas\StockTransferForm;
 use App\Filament\Tenant\Resources\StockTransfers\Tables\StockTransfersTable;
+use App\Enums\TenantFeature;
+use App\Models\Tenant\Branch;
 use App\Models\Tenant\StockTransfer;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -15,6 +17,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use UnitEnum;
 
 class StockTransferResource extends Resource
 {
@@ -23,6 +26,20 @@ class StockTransferResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     protected static ?string $recordTitleAttribute = 'Stock Transfer';
+    protected static string|UnitEnum|null $navigationGroup = 'Stock';
+
+    public static function canViewAny(): bool
+    {
+        return tenant()->hasFeatureCode(TenantFeature::STOCK_TRANSFER);
+    }
+
+    public static function canCreate(): bool
+    {
+        return tenant()->hasFeatureCode(TenantFeature::STOCK_TRANSFER)
+            && Branch::where('is_active', true)->count() > 1
+            && parent::canCreate();
+    }
+
 
     public static function form(Schema $schema): Schema
     {

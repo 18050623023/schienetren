@@ -26,7 +26,13 @@ class StockOpnameForm
                     ->schema([
                         Forms\Components\Select::make('branch_id')
                             ->label('Cabang')
-                            ->relationship('branch', 'name')
+                            ->relationship('branch', 'name', modifyQueryUsing: function ($query, $operation) {
+                                if ($operation === 'create') {
+                                    $query->whereDoesntHave('stockOpnames', fn ($q) => $q->where('type', 'initial'))
+                                          ->whereDoesntHave('stocks', fn ($q) => $q->where('stock', '>', 0));
+                                }
+                            })
+                            ->helperText(fn (string $operation) => $operation === 'create' ? 'Hanya cabang baru dengan stok 0 yang dapat dipilih.' : null)
                             ->required(),
                         Forms\Components\Select::make('createdBy.name')
                             ->relationship('createdBy', 'name')

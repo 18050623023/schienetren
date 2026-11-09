@@ -12,10 +12,14 @@ use App\Filament\Tenant\Resources\StockOpnames\Tables\StockOpnamesTable;
 use App\Models\Tenant\StockOpname;
 use BackedEnum;
 use UnitEnum;
+use Filament\Pages\Enums\SubNavigationPosition;
 use Filament\Navigation\NavigationItem;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use App\Enums\TenantFeature;
+use App\Models\Tenant\Branch;
+use App\Models\Tenant\Stock;
 use Filament\Tables\Table;
 
 class StockOpnameResource extends Resource
@@ -25,9 +29,37 @@ class StockOpnameResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     protected static ?string $recordTitleAttribute = 'Stock Opname';
-    protected static ?string $navigationLabel = 'Stock Opname (Initial Stock)';
-    protected static string|UnitEnum|null $navigationGroup = 'Stock Opname';
-    // protected static ?string $cluster = StocksCluster::class;
+    protected static string|UnitEnum|null $navigationGroup = 'Stock';
+    protected static ?SubNavigationPosition $subNavigationPosition = SubNavigationPosition::Start;
+
+    public static function getNavigationLabel(): string
+    {
+        return tenant()->hasFeatureCode(TenantFeature::STOCK_OPNAME)
+            ? 'Stock Opname'
+            : 'Initial Stock';
+    }
+
+    public static function canCreate(): bool
+    {
+        $branchId = session('current_branch_id');
+        if ($branchId) {
+            $hasStock = Stock::where('branch_id', $branchId)->where('stock', '>', 0)->exists();
+            $alreadyInitial = StockOpname::where('branch_id', $branchId)->where('type', 'initial')->exists();
+            if ($hasStock || $alreadyInitial) {
+                return false;
+            }
+        } else {
+            $anyEligible = Branch::where('is_active', true)
+                ->whereDoesntHave('stockOpnames', fn ($q) => $q->where('type', 'initial'))
+                ->whereDoesntHave('stocks', fn ($q) => $q->where('stock', '>', 0))
+                ->exists();
+            if (! $anyEligible) {
+                return false;
+            }
+        }
+
+        return parent::canCreate();
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -60,27 +92,50 @@ class StockOpnameResource extends Resource
     public static function getNavigationItems(): array
     {
         return [
-            NavigationItem::make('Stock Opname (Audit)')
-                ->url(static::getUrl('audit'))
-                ->icon('heroicon-o-clipboard-document-check')
-                ->group('Stock Opname')
+            NavigationItem::make(static::getNavigationLabel())
+                ->icon(static::getNavigationIcon() ?? Heroicon::OutlinedRectangleStack)
+                ->group(static::getNavigationGroup())
+                ->url(static::getUrl('index'))
                 ->isActiveWhen(fn () =>
-                    request()->routeIs('filament.*.resources.stock-opnames.audit')
+                    request()->routeIs('filament.*.resources.stock-opnames.*')
                 ),
+        ];
+    }
 
+    public static function getSubNavigation(): array
+    {
+        return [
             NavigationItem::make('Daftar Stock Opname')
                 ->icon(Heroicon::OutlinedRectangleStack)
-                ->group('Stock Opname')
                 ->url(static::getUrl('index'))
                 ->isActiveWhen(fn () =>
                     request()->routeIs('filament.*.resources.stock-opnames.index')
                 ),
 
+            NavigationItem::make('Stock Opname (Audit)')
+                ->icon('heroicon-o-clipboard-document-check')
+                ->url(static::getUrl('audit'))
+                ->visible(fn () => tenant()->hasFeatureCode(TenantFeature::STOCK_OPNAME))
+                ->isActiveWhen(fn () =>
+                    request()->routeIs('filament.*.resources.stock-opnames.audit')
+                ),
 
             NavigationItem::make('Initial Stock (Cabang Baru)')
                 ->icon(Heroicon::OutlinedRectangleStack)
-                ->group('Stock Opname')
                 ->url(static::getUrl('create'))
+                ->visible(function () {
+                    $branchId = session('current_branch_id');
+                    if ($branchId) {
+                        $hasStock = Stock::where('branch_id', $branchId)->where('stock', '>', 0)->exists();
+                        $alreadyInitial = StockOpname::where('branch_id', $branchId)->where('type', 'initial')->exists();
+                        return ! $hasStock && ! $alreadyInitial;
+                    }
+
+                    return Branch::where('is_active', true)
+                        ->whereDoesntHave('stockOpnames', fn ($q) => $q->where('type', 'initial'))
+                        ->whereDoesntHave('stocks', fn ($q) => $q->where('stock', '>', 0))
+                        ->exists();
+                })
                 ->isActiveWhen(fn () =>
                     request()->routeIs('filament.*.resources.stock-opnames.create')
                 ),

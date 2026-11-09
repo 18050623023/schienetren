@@ -3,6 +3,7 @@
 namespace App\Filament\Tenant\Resources\StockOpnames\Pages;
 
 use App\Filament\Tenant\Resources\StockOpnames\StockOpnameResource;
+use App\Enums\TenantFeature;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -12,29 +13,45 @@ class ListStockOpnames extends ListRecords
 {
     protected static string $resource = StockOpnameResource::class;
 
-    // protected function getHeaderActions(): array
-    // {
-    //     return [
-    //         CreateAction::make()
-    //             ->createAnother(false)
-    //             ->visible(fn () => request()->get('type') !== 'regular')
-    //             ->label('New Initial Stock')
-    //             ->extraAttributes([
-    //                 'onclick' => "return confirm('Initial stock hanya boleh dilakukan sekali setiap cabangnya dan hanya jika stok masih 0 dicabang tersebut. dan Demi Berjalannya kalkulasi stock dengan benar, Data yang disimpan TIDAK BISA DIUBAH kembali. Pastikan semua isian sudah benar. Dan jika ingin tambahan Stock, lanjutke menu purchase');",
-    //             ]),
-    //     ];
-    // }
+    public function getSubNavigation(): array
+    {
+        return static::getResource()::getSubNavigation();
+    }
 
+    public function getSubheading(): ?string
+    {
+        $branchId = session('current_branch_id');
+        if (! $branchId) return null;
 
+        $hasStock = \App\Models\Tenant\Stock::where('branch_id', $branchId)->where('stock', '>', 0)->exists();
+        $hasOpname = tenant()->hasFeatureCode(TenantFeature::STOCK_OPNAME);
+
+        if ($hasStock && ! $hasOpname) {
+            return 'Saldo awal cabang ini telah terkonfigurasi. Untuk melakukan audit fisik selisih stok berkala, silakan aktifkan fitur Stock Opname.';
+        }
+
+        return null;
+    }
 
     public function getTabs(): array
     {
-        return [
-            'audit' => Tab::make('Audit Stock Opname')
-                ->modifyQueryUsing(fn (Builder $query) => $query->where('type', '=', 'regular')),
-            'initial' => Tab::make('Initial Stock ')
-                ->modifyQueryUsing(fn (Builder $query) => $query->where('type', '=', 'initial')),
-        ];
+        $hasOpname = tenant()->hasFeatureCode(TenantFeature::STOCK_OPNAME);
+        $tabs = [];
+
+        if ($hasOpname) {
+            $tabs['audit'] = Tab::make('Audit Stock Opname')
+                ->modifyQueryUsing(fn (Builder $query) => $query->where('type', '=', 'regular'));
+        }
+
+        $tabs['initial'] = Tab::make('Initial Stock')
+            ->modifyQueryUsing(fn (Builder $query) => $query->where('type', '=', 'initial'));
+
+        return $tabs;
+    }
+
+    public function getDefaultActiveTab(): string|int|null
+    {
+        return tenant()->hasFeatureCode(TenantFeature::STOCK_OPNAME) ? 'audit' : 'initial';
     }
 
 

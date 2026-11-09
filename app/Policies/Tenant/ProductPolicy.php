@@ -24,6 +24,10 @@ class ProductPolicy
 
     public function create(authUser $authUser): bool
     {
+        if (!Product::checkProductLimit()->passed) {
+            return false;
+        }
+
         return $this->checkOwnership($authUser, 'create:product');
     }
 

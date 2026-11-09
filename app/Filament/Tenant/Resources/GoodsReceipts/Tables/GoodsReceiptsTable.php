@@ -35,6 +35,12 @@ class GoodsReceiptsTable
                         'canceled' => 'danger',
                         default => 'gray',
                     }),
+                TextColumn::make('attachment')
+                    ->label('Surat Jalan')
+                    ->badge()
+                    ->formatStateUsing(fn ($state) => $state ? 'Ada' : '-')
+                    ->color(fn ($state) => $state ? 'success' : 'gray')
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 //

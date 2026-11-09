@@ -9,6 +9,7 @@ use Filament\Actions\ForceDeleteAction;
 
 use App\Filament\Tenant\Resources\PurchaseOrders\Actions\PaySupplierDebtAction;
 use App\Filament\Tenant\Resources\PurchaseOrders\Actions\PurchaseOrderActionStatus;
+use App\Filament\Tenant\Resources\PurchaseOrders\Actions\UploadSupplierInvoiceAction;
 use App\Models\Tenant\PurchaseOrder;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
@@ -64,6 +65,12 @@ class PurchaseOrdersTable
                     }),
                 TextColumn::make('created_at')
                     ->date(),
+                TextColumn::make('attachment')
+                    ->label('Invoice')
+                    ->badge()
+                    ->formatStateUsing(fn ($state) => $state ? 'Ada' : '-')
+                    ->color(fn ($state) => $state ? 'success' : 'gray')
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 TrashedFilter::make(),
@@ -72,6 +79,7 @@ class PurchaseOrdersTable
             ->recordActions([
                 \Filament\Actions\ActionGroup::make([
                     PaySupplierDebtAction::configure(Action::make('pay_debt')),
+                    UploadSupplierInvoiceAction::configure(Action::make('upload_invoice')),
 
                     Action::make('receive')
                         ->label('Penerimaan Barang')

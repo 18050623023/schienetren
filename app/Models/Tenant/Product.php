@@ -2,13 +2,14 @@
 
 namespace App\Models\Tenant;
 
+use App\Models\Concerns\HasTenantLimits;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Product extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, HasTenantLimits;
 
     use \App\Traits\HasDeletableFiles;
 
@@ -49,6 +50,11 @@ class Product extends Model
     public function categories()
     {
         return $this->belongsToMany(Category::class);
+    }
+
+    public function getCategoryAttribute()
+    {
+        return $this->categories?->first();
     }
 
     public function compatibleModels()
@@ -108,6 +114,25 @@ class Product extends Model
             ->sum('stock');
     }
 
+    protected static function booted(): void
+    {
+        parent::booted();
 
+        static::creating(function ($product) {
+            $check = static::checkProductLimit();
+            if (!$check->passed) {
+                throw new \Exception($check->message);
+            }
+        });
+    }
 
+    public static function checkProductLimit(?self $record = null): \App\DTOs\FeatureCheckResult
+    {
+        return self::checkFeatureLimit(
+            \App\Enums\TenantFeature::MAX_PRODUCT,
+            'katalog produk / sparepart',
+            null,
+            $record
+        );
+    }
 }

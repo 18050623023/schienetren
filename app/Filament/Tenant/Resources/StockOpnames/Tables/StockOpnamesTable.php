@@ -93,6 +93,9 @@ class StockOpnamesTable
                                 : 'Post Audit'
                         )
                         ->visible(function (StockOpname $record) {
+                            if ($record->type === 'regular' && ! tenant()->hasFeatureCode(\App\Enums\TenantFeature::STOCK_OPNAME)) {
+                                return false;
+                            }
                             return $record->status === 'draft';
                         })
                         ->requiresConfirmation()
@@ -105,7 +108,7 @@ class StockOpnamesTable
                     Action::make('edit')
                         ->icon('heroicon-s-pencil-square')
                         ->label('Edit')
-                        ->visible(fn ($record) => in_array($record->status, ['draft', 'in_progress']) && $record->type === 'regular')
+                        ->visible(fn ($record) => in_array($record->status, ['draft', 'in_progress']) && $record->type === 'regular' && tenant()->hasFeatureCode(\App\Enums\TenantFeature::STOCK_OPNAME))
                         ->requiresConfirmation()
                         ->url(fn (StockOpname $record) =>
                             StockOpnameResource::getUrl('audit', [
@@ -119,7 +122,12 @@ class StockOpnamesTable
                         ->icon('heroicon-s-x-mark')
                         ->label('Cancel')
                         ->color('danger')
-                        ->visible(fn ($record) => in_array($record->status, ['draft', 'in_progress']) )
+                        ->visible(function (StockOpname $record) {
+                            if ($record->type === 'regular' && ! tenant()->hasFeatureCode(\App\Enums\TenantFeature::STOCK_OPNAME)) {
+                                return false;
+                            }
+                            return in_array($record->status, ['draft', 'in_progress']);
+                        })
                         ->requiresConfirmation()
                         // ->modalHeading('Confirm Posting Stock')
                         ->modalDescription(fn (StockOpname $record) =>
@@ -140,7 +148,13 @@ class StockOpnamesTable
 
                     ViewAction::make()
                         ->icon('heroicon-s-eye')
-                        ->label('View'),
+                        ->label('View')
+                        ->visible(function (StockOpname $record) {
+                            if ($record->type === 'regular' && ! tenant()->hasFeatureCode(\App\Enums\TenantFeature::STOCK_OPNAME)) {
+                                return false;
+                            }
+                            return true;
+                        }),
                 ]),
             ])
             ->toolbarActions([

@@ -14,6 +14,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use App\Filament\Tenant\Resources\StockMovements\RelationManagers;
+use UnitEnum;
 
 class StockMovementResource extends Resource
 {
@@ -22,7 +23,9 @@ class StockMovementResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArrowsRightLeft;
 
     protected static ?string $recordTitleAttribute = 'Stock Movement';
-    protected static ?string $navigationLabel = 'Kartu Stok (Mutasi)';
+    protected static ?string $navigationLabel = 'Kartu Stok (Mutasi)';    
+    protected static string|UnitEnum|null $navigationGroup = 'Stock';
+
 
     // MATIKAN SEMUA AKSES MANIPULASI DATA
     public static function canCreate(): bool { return false; }

@@ -13,6 +13,7 @@ use App\Filament\Tenant\Resources\PurchaseOrders\Tables\PurchaseOrdersTable;
 use App\Models\Tenant\PurchaseOrder;
 use BackedEnum;
 use UnitEnum;
+use App\Enums\TenantFeature;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -26,6 +27,16 @@ class PurchaseOrderResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'Purchase Order';
     protected static string|UnitEnum|null $navigationGroup = 'Purchasing';
+
+    public static function canViewAny(): bool
+    {
+        return tenant()->hasFeatureCode(TenantFeature::PURCHASE_ORDER);
+    }
+
+    public static function canCreate(): bool
+    {
+        return tenant()->hasFeatureCode(TenantFeature::PURCHASE_ORDER) && parent::canCreate();
+    }
 
     public static function form(Schema $schema): Schema
     {
