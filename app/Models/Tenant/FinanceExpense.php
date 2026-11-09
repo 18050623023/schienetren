@@ -34,4 +34,39 @@ class FinanceExpense extends Model
     {
         return $this->belongsTo(\App\Models\Tenant\Branch::class);
     }
+
+    public function scopeBetweenDates($query, $from, $to)
+    {
+        if ($from) {
+            $query->whereDate('date', '>=', $from);
+        }
+        if ($to) {
+            $query->whereDate('date', '<=', $to);
+        }
+        return $query;
+    }
+
+    public function scopeForBranch($query, $branchId)
+    {
+        if (!$branchId) {
+            return $query;
+        }
+        return $query->where('branch_id', $branchId);
+    }
+
+    public function scopeForAccount($query, $accountId)
+    {
+        if (!$accountId) {
+            return $query;
+        }
+        return $query->where('finance_account_id', $accountId);
+    }
+
+    public function scopeForPaymentMethod($query, $methodId)
+    {
+        if (!$methodId) {
+            return $query;
+        }
+        return $query->where('payment_method_id', $methodId);
+    }
 }

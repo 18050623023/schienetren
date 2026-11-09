@@ -34,8 +34,8 @@ class FinanceExpenseForm
                         fn(Builder $query) =>
                         $query->whereHas('category', fn($q) => $q->where('type', 'expense'))
                     )
-                    ->required(fn () => \App\Helpers\FeatureHelper::isFinanceAdvanceEnabled())
-                    ->visible(fn () => \App\Helpers\FeatureHelper::isFinanceAdvanceEnabled())
+                    ->required(fn () => tenant()->hasFeatureCode(\App\Enums\TenantFeature::FINANCE_ADVANCE))
+                    ->visible(fn () => tenant()->hasFeatureCode(\App\Enums\TenantFeature::FINANCE_ADVANCE))
                     ->searchable()
                     ->preload(),
 

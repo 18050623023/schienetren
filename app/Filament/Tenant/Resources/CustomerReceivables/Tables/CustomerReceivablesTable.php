@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\CustomerReceivables\Tables;
 
+use App\Enums\TenantFeature;
 use App\Filament\Tenant\Resources\Repairs\RepairResource;
 use App\Models\Tenant\PaymentMethod;
 use App\Models\Tenant\RepairInvoice;
@@ -122,14 +123,17 @@ class CustomerReceivablesTable
                             "Invoice: {$record->invoice_number} | Tiket: " . ($record->repair?->code ?? '-')
                         )
                         ->modalWidth('md')
-                        ->fillForm(fn (RepairInvoice $record): array => [
-                            'remaining_info' => 'Rp ' . number_format($record->remaining_amount, 0, ',', '.'),
-                            'payment_amount' => $record->remaining_amount,
-                            'payment_date' => now()->toDateString(),
-                            'payment_method_id' => PaymentMethod::first()?->id ?? 1,
-                            'reference_number' => 'PAY-INV-' . $record->id . '-' . date('YmdHis') . '-' . Str::random(4),
-                            'notes' => '',
-                        ])
+                        ->fillForm(function (RepairInvoice $record): array {
+                            $prefix = rtrim(settingTenant('pay_repair_prefix', 'PAY'), '-');
+                            return [
+                                'remaining_info' => 'Rp ' . number_format($record->remaining_amount, 0, ',', '.'),
+                                'payment_amount' => $record->remaining_amount,
+                                'payment_date' => now()->toDateString(),
+                                'payment_method_id' => PaymentMethod::first()?->id ?? 1,
+                                'reference_number' => "{$prefix}-INV-{$record->id}-" . date('YmdHis') . '-' . Str::random(4),
+                                'notes' => '',
+                            ];
+                        })
                         ->form([
                             TextInput::make('remaining_info')
                                 ->label('Sisa Piutang Saat Ini')
@@ -188,7 +192,8 @@ class CustomerReceivablesTable
                                 }
 
                                 // C. Idempotency Key
-                                $refNumber = $data['reference_number'] ?? ('PAY-INV-' . $invoice->id . '-' . date('YmdHis') . '-' . Str::random(4));
+                                $prefix = rtrim(settingTenant('pay_repair_prefix', 'PAY'), '-');
+                                $refNumber = $data['reference_number'] ?? ("{$prefix}-INV-{$invoice->id}-" . date('YmdHis') . '-' . Str::random(4));
 
                                 // D. Deduplication Guard: firstOrCreate pada repairPayments
                                 $payment = $invoice->repairPayments()->firstOrCreate(
@@ -231,8 +236,16 @@ class CustomerReceivablesTable
                             $clientName = $record->repair?->client?->name ?? $record->repair?->customer_name ?? 'Pelanggan';
                             $amount = number_format($record->remaining_amount, 0, ',', '.');
                             $dueDate = $record->due_date ? Carbon::parse($record->due_date)->translatedFormat('d F Y') : '-';
+                            $brandName = settingTenant('brand_name', 'Schienetren');
                             
-                            $msg = "Halo Kak {$clientName},\n\nKami menginformasikan bahwa tagihan servis Anda di Schienetren (Tiket: {$record->repair?->code}) memiliki sisa piutang sebesar *Rp {$amount}* dengan tanggal jatuh tempo *{$dueDate}*.\n\nMohon konfirmasi atau pelunasan saat pengambilan unit. Terima kasih!";
+                            $defaultTemplate = "Halo Kak {customer_name},\n\nKami menginformasikan bahwa tagihan servis Anda di {brand_name} (Tiket: {ticket_code}) memiliki sisa piutang sebesar *Rp {amount}* dengan tanggal jatuh tempo *{due_date}*.\n\nMohon konfirmasi atau pelunasan saat pengambilan unit. Terima kasih!";
+                            $template = settingTenant('repair_whatsapp_reminder_template', $defaultTemplate) ?: $defaultTemplate;
+
+                            $msg = str_replace(
+                                ['{customer_name}', '{brand_name}', '{ticket_code}', '{amount}', '{due_date}'],
+                                [$clientName, $brandName, $record->repair?->code ?? '-', $amount, $dueDate],
+                                $template
+                            );
                             
                             return "https://wa.me/{$cleanPhone}?text=" . rawurlencode($msg);
                         })

@@ -111,4 +111,38 @@ class SimpleFinanceDebtReceivableTest extends TestCase
 
         session()->forget('current_branch_id');
     }
+
+    /**
+     * Test integrasi PurchaseOrderObserver dan kesiapan skalabilitas Finance Advance
+     */
+    public function test_purchase_order_observer_and_finance_advance_scalability(): void
+    {
+        $this->assertTrue(class_exists(\App\Observers\Tenant\PurchaseOrderObserver::class));
+
+        // Verifikasi bahwa PurchaseOrderObserver memiliki method created dan updated
+        $observer = new \App\Observers\Tenant\PurchaseOrderObserver();
+        $this->assertTrue(method_exists($observer, 'created'));
+        $this->assertTrue(method_exists($observer, 'updated'));
+
+        // Verifikasi FinanceExpense mengizinkan atribut mass-assignment
+        $expense = new \App\Models\Tenant\FinanceExpense();
+        $this->assertTrue($expense->isFillable('finance_account_id'));
+        $this->assertTrue($expense->isFillable('reference_number'));
+        $this->assertTrue($expense->isFillable('amount'));
+    }
+
+    /**
+     * Test dukungan upload lampiran pada Purchase Order dan Goods Receipts
+     */
+    public function test_purchase_order_and_goods_receipt_attachment_support(): void
+    {
+        $po = new \App\Models\Tenant\PurchaseOrder();
+        $this->assertTrue($po->isFillable('attachment'), 'PurchaseOrder harus mengizinkan fillable attachment');
+
+        $gr = new \App\Models\Tenant\GoodsReceipts();
+        $this->assertTrue($gr->isFillable('attachment'), 'GoodsReceipts harus mengizinkan fillable attachment');
+
+        $this->assertTrue(class_exists(\App\Filament\Tenant\Resources\PurchaseOrders\Actions\UploadSupplierInvoiceAction::class));
+        $this->assertTrue(method_exists(\App\Filament\Tenant\Resources\PurchaseOrders\Actions\UploadSupplierInvoiceAction::class, 'configure'));
+    }
 }
