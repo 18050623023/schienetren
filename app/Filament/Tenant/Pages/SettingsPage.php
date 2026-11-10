@@ -430,7 +430,7 @@ class SettingsPage extends Page implements HasForms
         // Clear the cache
         app(\Illuminate\Contracts\Cache\Repository::class)->forget('settings_tenant_' . tenancy()->tenant->id);
 
-        $this->redirect(request()->header('Referer'));
+        redirect(request()->header('Referer') ?: static::getUrl());
     }
 
     protected function getValidAccountId(string $key, ?int $fallbackId = null): ?int
@@ -453,6 +453,6 @@ class SettingsPage extends Page implements HasForms
 
     public static function canAccess(): bool
     {
-        return Auth::user()->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin']));
+        return Auth::user()?->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin'])) ?? false;
     }
 }

@@ -88,11 +88,11 @@ class SettingsPage extends Page implements HasForms
             ->success()
             ->send();
 
-        $this->redirect(request()->header('Referer'));
+        redirect(request()->header('Referer') ?: static::getUrl());
     }
 
     public static function canAccess(): bool
     {
-        return Auth::user()->hasRole(settingCentral('central_bypass_roles', ['super_admin', 'owner', 'admin']));
+        return Auth::user()?->hasRole(settingCentral('central_bypass_roles', ['super_admin', 'owner', 'admin'])) ?? false;
     }
 }
