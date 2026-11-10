@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\SkillSpecializations;
 
+use App\Enums\TenantFeature;
 use App\Filament\Tenant\Resources\SkillSpecializations\Pages\CreateSkillSpecialization;
 use App\Filament\Tenant\Resources\SkillSpecializations\Pages\EditSkillSpecialization;
 use App\Filament\Tenant\Resources\SkillSpecializations\Pages\ListSkillSpecializations;
@@ -22,8 +23,17 @@ class SkillSpecializationResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     protected static ?string $recordTitleAttribute = 'Skill Specialization';
-    // protected static string|UnitEnum|null $navigationGroup = 'Skills';
+
     protected static bool $shouldRegisterNavigation = false;
+
+    public static function canViewAny(): bool
+    {
+        if (!tenant()->hasFeatureCode(TenantFeature::SKILL_MANAGEMENT)) {
+            return false;
+        }
+
+        return \Illuminate\Support\Facades\Auth::user()?->can('viewAny:skill_specialization') ?? true;
+    }
 
     public static function form(Schema $schema): Schema
     {

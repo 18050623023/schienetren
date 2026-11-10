@@ -58,17 +58,17 @@ class BranchForm
                         TextInput::make('latitude')
                             ->required()
                             ->live()
-                            ->default(-7.306442797571482),
+                            ->default(fn () => (float) settingTenant('default_latitude', -7.306442797571482)),
 
                         TextInput::make('longitude')
                             ->required()
                             ->live()
-                            ->default(112.72933465285585),
+                            ->default(fn () => (float) settingTenant('default_longitude', 112.72933465285585)),
 
                         TextInput::make('attendance_radius')
                             ->label('Radius Absensi (Meter)')
                             ->numeric()
-                            ->default(10)
+                            ->default(fn () => (int) settingTenant('default_attendance_radius', 10))
                             ->required(),
                     ]),
 

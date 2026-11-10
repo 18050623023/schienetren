@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\PurchaseOrders\Actions;
 
+use App\Enums\TenantFeature;
 use App\Models\Tenant\FinanceExpense;
 use App\Models\Tenant\PaymentMethod;
 use App\Models\Tenant\PurchaseOrder;
@@ -33,7 +34,7 @@ class PaySupplierDebtAction
             ->modalHeading('Pembayaran Hutang Supplier')
             ->modalDescription(fn(PurchaseOrder $record) => "PO: {$record->code} — Supplier: " . ($record->supplier->name ?? 'Supplier'))
             ->modalWidth('md')
-            ->visible(fn(PurchaseOrder $record) => in_array($record->status, ['confirmed', 'partially', 'completed']) && $record->remaining_amount > 0)
+            ->visible(fn(PurchaseOrder $record) => tenant()->hasFeatureCode(TenantFeature::PURCHASE_ORDER) && in_array($record->status, ['confirmed', 'partially', 'completed']) && $record->remaining_amount > 0)
             ->fillForm(fn(PurchaseOrder $record): array => [
                 'remaining_info' => 'Rp ' . number_format($record->remaining_amount, 0, ',', '.'),
                 'payment_amount' => $record->remaining_amount,
@@ -74,6 +75,8 @@ class PaySupplierDebtAction
                 Hidden::make('reference_number'),
             ])
             ->action(function (array $data, PurchaseOrder $record) {
+                abort_unless(tenant()->hasFeatureCode(TenantFeature::PURCHASE_ORDER), 403, 'Fitur Purchase Order tidak aktif.');
+
                 $payAmount = (float) ($data['payment_amount'] ?? 0);
 
                 if ($payAmount <= 0) {
@@ -100,7 +103,8 @@ class PaySupplierDebtAction
                     }
 
                     // 3. Idempotency Key unik deterministik
-                    $refNumber = $data['reference_number'] ?? ('PAY-' . $po->code . '-' . date('YmdHis') . '-' . Str::random(4));
+                    $prefix = rtrim(settingTenant('pay_debt_prefix', 'PAY'), '-');
+                    $refNumber = $data['reference_number'] ?? ($prefix . '-' . $po->code . '-' . date('YmdHis') . '-' . Str::random(4));
 
                     // 4. Deduplication Guard: firstOrCreate mencegah dobel insert jika terjadi retry request / double click
                     $expense = FinanceExpense::firstOrCreate(
@@ -109,6 +113,7 @@ class PaySupplierDebtAction
                         ],
                         [
                             'branch_id' => $po->branch_id,
+                            'finance_account_id' => settingTenant('finance_account_ap', 5),
                             'date' => $data['payment_date'],
                             'amount' => $payAmount,
                             'payment_method_id' => $data['payment_method_id'],

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\Holidays;
 
+use App\Enums\TenantFeature;
 use App\Filament\Tenant\Resources\Holidays\Pages\CreateHoliday;
 use App\Filament\Tenant\Resources\Holidays\Pages\EditHoliday;
 use App\Filament\Tenant\Resources\Holidays\Pages\ListHolidays;
@@ -23,6 +24,15 @@ class HolidayResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'Holiday';
     protected static string|UnitEnum|null $navigationGroup = 'Schedules';
+
+    public static function canViewAny(): bool
+    {
+        if (!tenant()->hasFeatureCode(TenantFeature::HOLIDAY)) {
+            return false;
+        }
+
+        return \Illuminate\Support\Facades\Auth::user()?->can('viewAny:holiday') ?? true;
+    }
 
     public static function form(Schema $schema): Schema
     {

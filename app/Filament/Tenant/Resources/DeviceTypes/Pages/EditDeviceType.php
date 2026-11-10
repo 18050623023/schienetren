@@ -12,7 +12,8 @@ use Filament\Schemas\Schema;
 class EditDeviceType extends EditRecord
 {
     protected static string $resource = DeviceTypeResource::class;
-    protected string $view = 'filament.resources.device-types.edit';
+        // protected string $view = 'filament.resources.device-types.edit';
+    protected string $view = 'filament.tenant.resources.device-types.edit';
 
     protected function getHeaderActions(): array
     {

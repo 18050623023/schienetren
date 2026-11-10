@@ -23,7 +23,7 @@ class ScheduleCalendarPage extends Page
     // protected function mount() {}
     public static function canAccess(): bool
     {
+        // ponytail: ScheduleCalendarWidget is currently a draft class not extending Filament\Widgets\Widget. Returning false prevents TypeError until widget is completed.
         return false;
-        // return tenant()->hasFeatureCode(\App\Enums\TenantFeature::SHIFT_MANAGEMENT);
     }
 }

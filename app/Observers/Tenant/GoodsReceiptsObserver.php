@@ -16,7 +16,7 @@ class GoodsReceiptsObserver
 
     public function created(GoodsReceipts $goodsReceipt)
     {
-        if (!\App\Helpers\FeatureHelper::isFinanceAdvanceEnabled()) {
+        if (!tenant()->hasFeatureCode(\App\Enums\TenantFeature::FINANCE_ADVANCE)) {
             return;
         }
         // Lacak Branch ID dari PO
@@ -28,16 +28,18 @@ class GoodsReceiptsObserver
         $apAccountId = settingTenant('finance_account_ap', 5);
 
         // Ambil total nilai PO
-        $totalAmount = $goodsReceipt->purchaseOrder->grand_total ?? 0;
+        $totalAmount = $goodsReceipt->purchaseOrder->total ?? 0;
 
         if ($totalAmount <= 0) return;
 
+        $poCode = $goodsReceipt->purchaseOrder->code ?? '';
+                                                                                                                                                                    
         $items = [
             [
                 'finance_account_id' => $inventoryAccountId,
                 'debit' => $totalAmount,
                 'credit' => 0,
-                'description' => 'Persediaan Masuk dr PO ' . ($goodsReceipt->purchaseOrder->po_number ?? ''),
+                'description' => 'Persediaan Masuk dr PO ' . $poCode,
             ],
             [
                 'finance_account_id' => $apAccountId,
@@ -50,7 +52,7 @@ class GoodsReceiptsObserver
         $this->financeService->createJournalEntry(
             $branchId,
             $goodsReceipt->date ?? now()->toDateString(),
-            'Penerimaan Barang PO ' . ($goodsReceipt->purchaseOrder->po_number ?? ''),
+            'Penerimaan Barang PO ' . $poCode,
             $items,
             $goodsReceipt,
             $goodsReceipt->received_by

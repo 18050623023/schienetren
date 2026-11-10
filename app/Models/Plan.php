@@ -13,6 +13,11 @@ class Plan extends Model
         return $this->hasMany(PlanFeature::class);
     }
 
+    public function subscriptions()
+    {
+        return $this->hasMany(Subscription::class);
+    }
+
 
     /**
      * Get feature value by feature enum

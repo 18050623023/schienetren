@@ -29,6 +29,36 @@ class EmployeeLeaveBalance extends Model implements Ownable
     }
 
     /**
+     * Query Scopes for Reporting & Filtering
+     */
+    public function scopeForBranch($query, $branchId)
+    {
+        if (!$branchId) {
+            return $query;
+        }
+        return $query->whereHas('employee.employeeAssignments', fn($q) => $q->where('branch_id', $branchId));
+    }
+
+    public function scopeForEmployee($query, $employeeId)
+    {
+        if (!$employeeId) {
+            return $query;
+        }
+        return $query->where('employee_id', $employeeId);
+    }
+
+    public function scopeForYear($query, $year)
+    {
+        if (!$year) {
+            return $query;
+        }
+        return $query->where(function ($q) use ($year) {
+            $q->whereYear('period_start', $year)
+              ->orWhereYear('period_end', $year);
+        });
+    }
+
+    /**
      * @inheritDoc
      */
     public function getOwnerId()

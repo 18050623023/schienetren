@@ -116,4 +116,38 @@ class RepairInvoice extends Model
         $this->save();
         return $this;
     }
+
+    public function scopeBetweenDates($query, $from, $to)
+    {
+        if ($from) {
+            $query->whereDate('invoice_date', '>=', $from);
+        }
+        if ($to) {
+            $query->whereDate('invoice_date', '<=', $to);
+        }
+        return $query;
+    }
+
+    public function scopeForBranch($query, $branchId)
+    {
+        if (!$branchId) {
+            return $query;
+        }
+        return $query->whereHas('repair', function ($q) use ($branchId) {
+            $q->where('branch_id', $branchId);
+        });
+    }
+
+    public function scopeUnpaid($query)
+    {
+        return $query->where('remaining_amount', '>', 0)
+                     ->where('status', '!=', 'refunded');
+    }
+
+    public function scopeOverdue($query)
+    {
+        return $query->where('due_date', '<', now()->toDateString())
+                     ->where('remaining_amount', '>', 0)
+                     ->where('status', '!=', 'refunded');
+    }
 }

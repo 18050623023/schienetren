@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Pages\Auth;
 
+use App\Enums\TenantFeature;
 use App\Models\Tenant\Employee;
 use Filament\Actions\Action;
 use Filament\Auth\Pages\EditProfile;
@@ -83,13 +84,15 @@ class CustomEditProfile extends EditProfile
                 $employee->update($employeeData);
             }
 
-            // Sync skills
-            $employee->skills()->delete();
-            foreach ($skillsData as $skill) {
-                $employee->skills()->create([
-                    'skill_specialization_id' => $skill['skill_specialization_id'],
-                    'skill_level_id' => $skill['skill_level_id'],
-                ]);
+            // Sync skills only if SKILL_MANAGEMENT feature is enabled
+            if (tenant()->hasFeatureCode(TenantFeature::SKILL_MANAGEMENT)) {
+                $employee->skills()->delete();
+                foreach ($skillsData as $skill) {
+                    $employee->skills()->create([
+                        'skill_specialization_id' => $skill['skill_specialization_id'],
+                        'skill_level_id' => $skill['skill_level_id'],
+                    ]);
+                }
             }
         }
 
@@ -163,6 +166,7 @@ class CustomEditProfile extends EditProfile
                             ->columns(2),
 
                         Section::make('Skills')
+                            ->visible(fn () => tenant()->hasFeatureCode(TenantFeature::SKILL_MANAGEMENT))
                             ->schema([
                                 Repeater::make('skills')
                                     ->hiddenLabel()

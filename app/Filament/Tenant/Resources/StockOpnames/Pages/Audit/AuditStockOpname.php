@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\StockOpnames\Pages\Audit;
 
+use App\Enums\TenantFeature;
 use Filament\Resources\Pages\Page;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Concerns\InteractsWithTable;
@@ -27,6 +28,16 @@ class AuditStockOpname extends Page implements HasTable
 
     protected static bool $shouldRegisterNavigation = false;
 
+    public static function canAccess(array $parameters = []): bool
+    {
+        return tenant()->hasFeatureCode(TenantFeature::STOCK_OPNAME);
+    }
+
+    public function getSubNavigation(): array
+    {
+        return static::getResource()::getSubNavigation();
+    }
+
     protected string $view =
         'filament.tenant.resources.stock-opnames.pages.audit-stock-opname';
 
@@ -42,6 +53,8 @@ class AuditStockOpname extends Page implements HasTable
 
     public function mount(): void
     {
+        abort_unless(tenant()->hasFeatureCode(TenantFeature::STOCK_OPNAME), 403, 'Fitur Stock Opname tidak aktif.');
+
         $this->branchId = filled(session('current_branch_id')) ? (int) session('current_branch_id') : null;
 
         if (!$this->branchId) {

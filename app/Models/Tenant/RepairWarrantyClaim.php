@@ -60,4 +60,37 @@ class RepairWarrantyClaim extends Model
             }
         });
     }
+
+    public function scopeBetweenDates($query, $from, $to)
+    {
+        if ($from) {
+            $query->whereDate('claim_date', '>=', $from);
+        }
+        if ($to) {
+            $query->whereDate('claim_date', '<=', $to);
+        }
+        return $query;
+    }
+
+    public function scopeStatus($query, $status)
+    {
+        if (!$status) {
+            return $query;
+        }
+        return $query->where('status', $status);
+    }
+
+    public function scopeForBranch($query, $branchId)
+    {
+        if (!$branchId) {
+            return $query;
+        }
+        return $query->where(function ($q) use ($branchId) {
+            $q->whereHas('newRepair', function ($qr) use ($branchId) {
+                $qr->where('branch_id', $branchId);
+            })->orWhereHas('repairItemWarranty.repairItem.repairDevice.repair', function ($qr) use ($branchId) {
+                $qr->where('branch_id', $branchId);
+            });
+        });
+    }
 }

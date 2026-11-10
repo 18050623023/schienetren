@@ -26,6 +26,49 @@ class CreateStockOpname extends CreateRecord
 
     protected static bool $canCreateAnother = false;
 
+    public function getSubNavigation(): array
+    {
+        return static::getResource()::getSubNavigation();
+    }
+
+    public function mount(): void
+    {
+        $branchId = session('current_branch_id');
+        if ($branchId) {
+            $hasStock = Stock::where('branch_id', $branchId)->where('stock', '>', 0)->exists();
+            $alreadyInitial = StockOpname::where('branch_id', $branchId)->where('type', 'initial')->exists();
+
+            if ($hasStock || $alreadyInitial) {
+                Notification::make()
+                    ->title('Initial Stock Tidak Tersedia')
+                    ->body('Cabang ini sudah memiliki saldo stok berjalan atau sudah pernah melakukan Initial Stock sebelumnya.')
+                    ->warning()
+                    ->send();
+
+                $this->redirect(static::getResource()::getUrl('index'));
+                return;
+            }
+        } else {
+            $anyEligible = \App\Models\Tenant\Branch::where('is_active', true)
+                ->whereDoesntHave('stockOpnames', fn ($q) => $q->where('type', 'initial'))
+                ->whereDoesntHave('stocks', fn ($q) => $q->where('stock', '>', 0))
+                ->exists();
+
+            if (! $anyEligible) {
+                Notification::make()
+                    ->title('Initial Stock Tidak Tersedia')
+                    ->body('Seluruh cabang telah memiliki saldo stok. Silakan gunakan menu Penyesuaian Stok atau Pembelian.')
+                    ->warning()
+                    ->send();
+
+                $this->redirect(static::getResource()::getUrl('index'));
+                return;
+            }
+        }
+
+        parent::mount();
+    }
+
     // public function create(bool $another = false): void
     // {
     //     try {

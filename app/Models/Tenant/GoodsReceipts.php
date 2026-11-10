@@ -2,6 +2,7 @@
 
 namespace App\Models\Tenant;
 
+use App\Enums\TenantFeature;
 use Illuminate\Database\Eloquent\Model;
 
 class GoodsReceipts extends Model
@@ -15,10 +16,17 @@ class GoodsReceipts extends Model
         'date',
         'status',
         'notes',
+        'attachment',
     ];
 
     protected static function booted()
     {
+        static::creating(function ($receipt) {
+            if (function_exists('tenant') && tenant() && !tenant()->hasFeatureCode(TenantFeature::PURCHASE_ORDER)) {
+                throw new \Exception('Fitur Penerimaan Barang (Goods Receipts) tidak aktif pada paket langganan Anda.');
+            }
+        });
+
         static::observe(\App\Observers\Tenant\GoodsReceiptsObserver::class);
     }
 

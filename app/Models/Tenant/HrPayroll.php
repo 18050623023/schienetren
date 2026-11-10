@@ -11,6 +11,12 @@ class HrPayroll extends Model
     protected static function booted()
     {
         static::observe(\App\Observers\Tenant\HrPayrollObserver::class);
+
+        static::creating(function ($payroll) {
+            if (function_exists('tenant') && tenant() && !tenant()->hasFeatureCode(\App\Enums\TenantFeature::PAYROLL)) {
+                throw new \Exception('Fitur Penggajian & Kompensasi tidak aktif pada langganan Anda.');
+            }
+        });
     }
 
     public function employee()
@@ -36,5 +42,54 @@ class HrPayroll extends Model
     public function branch()
     {
         return $this->belongsTo(\App\Models\Tenant\Branch::class);
+    }
+
+    /**
+     * Query Scopes for Reporting & Filtering
+     */
+    public function scopeForBranch($query, $branchId)
+    {
+        if (!$branchId) {
+            return $query;
+        }
+        return $query->where('branch_id', $branchId);
+    }
+
+    public function scopeForPeriod($query, $period)
+    {
+        if (!$period) {
+            return $query;
+        }
+        return $query->where('period', $period);
+    }
+
+    public function scopeBetweenPeriods($query, $startPeriod, $endPeriod)
+    {
+        if ($startPeriod && $endPeriod) {
+            return $query->whereBetween('period', [$startPeriod, $endPeriod]);
+        }
+        if ($startPeriod) {
+            return $query->where('period', '>=', $startPeriod);
+        }
+        if ($endPeriod) {
+            return $query->where('period', '<=', $endPeriod);
+        }
+        return $query;
+    }
+
+    public function scopeForEmployee($query, $employeeId)
+    {
+        if (!$employeeId) {
+            return $query;
+        }
+        return $query->where('employee_id', $employeeId);
+    }
+
+    public function scopeStatus($query, $status)
+    {
+        if (!$status) {
+            return $query;
+        }
+        return $query->where('status', $status);
     }
 }

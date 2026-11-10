@@ -2,6 +2,7 @@
 
 namespace App\Models\Tenant;
 
+use App\Enums\TenantFeature;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
@@ -39,8 +40,11 @@ class StockOpname extends Model
 
     protected static function booted()
     {
-
         static::creating(function ($model) {
+            if ($model->type === 'regular' && function_exists('tenant') && tenant() && !tenant()->hasFeatureCode(TenantFeature::STOCK_OPNAME)) {
+                throw new \Exception('Fitur Stock Opname (Audit) tidak aktif pada paket langganan Anda.');
+            }
+
             if (empty($model->created_by) && Auth::check()) {
                 $model->created_by = Auth::id();
             }
@@ -89,4 +93,39 @@ class StockOpname extends Model
         return $this->morphMany(StockMovement::class, 'source');
     }
 
+    /**
+     * Query Scopes for Reporting & Filtering
+     */
+    public function scopeBetweenDates($query, $from, $to)
+    {
+        if ($from && $to) {
+            return $query->whereBetween('date', [
+                \Carbon\Carbon::parse($from)->startOfDay(),
+                \Carbon\Carbon::parse($to)->endOfDay(),
+            ]);
+        }
+        if ($from) {
+            return $query->where('date', '>=', \Carbon\Carbon::parse($from)->startOfDay());
+        }
+        if ($to) {
+            return $query->where('date', '<=', \Carbon\Carbon::parse($to)->endOfDay());
+        }
+        return $query;
+    }
+
+    public function scopeForBranch($query, $branchId)
+    {
+        if (!$branchId) {
+            return $query;
+        }
+        return $query->where('branch_id', $branchId);
+    }
+
+    public function scopeStatus($query, $status)
+    {
+        if (!$status) {
+            return $query;
+        }
+        return $query->where('status', $status);
+    }
 }

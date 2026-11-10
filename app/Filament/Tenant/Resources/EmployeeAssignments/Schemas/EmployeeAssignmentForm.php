@@ -2,11 +2,13 @@
 
 namespace App\Filament\Tenant\Resources\EmployeeAssignments\Schemas;
 
+use App\Enums\TenantFeature;
 use App\Filament\Tenant\Resources\Branches\BranchResource;
 use App\Filament\Tenant\Resources\Employees\EmployeesResource;
 use App\Filament\Tenant\Resources\Roles\RoleResource;
 use App\Filament\Tenant\Resources\WorkSchedules\WorkScheduleResource;
 use App\Models\Tenant\EmployeeAssignment;
+use App\Models\Tenant\WorkSchedule;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
@@ -107,12 +109,19 @@ class EmployeeAssignmentForm
                     ->relationship('workSchedule', 'name')
                     ->preload()
                     ->required()
+                    ->default(fn () => WorkSchedule::getDefaultSchedule()?->id)
+                    ->disabled(fn () => !tenant()->hasFeatureCode(TenantFeature::SHIFT_MANAGEMENT))
+                    ->dehydrated()
+                    ->helperText(fn () => !tenant()->hasFeatureCode(TenantFeature::SHIFT_MANAGEMENT)
+                        ? 'Menggunakan Jadwal Standar (Senin–Sabtu, 08:00–17:00). Fitur Shift Management nonaktif.'
+                        : null)
                     ->suffixAction(
                         Action::make('add_WorkSchedule')
                             ->icon('heroicon-o-plus')
                             ->url(WorkScheduleResource::getUrl('create'))
                             ->openUrlInNewTab()
                             ->tooltip('Add Work Schedule')
+                            ->visible(fn () => tenant()->hasFeatureCode(TenantFeature::SHIFT_MANAGEMENT))
                     ),
                 DatePicker::make('start_date')
                     ->required(),

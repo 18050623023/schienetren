@@ -40,11 +40,7 @@ class DatabaseSeeder extends Seeder
 
         $this->call([
             RolesAndPermissionsSeeder::class,
+            FeatureSeeder::class,
         ]);
-
-        // Setup master features
-        \App\Models\Feature::firstOrCreate(['code' => 'max_user'], ['name' => 'Maksimal Pengguna', 'type' => 'limit']);
-        \App\Models\Feature::firstOrCreate(['code' => 'max_branch'], ['name' => 'Maksimal Cabang', 'type' => 'limit']);
-        \App\Models\Feature::firstOrCreate(['code' => 'wa_gateway'], ['name' => 'Integrasi WhatsApp', 'type' => 'boolean']);
     }
 }

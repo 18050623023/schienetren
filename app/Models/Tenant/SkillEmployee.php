@@ -15,6 +15,15 @@ class SkillEmployee extends Model implements Ownable
         'skill_level_id',
     ];
 
+    protected static function booted(): void
+    {
+        static::creating(function ($skillEmployee) {
+            if (function_exists('tenant') && tenant() && !tenant()->hasFeatureCode(\App\Enums\TenantFeature::SKILL_MANAGEMENT)) {
+                throw new \Exception('Fitur Manajemen Skill Teknisi tidak aktif pada langganan Anda.');
+            }
+        });
+    }
+
     public function employee()
     {
         return $this->belongsTo(Employee::class);

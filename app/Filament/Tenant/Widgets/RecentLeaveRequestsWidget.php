@@ -6,6 +6,7 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
 use Illuminate\Database\Eloquent\Builder;
+use App\Enums\TenantFeature;
 use App\Models\Tenant\LeaveRequest;
 use App\Models\Tenant\LeaveType;
 use Filament\Actions\ViewAction;
@@ -22,8 +23,12 @@ use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class RecentLeaveRequestsWidget extends TableWidget
 {
-
     public int|string|null $employeeId = null;
+
+    public static function canView(): bool
+    {
+        return tenant()->hasFeatureCode(TenantFeature::LEAVE);
+    }
 
     public function mount( $employeeId = null): void
     {

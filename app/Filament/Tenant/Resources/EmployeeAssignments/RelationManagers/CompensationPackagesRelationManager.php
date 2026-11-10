@@ -11,17 +11,24 @@ use Filament\Actions\AttachAction;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DetachAction;
 use Filament\Actions\EditAction;
+use App\Enums\TenantFeature;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class CompensationPackagesRelationManager extends RelationManager
 {
     protected static string $relationship = 'compensationPackages';
 
     protected static ?string $relatedResource = CompensationResource::class;
+
+    public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
+    {
+        return tenant()->hasFeatureCode(TenantFeature::PAYROLL);
+    }
 
     public function formPackageAssignments(): array
     {

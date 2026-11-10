@@ -112,6 +112,7 @@ class InventoryStockPicker extends Component implements HasTable, HasActions, Ha
 
     public function render()
     {
-        return view('livewire.inventory-stock-picker');
+        // return view('livewire.inventory-stock-picker');
+        return view('livewire.common.table-modal');
     }
 }

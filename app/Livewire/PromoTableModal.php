@@ -105,6 +105,7 @@ class PromoTableModal extends Component implements HasForms, HasTable, HasAction
 
     public function render()
     {
-        return view('livewire.promo-table-modal');
+        // return view('livewire.promo-table-modal');
+        return view('livewire.common.table-modal');
     }
 }

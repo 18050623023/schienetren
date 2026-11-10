@@ -40,6 +40,15 @@ class Holiday extends Model
         'is_active',
     ];
 
+    protected static function booted(): void
+    {
+        static::creating(function ($holiday) {
+            if (function_exists('tenant') && tenant() && !tenant()->hasFeatureCode(\App\Enums\TenantFeature::HOLIDAY)) {
+                throw new \Exception('Fitur Hari Libur Nasional tidak aktif pada langganan Anda.');
+            }
+        });
+    }
+
     public function branches()
     {
         return $this->belongsToMany(Branch::class,'holiday_branch');

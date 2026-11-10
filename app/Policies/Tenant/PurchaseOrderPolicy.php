@@ -4,6 +4,7 @@ namespace App\Policies\Tenant;
 
 use App\Models\Tenant\User as authUser;
 use App\Models\Tenant\PurchaseOrder;
+use App\Enums\TenantFeature;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Auth\Access\HandlesAuthorization;
 use App\Policies\Traits\HasRecordRules;
@@ -14,26 +15,46 @@ class PurchaseOrderPolicy
     
     public function viewAny(authUser $authUser): bool
     {
+        if (!tenant()->hasFeatureCode(TenantFeature::PURCHASE_ORDER)) {
+            return false;
+        }
+
         return $this->checkOwnership($authUser, 'viewAny:purchase_order');
     }
 
     public function view(authUser $authUser, PurchaseOrder $purchase_order): bool
     {
+        if (!tenant()->hasFeatureCode(TenantFeature::PURCHASE_ORDER)) {
+            return false;
+        }
+
         return $this->checkOwnership($authUser, 'view:purchase_order', $purchase_order);
     }
 
     public function create(authUser $authUser): bool
     {
+        if (!tenant()->hasFeatureCode(TenantFeature::PURCHASE_ORDER)) {
+            return false;
+        }
+
         return $this->checkOwnership($authUser, 'create:purchase_order');
     }
 
     public function update(authUser $authUser, PurchaseOrder $purchase_order): bool
     {
+        if (!tenant()->hasFeatureCode(TenantFeature::PURCHASE_ORDER)) {
+            return false;
+        }
+
         return $this->checkOwnership($authUser, 'update:purchase_order', $purchase_order);
     }
 
     public function delete(authUser $authUser, PurchaseOrder $purchase_order): bool
     {
+        if (!tenant()->hasFeatureCode(TenantFeature::PURCHASE_ORDER)) {
+            return false;
+        }
+
         return $this->checkOwnership($authUser, 'delete:purchase_order', $purchase_order);
     }
 

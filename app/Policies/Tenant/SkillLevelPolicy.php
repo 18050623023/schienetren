@@ -2,6 +2,7 @@
 
 namespace App\Policies\Tenant;
 
+use App\Enums\TenantFeature;
 use App\Models\Tenant\User as authUser;
 use App\Models\Tenant\SkillLevel;
 use Illuminate\Auth\Access\Response;
@@ -14,6 +15,10 @@ class SkillLevelPolicy
     
     public function viewAny(authUser $authUser): bool
     {
+        if (!tenant()->hasFeatureCode(TenantFeature::SKILL_MANAGEMENT)) {
+            return false;
+        }
+
         return $this->checkOwnership($authUser, 'viewAny:skill_level');
     }
 
@@ -24,11 +29,19 @@ class SkillLevelPolicy
 
     public function create(authUser $authUser): bool
     {
+        if (!tenant()->hasFeatureCode(TenantFeature::SKILL_MANAGEMENT)) {
+            return false;
+        }
+
         return $this->checkOwnership($authUser, 'create:skill_level');
     }
 
     public function update(authUser $authUser, SkillLevel $skill_level): bool
     {
+        if (!tenant()->hasFeatureCode(TenantFeature::SKILL_MANAGEMENT)) {
+            return false;
+        }
+
         return $this->checkOwnership($authUser, 'update:skill_level', $skill_level);
     }
 

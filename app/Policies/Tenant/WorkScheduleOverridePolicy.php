@@ -2,6 +2,7 @@
 
 namespace App\Policies\Tenant;
 
+use App\Enums\TenantFeature;
 use App\Models\Tenant\User as authUser;
 use App\Models\Tenant\WorkScheduleOverride;
 use Illuminate\Auth\Access\Response;
@@ -14,6 +15,10 @@ class WorkScheduleOverridePolicy
     
     public function viewAny(authUser $authUser): bool
     {
+        if (!tenant()->hasFeatureCode(TenantFeature::SHIFT_MANAGEMENT)) {
+            return false;
+        }
+
         return $this->checkOwnership($authUser, 'viewAny:work_schedule_override');
     }
 
@@ -24,6 +29,10 @@ class WorkScheduleOverridePolicy
 
     public function create(authUser $authUser): bool
     {
+        if (!tenant()->hasFeatureCode(TenantFeature::SHIFT_MANAGEMENT)) {
+            return false;
+        }
+
         return $this->checkOwnership($authUser, 'create:work_schedule_override');
     }
 

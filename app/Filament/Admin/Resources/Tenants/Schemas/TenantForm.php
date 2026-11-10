@@ -35,7 +35,10 @@ class TenantForm
                         // Hanya otomatis generate pada saat create dan jika domain masih kosong
                         if ($operation === 'create' && empty($get('domain.domain'))) {
                             $slug = \Illuminate\Support\Str::slug($state);
-                            $set('domain.domain', $slug . '.' . env('TENANCY_CENTRAL_DOMAIN'));
+                            $mainDomain = config('tenancy.main_domain')
+                                ?? collect(config('tenancy.central_domains', []))->first(fn($d) => !in_array($d, ['127.0.0.1', 'localhost']))
+                                ?? 'schienetren.test';
+                            $set('domain.domain', $slug . '.' . $mainDomain);
                         }
                     }),
 
@@ -45,7 +48,7 @@ class TenantForm
                         TextInput::make('domain')
                             ->label('Domain/Subdomain')
                             ->unique('domains', 'domain', ignoreRecord: true)
-                            ->placeholder('Contoh: tokosaya.schienetren.test')
+                            ->placeholder('Contoh: tokosaya.' . (config('tenancy.main_domain') ?? collect(config('tenancy.central_domains', []))->first(fn($d) => !in_array($d, ['127.0.0.1', 'localhost'])) ?? 'schienetren.test'))
                             ->regex('/^[a-zA-Z0-9.\-]+$/')
                             ->validationMessages([
                                 'regex' => 'Format domain tidak valid. Hanya boleh menggunakan huruf, angka, titik, dan strip (-). Tanpa spasi.',

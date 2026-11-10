@@ -2,6 +2,7 @@
 
 namespace App\Policies\Tenant;
 
+use App\Enums\TenantFeature;
 use App\Models\Tenant\User as authUser;
 use App\Models\Tenant\Holiday;
 use Illuminate\Auth\Access\Response;
@@ -14,6 +15,10 @@ class HolidayPolicy
     
     public function viewAny(authUser $authUser): bool
     {
+        if (!tenant()->hasFeatureCode(TenantFeature::HOLIDAY)) {
+            return false;
+        }
+
         return $this->checkOwnership($authUser, 'viewAny:holiday');
     }
 
@@ -24,6 +29,10 @@ class HolidayPolicy
 
     public function create(authUser $authUser): bool
     {
+        if (!tenant()->hasFeatureCode(TenantFeature::HOLIDAY)) {
+            return false;
+        }
+
         return $this->checkOwnership($authUser, 'create:holiday');
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\CompensationComponents;
 
+use App\Enums\TenantFeature;
 use App\Filament\Tenant\Resources\CompensationComponents\Pages\CreateCompensationComponent;
 use App\Filament\Tenant\Resources\CompensationComponents\Pages\EditCompensationComponent;
 use App\Filament\Tenant\Resources\CompensationComponents\Pages\ListCompensationComponents;
@@ -24,6 +25,16 @@ class CompensationComponentResource extends Resource
 
     protected static bool $shouldRegisterNavigation = false;
     protected static ?string $recordTitleAttribute = 'Compensation Component';
+
+    public static function canViewAny(): bool
+    {
+        if (!tenant()->hasFeatureCode(TenantFeature::PAYROLL)) {
+            return false;
+        }
+
+        return \Illuminate\Support\Facades\Auth::user()?->can('viewAny:compensation_component') ?? true;
+    }
+
 
     public static function form(Schema $schema): Schema
     {

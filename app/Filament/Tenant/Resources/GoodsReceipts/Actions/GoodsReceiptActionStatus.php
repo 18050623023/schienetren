@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\GoodsReceipts\Actions;
 
+use App\Enums\TenantFeature;
 use App\Models\Tenant\GoodsReceipts;
 use App\Models\Tenant\GoodsReceiptsItem;
 use App\Models\Tenant\PurchaseOrder;
@@ -17,6 +18,8 @@ class GoodsReceiptActionStatus
 
     public static function confirmAction(GoodsReceipts $gr): void
     {
+        abort_unless(tenant()->hasFeatureCode(TenantFeature::PURCHASE_ORDER), 403, 'Fitur Purchase Order tidak aktif pada paket langganan Anda.');
+
         DB::transaction(function () use ($gr) {
 
             if ($gr->status === 'posted') {
@@ -127,6 +130,8 @@ class GoodsReceiptActionStatus
 
     public static function cancelAction(GoodsReceipts $gr): void
     {
+        abort_unless(tenant()->hasFeatureCode(TenantFeature::PURCHASE_ORDER), 403, 'Fitur Purchase Order tidak aktif pada paket langganan Anda.');
+
         $gr->status = 'canceled';
         $gr->canceled_at = now();
         $gr->canceled_by = Auth::id() ?? $gr->received_by;

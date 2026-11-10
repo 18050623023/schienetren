@@ -20,6 +20,13 @@ class EmployeeAssignment extends Model implements Ownable
         'end_date',
     ];
 
+    protected static function booted(): void
+    {
+        static::creating(function (EmployeeAssignment $assignment) {
+            $assignment->work_schedule_id ??= WorkSchedule::getDefaultSchedule()?->id;
+        });
+    }
+
     public function employee()
     {
         return $this->belongsTo(Employee::class);
@@ -83,9 +90,16 @@ class EmployeeAssignment extends Model implements Ownable
      */
     public function isWorkingDay(\Carbon\Carbon $date): bool
     {
-        return $this->workSchedule?->days
-            ?->firstWhere('day_of_week', $date->dayOfWeek)
-            ?->is_working_days ?? false;
+        if (!tenant()->hasFeatureCode(\App\Enums\TenantFeature::SHIFT_MANAGEMENT)) {
+            return (int) $date->dayOfWeekIso <= 6;
+        }
+
+        $day = $this->workSchedule?->days?->first(function ($day) use ($date) {
+            return (int) $day->day_of_week === (int) $date->dayOfWeekIso
+                || (int) $day->day_of_week === (int) $date->dayOfWeek;
+        });
+
+        return (bool) ($day?->is_working_days ?? false);
     }
 
     /**

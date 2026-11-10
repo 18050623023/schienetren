@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\Stocks\Tables;
 
+use App\Filament\Tenant\Resources\Stocks\Actions\AdjustStockAction;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Placeholder;
@@ -29,6 +30,9 @@ class StocksTable
                         fn ($q, $branchId) => $q->where('branch_id', $branchId)
                     )
             )
+            ->headerActions([
+                AdjustStockAction::makeHeaderAction(),
+            ])
             ->contentGrid([
                 'md' => 3,
                 'xl' => 4,
@@ -64,7 +68,7 @@ class StocksTable
                 //
             ])
             ->recordActions([
-                // EditAction::make(),
+                AdjustStockAction::make(),
 
                 ViewAction::make('viewSerials')
                     ->label('View Serials')

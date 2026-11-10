@@ -24,6 +24,10 @@ class UserPolicy
 
     public function create(authUser $authUser): bool
     {
+        if (!User::checkUserLimit()->passed) {
+            return false;
+        }
+
         return $this->checkOwnership($authUser, 'create:user');
     }
 

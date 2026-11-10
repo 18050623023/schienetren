@@ -78,6 +78,16 @@ class TenantManagerService
                 ];
             }
         }
+        // 2b. Ensure all enum features are present with default values
+        foreach (\App\Enums\TenantFeature::cases() as $enumCase) {
+            $code = $enumCase->value;
+            if (!isset($baseFeatures[$code])) {
+                $baseFeatures[$code] = [
+                    'type' => $enumCase->getType(),
+                    'value' => $enumCase->getDefaultValue(),
+                ];
+            }
+        }
 
         // 3. Looping setiap tenant untuk memasukkan fitur dasar + addon spesifik tenant
         foreach ($tenants as $tenant) {

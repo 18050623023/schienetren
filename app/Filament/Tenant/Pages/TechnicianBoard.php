@@ -3,6 +3,7 @@
 namespace App\Filament\Tenant\Pages;
 
 use App\Enums\RepairDeviceStatus;
+use App\Enums\TenantFeature;
 use App\Models\Tenant\RepairDevice;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
@@ -72,11 +73,14 @@ class TechnicianBoard extends BoardPage
     // canaccess
     public static function canAccess(): bool
     {
+        if (!tenant()->hasFeatureCode(TenantFeature::KANBAN_TECHNICIAN)) {
+            return false;
+        }
+
         return Auth::user()?->hasRole(array_merge(
             (array) settingTenant('tenant_technical_roles', ['technician']),
             (array) settingTenant('tenant_bypass_roles', ['owner'])
         ));
-        // return true;
     }
 
     public function moveCard(

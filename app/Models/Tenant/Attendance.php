@@ -46,6 +46,47 @@ class Attendance extends Model implements Ownable
     }
 
     /**
+     * Query Scopes for Reporting & Filtering
+     */
+    public function scopeBetweenDates($query, $from, $to)
+    {
+        if ($from && $to) {
+            return $query->whereBetween('date', [$from, $to]);
+        }
+        if ($from) {
+            return $query->where('date', '>=', $from);
+        }
+        if ($to) {
+            return $query->where('date', '<=', $to);
+        }
+        return $query;
+    }
+
+    public function scopeForBranch($query, $branchId)
+    {
+        if (!$branchId) {
+            return $query;
+        }
+        return $query->whereHas('employeeAssignment', fn($q) => $q->where('branch_id', $branchId));
+    }
+
+    public function scopeForEmployee($query, $employeeId)
+    {
+        if (!$employeeId) {
+            return $query;
+        }
+        return $query->whereHas('employeeAssignment', fn($q) => $q->where('employee_id', $employeeId));
+    }
+
+    public function scopeStatus($query, $status)
+    {
+        if (!$status) {
+            return $query;
+        }
+        return $query->where('status', $status);
+    }
+
+    /**
      * @inheritDoc
      */
     public function getOwnerId()

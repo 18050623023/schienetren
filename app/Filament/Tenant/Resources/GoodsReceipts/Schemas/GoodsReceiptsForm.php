@@ -89,6 +89,18 @@ class GoodsReceiptsForm
                         Forms\Components\TextArea::make('notes')
                             ->label('Catatan')
                             ->columnSpan(2),
+
+                        Forms\Components\FileUpload::make('attachment')
+                            ->label('Lampiran / Foto Surat Jalan (Delivery Note)')
+                            ->disk('public')
+                            ->directory('goods-receipts/proofs')
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'application/pdf'])
+                            ->maxSize(10240)
+                            ->openable()
+                            ->downloadable()
+                            ->previewable()
+                            ->helperText('Unggah foto/scan surat jalan dari ekspedisi atau supplier (Maks. 10MB)')
+                            ->columnSpan(2),
                     ]),
 
                 Section::make('Items')

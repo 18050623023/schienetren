@@ -16,7 +16,7 @@ class FinanceExpenseObserver
 
     public function created(FinanceExpense $expense)
     {
-        if (!\App\Helpers\FeatureHelper::isFinanceAdvanceEnabled()) {
+        if (!tenant()->hasFeatureCode(\App\Enums\TenantFeature::FINANCE_ADVANCE)) {
             return;
         }
         $branchId = $expense->branch_id;
@@ -24,7 +24,7 @@ class FinanceExpenseObserver
 
         $items = [
             [
-                'finance_account_id' => $expense->finance_account_id, // Beban operasional sesuai pilihan user
+                'finance_account_id' => $expense->finance_account_id ?: settingTenant('finance_account_general_expense', 7), // Beban operasional sesuai pilihan user / fallback umum
                 'debit' => $expense->amount,
                 'credit' => 0,
                 'description' => $expense->description,

@@ -2,6 +2,7 @@
 
 namespace App\Models\Tenant;
 
+use App\Enums\TenantFeature;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Auth;
@@ -10,7 +11,7 @@ class PurchaseOrder extends Model
 {
     use SoftDeletes;
 
-    
+
 
     protected $fillable = [
         'code',
@@ -30,14 +31,19 @@ class PurchaseOrder extends Model
         'status',
         'notes',
 
+        'attachment',
     ];
 
-    // protected static function booted()
-    // {
-    //     static::creating(function ($model) {
-    //         $model->created_by = Auth::user()->id;
-    //     });
-    // }
+    protected static function booted()
+    {
+        static::creating(function ($po) {
+            if (function_exists('tenant') && tenant() && !tenant()->hasFeatureCode(TenantFeature::PURCHASE_ORDER)) {
+                throw new \Exception('Fitur Purchase Order tidak aktif pada paket langganan Anda.');
+            }
+        });
+
+        static::observe(\App\Observers\Tenant\PurchaseOrderObserver::class);
+    }
 
     public function canDelete()
     {
@@ -89,4 +95,53 @@ class PurchaseOrder extends Model
         return $this->hasMany(GoodsReceipts::class);
     }
 
+    /**
+     * Query Scopes for Reporting & Filtering
+     */
+    public function scopeBetweenDates($query, $from, $to)
+    {
+        if ($from && $to) {
+            return $query->whereBetween('date', [
+                \Carbon\Carbon::parse($from)->startOfDay(),
+                \Carbon\Carbon::parse($to)->endOfDay(),
+            ]);
+        }
+        if ($from) {
+            return $query->where('date', '>=', \Carbon\Carbon::parse($from)->startOfDay());
+        }
+        if ($to) {
+            return $query->where('date', '<=', \Carbon\Carbon::parse($to)->endOfDay());
+        }
+        return $query;
+    }
+
+    public function scopeForBranch($query, $branchId)
+    {
+        if (!$branchId) {
+            return $query;
+        }
+        return $query->where('branch_id', $branchId);
+    }
+
+    public function scopeForSupplier($query, $supplierId)
+    {
+        if (!$supplierId) {
+            return $query;
+        }
+        return $query->where('supplier_id', $supplierId);
+    }
+
+    public function scopeStatus($query, $status)
+    {
+        if (!$status) {
+            return $query;
+        }
+        return $query->where('status', $status);
+    }
+
+    public function scopeUnpaid($query)
+    {
+        return $query->where('remaining_amount', '>', 0)
+            ->where('status', '!=', 'canceled');
+    }
 }

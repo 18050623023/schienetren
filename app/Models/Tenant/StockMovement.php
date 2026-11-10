@@ -43,4 +43,48 @@ class StockMovement extends Model
     {
         return $this->belongsToMany(productSerial::class, 'stock_movement_serials')->withTimestamps();
     }
+
+    /**
+     * Query Scopes for Reporting & Filtering
+     */
+    public function scopeBetweenDates($query, $from, $to)
+    {
+        if ($from && $to) {
+            return $query->whereBetween('created_at', [
+                \Carbon\Carbon::parse($from)->startOfDay(),
+                \Carbon\Carbon::parse($to)->endOfDay(),
+            ]);
+        }
+        if ($from) {
+            return $query->where('created_at', '>=', \Carbon\Carbon::parse($from)->startOfDay());
+        }
+        if ($to) {
+            return $query->where('created_at', '<=', \Carbon\Carbon::parse($to)->endOfDay());
+        }
+        return $query;
+    }
+
+    public function scopeForBranch($query, $branchId)
+    {
+        if (!$branchId) {
+            return $query;
+        }
+        return $query->where('branch_id', $branchId);
+    }
+
+    public function scopeDirection($query, $direction)
+    {
+        if (!$direction) {
+            return $query;
+        }
+        return $query->where('direction', $direction);
+    }
+
+    public function scopeForProduct($query, $productId)
+    {
+        if (!$productId) {
+            return $query;
+        }
+        return $query->where('product_id', $productId);
+    }
 }

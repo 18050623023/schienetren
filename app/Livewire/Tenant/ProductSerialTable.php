@@ -57,6 +57,7 @@ class ProductSerialTable extends Component implements HasForms, HasTable, HasAct
 
     public function render()
     {
-        return view('livewire.tenant.product-serial-table');
+        // return view('livewire.tenant.product-serial-table');
+        return view('livewire.common.table-modal');
     }
 }

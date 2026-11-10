@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\LeaveTypes;
 
+use App\Enums\TenantFeature;
 use App\Filament\Tenant\Resources\LeaveTypes\Pages\CreateLeaveType;
 use App\Filament\Tenant\Resources\LeaveTypes\Pages\EditLeaveType;
 use App\Filament\Tenant\Resources\LeaveTypes\Pages\ListLeaveTypes;
@@ -24,6 +25,15 @@ class LeaveTypeResource extends Resource
     protected static ?string $recordTitleAttribute = 'Leave Type';
 
     protected static string|UnitEnum|null $navigationGroup = 'Cuti dan Izin';
+
+    public static function canViewAny(): bool
+    {
+        if (!tenant()->hasFeatureCode(TenantFeature::LEAVE)) {
+            return false;
+        }
+
+        return \Illuminate\Support\Facades\Auth::user()?->can('viewAny:leave_type') ?? true;
+    }
 
     public static function form(Schema $schema): Schema
     {

@@ -24,11 +24,12 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Filament\Actions\Action;
+
 class AdminPanelProvider extends PanelProvider
 {
     public function panel(Panel $panel): Panel
     {
-        
+
         Notifications::alignment(Alignment::Center);
         Notifications::verticalAlignment(VerticalAlignment::Start);
 
@@ -36,26 +37,26 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            ->domain(env('TENANCY_CENTRAL_DOMAIN'))
+            ->domain(config('tenancy.main_domain'))
             ->login()
             ->profile()
             ->userMenuItems([
-                'profile' => fn (Action $action) => $action->label(fn() => filament()->auth()->user()->name),
+                'profile' => fn(Action $action) => $action->label(fn() => filament()->auth()->user()->name),
             ])
-            ->registration()
+            // ->registration() // Dinonaktifkan untuk keamanan (admin central dibuat via CLI / seeder)
             ->colors([
                 'primary' => Color::Green,
             ])
             ->discoverResources(in: app_path('Filament/Admin/Resources'), for: 'App\Filament\Admin\Resources')
             ->discoverPages(in: app_path('Filament/Admin/Pages'), for: 'App\Filament\Admin\Pages')
             ->pages([
-                // Dashboard::class,
-                PagesDashboard::class,
+                Dashboard::class,
+                // PagesDashboard::class,
             ])
             ->discoverWidgets(in: app_path('Filament/Admin/Widgets'), for: 'App\Filament\Admin\Widgets')
             ->widgets([
                 AccountWidget::class,
-                FilamentInfoWidget::class,
+                // FilamentInfoWidget::class,
                 UserRoleWidget::class,
             ])
             ->middleware([

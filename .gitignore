@@ -18,7 +18,15 @@
 /public/storage
 /storage/*.key
 /storage/pail
+/storage/tenant_*/app/
 /vendor
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Internal research and documentation (keep README.md only)
+/document/
+/docs/
+/nuclei-templates/
+prompt_ppt_schienetren.md
+~$*.xlsx

@@ -71,6 +71,17 @@ class PurchaseOrderForm
                         Forms\Components\TextArea::make('notes')
                             ->label('Catatan')
                             ->columnSpan(2),
+                        Forms\Components\FileUpload::make('attachment')
+                            ->label('Lampiran Invoice / Faktur Supplier')
+                            // ->disk('public')
+                            ->directory('purchases/invoices')
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'application/pdf'])
+                            ->maxSize(10240)
+                            ->openable()
+                            ->downloadable()
+                            ->previewable()
+                            ->helperText('Unggah foto/PDF faktur atau invoice dari supplier (Maks. 10MB)')
+                            ->columnSpan(2),
                     ]),
 
                 Section::make('Informasi Pembayaran')

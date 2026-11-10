@@ -11,6 +11,7 @@ use App\Filament\Tenant\Resources\GoodsReceipts\Tables\GoodsReceiptsTable;
 use App\Models\Tenant\GoodsReceipts;
 use BackedEnum;
 use UnitEnum;
+use App\Enums\TenantFeature;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -24,6 +25,16 @@ class GoodsReceiptsResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'Goods Receipts';
     protected static string|UnitEnum|null $navigationGroup = 'Purchasing';
+
+    public static function canViewAny(): bool
+    {
+        return tenant()->hasFeatureCode(TenantFeature::PURCHASE_ORDER);
+    }
+
+    public static function canCreate(): bool
+    {
+        return tenant()->hasFeatureCode(TenantFeature::PURCHASE_ORDER) && parent::canCreate();
+    }
 
     public static function form(Schema $schema): Schema
     {

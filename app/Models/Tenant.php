@@ -93,19 +93,25 @@ class Tenant extends ModelsTenant implements TenantWithDatabase, HasName, Ownabl
         return $this->business_name;
     }
 
+    protected static array $featureCache = [];
+
+    public static function flushFeatureCache(): void
+    {
+        self::$featureCache = [];
+    }
+
     /**
      * Ambil nilai dari fitur (Bisa berupa boolean true/false atau integer kuota/limit)
      */
     public function getFeatureValue(\App\Enums\TenantFeature $feature)
     {
-        static $featureCache = [];
         $cacheKey = $this->id . '_' . $feature->value;
 
-        if (array_key_exists($cacheKey, $featureCache)) {
-            return $featureCache[$cacheKey];
+        if (array_key_exists($cacheKey, self::$featureCache)) {
+            return self::$featureCache[$cacheKey];
         }
 
-        $featureCache[$cacheKey] = $this->run(function () use ($feature) {
+        self::$featureCache[$cacheKey] = $this->run(function () use ($feature) {
             $limit = \Illuminate\Support\Facades\DB::table('tenant_feature_limits')
                 ->where('feature_code', $feature->value)
                 ->where('is_expired', false)
@@ -120,13 +126,16 @@ class Tenant extends ModelsTenant implements TenantWithDatabase, HasName, Ownabl
             }
 
             if ($limit->feature_type === 'limit') {
+                if ($limit->max_value === null || $limit->max_value === '' || $limit->max_value === 'unlimited' || $limit->max_value === '-1') {
+                    return null; // null = Unlimited
+                }
                 return (int) $limit->max_value;
             }
 
             return $limit->max_value;
         });
 
-        return $featureCache[$cacheKey];
+        return self::$featureCache[$cacheKey];
     }
 
     /**

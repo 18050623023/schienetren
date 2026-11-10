@@ -14,6 +14,10 @@ class StockTransferPolicy
     
     public function viewAny(authUser $authUser): bool
     {
+        if (!tenant()->hasFeatureCode(\App\Enums\TenantFeature::STOCK_TRANSFER)) {
+            return false;
+        }
+
         return $this->checkOwnership($authUser, 'viewAny:stock_transfer');
     }
 
@@ -24,6 +28,14 @@ class StockTransferPolicy
 
     public function create(authUser $authUser): bool
     {
+        if (!tenant()->hasFeatureCode(\App\Enums\TenantFeature::STOCK_TRANSFER)) {
+            return false;
+        }
+
+        if (\App\Models\Tenant\Branch::where('is_active', true)->count() <= 1) {
+            return false;
+        }
+
         return $this->checkOwnership($authUser, 'create:stock_transfer');
     }
 

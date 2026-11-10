@@ -29,7 +29,7 @@ class FinanceAccountResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return \App\Helpers\FeatureHelper::isFinanceAdvanceEnabled();
+        return tenant()->hasFeatureCode(\App\Enums\TenantFeature::FINANCE_ADVANCE);
     }
 
     public static function form(Schema $schema): Schema

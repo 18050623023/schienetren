@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\LeaveRequests;
 
+use App\Enums\TenantFeature;
 use App\Filament\Tenant\Resources\LeaveRequests\Pages\CreateLeaveRequest;
 use App\Filament\Tenant\Resources\LeaveRequests\Pages\EditLeaveRequest;
 use App\Filament\Tenant\Resources\LeaveRequests\Pages\ListLeaveRequests;
@@ -24,6 +25,15 @@ class LeaveRequestResource extends Resource
     protected static ?string $recordTitleAttribute = 'Leave Request';
 
     protected static string|UnitEnum|null $navigationGroup = 'Cuti dan Izin';
+
+    public static function canViewAny(): bool
+    {
+        if (!tenant()->hasFeatureCode(TenantFeature::LEAVE)) {
+            return false;
+        }
+
+        return \Illuminate\Support\Facades\Auth::user()?->can('viewAny:leave_request') ?? true;
+    }
 
     public static function form(Schema $schema): Schema
     {

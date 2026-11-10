@@ -35,7 +35,7 @@ class PortalPanelProvider extends PanelProvider
             ->id('portal')
             ->path('portal')
             ->viteTheme('resources/css/filament/portal/theme.css')
-            ->domain(env('TENANCY_CENTRAL_DOMAIN'))
+            ->domain(config('tenancy.main_domain'))
             ->login()
             ->registration(\App\Filament\Portal\Pages\Auth\Register::class)
             ->passwordReset()

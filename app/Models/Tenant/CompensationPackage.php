@@ -14,6 +14,15 @@ class CompensationPackage extends Model
 
     protected $fillable = ['name'];
 
+    protected static function booted(): void
+    {
+        static::creating(function ($package) {
+            if (function_exists('tenant') && tenant() && !tenant()->hasFeatureCode(\App\Enums\TenantFeature::PAYROLL)) {
+                throw new \Exception('Fitur Penggajian & Kompensasi tidak aktif pada langganan Anda.');
+            }
+        });
+    }
+
 
 
     public function compensationComponents(): BelongsToMany

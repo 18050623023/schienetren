@@ -44,7 +44,7 @@ class StockOpnameItemSerialTable extends Component implements HasForms, HasTable
                     ->badge()
                     ->searchable()
                     ->sortable()
-                    ->color(fn (string $state): string => match (strtolower($state)) {
+                    ->color(fn(string $state): string => match (strtolower($state)) {
                         'ok', 'available' => 'success',
                         default => 'danger',
                     }),
@@ -59,6 +59,7 @@ class StockOpnameItemSerialTable extends Component implements HasForms, HasTable
 
     public function render()
     {
-        return view('livewire.tenant.stock-opname-item-serial-table');
+        // return view('livewire.tenant.stock-opname-item-serial-table');
+        return view('livewire.common.table-modal');
     }
 }

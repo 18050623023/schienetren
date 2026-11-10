@@ -234,6 +234,7 @@ class UniversalTableSelector extends Component implements HasForms, HasTable, Ha
 
     public function render()
     {
-        return view('livewire.components.base-modal-selector');
+        // return view('livewire.components.base-modal-selector');
+        return view('livewire.common.table-modal');
     }
 }

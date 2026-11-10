@@ -22,7 +22,7 @@ class HrPayrollObserver
                 if ($payroll->net_salary <= 0) return;
 
                 // 1. Mode Finance Simple: Otomatis masuk ke tabel finance_expenses
-                if (!\App\Helpers\FeatureHelper::isFinanceAdvanceEnabled()) {
+                if (!tenant()->hasFeatureCode(\App\Enums\TenantFeature::FINANCE_ADVANCE)) {
                     \App\Models\Tenant\FinanceExpense::updateOrCreate(
                         [
                             'reference_number' => 'PAYROLL-' . $payroll->period . '-' . $payroll->employee_id,
@@ -68,7 +68,7 @@ class HrPayrollObserver
                 );
             } elseif ($payroll->getOriginal('status') === 'paid') {
                 // Jika status dikembalikan dari 'paid' ke 'draft' pada mode simple, batalkan pengeluaran terkait
-                if (!\App\Helpers\FeatureHelper::isFinanceAdvanceEnabled()) {
+                if (!tenant()->hasFeatureCode(\App\Enums\TenantFeature::FINANCE_ADVANCE)) {
                     \App\Models\Tenant\FinanceExpense::where('reference_number', 'PAYROLL-' . $payroll->period . '-' . $payroll->employee_id)->delete();
                 }
             }
@@ -77,7 +77,7 @@ class HrPayrollObserver
 
     public function deleted(HrPayroll $payroll)
     {
-        if (!\App\Helpers\FeatureHelper::isFinanceAdvanceEnabled()) {
+        if (!tenant()->hasFeatureCode(\App\Enums\TenantFeature::FINANCE_ADVANCE)) {
             \App\Models\Tenant\FinanceExpense::where('reference_number', 'PAYROLL-' . $payroll->period . '-' . $payroll->employee_id)->delete();
         }
     }

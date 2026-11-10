@@ -56,9 +56,66 @@ class StockMovementsTable
                     ->numeric()
                     ->formatStateUsing(fn ($record) => ($record->direction === 'in' ? '+' : '-') . $record->quantity)
                     ->color(fn ($record) => $record->direction === 'in' ? 'success' : 'danger'),
+
+                TextColumn::make('source_type')
+                    ->label('Sumber / Dokumen')
+                    ->badge()
+                    ->formatStateUsing(function ($state) {
+                        $base = class_basename($state);
+                        return match ($base) {
+                            'SaleItem' => 'Penjualan POS',
+                            'RepairItem' => 'Servis / Reparasi',
+                            'StockOpname' => 'Stock Opname',
+                            'purchase' => 'Penerimaan (PO)',
+                            'stock_transfer_ship' => 'Transfer Keluar',
+                            'stock_transfer_receive' => 'Transfer Masuk',
+                            'RepairWarrantyClaim' => 'Klaim Garansi',
+                            'Product' => 'Saldo Awal',
+                            'manual_adjustment' => 'Penyesuaian Manual',
+                            default => $base ?: '-',
+                        };
+                    })
+                    ->color(function ($state) {
+                        $base = class_basename($state);
+                        return match ($base) {
+                            'SaleItem' => 'info',
+                            'RepairItem' => 'warning',
+                            'StockOpname' => 'gray',
+                            'purchase' => 'success',
+                            'stock_transfer_ship' => 'danger',
+                            'stock_transfer_receive' => 'info',
+                            'RepairWarrantyClaim' => 'danger',
+                            'manual_adjustment' => 'warning',
+                            default => 'secondary',
+                        };
+                    })
+                    ->description(fn ($record) => $record->note ?: ($record->source_id ? 'Ref ID: #' . $record->source_id : null))
+                    ->searchable(query: function ($query, string $search) {
+                        $query->where(function ($q) use ($search) {
+                            $q->where('source_type', 'like', "%{$search}%")
+                              ->orWhere('note', 'like', "%{$search}%");
+                        });
+                    }),
             ])
             ->filters([
-                //
+                \Filament\Tables\Filters\SelectFilter::make('direction')
+                    ->label('Arah Mutasi')
+                    ->options([
+                        'in' => 'Masuk (IN)',
+                        'out' => 'Keluar (OUT)',
+                        'adjust' => 'Penyesuaian (ADJUST)',
+                    ]),
+                \Filament\Tables\Filters\SelectFilter::make('source_type')
+                    ->label('Tipe Sumber')
+                    ->options([
+                        'App\Models\Tenant\SaleItem' => 'Penjualan POS',
+                        'App\Models\Tenant\RepairItem' => 'Servis / Reparasi',
+                        'App\Models\Tenant\StockOpname' => 'Stock Opname',
+                        'purchase' => 'Penerimaan (PO)',
+                        'stock_transfer_ship' => 'Transfer Keluar',
+                        'stock_transfer_receive' => 'Transfer Masuk',
+                        'App\Models\Tenant\RepairWarrantyClaim' => 'Klaim Garansi',
+                    ]),
             ])
             ->recordActions([
                 // EditAction::make(),

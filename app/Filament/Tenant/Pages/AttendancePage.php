@@ -85,10 +85,23 @@ class AttendancePage extends Page implements HasForms, HasTable
         $attendance_in =   $attendance?->logs?->where('type', 'in')->first();
         $attendance_out =   $attendance?->logs?->where('type', 'out')->first();
 
-        $isWorkingDay = $assignment->isWorkingDay($this->loggedAt);
+        $hasShiftManagement = tenant()->hasFeatureCode(\App\Enums\TenantFeature::SHIFT_MANAGEMENT);
+
+        // $isWorkingDay = $assignment->isWorkingDay($this->loggedAt);
+        $isWorkingDay = $hasShiftManagement
+            ? $assignment->isWorkingDay($this->loggedAt)
+            : ((int) $this->loggedAt->dayOfWeekIso <= 6);
+
         $isHoliday = Holiday::forBranchAndDate($assignment->branch_id, $this->loggedAt)->exists();
-        $isWorkScheduleOverride = \App\Models\Tenant\WorkScheduleOverride::approvedForAssignmentAndDate($assignment->id, $this->loggedAt)->exists();
-        $overrideIsWorkingDay = \App\Models\Tenant\WorkScheduleOverride::approvedForAssignmentAndDate($assignment->id, $this->loggedAt)->value('is_working_days') ?? false;
+
+        // $isWorkScheduleOverride = \App\Models\Tenant\WorkScheduleOverride::approvedForAssignmentAndDate($assignment->id, $this->loggedAt)->exists();
+        // $overrideIsWorkingDay = \App\Models\Tenant\WorkScheduleOverride::approvedForAssignmentAndDate($assignment->id, $this->loggedAt)->value('is_working_days') ?? false;
+        
+        $isWorkScheduleOverride = $hasShiftManagement
+            && \App\Models\Tenant\WorkScheduleOverride::approvedForAssignmentAndDate($assignment->id, $this->loggedAt)->exists();
+        $overrideIsWorkingDay = $isWorkScheduleOverride
+            ? (\App\Models\Tenant\WorkScheduleOverride::approvedForAssignmentAndDate($assignment->id, $this->loggedAt)->value('is_working_days') ?? false)
+            : false;
 
         // Tentukan status hari kerja berdasarkan kondisi override
         // 1. Tentukan status akhir apakah hari ini dianggap sebagai hari kerja
