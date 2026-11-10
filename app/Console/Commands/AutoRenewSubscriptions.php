@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
-use App\Models\UserSubscription;
+// use App\Models\UserSubscription;
 
 class AutoRenewSubscriptions extends Command
 {
