@@ -70,7 +70,7 @@ class Checkout extends Page implements HasForms
         $intent = session('checkout_intent');
         // dd($intent);
         if (!$intent) {
-            $this->redirect(Billing::getUrl());
+            redirect(Billing::getUrl());
             return;
         }
 
@@ -128,7 +128,7 @@ class Checkout extends Page implements HasForms
                     ->persistent()
                     ->send();
 
-                $this->redirect(Billing::getUrl());
+                redirect(Billing::getUrl());
                 return;
             }
         }
@@ -527,7 +527,7 @@ class Checkout extends Page implements HasForms
                 ->success()
                 ->send();
 
-            $this->redirect(Billing::getUrl());
+            redirect(Billing::getUrl());
         } catch (\Exception $e) {
             Notification::make()
                 ->title('Gagal Memproses')

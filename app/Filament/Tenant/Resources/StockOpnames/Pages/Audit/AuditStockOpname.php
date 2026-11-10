@@ -96,7 +96,7 @@ class AuditStockOpname extends Page implements HasTable
                     ->danger()
                     ->send();
 
-                $this->redirect(StockOpnameResource::getUrl('index'));
+                redirect(StockOpnameResource::getUrl('index'));
                 return;
             }
         }

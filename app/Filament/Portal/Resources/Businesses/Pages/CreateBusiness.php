@@ -33,7 +33,7 @@ class CreateBusiness extends CreateRecord
                 ->body('Silakan pilih paket langganan untuk dapat membuat bisnis baru.')
                 ->send();
 
-            $this->redirect(\App\Filament\Portal\Pages\Billing::getUrl());
+            redirect(\App\Filament\Portal\Pages\Billing::getUrl());
             return;
         }
 
@@ -46,7 +46,8 @@ class CreateBusiness extends CreateRecord
                 ->body('Kuota toko Anda sudah penuh. Silakan upgrade paket langganan Anda.')
                 ->send();
 
-            $this->redirect(\App\Filament\Portal\Pages\Billing::getUrl());
+            redirect(\App\Filament\Portal\Pages\Billing::getUrl());
+            return;
         }
     }
 

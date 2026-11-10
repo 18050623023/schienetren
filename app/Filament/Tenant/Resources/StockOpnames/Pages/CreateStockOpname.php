@@ -45,7 +45,7 @@ class CreateStockOpname extends CreateRecord
                     ->warning()
                     ->send();
 
-                $this->redirect(static::getResource()::getUrl('index'));
+                redirect(static::getResource()::getUrl('index'));
                 return;
             }
         } else {
@@ -61,7 +61,7 @@ class CreateStockOpname extends CreateRecord
                     ->warning()
                     ->send();
 
-                $this->redirect(static::getResource()::getUrl('index'));
+                redirect(static::getResource()::getUrl('index'));
                 return;
             }
         }

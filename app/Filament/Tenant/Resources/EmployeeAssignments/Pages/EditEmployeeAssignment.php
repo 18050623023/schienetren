@@ -20,7 +20,7 @@ class EditEmployeeAssignment extends EditRecord
                 ->label('Cancel Edit')
                 ->color('gray')
                 ->icon('heroicon-o-x-circle')
-                ->action(fn () => $this->redirect($this->getResource()::getUrl('view', ['record' => $this->record]))),
+                ->action(fn () => redirect($this->getResource()::getUrl('view', ['record' => $this->record]))),
             DeleteAction::make()
                 ->requiresConfirmation(),
             RestoreAction::make(),

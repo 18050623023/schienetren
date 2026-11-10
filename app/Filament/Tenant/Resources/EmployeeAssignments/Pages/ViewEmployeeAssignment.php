@@ -33,7 +33,7 @@ class ViewEmployeeAssignment extends ViewRecord
                 ->modalCancelActionLabel('Cancel')
                 ->modalSubmitActionLabel('Confirm')
                 ->modalHeading('Confirm edit')
-                ->action(fn () => $this->redirect($this->getResource()::getUrl('edit', ['record' => $this->record])))
+                ->action(fn () => redirect($this->getResource()::getUrl('edit', ['record' => $this->record])))
                 ,
             // EditAction::make()
             //     ->icon('heroicon-s-pencil')
