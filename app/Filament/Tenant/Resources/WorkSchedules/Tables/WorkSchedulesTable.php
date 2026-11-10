@@ -10,12 +10,6 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Table;
 use Filament\Actions\DeleteAction;
-use Filament\Tables\Filters\TrashedFilter;
-use Illuminate\View\View;
-use Filament\Actions\RestoreAction;
-use Filament\Actions\ForceDeleteAction;
-use Filament\Actions\RestoreBulkAction;
-use Filament\Actions\ForceDeleteBulkAction;
 
 class WorkSchedulesTable
 {
@@ -28,20 +22,15 @@ class WorkSchedulesTable
                 ToggleColumn::make('is_active'),
             ])
             ->filters([
-                TrashedFilter::make(),
                 //
             ])
             ->recordActions([
-                RestoreAction::make(),
-                ForceDeleteAction::make(),
                 ViewAction::make(),
                 EditAction::make(),
                 DeleteAction::make(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    RestoreBulkAction::make(),
-                    ForceDeleteBulkAction::make(),
                     DeleteBulkAction::make(),
                 ]),
             ]);
