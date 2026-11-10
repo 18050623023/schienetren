@@ -36,7 +36,7 @@ class TakePicture extends Field
         return $this;
     }
 
-    public function getConfig(string $key = null): array|string|null
+    public function getConfig(?string $key = null): array|string|null
     {
         $this->config['label'] = $this->getLabel();
         $this->config['header'] = 'Take Picture';

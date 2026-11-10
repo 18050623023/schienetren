@@ -16,8 +16,8 @@ class EditWorkSchedule extends EditRecord
     {
         return [
             DeleteAction::make(),
-            RestoreAction::make(),
-            ForceDeleteAction::make(),
+            // RestoreAction::make(),
+            // ForceDeleteAction::make(),
         ];
     }
 }

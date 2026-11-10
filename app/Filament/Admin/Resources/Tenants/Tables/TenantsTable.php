@@ -77,13 +77,13 @@ class TenantsTable
                 EditAction::make(),
                 DeleteAction::make(),
                 // ForceDeleteAction::make(),
-                RestoreAction::make(),
+                // RestoreAction::make(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                     // ForceDeleteBulkAction::make(),
-                    RestoreBulkAction::make(),
+                    // RestoreBulkAction::make(),
                 ]),
             ]);
     }

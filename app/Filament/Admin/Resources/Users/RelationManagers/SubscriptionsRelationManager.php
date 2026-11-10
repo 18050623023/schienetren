@@ -2,8 +2,8 @@
 
 namespace App\Filament\Admin\Resources\Users\RelationManagers;
 
-use App\Filament\Admin\Resources\UserSubscriptions\Schemas\UserSubscriptionForm;
-use App\Filament\Admin\Resources\UserSubscriptions\Tables\UserSubscriptionsTable;
+use App\Filament\Admin\Resources\Subscriptions\Schemas\SubscriptionForm;
+use App\Filament\Admin\Resources\Subscriptions\Tables\SubscriptionsTable;
 use Filament\Actions\CreateAction;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
@@ -15,12 +15,12 @@ class SubscriptionsRelationManager extends RelationManager
 
     public function form(Schema $form): Schema
     {
-        return UserSubscriptionForm::configure($form);
+        return SubscriptionForm::configure($form);
     }
 
     public function table(Table $table): Table
     {
-        return UserSubscriptionsTable::configure($table)
+        return SubscriptionsTable::configure($table)
             ->headerActions([
                 CreateAction::make(),
             ]);
