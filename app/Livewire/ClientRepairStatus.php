@@ -12,8 +12,10 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Infolists\Components\ViewEntry;
+use Livewire\Attributes\Layout;
 use Livewire\Component;
 
+#[Layout('components.layouts.app')]
 class ClientRepairStatus extends Component implements HasForms, \Filament\Infolists\Contracts\HasInfolists, \Filament\Actions\Contracts\HasActions
 {
     use InteractsWithForms;
