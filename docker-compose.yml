@@ -1,0 +1,103 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    expose:
+      - "8080"
+    environment:
+      - SERVICE_FQDN_APP_8080
+      - APP_NAME=${APP_NAME:-Schienetren}
+      - APP_ENV=${APP_ENV:-production}
+      - APP_KEY=${APP_KEY}
+      - APP_DEBUG=${APP_DEBUG:-false}
+      - APP_URL=${APP_URL}
+      - APP_LOCALE=${APP_LOCALE:-id}
+      - APP_FALLBACK_LOCALE=${APP_FALLBACK_LOCALE:-en}
+      - LOG_CHANNEL=${LOG_CHANNEL:-stderr}
+      - LOG_LEVEL=${LOG_LEVEL:-warning}
+      - DB_CONNECTION=${DB_CONNECTION:-mysql}
+      - DB_HOST=${DB_HOST}
+      - DB_PORT=${DB_PORT:-3306}
+      - DB_DATABASE=${DB_DATABASE}
+      - DB_USERNAME=${DB_USERNAME}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - SESSION_DRIVER=${SESSION_DRIVER:-database}
+      - SESSION_CONNECTION=${SESSION_CONNECTION:-mysql}
+      - SESSION_DOMAIN=${SESSION_DOMAIN:-}
+      - SESSION_SECURE_COOKIE=${SESSION_SECURE_COOKIE:-true}
+      - CACHE_STORE=${CACHE_STORE:-database}
+      - QUEUE_CONNECTION=${QUEUE_CONNECTION:-database}
+      - FILESYSTEM_DISK=${FILESYSTEM_DISK:-local}
+      - TENANCY_CENTRAL_DOMAIN=${TENANCY_CENTRAL_DOMAIN}
+      - TENANCY_CENTRAL_DOMAINS=${TENANCY_CENTRAL_DOMAINS:-}
+      - AUTORUN_ENABLED=${AUTORUN_ENABLED:-true}
+      - AUTORUN_LARAVEL_STORAGE_LINK=${AUTORUN_LARAVEL_STORAGE_LINK:-true}
+      - AUTORUN_LARAVEL_OPTIMIZE=${AUTORUN_LARAVEL_OPTIMIZE:-false}
+      - AUTORUN_LARAVEL_MIGRATION=${AUTORUN_LARAVEL_MIGRATION:-false}
+    volumes:
+      - schienetren_storage:/var/www/html/storage
+    networks:
+      - default
+      - coolify
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/up"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  queue:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    command: ["php", "artisan", "queue:work", "--sleep=3", "--tries=3", "--max-time=3600"]
+    stop_signal: SIGTERM
+    stop_grace_period: 60s
+    environment:
+      - APP_NAME=${APP_NAME:-Schienetren}
+      - APP_ENV=${APP_ENV:-production}
+      - APP_KEY=${APP_KEY}
+      - APP_DEBUG=${APP_DEBUG:-false}
+      - APP_URL=${APP_URL}
+      - APP_LOCALE=${APP_LOCALE:-id}
+      - APP_FALLBACK_LOCALE=${APP_FALLBACK_LOCALE:-en}
+      - LOG_CHANNEL=${LOG_CHANNEL:-stderr}
+      - LOG_LEVEL=${LOG_LEVEL:-warning}
+      - DB_CONNECTION=${DB_CONNECTION:-mysql}
+      - DB_HOST=${DB_HOST}
+      - DB_PORT=${DB_PORT:-3306}
+      - DB_DATABASE=${DB_DATABASE}
+      - DB_USERNAME=${DB_USERNAME}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - SESSION_DRIVER=${SESSION_DRIVER:-database}
+      - SESSION_CONNECTION=${SESSION_CONNECTION:-mysql}
+      - CACHE_STORE=${CACHE_STORE:-database}
+      - QUEUE_CONNECTION=${QUEUE_CONNECTION:-database}
+      - FILESYSTEM_DISK=${FILESYSTEM_DISK:-local}
+      - TENANCY_CENTRAL_DOMAIN=${TENANCY_CENTRAL_DOMAIN}
+      - TENANCY_CENTRAL_DOMAINS=${TENANCY_CENTRAL_DOMAINS:-}
+      - AUTORUN_ENABLED=false
+    volumes:
+      - schienetren_storage:/var/www/html/storage
+    networks:
+      - default
+      - coolify
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "healthcheck-queue"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  schienetren_storage:
+
+networks:
+  coolify:
+    external: true

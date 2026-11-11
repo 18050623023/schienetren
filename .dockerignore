@@ -1,0 +1,73 @@
+# Version control & editor/IDE files
+.git
+.gitignore
+.gitattributes
+.editorconfig
+.vscode
+.idea
+.fleet
+.nova
+.zed
+.codegraph
+.agents
+AGENTS.md
+.DS_Store
+Thumbs.db
+
+# Environment & credentials
+.env
+.env.*
+!.env.example
+auth.json
+
+# Dependencies & compiled frontend/symlinked assets (rebuilt in Docker)
+vendor
+node_modules
+public/build
+public/hot
+public/storage
+
+# Local caches, test artifacts & SQLite databases
+.phpunit.cache
+.phpunit.result.cache
+.phpactor.json
+phpunit.xml
+bootstrap/cache/*.php
+bootstrap/cache/*.tmp
+bootstrap/cache/filament
+database/*.sqlite
+database/*.sqlite-journal
+
+# Logs, backups, temporary & tenant runtime files
+*.log
+storage/*.key
+storage/logs/*
+!storage/logs/.gitignore
+storage/pail
+storage/app/backups/*
+storage/app/private/*
+!storage/app/private/.gitignore
+storage/framework/cache/data/*
+!storage/framework/cache/data/.gitignore
+storage/framework/sessions/*
+!storage/framework/sessions/.gitignore
+storage/framework/testing/*
+!storage/framework/testing/.gitignore
+storage/framework/views/*
+!storage/framework/views/.gitignore
+storage/tenant_*/app/*
+storage/tenant_*/framework/*
+
+# Non-runtime documentation, security templates, tests & scratch files
+docs
+document
+nuclei-templates
+tests
+README.md
+prompt_ppt_schienetren.md
+~$*.xlsx
+Homestead.json
+Homestead.yaml
+Dockerfile
+.dockerignore
+docker-compose.yml
