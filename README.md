@@ -329,12 +329,29 @@ SESSION_HTTP_ONLY=true
 > [!WARNING]
 > Jangan biarkan `APP_DEBUG=true` di server production karena akan membocorkan stack trace, kredensial database, dan variabel lingkungan saat terjadi exception/error.
 
-### 2. Hak Akses Database (Multi-Tenancy)
-Karena sistem membuat database secara dinamis per tenant (`tenant__<id>`), pastikan user MySQL server memiliki hak akses untuk membuat database baru:
-```sql
-GRANT ALL PRIVILEGES ON `tenant__%`.* TO 'user_mysql'@'localhost';
-FLUSH PRIVILEGES;
-```
+### 2. Hak Akses Database & Syarat Wajib Multi-Tenancy
+Karena sistem menggunakan `stancl/tenancy` (mode **Database-per-Tenant** dengan `PermissionControlledMySQLDatabaseManager` dan prefix database `tenant__<id>`), pastikan dua syarat wajib berikut terpenuhi di server production/Docker:
+
+1. **Privileges User MySQL (`CREATE`, `DROP`, `CREATE USER`, `GRANT OPTION`)**:
+   User MySQL (`DB_USERNAME`) wajib bisa membuat/menghapus database tenant **dan** user MySQL per-tenant. Untuk environment Docker/Coolify (beda container), gunakan host `'%'` (bukan `'localhost'`):
+   ```sql
+   -- Hak penuh pada semua database tenant beserta hak GRANT ke user tenant
+   GRANT ALL PRIVILEGES ON `tenant__%`.* TO 'user_mysql'@'%' WITH GRANT OPTION;
+
+   -- Hak global untuk create/drop database dan user MySQL tenant
+   GRANT CREATE, DROP, CREATE USER ON *.* TO 'user_mysql'@'%';
+
+   -- Hak membaca daftar user (dibutuhkan PermissionControlledMySQLDatabaseManager)
+   GRANT SELECT ON mysql.user TO 'user_mysql'@'%';
+
+   FLUSH PRIVILEGES;
+   ```
+   *(Catatan: Jika di server lokal non-Docker ganti `'%'` dengan `'localhost'`. Jika menggunakan user `root` MySQL internal container, seluruh hak di atas sudah terpenuhi).*
+
+2. **Wildcard Subdomain, Queue Worker & Persistent Storage**:
+   - **Wildcard DNS & Reverse Proxy**: Pastikan `*.domain-anda.com` (Cloudflare/DNS & Traefik/Nginx) diarahkan ke aplikasi agar semua subdomain tenant otomatis ter-resolve.
+   - **Queue Worker**: Pastikan worker `php artisan queue:work` berjalan aktif agar proses provisioning (create DB, migrate, seed) dan delete (drop DB) tidak menyebabkan HTTP timeout.
+   - **Persistent Volume**: Jika memakai Docker, pastikan directory data MySQL dan `storage/` terpasang ke persistent volume.
 
 ### 3. Konfigurasi Web Server (Nginx)
 Arahkan DocumentRoot web server tepat ke subfolder `/public`, **bukan ke root project**:

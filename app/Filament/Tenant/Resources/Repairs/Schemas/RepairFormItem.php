@@ -17,7 +17,7 @@ use Illuminate\Support\HtmlString;
 
 class RepairFormItem
 {
-    public static function schema(?Get $parentGet = null, \Closure $checkAddItems): Section
+    public static function schema(?Get $parentGet, \Closure $checkAddItems): Section
     {
         return Section::make('reparation_items')
             ->heading('Pemakaian Alokasi Sparepart Gudang')
