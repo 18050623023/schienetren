@@ -35,10 +35,10 @@ class TenantForm
                         // Hanya otomatis generate pada saat create dan jika domain masih kosong
                         if ($operation === 'create' && empty($get('domain.domain'))) {
                             $slug = \Illuminate\Support\Str::slug($state);
-                            $mainDomain = config('tenancy.main_domain')
+                            $baseDomain = config('tenancy.tenant_base_domain')
                                 ?? collect(config('tenancy.central_domains', []))->first(fn($d) => !in_array($d, ['127.0.0.1', 'localhost']))
                                 ?? 'schienetren.test';
-                            $set('domain.domain', $slug . '.' . $mainDomain);
+                            $set('domain.domain', $slug . '.' . $baseDomain);
                         }
                     }),
 
@@ -48,7 +48,7 @@ class TenantForm
                         TextInput::make('domain')
                             ->label('Domain/Subdomain')
                             ->unique('domains', 'domain', ignoreRecord: true)
-                            ->placeholder('Contoh: tokosaya.' . (config('tenancy.main_domain') ?? collect(config('tenancy.central_domains', []))->first(fn($d) => !in_array($d, ['127.0.0.1', 'localhost'])) ?? 'schienetren.test'))
+                            ->placeholder('Contoh: tokosaya.' . (config('tenancy.tenant_base_domain') ?? collect(config('tenancy.central_domains', []))->first(fn($d) => !in_array($d, ['127.0.0.1', 'localhost'])) ?? 'schienetren.test'))
                             ->regex('/^[a-zA-Z0-9.\-]+$/')
                             ->validationMessages([
                                 'regex' => 'Format domain tidak valid. Hanya boleh menggunakan huruf, angka, titik, dan strip (-). Tanpa spasi.',

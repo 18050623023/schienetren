@@ -14,6 +14,7 @@ return [
     'domain_model' => Domain::class,
 
     'main_domain' => env('TENANCY_CENTRAL_DOMAIN', 'schienetren.test'),
+    'tenant_base_domain' => env('TENANCY_BASE_DOMAIN') ?: env('TENANCY_CENTRAL_DOMAIN', 'schienetren.test'),
 
     /**
      * The list of domains hosting your central app.
@@ -217,6 +218,6 @@ return [
      */
     'seeder_parameters' => [
         '--class' => 'TenantDatabaseSeeder', // root seeder class
-        // '--force' => true, // This needs to be true to seed tenant databases in production
+        '--force' => true, // This needs to be true to seed tenant databases in production
     ],
 ];
