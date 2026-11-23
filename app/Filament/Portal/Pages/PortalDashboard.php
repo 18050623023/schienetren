@@ -13,6 +13,7 @@ use App\Filament\Portal\Pages\Billing;
 class PortalDashboard extends BaseDashboard
 {
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedHome;
+    protected static ?string $navigationLabel = 'Dashboard';
     protected static ?string $title = 'Portal Customer';
 
     public function getTitle(): string|Htmlable

@@ -11,6 +11,8 @@ use Filament\Widgets\AccountWidget;
 class Dashboard extends PagesDashboard
 {
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-home';
+    protected static ?string $navigationLabel = 'Dashboard';
+    protected static ?string $title = 'Dashboard';
     // protected string $view = 'filament.admin.pages.dashboard';
 
     protected function getHeaderWidgets(): array
