@@ -2,6 +2,9 @@
 
 namespace App\Filament\Admin\Resources\Tenants\Schemas;
 
+use App\Models\User;
+use App\Services\TenantManagerService;
+use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -21,6 +24,36 @@ use Illuminate\Support\Facades\DB;
 
 class TenantForm
 {
+    protected static function ownerCanBypassSubscription(mixed $userId): bool
+    {
+        $owner = $userId ? User::find($userId) : Auth::user();
+
+        return User::isBypassSubscriptionUser($owner);
+    }
+
+    protected static function buildManualFeatureComponents(): array
+    {
+        $components = [];
+
+        foreach (TenantManagerService::getManagedTenantFeatures() as $case) {
+            $fieldName = 'custom_features.' . $case->value;
+
+            if ($case->getType() === 'limit') {
+                $components[] = TextInput::make($fieldName)
+                    ->label($case->getLabel())
+                    ->default('unlimited')
+                    ->placeholder('unlimited atau angka')
+                    ->helperText('Isi angka kuota, 0 untuk non-aktif, atau "unlimited".');
+            } else {
+                $components[] = Toggle::make($fieldName)
+                    ->label($case->getLabel())
+                    ->default(true);
+            }
+        }
+
+        return $components;
+    }
+
     public static function configure(Schema $schema): Schema
     {
         return $schema
@@ -58,7 +91,10 @@ class TenantForm
                 Select::make('user_id')
                     ->label('User Owner Tenant')
                     ->relationship('user', 'name')
-                    ->visible(fn () => Auth::user()->hasRole('super_admin'))
+                    ->default(fn () => Auth::id())
+                    ->required()
+                    ->live()
+                    ->visible(fn () => User::isBypassSubscriptionUser(Auth::user()))
                     ->preload()
                     ->searchable(),
                 // TextInput::make('domain')
@@ -71,20 +107,61 @@ class TenantForm
                 Select::make('subscription_id')
                     ->label('Active Subscription')
                     ->relationship(
-                                'subscription',
-                                'id',
-                                modifyQueryUsing: function (Builder $query, Get $get) {
-                                    $query->with(['user', 'plan']);
-                                },
-                            )
+                        'subscription',
+                        'id',
+                        modifyQueryUsing: function (Builder $query, Get $get) {
+                            $query->with(['user', 'plan']);
+                        },
+                    )
                     ->getOptionLabelFromRecordUsing(fn ($record) => "{$record->user?->name} - {$record->plan?->name}")
+                    ->live()
+                    ->nullable()
+                    ->required(fn (Get $get): bool => !self::ownerCanBypassSubscription($get('user_id')))
+                    ->helperText(fn (Get $get): string => self::ownerCanBypassSubscription($get('user_id'))
+                        ? 'Opsional untuk role pada central_bypass_roles. Jika dikosongkan, fitur dapat diatur secara manual di bawah.'
+                        : 'Wajib dipilih karena akun pemilik tenant tidak termasuk role pengecualian (central_bypass_roles).')
                     ->searchable()
                     ->preload(),
                 
                 Toggle::make('is_active')
+                    ->default(true)
                     ->required(),
+
+                Section::make('Konfigurasi Fitur Manual (Tanpa Subscription)')
+                    ->columnSpanFull()
+                    ->description('Atur fitur dan batas kuota secara manual untuk tenant tanpa subscription. Default semua fitur aktif dan kuota unlimited.')
+                    ->visible(fn (Get $get): bool => empty($get('subscription_id')) && self::ownerCanBypassSubscription($get('user_id')))
+                    ->headerActions([
+                        Action::make('enableAllCustomFeatures')
+                            ->label('Aktifkan Semua')
+                            ->icon('heroicon-o-check-circle')
+                            ->action(function (Set $set) {
+                                foreach (TenantManagerService::getManagedTenantFeatures() as $case) {
+                                    $set(
+                                        'custom_features.' . $case->value,
+                                        $case->getType() === 'limit' ? 'unlimited' : true
+                                    );
+                                }
+                            }),
+                        Action::make('disableAllCustomFeatures')
+                            ->label('Matikan Semua')
+                            ->icon('heroicon-o-x-circle')
+                            ->color('danger')
+                            ->action(function (Set $set) {
+                                foreach (TenantManagerService::getManagedTenantFeatures() as $case) {
+                                    $set(
+                                        'custom_features.' . $case->value,
+                                        $case->getType() === 'limit' ? '0' : false
+                                    );
+                                }
+                            }),
+                    ])
+                    ->columns(3)
+                    ->schema(self::buildManualFeatureComponents()),
+
                 Section::make('Addon dan Feature Aktif')
                     ->columnSpanFull()
+                    ->visible(fn ($record, Get $get): bool => $record !== null && !empty($get('subscription_id')))
                     ->description('Daftar fitur tambahan dan limit fitur yang sedang aktif pada bisnis ini.')
                     ->schema([
                         RepeatableEntry::make('subscriptionAddons') // Pastikan ada relasi subscriptionAddons() di model Tenant

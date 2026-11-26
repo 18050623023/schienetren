@@ -20,7 +20,7 @@ if (! function_exists('tenant_model')) {
     }
 }
 
-if (! function_exists('tenancheckTenantDatabaset')) {
+if (! function_exists('checkTenantDatabase')) {
     function checkTenantDatabase($id)
     {
         $dbName = 'tenant__' . $id;
@@ -39,25 +39,109 @@ if (! function_exists('tenancheckTenantDatabaset')) {
 
 // get tenant settings
 if (! function_exists('settingTenant')) {
-    function settingTenant($key, $default = null)
+    function settingTenant($key, $default = null, bool $fresh = false)
     {
         static $settingsCache = [];
-        
-        if (array_key_exists($key, $settingsCache)) {
-            return $settingsCache[$key] ?? $default;
+
+        if (! tenant()) {
+            return $default;
         }
 
-        $setting = \App\Models\Tenant\Setting::where('key', $key)->first();
-        $settingsCache[$key] = $setting ? $setting->value : null;
+        $tenantId = (string) tenant('id');
 
-        return $settingsCache[$key] ?? $default;
+        if ($fresh) {
+            unset($settingsCache[$tenantId]);
+        }
+
+        if (isset($settingsCache[$tenantId]) && array_key_exists($key, $settingsCache[$tenantId])) {
+            return $settingsCache[$tenantId][$key] ?? $default;
+        }
+
+        try {
+            $setting = \App\Models\Tenant\Setting::where('key', $key)->first();
+        } catch (\Throwable) {
+            return $default;
+        }
+
+        $settingsCache[$tenantId][$key] = $setting ? $setting->value : null;
+
+        return $settingsCache[$tenantId][$key] ?? $default;
+    }
+}
+
+if (! function_exists('tenant_primary_color')) {
+    function tenant_primary_color(): ?string
+    {
+        if (! tenant()) {
+            return null;
+        }
+
+        $color = trim((string) settingTenant('color_primary', ''));
+        if ($color === '' || ! preg_match('/^(#[0-9a-fA-F]{3,8}|(rgb|rgba|hsl|hsla|oklch)\([0-9.,%\s\/-]+\))$/', $color)) {
+            return null;
+        }
+
+        try {
+            \Filament\Support\Colors\Color::generatePalette($color);
+
+            return $color;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+}
+
+if (! function_exists('tenant_primary_palette')) {
+    /**
+     * @return array<int, string>
+     */
+    function tenant_primary_palette(): array
+    {
+        $color = tenant_primary_color();
+
+        if ($color !== null) {
+            return \Filament\Support\Colors\Color::generatePalette($color);
+        }
+
+        return array_map(
+            fn ($shade) => is_string($shade) ? \Filament\Support\Colors\Color::convertToOklch($shade) : $shade,
+            \Filament\Support\Colors\Color::Amber,
+        );
+    }
+}
+
+if (! function_exists('tenant_brand_logo_url')) {
+    function tenant_brand_logo_url(): ?string
+    {
+        if (! tenant()) {
+            return null;
+        }
+
+        $logo = trim((string) settingTenant('brand_logo', ''));
+        if ($logo === '') {
+            return null;
+        }
+
+        if (str_starts_with($logo, 'http://') || str_starts_with($logo, 'https://')) {
+            return $logo;
+        }
+
+        if (! \Illuminate\Support\Facades\Storage::disk('public')->exists($logo)) {
+            return null;
+        }
+
+        return tenant_asset($logo);
     }
 }
 
 if (!function_exists('settingCentral')) {
-    function settingCentral($key, $default = null)
+    function settingCentral($key, $default = null, bool $fresh = false)
     {
         static $settingsCache = [];
+
+        if ($fresh) {
+            unset($settingsCache[$key]);
+        }
         
         if (array_key_exists($key, $settingsCache)) {
             return $settingsCache[$key] ?? $default;

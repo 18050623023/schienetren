@@ -67,7 +67,7 @@ class SettingsPage extends Page implements HasForms
                     ->label('Role Pengecualian (Unlimited Access)')
                     ->multiple()
                     ->options(Role::pluck('name', 'name'))
-                    ->helperText('Role yang memiliki akses penuh untuk admin sentral.'),
+                    ->helperText('Role yang memiliki akses penuh untuk admin sentral dan diizinkan membuat/mengelola tenant tanpa subscription.'),
             ])
             ->statePath('data');
     }

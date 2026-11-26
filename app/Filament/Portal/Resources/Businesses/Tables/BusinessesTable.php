@@ -29,30 +29,32 @@ class BusinessesTable
                     ->updateStateUsing(function ($record, $state) {
                         if ($state) {
                             $user = Auth::user();
-                            $activeSubscription = $user->getActiveSubscription();
+                            if (!\App\Models\User::isBypassSubscriptionUser($user)) {
+                                $activeSubscription = $user->getActiveSubscription();
 
-                            if (!$activeSubscription) {
-                                \Filament\Notifications\Notification::make()
-                                    ->title('Gagal mengaktifkan')
-                                    ->body('Anda tidak memiliki langganan aktif.')
-                                    ->danger()
-                                    ->send();
+                                if (!$activeSubscription) {
+                                    \Filament\Notifications\Notification::make()
+                                        ->title('Gagal mengaktifkan')
+                                        ->body('Anda tidak memiliki langganan aktif.')
+                                        ->danger()
+                                        ->send();
 
-                                return $record->is_active;
-                            }
+                                    return $record->is_active;
+                                }
 
-                            $maxTenants = $activeSubscription->plan->getFeatureValue(\App\Enums\TenantFeature::TENANT) ?? 0;
+                                $maxTenants = $activeSubscription->plan->getFeatureValue(\App\Enums\TenantFeature::TENANT) ?? 0;
 
-                            $activeCount = $user->tenants()->where('is_active', true)->count();
+                                $activeCount = $user->tenants()->where('is_active', true)->count();
 
-                            if ($activeCount >= $maxTenants) {
-                                \Filament\Notifications\Notification::make()
-                                    ->title('Batas Kuota Tercapai')
-                                    ->body('Anda telah mencapai batas maksimal bisnis yang dapat diaktifkan sesuai paket berlangganan.')
-                                    ->danger()
-                                    ->send();
+                                if ($activeCount >= $maxTenants) {
+                                    \Filament\Notifications\Notification::make()
+                                        ->title('Batas Kuota Tercapai')
+                                        ->body('Anda telah mencapai batas maksimal bisnis yang dapat diaktifkan sesuai paket berlangganan.')
+                                        ->danger()
+                                        ->send();
 
-                                return $record->is_active;
+                                    return $record->is_active;
+                                }
                             }
                         }
 
@@ -74,7 +76,7 @@ class BusinessesTable
                     ->label('Masuk ke Toko')
                     ->icon('heroicon-o-arrow-right-on-rectangle')
                     ->color('primary')
-                    ->url(fn(Tenant $record) => 'http://' . $record->domain?->domain . '/admin')
+                    ->url(fn(Tenant $record) => $record->domain?->domain ? (request()->getScheme() . '://' . $record->domain->domain . '/admin') : null)
                     ->openUrlInNewTab(),
                 EditAction::make(),
                 DeleteAction::make(),

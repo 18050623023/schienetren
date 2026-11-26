@@ -22,6 +22,10 @@ class CreateBusiness extends CreateRecord
         parent::mount();
 
         $user = \Illuminate\Support\Facades\Auth::user();
+        if (\App\Models\User::isBypassSubscriptionUser($user)) {
+            return;
+        }
+
         $activeSubscription = $user->getActiveSubscription();
 
         // dd($activeSubscription);
@@ -58,12 +62,14 @@ class CreateBusiness extends CreateRecord
             $user = Auth::user();
             // 2. Cari subscription aktif milik user ini
             $activeSubscription = $user->getActiveSubscription();
-            if (!$activeSubscription) {
+            if (!$activeSubscription && !\App\Models\User::isBypassSubscriptionUser($user)) {
                 // Jika Anda ingin mencegah user membuat bisnis tanpa langganan aktif:
                 throw new \Exception("Anda harus memiliki langganan aktif sebelum membuat Bisnis/Tenant.");
             }
-            // Sisipkan ID subscription ke data tenant yang akan dibuat
-            $data['subscription_id'] = $activeSubscription->id;
+            // Sisipkan ID subscription ke data tenant yang akan dibuat (jika ada)
+            if ($activeSubscription) {
+                $data['subscription_id'] = $activeSubscription->id;
+            }
 
             return \App\Services\TenantManagerService::createTenant($data);
         } catch (\Exception $e) {

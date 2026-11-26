@@ -17,8 +17,10 @@ class SetupTenant implements ShouldQueue
     /**
      * Create a new job instance.
      */
-    public function __construct(public Tenant $tenant)
-    {
+    public function __construct(
+        public Tenant $tenant,
+        public ?array $customFeatures = null,
+    ) {
     }
 
     /**
@@ -43,6 +45,11 @@ class SetupTenant implements ShouldQueue
             if ($subscription) {
                 \App\Services\TenantManagerService::syncSubscriptionFeatures($subscription);
             }
+        } elseif ($this->tenant->user?->canBypassSubscription()) {
+            \App\Services\TenantManagerService::syncCustomFeatures(
+                $this->tenant,
+                $this->customFeatures ?? \App\Services\TenantManagerService::getDefaultBypassFeatures()
+            );
         }
     }
 }

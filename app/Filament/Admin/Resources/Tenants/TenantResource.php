@@ -64,8 +64,8 @@ class TenantResource extends Resource
         // Ambil query dasar
         $query = parent::getEloquentQuery()->withoutGlobalScope('active');
 
-        // Jika super admin → lihat semua tenant
-        if (Auth::user()->hasRole('super_admin')) {
+        // Jika termasuk central_bypass_roles → lihat semua tenant
+        if (\App\Models\User::isBypassSubscriptionUser(Auth::user())) {
             return $query;
         }
 

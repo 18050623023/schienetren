@@ -2,12 +2,90 @@
 
 namespace App\Services;
 
+use App\Enums\TenantFeature;
 use App\Models\Subscription;
 use App\Models\Tenant;
+use App\Models\User;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class TenantManagerService
 {
+    /**
+     * Daftar fitur yang dikelola di level tenant (tidak termasuk kuota jumlah tenant di central).
+     *
+     * @return list<TenantFeature>
+     */
+    public static function getManagedTenantFeatures(): array
+    {
+        return array_values(array_filter(
+            TenantFeature::cases(),
+            fn (TenantFeature $case) => $case !== TenantFeature::TENANT
+        ));
+    }
+
+    /**
+     * Nilai default fitur untuk tenant tanpa subscription (role pada central_bypass_roles):
+     * semua fitur boolean ON dan semua limit unlimited.
+     *
+     * @return array<string, bool|string>
+     */
+    public static function getDefaultBypassFeatures(): array
+    {
+        $defaults = [];
+        foreach (self::getManagedTenantFeatures() as $case) {
+            $defaults[$case->value] = $case->getType() === 'limit' ? 'unlimited' : true;
+        }
+
+        return $defaults;
+    }
+
+    /**
+     * Ambil state fitur saat ini dari DB tenant untuk mengisi form konfigurasi manual.
+     *
+     * @return array<string, bool|string>
+     */
+    public static function getTenantFeatureFormState(Tenant $tenant): array
+    {
+        $defaults = self::getDefaultBypassFeatures();
+
+        try {
+            return $tenant->run(function () use ($defaults) {
+                if (!Schema::hasTable('tenant_feature_limits')) {
+                    return $defaults;
+                }
+
+                $rows = DB::table('tenant_feature_limits')->get()->keyBy('feature_code');
+                if ($rows->isEmpty()) {
+                    return $defaults;
+                }
+
+                $state = [];
+                foreach (self::getManagedTenantFeatures() as $case) {
+                    $code = $case->value;
+                    $row = $rows->get($code);
+
+                    if ($case->getType() === 'limit') {
+                        if (!$row) {
+                            $state[$code] = '0';
+                        } elseif ($row->max_value === null || $row->max_value === '' || $row->max_value === '-1') {
+                            $state[$code] = 'unlimited';
+                        } else {
+                            $state[$code] = (string) $row->max_value;
+                        }
+                    } else {
+                        $state[$code] = $row ? ($row->max_value == 1 || $row->max_value === 'true') : false;
+                    }
+                }
+
+                return $state;
+            });
+        } catch (\Throwable $e) {
+            return $defaults;
+        }
+    }
+
     /**
      * Membuat tenant baru dan menjalankan job setup
      * 
@@ -17,6 +95,9 @@ class TenantManagerService
      */
     public static function createTenant(array $data): Tenant
     {
+        $customFeatures = $data['custom_features'] ?? null;
+        unset($data['custom_features']);
+
         // 1. Generate ID jika kosong
         if (empty($data['id'])) {
             $data['id'] = \Illuminate\Support\Str::slug($data['business_name']);
@@ -27,29 +108,147 @@ class TenantManagerService
             throw new \Exception('Database Sudah terdaftar');
         }
 
-        // 3. Set user_id jika bukan super admin
-        if (!isset($data['user_id'])) {
-            $user = \Illuminate\Support\Facades\Auth::user();
-            if ($user && method_exists($user, 'hasRole') && !$user->hasRole('super_admin')) {
-                $data['user_id'] = $user->id;
-            }
+        // 3. Set user_id jika kosong atau bukan role bypass
+        $authUser = Auth::user();
+        if (empty($data['user_id']) && $authUser) {
+            $data['user_id'] = Auth::id();
+        } elseif ($authUser && !User::isBypassSubscriptionUser($authUser)) {
+            $data['user_id'] = Auth::id();
         }
 
-        // 4. Buat record Tenant
-        $tenant = Tenant::create($data);
+        // 4. Pastikan akun selain central_bypass_roles wajib memiliki subscription aktif
+        $owner = !empty($data['user_id']) ? User::find($data['user_id']) : null;
+        if (empty($data['subscription_id']) && !$owner?->canBypassSubscription()) {
+            throw new \Exception('Akun pemilik tenant wajib memiliki langganan (subscription) aktif.');
+        }
 
-        // 5. Dispatch job setup tenant
-        self::setupNewTenant($tenant);
+        // 5. Buat record Tenant
+        $tenant = Tenant::create($data);
+        $manualFeatures = empty($data['subscription_id']) && is_array($customFeatures) ? $customFeatures : null;
+
+        // 6. Sinkronisasi fitur segera jika DB tenant sudah termigrasi (agar tidak bergantung pada queue worker)
+        self::syncTenantFeaturesIfReady($tenant, $manualFeatures);
+
+        // 7. Dispatch job setup tenant
+        self::setupNewTenant($tenant, $manualFeatures);
 
         return $tenant;
     }
 
     /**
+     * Sinkronisasi fitur tenant segera bila tabel tenant_feature_limits sudah tersedia.
+     */
+    public static function syncTenantFeaturesIfReady(Tenant $tenant, ?array $customFeatures = null): void
+    {
+        $hasTable = false;
+        try {
+            $hasTable = $tenant->run(fn () => Schema::hasTable('tenant_feature_limits'));
+        } catch (\Throwable $e) {
+            return;
+        }
+
+        if (!$hasTable) {
+            return;
+        }
+
+        if ($tenant->subscription_id) {
+            $subscription = Subscription::find($tenant->subscription_id);
+            if ($subscription) {
+                self::syncSubscriptionFeatures($subscription);
+            }
+        } elseif ($tenant->user?->canBypassSubscription()) {
+            self::syncCustomFeatures(
+                $tenant,
+                $customFeatures ?? self::getDefaultBypassFeatures()
+            );
+        }
+    }
+
+    /**
      * Setup tenant baru di background (Migrasi dll)
      */
-    public static function setupNewTenant(Tenant $tenant)
+    public static function setupNewTenant(Tenant $tenant, ?array $customFeatures = null)
     {
-        \App\Jobs\SetupTenant::dispatch($tenant);
+        \App\Jobs\SetupTenant::dispatch($tenant, $customFeatures);
+    }
+
+    /**
+     * Sinkronkan fitur manual (tanpa subscription) untuk tenant milik role bypass ke tenant_feature_limits.
+     *
+     * @param Tenant $tenant
+     * @param array<string, mixed> $customFeatures
+     */
+    public static function syncCustomFeatures(Tenant $tenant, array $customFeatures): void
+    {
+        $defaults = self::getDefaultBypassFeatures();
+        $mergedFeatures = [];
+
+        foreach (self::getManagedTenantFeatures() as $case) {
+            $code = $case->value;
+            $type = $case->getType();
+            $rawValue = array_key_exists($code, $customFeatures)
+                ? $customFeatures[$code]
+                : $defaults[$code];
+
+            if ($type === 'boolean') {
+                $value = in_array($rawValue, [true, 1, '1', 'true', 'on'], true);
+            } else {
+                $trimmed = is_string($rawValue) ? strtolower(trim($rawValue)) : $rawValue;
+                if ($trimmed === null || $trimmed === '' || $trimmed === 'unlimited' || $trimmed === '-1' || $trimmed === -1) {
+                    $value = 'unlimited';
+                } else {
+                    $value = (string) max(0, (int) $trimmed);
+                }
+            }
+
+            $mergedFeatures[$code] = [
+                'type' => $type,
+                'value' => $value,
+            ];
+        }
+
+        self::writeFeatureLimits($tenant, $mergedFeatures);
+    }
+
+    /**
+     * Tulis ulang tabel tenant_feature_limits di database tenant.
+     *
+     * @param Tenant $tenant
+     * @param array<string, array{type: string, value: mixed}> $mergedFeatures
+     */
+    protected static function writeFeatureLimits(Tenant $tenant, array $mergedFeatures): void
+    {
+        $tenant->run(function () use ($mergedFeatures) {
+            DB::transaction(function () use ($mergedFeatures) {
+                DB::table('tenant_feature_limits')->delete();
+
+                $insertData = [];
+                $now = now();
+
+                foreach ($mergedFeatures as $code => $data) {
+                    $finalValue = $data['value'];
+                    if ($data['type'] === 'boolean') {
+                        $finalValue = $finalValue ? '1' : '0';
+                    }
+
+                    $insertData[] = [
+                        'feature_code' => $code,
+                        'feature_type' => $data['type'],
+                        'max_value' => (string) $finalValue,
+                        'is_expired' => false,
+                        'synced_at' => $now,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ];
+                }
+
+                if (!empty($insertData)) {
+                    DB::table('tenant_feature_limits')->insert($insertData);
+                }
+            });
+        });
+
+        Tenant::flushFeatureCache();
     }
     /**
      * Sinkronkan fitur dari Subscription dan Addon ke tabel tenant_feature_limits
@@ -136,37 +335,7 @@ class TenantManagerService
             }
 
             // 4. Simpan ke DB Tenant
-            $tenant->run(function () use ($mergedFeatures) {
-                DB::transaction(function () use ($mergedFeatures) {
-                    // Hapus semua data lama agar bersih
-                    DB::table('tenant_feature_limits')->delete();
-
-                    $insertData = [];
-                    $now = now();
-
-                    foreach ($mergedFeatures as $code => $data) {
-                        // Normalize boolean to string/int for DB
-                        $finalValue = $data['value'];
-                        if ($data['type'] === 'boolean') {
-                            $finalValue = $finalValue ? '1' : '0';
-                        }
-
-                        $insertData[] = [
-                            'feature_code' => $code,
-                            'feature_type' => $data['type'],
-                            'max_value' => (string) $finalValue,
-                            'is_expired' => false,
-                            'synced_at' => $now,
-                            'created_at' => $now,
-                            'updated_at' => $now,
-                        ];
-                    }
-
-                    if (!empty($insertData)) {
-                        DB::table('tenant_feature_limits')->insert($insertData);
-                    }
-                });
-            });
+            self::writeFeatureLimits($tenant, $mergedFeatures);
         }
     }
 }

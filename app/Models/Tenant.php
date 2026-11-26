@@ -61,7 +61,7 @@ class Tenant extends ModelsTenant implements TenantWithDatabase, HasName, Ownabl
         parent::booted();
 
         static::creating(function ($tenant) {
-            if (Auth::check() && !Auth::user()->hasRole('super_admin')) {
+            if (Auth::check() && !User::isBypassSubscriptionUser(Auth::user())) {
                 $tenant->user_id = Auth::id();
             }
         });
@@ -145,7 +145,9 @@ class Tenant extends ModelsTenant implements TenantWithDatabase, HasName, Ownabl
     public function hasFeatureCode(\App\Enums\TenantFeature $feature): bool
     {
         // 1. Cek dari jatah paket langganan (tenant_feature_limits)
-        $hasSubscription = (bool) $this->getFeatureValue($feature);
+        $value = $this->getFeatureValue($feature);
+        // Untuk tipe limit, null berarti unlimited (aktif); false atau 0 berarti non-aktif.
+        $hasSubscription = $value === null || (bool) $value;
         if (!$hasSubscription) {
             return false;
         }

@@ -35,12 +35,12 @@ class TenantsTable
                 TextColumn::make('domains.domain')
                     ->label('Domain')
                     ->formatStateUsing(fn ($state, $record) => $record->domains->pluck('domain')->join(', '))
-                    ->url(fn ($record) => optional($record->domains->first())->domain ? ('https://' . optional($record->domains->first())->domain) : null)
+                    ->url(fn ($record) => optional($record->domains->first())->domain ? (request()->getScheme() . '://' . optional($record->domains->first())->domain) : null)
                     ->openUrlInNewTab()
                     ->searchable(),
                 TextColumn::make('subscription.plan.name')
                     ->label('Subscription')
-                    ->placeholder('No Active Subscription'),
+                    ->placeholder(fn ($record) => $record->user?->canBypassSubscription() ? 'Bypass (Fitur Manual)' : 'No Active Subscription'),
                 ToggleColumn::make('is_active'),
                 TextColumn::make('created_at')
                     ->dateTime()
@@ -60,12 +60,15 @@ class TenantsTable
                     ->label('Sync Features')
                     ->icon('heroicon-o-arrow-path')
                     ->color('warning')
+                    ->visible(fn ($record) => (bool) $record->subscription_id)
                     ->requiresConfirmation()
                     ->modalHeading('Sinkronisasi Ulang Fitur')
                     ->modalDescription('Tindakan ini akan menghitung ulang seluruh limit fitur tenant berdasarkan Plan dan Addon terbarunya. Lanjutkan?')
                     ->action(function ($record) {
-                        // dd($record->subscription());
-                        // Asumsi $record adalah model Subscription
+                        if (!$record->subscription) {
+                            return;
+                        }
+
                         \App\Services\TenantManagerService::syncSubscriptionFeatures($record->subscription);
                         
                         \Filament\Notifications\Notification::make()

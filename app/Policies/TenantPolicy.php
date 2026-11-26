@@ -26,6 +26,10 @@ class TenantPolicy
     {
         $panel = \Filament\Facades\Filament::getCurrentPanel();
         if ($panel && $panel->getId() === 'portal') {
+            if ($authUser->canBypassSubscription()) {
+                return true;
+            }
+
             $activeSubscription = $authUser->getActiveSubscription();
             // \Illuminate\Support\Facades\Log::info('Cek Subscription: ', ['data' => $activeSubscription]);
 

@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
+use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -56,6 +57,18 @@ class User extends Authenticatable implements FilamentUser
         ];
     }
 
+    public function canBypassSubscription(): bool
+    {
+        $bypassRoles = (array) settingCentral('central_bypass_roles', ['super_admin']);
+
+        return !empty($bypassRoles) && $this->hasRole($bypassRoles);
+    }
+
+    public static function isBypassSubscriptionUser(?AuthenticatableContract $user): bool
+    {
+        return $user instanceof self && $user->canBypassSubscription();
+    }
+
     public function getActiveSubscription()
     {
         // Mengambil subscription user yang statusnya aktif, 
@@ -99,7 +112,7 @@ class User extends Authenticatable implements FilamentUser
     public function canAccessPanel(Panel $panel): bool
     {
         if ($panel->getId() === 'admin') {
-            return $this->hasVerifiedEmail() && $this->role === 'super_admin';
+            return $this->hasVerifiedEmail() && ($this->role === 'super_admin' || $this->canBypassSubscription());
         }
 
         if ($panel->getId() === 'portal') {
