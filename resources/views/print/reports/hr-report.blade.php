@@ -102,16 +102,23 @@
         }
     </style>
 </head>
+@php
+    $brandLogoUrl = tenant_brand_logo_url();
+    $primaryColor = tenant_primary_color() ?? '#2563eb';
+@endphp
 <body onload="window.print()">
     <div class="container">
         <div class="no-print" style="margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center;">
-            <button onclick="window.print()" style="padding: 8px 16px; cursor: pointer; background: #2563eb; color: #fff; border: none; border-radius: 4px; font-weight: bold;">
+            <button onclick="window.print()" style="padding: 8px 16px; cursor: pointer; background: {{ $primaryColor }}; color: #fff; border: none; border-radius: 4px; font-weight: bold;">
                 Cetak Dokumen
             </button>
             <span style="color: #666; font-size: 11px;">Gunakan browser print (Ctrl+P) untuk menyimpan sebagai PDF</span>
         </div>
 
         <div class="header">
+            @if ($brandLogoUrl)
+                <img src="{{ $brandLogoUrl }}" alt="{{ settingTenant('brand_name', 'Logo') }}" style="max-height: 48px; max-width: 180px; object-fit: contain; margin-bottom: 6px;">
+            @endif
             <h1>
                 {{ settingTenant('brand_name', 'SCHIENETREN') }}
             </h1>

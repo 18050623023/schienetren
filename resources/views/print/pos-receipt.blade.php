@@ -1,3 +1,7 @@
+@php
+    $brandLogoUrl = tenant_brand_logo_url();
+    $primaryColor = tenant_primary_color() ?? '#f59e0b';
+@endphp
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -122,7 +126,7 @@
                 font-family: sans-serif;
                 font-size: 12px;
                 padding: 6px 14px;
-                background: #f59e0b;
+                background: {{ $primaryColor }};
                 color: #fff;
                 border: none;
                 border-radius: 4px;
@@ -146,6 +150,9 @@
     </div>
 
     <div class="header">
+        @if ($brandLogoUrl)
+            <img src="{{ $brandLogoUrl }}" alt="{{ settingTenant('brand_name', 'Logo') }}" style="max-height: 44px; max-width: 55mm; object-fit: contain; margin: 0 auto 4px; display: block;">
+        @endif
         <div class="store-name">{{ $sale->branch?->name ?? settingTenant('brand_name', 'Schienetren Store') }}</div>
         @if($sale->branch?->address)
             <div class="store-info">{{ $sale->branch->address }}</div>

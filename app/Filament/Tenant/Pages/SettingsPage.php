@@ -9,6 +9,7 @@ use Filament\Pages\Page;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\ColorPicker;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\Textarea;
 use App\Models\Tenant\Setting;
@@ -26,6 +27,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class SettingsPage extends Page implements HasForms
@@ -60,6 +62,12 @@ class SettingsPage extends Page implements HasForms
             'default_longitude' => settingTenant('default_longitude', '112.749306'),
             'default_attendance_radius' => (int) settingTenant('default_attendance_radius', 10),
             'brand_name' => settingTenant('brand_name', 'Schienetren'),
+            'brand_logo' => settingTenant('brand_logo'),
+            'store_mode' => settingTenant('store_mode', 'service'),
+            'store_tagline' => settingTenant('store_tagline', ''),
+            'store_description' => settingTenant('store_description', ''),
+            'store_whatsapp' => settingTenant('store_whatsapp', ''),
+            'store_operating_hours' => settingTenant('store_operating_hours', ''),
             'default_client_name' => settingTenant('default_client_name', 'Pelanggan Umum'),
 
             // Struk Kasir & Nota Pengambilan & WhatsApp Template
@@ -120,17 +128,69 @@ class SettingsPage extends Page implements HasForms
                 ->icon(Heroicon::OutlinedBuildingStorefront)
                 ->schema([
                     Section::make('Identitas Brand & Tampilan')
-                        ->description('Konfigurasi nama toko dan warna tampilan website.')
-                        ->columns(3)
+                        ->description('Konfigurasi nama toko, logo brand, dan warna tema tenant.')
+                        ->columns(2)
                         ->schema([
                             TextInput::make('brand_name')
                                 ->label('Brand Name')
                                 ->placeholder('Schienetren'),
 
-
                             ColorPicker::make('color_primary')
-                                ->label('Warna Utama Website')
+                                ->label('Warna Utama Tenant')
+                                ->helperText('Otomatis diterapkan ke warna utama panel admin, halaman depan toko, dan halaman cek status.')
                                 ->nullable(),
+
+                            FileUpload::make('brand_logo')
+                                ->label('Logo Brand / Toko')
+                                ->image()
+                                ->disk('public')
+                                ->directory('images/branding')
+                                ->visibility('public')
+                                ->maxSize(2048)
+                                ->imagePreviewHeight('80')
+                                ->helperText('Format PNG, JPG, atau WebP (maks. 2 MB). Diterapkan ke panel admin, favicon, halaman depan toko, cek status, dan nota.')
+                                ->columnSpanFull()
+                                ->getUploadedFileNameForStorageUsing(fn($file) => 'Logo.' . $file->getClientOriginalExtension())
+                                ->nullable(),
+                        ]),
+
+                    Section::make('Halaman Depan Toko (Homepage)')
+                        ->description('Opsional — kustomisasi mode tampilan, teks pengenalan, kontak WhatsApp utama, dan jam operasional yang tampil di halaman publik toko Anda.')
+                        ->columns(2)
+                        ->schema([
+                            Select::make('store_mode')
+                                ->label('Mode Halaman Depan Toko')
+                                ->options([
+                                    'service' => 'Jasa Servis & Toko (Reparasi)',
+                                    'retail' => 'Toko Ritel / Non-Reparasi (Produk & Katalog)',
+                                ])
+                                ->default('service')
+                                ->required()
+                                ->helperText('Pilih "Toko Ritel / Non-Reparasi" untuk usaha seperti konter paket data, frozen food, atau toko produk agar bagian cek status servis & garansi perbaikan disembunyikan.')
+                                ->columnSpanFull(),
+
+                            TextInput::make('store_tagline')
+                                ->label('Tagline Singkat')
+                                ->placeholder('Solusi Servis Profesional & Sparepart Terpercaya')
+                                ->maxLength(120),
+
+                            TextInput::make('store_operating_hours')
+                                ->label('Jam Operasional')
+                                ->placeholder('Senin - Sabtu, 09.00 - 18.00 WIB')
+                                ->maxLength(100),
+
+                            TextInput::make('store_whatsapp')
+                                ->label('Nomor WhatsApp Utama')
+                                ->tel()
+                                ->prefix('+62')
+                                ->placeholder('81234567890')
+                                ->helperText('Jika dikosongkan, otomatis menggunakan nomor telepon cabang aktif pertama.'),
+
+                            Textarea::make('store_description')
+                                ->label('Deskripsi Singkat Toko')
+                                ->rows(3)
+                                ->columnSpanFull()
+                                ->placeholder('Layanan perbaikan perangkat cepat, transparan, bergaransi resmi, serta penyediaan sparepart berkualitas untuk kebutuhan Anda.'),
                         ]),
                 ]),
 
@@ -186,7 +246,7 @@ class SettingsPage extends Page implements HasForms
 
             Tab::make('Keuangan & COA')
                 ->icon(Heroicon::OutlinedBanknotes)
-                ->visible(fn () => tenant()->hasFeatureCode(\App\Enums\TenantFeature::FINANCE_ADVANCE))
+                ->visible(fn() => tenant()->hasFeatureCode(\App\Enums\TenantFeature::FINANCE_ADVANCE))
                 ->schema([
                     Section::make('Pemetaan Akun Keuangan & Akuntansi (Chart of Accounts)')
                         ->description('Pemetaan akun default untuk integrasi pembukuan otomatis (Jurnal Debit/Kredit dan Beban Operasional).')
@@ -194,9 +254,10 @@ class SettingsPage extends Page implements HasForms
                         ->schema([
                             Select::make('finance_account_cash')
                                 ->label('Akun Kas / Bank Utama')
-                                ->options(fn () => \App\Models\Tenant\FinanceAccount::all()
-                                    ->mapWithKeys(fn ($acc) => [$acc->id => "{$acc->code} - {$acc->name}"])
-                                    ->toArray()
+                                ->options(
+                                    fn() => \App\Models\Tenant\FinanceAccount::all()
+                                        ->mapWithKeys(fn($acc) => [$acc->id => "{$acc->code} - {$acc->name}"])
+                                        ->toArray()
                                 )
                                 ->searchable()
                                 ->nullable()
@@ -205,9 +266,10 @@ class SettingsPage extends Page implements HasForms
 
                             Select::make('finance_account_inventory')
                                 ->label('Akun Persediaan Barang')
-                                ->options(fn () => \App\Models\Tenant\FinanceAccount::all()
-                                    ->mapWithKeys(fn ($acc) => [$acc->id => "{$acc->code} - {$acc->name}"])
-                                    ->toArray()
+                                ->options(
+                                    fn() => \App\Models\Tenant\FinanceAccount::all()
+                                        ->mapWithKeys(fn($acc) => [$acc->id => "{$acc->code} - {$acc->name}"])
+                                        ->toArray()
                                 )
                                 ->searchable()
                                 ->nullable()
@@ -216,9 +278,10 @@ class SettingsPage extends Page implements HasForms
 
                             Select::make('finance_account_ap')
                                 ->label('Akun Hutang Usaha (AP)')
-                                ->options(fn () => \App\Models\Tenant\FinanceAccount::all()
-                                    ->mapWithKeys(fn ($acc) => [$acc->id => "{$acc->code} - {$acc->name}"])
-                                    ->toArray()
+                                ->options(
+                                    fn() => \App\Models\Tenant\FinanceAccount::all()
+                                        ->mapWithKeys(fn($acc) => [$acc->id => "{$acc->code} - {$acc->name}"])
+                                        ->toArray()
                                 )
                                 ->searchable()
                                 ->nullable()
@@ -227,9 +290,10 @@ class SettingsPage extends Page implements HasForms
 
                             Select::make('finance_account_revenue_repair')
                                 ->label('Akun Pendapatan Servis')
-                                ->options(fn () => \App\Models\Tenant\FinanceAccount::all()
-                                    ->mapWithKeys(fn ($acc) => [$acc->id => "{$acc->code} - {$acc->name}"])
-                                    ->toArray()
+                                ->options(
+                                    fn() => \App\Models\Tenant\FinanceAccount::all()
+                                        ->mapWithKeys(fn($acc) => [$acc->id => "{$acc->code} - {$acc->name}"])
+                                        ->toArray()
                                 )
                                 ->searchable()
                                 ->nullable()
@@ -238,9 +302,10 @@ class SettingsPage extends Page implements HasForms
 
                             Select::make('finance_account_salary_expense')
                                 ->label('Akun Beban Gaji Karyawan')
-                                ->options(fn () => \App\Models\Tenant\FinanceAccount::all()
-                                    ->mapWithKeys(fn ($acc) => [$acc->id => "{$acc->code} - {$acc->name}"])
-                                    ->toArray()
+                                ->options(
+                                    fn() => \App\Models\Tenant\FinanceAccount::all()
+                                        ->mapWithKeys(fn($acc) => [$acc->id => "{$acc->code} - {$acc->name}"])
+                                        ->toArray()
                                 )
                                 ->searchable()
                                 ->nullable()
@@ -249,9 +314,10 @@ class SettingsPage extends Page implements HasForms
 
                             Select::make('finance_account_general_expense')
                                 ->label('Akun Beban Operasional Umum')
-                                ->options(fn () => \App\Models\Tenant\FinanceAccount::all()
-                                    ->mapWithKeys(fn ($acc) => [$acc->id => "{$acc->code} - {$acc->name}"])
-                                    ->toArray()
+                                ->options(
+                                    fn() => \App\Models\Tenant\FinanceAccount::all()
+                                        ->mapWithKeys(fn($acc) => [$acc->id => "{$acc->code} - {$acc->name}"])
+                                        ->toArray()
                                 )
                                 ->searchable()
                                 ->nullable()
@@ -270,19 +336,19 @@ class SettingsPage extends Page implements HasForms
                             Select::make('tenant_bypass_roles')
                                 ->label('Role Pengecualian (Unlimited Access)')
                                 ->multiple()
-                                ->options(fn () => Role::pluck('name', 'name'))
+                                ->options(fn() => Role::pluck('name', 'name'))
                                 ->helperText('Role yang memiliki akses penuh untuk admin.'),
 
                             Select::make('tenant_cs_roles')
                                 ->label('Role Customer Service')
                                 ->multiple()
-                                ->options(fn () => Role::pluck('name', 'name'))
+                                ->options(fn() => Role::pluck('name', 'name'))
                                 ->helperText('Role untuk customer service.'),
 
                             Select::make('tenant_technical_roles')
                                 ->label('Role Technical Support')
                                 ->multiple()
-                                ->options(fn () => Role::pluck('name', 'name'))
+                                ->options(fn() => Role::pluck('name', 'name'))
                                 ->helperText('Role untuk teknisi.'),
                         ]),
 
@@ -404,11 +470,13 @@ class SettingsPage extends Page implements HasForms
     public function save(): void
     {
         $data = $this->form->getState();
+        $oldLogo = Setting::where('key', 'brand_logo')->first()?->value;
+        $newLogo = $data['brand_logo'] ?? null;
 
         foreach ($data as $key => $value) {
             if (str_starts_with($key, 'feature_toggle_')) {
                 $featureCode = str_replace('feature_toggle_', '', $key);
-                
+
                 // Simpan state on/off tenant secara mandiri
                 FeatureToggle::updateOrCreate(
                     ['feature_code' => $featureCode],
@@ -421,6 +489,12 @@ class SettingsPage extends Page implements HasForms
                 );
             }
         }
+
+        if (is_string($oldLogo) && $oldLogo !== '' && $oldLogo !== $newLogo && Storage::disk('public')->exists($oldLogo)) {
+            Storage::disk('public')->delete($oldLogo);
+        }
+
+        settingTenant('brand_logo', null, true);
 
         Notification::make()
             ->title('Pengaturan berhasil disimpan')

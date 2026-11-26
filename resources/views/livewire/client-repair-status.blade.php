@@ -1,8 +1,15 @@
+@php
+    $brandName = trim((string) settingTenant('brand_name', '')) ?: 'Service Center';
+    $brandLogoUrl = tenant_brand_logo_url();
+@endphp
 <div class="min-h-screen bg-gray-50 dark:bg-gray-900 py-8 px-4 sm:px-6 lg:px-8">
     @if(!$searched || !$repair)
         <div class="max-w-md mx-auto w-full space-y-8 bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-xl">
             <div class="text-center">
-                <h2 class="mt-6 text-3xl font-extrabold text-gray-900 dark:text-white">
+                @if ($brandLogoUrl)
+                    <img src="{{ $brandLogoUrl }}" alt="{{ $brandName }}" class="mx-auto h-12 w-auto max-w-[180px] object-contain">
+                @endif
+                <h2 class="mt-4 text-3xl font-extrabold text-gray-900 dark:text-white">
                     Cek Status Reparasi
                 </h2>
                 <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
@@ -44,7 +51,10 @@
     @else
         <!-- Header Toko -->
         <div class="max-w-6xl mx-auto bg-white dark:bg-gray-800 rounded-2xl shadow-sm p-6 mb-6 text-center border border-gray-100 dark:border-gray-700">
-            <h2 class="text-2xl font-extrabold text-gray-900 dark:text-white uppercase tracking-tight">{{ $repair->branch?->name ?? 'SCHIENE TREN KOMPUTER' }}</h2>
+            @if ($brandLogoUrl)
+                <img src="{{ $brandLogoUrl }}" alt="{{ $brandName }}" class="mx-auto mb-3 h-12 w-auto max-w-[180px] object-contain">
+            @endif
+            <h2 class="text-2xl font-extrabold text-gray-900 dark:text-white uppercase tracking-tight">{{ $repair->branch?->name ?? $brandName }}</h2>
             <p class="text-gray-500 dark:text-gray-400 text-sm mt-2 flex items-center justify-center gap-1">
                 <x-heroicon-o-map-pin class="w-4 h-4 text-danger-500" /> {{ $repair->branch?->address ?? 'Pusat Layanan Servis' }}
             </p>

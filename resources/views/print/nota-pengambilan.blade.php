@@ -83,13 +83,20 @@
         }
     </style>
 </head>
+@php
+    $brandLogoUrl = tenant_brand_logo_url();
+    $primaryColor = tenant_primary_color() ?? '#f59e0b';
+@endphp
 <body onload="window.print()">
     <div class="container">
         <div class="no-print" style="margin-bottom: 20px;">
-            <button onclick="window.print()" style="padding: 10px 20px; cursor: pointer;">Cetak Nota</button>
+            <button onclick="window.print()" style="padding: 10px 20px; cursor: pointer; background: {{ $primaryColor }}; color: #fff; border: none; border-radius: 4px; font-weight: bold;">Cetak Nota</button>
         </div>
 
         <div class="header">
+            @if ($brandLogoUrl)
+                <img src="{{ $brandLogoUrl }}" alt="{{ settingTenant('brand_name', 'Logo') }}" style="max-height: 52px; max-width: 180px; object-fit: contain; margin-bottom: 6px;">
+            @endif
             <h1>NOTA PENGAMBILAN & GARANSI</h1>
             <p>{{ $repair->branch?->name ?? settingTenant('brand_name', 'Cabang Utama') }}</p>
         </div>

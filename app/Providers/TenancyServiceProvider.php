@@ -140,6 +140,30 @@ class TenancyServiceProvider extends ServiceProvider
         });
 
 
+        Event::listen(\Stancl\Tenancy\Events\TenancyBootstrapped::class, function () {
+            config([
+                'filesystems.disks.public.url' => '/tenancy/assets',
+            ]);
+            \Illuminate\Support\Facades\Storage::forgetDisk('public');
+
+            if ($primary = tenant_primary_color()) {
+                \Filament\Support\Facades\FilamentColor::register([
+                    'primary' => $primary,
+                ]);
+            }
+        });
+
+        Event::listen(\Stancl\Tenancy\Events\RevertedToCentralContext::class, function () {
+            config([
+                'filesystems.disks.public.url' => rtrim((string) config('app.url'), '/') . '/storage',
+            ]);
+            \Illuminate\Support\Facades\Storage::forgetDisk('public');
+
+            \Filament\Support\Facades\FilamentColor::register([
+                'primary' => \Filament\Support\Colors\Color::Amber,
+            ]);
+        });
+
         Event::listen(InitializingTenancy::class, function (InitializingTenancy $event) {
             $tenant = $event->tenancy->tenant;
 

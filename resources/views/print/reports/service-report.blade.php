@@ -119,18 +119,25 @@
         }
     </style>
 </head>
+@php
+    $brandLogoUrl = tenant_brand_logo_url();
+    $primaryColor = tenant_primary_color() ?? '#2563eb';
+@endphp
 <body>
     <div class="container">
         {{-- Tombol Cetak Browser --}}
         <div class="no-print" style="margin-bottom: 16px; text-align: right;">
-            <button onclick="window.print()" style="padding: 6px 14px; font-size: 12px; cursor: pointer; background: #2563eb; color: #fff; border: none; border-radius: 4px;">
+            <button onclick="window.print()" style="padding: 6px 14px; font-size: 12px; cursor: pointer; background: {{ $primaryColor }}; color: #fff; border: none; border-radius: 4px;">
                 Cetak / Simpan PDF
             </button>
         </div>
 
         {{-- Header Dokumen --}}
         <div class="header">
-            <h1>{{ tenant('name') ?? 'SCHIENETREN SERVICE & REPAIR' }}</h1>
+            @if ($brandLogoUrl)
+                <img src="{{ $brandLogoUrl }}" alt="{{ settingTenant('brand_name', 'Logo') }}" style="max-height: 48px; max-width: 180px; object-fit: contain; margin-bottom: 6px;">
+            @endif
+            <h1>{{ settingTenant('brand_name') ?: (tenant('name') ?? 'SCHIENETREN SERVICE & REPAIR') }}</h1>
             <h2>
                 LAPORAN 
                 {{ match($tab) {

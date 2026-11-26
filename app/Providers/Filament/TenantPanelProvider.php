@@ -60,6 +60,9 @@ class TenantPanelProvider extends PanelProvider
             ->login()
             // ->userMenu(position: UserMenuPosition::Sidebar)
             ->brandName(fn() => settingTenant('brand_name', 'Schienetren'))
+            ->brandLogo(fn() => tenant_brand_logo_url())
+            ->brandLogoHeight('2.25rem')
+            ->favicon(fn() => tenant_brand_logo_url())
             ->userMenuItems([
                 'profile' => fn(Action $action) => $action->label(Auth::user()?->name),
             ])
