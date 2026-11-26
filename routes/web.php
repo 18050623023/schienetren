@@ -5,9 +5,34 @@ use Illuminate\Support\Facades\Route;
 foreach (config('tenancy.central_domains', []) as $domain) {
     Route::domain($domain)->group(function () {
         Route::get('/', function () {
-            $rawPlans = \App\Models\Plan::with('planFeatures.feature')->where('is_active', true)->get();
+            $rawPlans = \App\Models\Plan::with('planFeatures.feature')
+                ->withCount([
+                    'subscriptions' => fn ($query) => $query->whereNotIn('status', ['pending', 'cancelled']),
+                ])
+                ->where('is_active', true)
+                ->get();
             $plans = \App\Services\BillingService::formatPlansForCards($rawPlans, false);
-            return view('welcome', compact('plans'));
+
+            $popularPlanId = $rawPlans
+                ->filter(fn ($plan) => $plan->subscriptions_count > 0)
+                ->sortByDesc(fn ($plan) => [$plan->subscriptions_count, (float) $plan->price])
+                ->first()
+                ?->id;
+
+            $portalPrimary = filament()->getPanel('portal')?->getColors()['primary']
+                ?? \Filament\Support\Colors\Color::Purple;
+
+            $primaryPalette = is_string($portalPrimary)
+                ? \Filament\Support\Colors\Color::generatePalette($portalPrimary)
+                : array_map(
+                    fn ($shade) => is_string($shade) ? \Filament\Support\Colors\Color::convertToOklch($shade) : $shade,
+                    $portalPrimary
+                );
+
+            $rawBrand = (string) settingCentral('brand_name', config('app.name', 'Schienetren'));
+            $brandName = trim(preg_replace('/\s+Central$/i', '', $rawBrand)) ?: 'Schienetren';
+
+            return view('welcome', compact('plans', 'popularPlanId', 'primaryPalette', 'brandName'));
         });
     });
 }
