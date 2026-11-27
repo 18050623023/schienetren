@@ -43,9 +43,9 @@ document.addEventListener('alpine:init', () => {
             // Fix bug icon Leaflet
             delete L.Icon.Default.prototype._getIconUrl;
             L.Icon.Default.mergeOptions({
-                iconUrl: '/storage/images/leaflet/marker-icon.png',
-                iconRetinaUrl: '/storage/images/leaflet/marker-icon-2x.png',
-                shadowUrl: '/storage/images/leaflet/marker-shadow.png',
+                iconUrl: '/images/leaflet/marker-icon.png',
+                iconRetinaUrl: '/images/leaflet/marker-icon-2x.png',
+                shadowUrl: '/images/leaflet/marker-shadow.png',
             });
 
             // 2. Render Element Awal

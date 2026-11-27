@@ -97,6 +97,54 @@ services:
       retries: 3
       start_period: 15s
 
+  scheduler:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    command: ["php", "artisan", "schedule:work"]
+    stop_signal: SIGTERM
+    stop_grace_period: 60s
+    environment:
+      - APP_NAME=${APP_NAME:-Schienetren}
+      - APP_ENV=${APP_ENV:-production}
+      - APP_KEY=${APP_KEY}
+      - APP_DEBUG=${APP_DEBUG:-false}
+      - APP_URL=${APP_URL}
+      - APP_LOCALE=${APP_LOCALE:-id}
+      - APP_FALLBACK_LOCALE=${APP_FALLBACK_LOCALE:-en}
+      - LOG_CHANNEL=${LOG_CHANNEL:-stderr}
+      - LOG_LEVEL=${LOG_LEVEL:-warning}
+      - DB_CONNECTION=${DB_CONNECTION:-mysql}
+      - DB_HOST=${DB_HOST}
+      - DB_PORT=${DB_PORT:-3306}
+      - DB_DATABASE=${DB_DATABASE}
+      - DB_USERNAME=${DB_USERNAME}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - SESSION_DRIVER=${SESSION_DRIVER:-database}
+      - SESSION_CONNECTION=${SESSION_CONNECTION:-mysql}
+      - CACHE_STORE=${CACHE_STORE:-database}
+      - QUEUE_CONNECTION=${QUEUE_CONNECTION:-database}
+      - FILESYSTEM_DISK=${FILESYSTEM_DISK:-local}
+      - TENANCY_CENTRAL_DOMAIN=${TENANCY_CENTRAL_DOMAIN}
+      - TENANCY_CENTRAL_DOMAINS=${TENANCY_CENTRAL_DOMAINS:-}
+      - TENANCY_BASE_DOMAIN=${TENANCY_BASE_DOMAIN:-}
+      - AUTORUN_ENABLED=false
+    volumes:
+      - schienetren_storage:/var/www/html/storage
+    networks:
+      - default
+      - coolify
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "healthcheck-schedule"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
 volumes:
   schienetren_storage:
 
