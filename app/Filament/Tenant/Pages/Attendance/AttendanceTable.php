@@ -5,7 +5,6 @@ namespace App\Filament\Tenant\Pages\Attendance;
 use App\Filament\Tenant\Pages\AttendancePage;
 use App\Models\Tenant\Attendance;
 use Carbon\Carbon;
-use Filament\Tables;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;

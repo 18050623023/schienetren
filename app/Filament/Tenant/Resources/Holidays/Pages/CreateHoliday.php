@@ -2,10 +2,8 @@
 
 namespace App\Filament\Tenant\Resources\Holidays\Pages;
 
-use App\Filament\Tenant\Resources\Holidays\Actions\HolidayService;
 use App\Filament\Tenant\Resources\Holidays\HolidayResource;
 use App\Models\Tenant\Holiday;
-use App\Models\Tenant\HolidayTemplate;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;

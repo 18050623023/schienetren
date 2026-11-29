@@ -3,7 +3,6 @@
 namespace App\Filament\Admin\Resources\PaymentConfirmations;
 
 use App\Filament\Admin\Resources\PaymentConfirmations\Pages\CreatePaymentConfirmation;
-use App\Filament\Admin\Resources\PaymentConfirmations\Pages\EditPaymentConfirmation;
 use App\Filament\Admin\Resources\PaymentConfirmations\Pages\ListPaymentConfirmations;
 use App\Filament\Admin\Resources\PaymentConfirmations\Schemas\PaymentConfirmationForm;
 use App\Filament\Admin\Resources\PaymentConfirmations\Tables\PaymentConfirmationsTable;

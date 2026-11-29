@@ -6,7 +6,6 @@ use App\Enums\TenantFeature;
 use App\Filament\Tenant\Resources\SkillEmployees\Pages\CreateSkillEmployee;
 use App\Filament\Tenant\Resources\SkillEmployees\Pages\EditSkillEmployee;
 use App\Filament\Tenant\Resources\SkillEmployees\Pages\ListSkillEmployees;
-use App\Filament\Tenant\Resources\SkillEmployees\RelationManagers\SkillSpecializationRelationManager;
 use App\Filament\Tenant\Resources\SkillEmployees\Schemas\SkillEmployeeForm;
 use App\Filament\Tenant\Resources\SkillEmployees\Tables\SkillEmployeesTable;
 use App\Models\Tenant\SkillEmployee;

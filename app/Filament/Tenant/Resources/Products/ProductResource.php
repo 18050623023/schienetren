@@ -6,7 +6,6 @@ use App\Filament\Clusters\Stocks\StocksCluster;
 use App\Filament\Tenant\Resources\Products\Pages\CreateProduct;
 use App\Filament\Tenant\Resources\Products\Pages\EditProduct;
 use App\Filament\Tenant\Resources\Products\Pages\ListProducts;
-use App\Filament\Tenant\Resources\Products\Pages\ViewStock;
 use App\Filament\Tenant\Resources\Products\Schemas\ProductForm;
 use App\Filament\Tenant\Resources\Products\Tables\ProductsTable;
 use App\Models\Tenant\Product;

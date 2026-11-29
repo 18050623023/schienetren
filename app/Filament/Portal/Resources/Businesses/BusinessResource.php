@@ -7,7 +7,6 @@ use App\Filament\Portal\Resources\Businesses\Pages\EditBusiness;
 use App\Filament\Portal\Resources\Businesses\Pages\ListBusinesses;
 use App\Filament\Portal\Resources\Businesses\Schemas\BusinessForm;
 use App\Filament\Portal\Resources\Businesses\Tables\BusinessesTable;
-use App\Models\Business;
 use App\Models\Tenant;
 use BackedEnum;
 use Filament\Resources\Resource;

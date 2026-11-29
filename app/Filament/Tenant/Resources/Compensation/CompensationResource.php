@@ -8,7 +8,6 @@ use App\Filament\Tenant\Resources\Compensation\Pages\EditCompensation;
 use App\Filament\Tenant\Resources\Compensation\Pages\ListCompensation;
 use App\Filament\Tenant\Resources\Compensation\RelationManagers\AssignmentsRelationManager;
 use App\Filament\Tenant\Resources\Compensation\RelationManagers\ComponentsRelationManager;
-use App\Filament\Tenant\Resources\Compensation\RelationManagers\PackageComponentsRelationManager;
 use App\Filament\Tenant\Resources\Compensation\Schemas\CompensationForm;
 use App\Filament\Tenant\Resources\Compensation\Tables\CompensationTable;
 use App\Models\Tenant\CompensationPackage;

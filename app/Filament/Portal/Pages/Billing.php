@@ -6,7 +6,6 @@ use Filament\Pages\Page;
 use App\Models\Invoice;
 use App\Models\Plan;
 use App\Models\Addon;
-use App\Models\PaymentMethod;
 use App\Models\Subscription;
 use BackedEnum;
 use UnitEnum;

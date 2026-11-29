@@ -2,7 +2,6 @@
 
 namespace App\Providers\Filament;
 
-use App\Filament\Schemas\Components\BranchSwitcher;
 use App\Filament\Tenant\Pages\Dashboard\Dashboard as PagesDashboard;
 use App\Filament\Tenant\Pages\Auth\CustomEditProfile;
 use App\Filament\Tenant\Widgets\WelcomeTenantWidget;
@@ -34,7 +33,6 @@ use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
-use Saade\FilamentFullCalendar\FilamentFullCalendarPlugin;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
 use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
 use Stancl\Tenancy\Middleware\ScopeSessions;

@@ -2,7 +2,6 @@
 
 namespace App\Filament\Portal\Pages\Auth;
 
-use Filament\Forms\Components\Component;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\TextInput;
 use Filament\Auth\Pages\Register as BaseRegister;

@@ -3,7 +3,6 @@
 namespace App\Filament\Tenant\Widgets;
 
 use App\Enums\TenantFeature;
-use App\Filament\Tenant\Resources\EmployeeLeaveBalances\EmployeeLeaveBalanceResource;
 use App\Filament\Tenant\Resources\LeaveRequests\LeaveRequestResource;
 use App\Models\Tenant\EmployeeLeaveBalance;
 use App\Models\Tenant\Employee;
