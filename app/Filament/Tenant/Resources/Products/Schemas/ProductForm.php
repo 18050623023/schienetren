@@ -34,10 +34,13 @@ class ProductForm
                     ->searchable()
                     ->required()
                     ->reactive()
+                    ->default('product')
                     ->options([
                         'product' => 'Product',
                         'service' => 'Service',
-                    ]),
+                    ])
+                    ->hidden(fn (): bool => tenant_is_retail())
+                    ->dehydrated(true),
                 FileUpload::make('image')
                     ->columnSpan(2)
                     ->image()       // ini agar hanya menerima gambar
@@ -122,6 +125,7 @@ class ProductForm
 
                         Select::make('compatibleModels')
                             ->label('Kompatibel Untuk')
+                            ->visible(fn (): bool => tenant_has_service_module())
                             ->multiple()
                             ->searchable()
                             ->preload()

@@ -2,8 +2,13 @@
 
 namespace App\Filament\Tenant\Pages;
 
+use App\Enums\TenantFeature;
 use App\Filament\Forms\Components\GeofenceMap;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Utilities\Get;
+use Illuminate\Support\Collection;
+use Illuminate\Support\HtmlString;
 
 // use Filament\Forms\Form;
 use Filament\Forms\Components\TextInput;
@@ -63,7 +68,7 @@ class SettingsPage extends Page implements HasForms
             'default_attendance_radius' => (int) settingTenant('default_attendance_radius', 10),
             'brand_name' => settingTenant('brand_name', 'Schienetren'),
             'brand_logo' => settingTenant('brand_logo'),
-            'store_mode' => settingTenant('store_mode', 'service'),
+            'store_mode' => tenant_store_mode(),
             'store_tagline' => settingTenant('store_tagline', ''),
             'store_description' => settingTenant('store_description', ''),
             'store_whatsapp' => settingTenant('store_whatsapp', ''),
@@ -86,12 +91,11 @@ class SettingsPage extends Page implements HasForms
             'finance_account_general_expense' => $this->getValidAccountId('finance_account_general_expense', 7),
         ];
 
-        // Ambil semua lisensi fitur (limit & boolean) yang di-push dari pusat
+        // Ambil hanya fitur yang tersedia/aktif dari Central (serta sesuai store_mode tenant)
+        $featureLimits = $this->getAvailableFeatureLimits();
         try {
-            $featureLimits = FeatureLimit::all();
             $featureToggles = FeatureToggle::pluck('is_enabled', 'feature_code')->toArray();
         } catch (\Throwable $e) {
-            $featureLimits = collect();
             $featureToggles = [];
         }
 
@@ -103,24 +107,88 @@ class SettingsPage extends Page implements HasForms
         $this->form->fill($settings);
     }
 
-    public function form(Schema $schema): Schema
+    /**
+     * Ambil daftar fitur dari tenant_feature_limits yang benar-benar tersedia dari Central
+     * dan kompatibel dengan store_mode tenant saat ini.
+     */
+    public function getAvailableFeatureLimits(): Collection
     {
         try {
-            $featureLimits = FeatureLimit::all();
+            $limits = FeatureLimit::where('is_expired', false)->get();
         } catch (\Throwable $e) {
-            $featureLimits = collect();
+            return collect();
         }
-        $featureToggleComponents = [];
 
-        foreach ($featureLimits as $limit) {
-            $label = Str::title(str_replace('_', ' ', $limit->feature_code));
-            // Tambahkan keterangan limit di label jika dia tipe limit
-            if ($limit->feature_type === 'limit' && $limit->max_value) {
-                $label .= " (Max: {$limit->max_value})";
+        return $limits->filter(function (FeatureLimit $limit): bool {
+            $enum = TenantFeature::tryFrom($limit->feature_code);
+            if (tenant_is_retail() && $enum?->isServiceOnly()) {
+                return false;
             }
 
-            $featureToggleComponents[] = Toggle::make('feature_toggle_' . $limit->feature_code)
+            $raw = strtolower(trim((string) ($limit->max_value ?? '')));
+            if ($limit->feature_type === 'boolean') {
+                return in_array($raw, ['1', 'true'], true);
+            }
+
+            return !in_array($raw, ['0', 'false'], true);
+        })->values();
+    }
+
+    public function form(Schema $schema): Schema
+    {
+        $featureLimits = $this->getAvailableFeatureLimits();
+        $availableFeatureCodes = $featureLimits->pluck('feature_code')->all();
+        $featureToggleComponents = [];
+
+        if (count($availableFeatureCodes) > 0) {
+            $featureToggleComponents[] = TextEntry::make('core_module_warning')
+                ->hiddenLabel()
+                ->columnSpanFull()
+                ->visible(function (Get $get) use ($availableFeatureCodes): bool {
+                    if (tenant_is_retail() && in_array(TenantFeature::POS->value, $availableFeatureCodes, true)) {
+                        return !filter_var($get('feature_toggle_' . TenantFeature::POS->value), FILTER_VALIDATE_BOOLEAN);
+                    }
+
+                    if (tenant_has_service_module() && in_array(TenantFeature::MAX_MONTHLY_REPAIR->value, $availableFeatureCodes, true)) {
+                        return !filter_var($get('feature_toggle_' . TenantFeature::MAX_MONTHLY_REPAIR->value), FILTER_VALIDATE_BOOLEAN);
+                    }
+
+                    return false;
+                })
+                ->state(function (): HtmlString {
+                    $message = tenant_is_retail()
+                        ? 'Peringatan: Anda menonaktifkan fitur <strong>Kasir Penjualan Ritel (POS)</strong>. POS adalah modul inti untuk Toko Ritel — tanpa POS, menu kasir penjualan tidak akan tersedia.'
+                        : 'Peringatan: Anda menonaktifkan <strong>Maksimal Servis per Bulan</strong>. Menonaktifkan fitur ini akan menghentikan pembuatan tiket servis baru.';
+
+                    return new HtmlString(
+                        '<div class="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-600/50 dark:bg-amber-950/40 dark:text-amber-200">'
+                        . $message
+                        . '</div>'
+                    );
+                });
+        }
+
+        foreach ($featureLimits as $limit) {
+            $enum = TenantFeature::tryFrom($limit->feature_code);
+            $label = $enum?->getLabel() ?? Str::title(str_replace('_', ' ', $limit->feature_code));
+            // Tambahkan keterangan limit di label jika dia tipe limit
+            if ($limit->feature_type === 'limit' && $limit->max_value !== null && $limit->max_value !== '') {
+                $displayMax = strtolower((string) $limit->max_value) === 'unlimited' ? 'Unlimited' : $limit->max_value;
+                $label .= " (Max: {$displayMax})";
+            }
+
+            $toggle = Toggle::make('feature_toggle_' . $limit->feature_code)
                 ->label($label);
+
+            if ($enum) {
+                $toggle->helperText($enum->getDescription());
+            }
+
+            if (in_array($limit->feature_code, [TenantFeature::POS->value, TenantFeature::MAX_MONTHLY_REPAIR->value], true)) {
+                $toggle->live();
+            }
+
+            $featureToggleComponents[] = $toggle;
         }
 
         $tabs = [
@@ -159,14 +227,15 @@ class SettingsPage extends Page implements HasForms
                         ->columns(2)
                         ->schema([
                             Select::make('store_mode')
-                                ->label('Mode Halaman Depan Toko')
+                                ->label('Mode Toko / Jenis Bisnis')
                                 ->options([
                                     'service' => 'Jasa Servis & Toko (Reparasi)',
-                                    'retail' => 'Toko Ritel / Non-Reparasi (Produk & Katalog)',
+                                    'retail' => 'Toko Ritel / Non-Reparasi (Produk & Kasir)',
                                 ])
-                                ->default('service')
-                                ->required()
-                                ->helperText('Pilih "Toko Ritel / Non-Reparasi" untuk usaha seperti konter paket data, frozen food, atau toko produk agar bagian cek status servis & garansi perbaikan disembunyikan.')
+                                ->default(fn (): string => tenant_store_mode())
+                                ->disabled()
+                                ->dehydrated(false)
+                                ->helperText('Jenis bisnis ditentukan dari Central Panel dan bersifat permanen (read-only).')
                                 ->columnSpanFull(),
 
                             TextInput::make('store_tagline')
@@ -208,6 +277,7 @@ class SettingsPage extends Page implements HasForms
                             TextInput::make('repair_prefix')
                                 ->label('Prefix Servis / Repair')
                                 ->placeholder('REP')
+                                ->visible(fn (): bool => tenant_has_service_module())
                                 ->helperText('Contoh: REP -> REP-CABANG-000001'),
                             TextInput::make('po_prefix')
                                 ->label('Prefix Purchase Order (PO)')
@@ -240,6 +310,7 @@ class SettingsPage extends Page implements HasForms
                             TextInput::make('pay_repair_prefix')
                                 ->label('Prefix Pelunasan Tagihan Servis')
                                 ->placeholder('PAY')
+                                ->visible(fn (): bool => tenant_has_service_module())
                                 ->helperText('Contoh: PAY -> PAY-20261018-XXXX'),
                         ]),
                 ]),
@@ -290,6 +361,7 @@ class SettingsPage extends Page implements HasForms
 
                             Select::make('finance_account_revenue_repair')
                                 ->label('Akun Pendapatan Servis')
+                                ->visible(fn (): bool => tenant_has_service_module())
                                 ->options(
                                     fn() => \App\Models\Tenant\FinanceAccount::all()
                                         ->mapWithKeys(fn($acc) => [$acc->id => "{$acc->code} - {$acc->name}"])
@@ -347,6 +419,7 @@ class SettingsPage extends Page implements HasForms
 
                             Select::make('tenant_technical_roles')
                                 ->label('Role Technical Support')
+                                ->visible(fn (): bool => tenant_has_service_module())
                                 ->multiple()
                                 ->options(fn() => Role::pluck('name', 'name'))
                                 ->helperText('Role untuk teknisi.'),
@@ -403,6 +476,7 @@ class SettingsPage extends Page implements HasForms
 
                     Section::make('Nota Pengambilan & Garansi Servis')
                         ->description('Format syarat & ketentuan klaim garansi pada cetak nota pengambilan unit servis.')
+                        ->visible(fn (): bool => tenant_has_service_module())
                         ->columns(2)
                         ->schema([
                             TextInput::make('repair_uncollected_days_limit')
@@ -419,6 +493,7 @@ class SettingsPage extends Page implements HasForms
 
                     Section::make('Template WhatsApp Pengingat Tagihan')
                         ->description('Format template pesan otomatis saat staf mengirim tagihan piutang via WA.')
+                        ->visible(fn (): bool => tenant_has_service_module())
                         ->schema([
                             Textarea::make('repair_whatsapp_reminder_template')
                                 ->label('Pesan WhatsApp')
@@ -428,18 +503,18 @@ class SettingsPage extends Page implements HasForms
                 ]),
         ];
 
-        if (count($featureToggleComponents) > 0) {
+        if (count($availableFeatureCodes) > 0) {
             $tabs[] = Tab::make('Fitur & Modul')
                 ->icon(Heroicon::OutlinedPuzzlePiece)
                 ->schema([
                     Section::make('Feature Configuration')
-                        ->description('Aktifkan atau nonaktifkan modul/fitur yang ingin digunakan oleh cabang ini.')
+                        ->description('Aktifkan atau nonaktifkan modul/fitur yang tersedia dari paket Anda untuk tenant ini.')
                         ->headerActions([
                             \Filament\Actions\Action::make('selectAllFeatures')
                                 ->label('Select All')
                                 ->icon('heroicon-o-check-circle')
-                                ->action(function ($set) {
-                                    foreach (FeatureLimit::pluck('feature_code') as $code) {
+                                ->action(function ($set) use ($availableFeatureCodes) {
+                                    foreach ($availableFeatureCodes as $code) {
                                         $set('feature_toggle_' . $code, true);
                                     }
                                 }),
@@ -447,8 +522,8 @@ class SettingsPage extends Page implements HasForms
                                 ->label('Deselect All')
                                 ->icon('heroicon-o-x-circle')
                                 ->color('danger')
-                                ->action(function ($set) {
-                                    foreach (FeatureLimit::pluck('feature_code') as $code) {
+                                ->action(function ($set) use ($availableFeatureCodes) {
+                                    foreach ($availableFeatureCodes as $code) {
                                         $set('feature_toggle_' . $code, false);
                                     }
                                 }),

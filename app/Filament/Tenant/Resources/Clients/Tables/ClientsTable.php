@@ -38,7 +38,8 @@ class ClientsTable
                 TrashedFilter::make(),
             ])
             ->recordActions([
-                \App\Filament\Tenant\Resources\Clients\Actions\ClientHistoryAction::make(Action::class, 'history'),
+                \App\Filament\Tenant\Resources\Clients\Actions\ClientHistoryAction::make(Action::class, 'history')
+                    ->visible(fn (): bool => tenant_has_service_module()),
                 RestoreAction::make(),
                 ForceDeleteAction::make(),
                 EditAction::make(),

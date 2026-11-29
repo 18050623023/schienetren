@@ -69,7 +69,7 @@ class TenantLandingPageService
 
     public function isRetailMode(): bool
     {
-        return settingTenant('store_mode', 'service') === 'retail';
+        return tenant_is_retail();
     }
 
     /**
