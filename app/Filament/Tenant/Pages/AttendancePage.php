@@ -25,8 +25,6 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
 
-use function PHPUnit\Framework\isFinite;
-
 class AttendancePage extends Page implements HasForms, HasTable
 {
     use InteractsWithForms;
@@ -62,10 +60,7 @@ class AttendancePage extends Page implements HasForms, HasTable
 
     public function __construct()
     {
-
-        // $this->loggedAt = now();
-        // $this->loggedAt = Carbon::parse('20:15:00');
-        $this->loggedAt = Carbon::parse('08:13:00');
+        $this->loggedAt = now();
         $this->resetCurrentAssignmentAndAttendance();
     }
 
