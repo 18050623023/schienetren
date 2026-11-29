@@ -15,12 +15,16 @@ class Dashboard extends PagesDashboard
 
     public function mount()
     {
+        if (tenant_is_retail()) {
+            return redirect()->to(RetailOwnerDashboard::getUrl());
+        }
+
         $user = Auth::user();
 
         if ($user->hasRole(settingTenant('tenant_bypass_roles', ['owner']))) {
             return redirect()->to(OwnerDashboard::getUrl());
         }
-        
+
         if ($user->hasRole(settingTenant('tenant_cs_roles', ['customer_service']))) {
             return redirect()->to(CsDashboard::getUrl());
         }
