@@ -23,11 +23,15 @@ class BillingService
 
             $featuresArray = $featuresRelation?->filter(fn($pf) => $pf->feature)
                 ->mapWithKeys(function ($pf) {
+                    $featureEnum = \App\Enums\TenantFeature::tryFrom($pf->feature->code);
+
                     return [
                         $pf->feature->code => [
                             'value' => $pf->value,
                             'name'  => $pf->feature->name,
                             'type'  => $pf->feature->type,
+                            'description' => $pf->feature->description ?: $featureEnum?->getDescription(),
+                            'service_only' => $featureEnum?->isServiceOnly() ?? false,
                         ]
                     ];
                 })->toArray() ?? [];

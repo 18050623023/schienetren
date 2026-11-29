@@ -32,6 +32,12 @@ class TenantsTable
                     ->searchable(),
                 TextColumn::make('business_name')
                     ->searchable(),
+                TextColumn::make('store_mode')
+                    ->label('Mode Toko')
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state): string => $state === 'retail' ? 'Retail' : 'Service')
+                    ->color(fn (?string $state): string => $state === 'retail' ? 'info' : 'warning')
+                    ->sortable(),
                 TextColumn::make('domains.domain')
                     ->label('Domain')
                     ->formatStateUsing(fn ($state, $record) => $record->domains->pluck('domain')->join(', '))

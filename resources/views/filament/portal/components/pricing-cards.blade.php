@@ -154,17 +154,32 @@
                             $featureName = is_array($value) && isset($value['name']) ? $value['name'] : Str::headline($key);
                             $featureValue = is_array($value) && isset($value['value']) ? $value['value'] : $value;
                             $featureType = is_array($value) && isset($value['type']) ? $value['type'] : null;
+                            $featureDescription = is_array($value) ? ($value['description'] ?? null) : null;
+                            $isServiceOnly = is_array($value) && !empty($value['service_only']);
                         @endphp
                         @if($key === 'addon_key')
                             <span><span style="font-weight: 500;">Addon:</span> {{ is_string($featureValue) ? Str::headline($featureValue) : $featureValue }}</span>
                         @else
-                            <span><span style="font-weight: 500;">{{ $featureName }}:</span> 
-                            @if(is_bool($featureValue) || $featureType === 'boolean')
-                                {{ (bool)$featureValue ? 'Yes' : 'No' }}
-                            @else
-                                {{ $featureValue }}
-                            @endif
-                            </span>
+                            <div style="display: flex; flex-direction: column; gap: 0.125rem;">
+                                <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.375rem;">
+                                    <span>
+                                        <span style="font-weight: 500;">{{ $featureName }}:</span>
+                                        @if(is_bool($featureValue) || $featureType === 'boolean')
+                                            {{ (bool)$featureValue ? 'Yes' : 'No' }}
+                                        @else
+                                            {{ $featureValue }}
+                                        @endif
+                                    </span>
+                                    @if($isServiceOnly)
+                                        <span style="display: inline-flex; align-items: center; border-radius: 9999px; background-color: #fef3c7; color: #92400e; padding: 0.0625rem 0.5rem; font-size: 0.6875rem; font-weight: 600; line-height: 1.25;">
+                                            Khusus Servis
+                                        </span>
+                                    @endif
+                                </span>
+                                @if($featureDescription)
+                                    <span style="font-size: 0.75rem; line-height: 1.25; color: #6b7280;">{{ $featureDescription }}</span>
+                                @endif
+                            </div>
                         @endif
                     </li>
                     @endforeach

@@ -18,7 +18,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
-use Filament\Forms\Components\Placeholder;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Facades\DB;
 
@@ -33,22 +32,70 @@ class TenantForm
 
     protected static function buildManualFeatureComponents(): array
     {
-        $components = [];
+        $components = [
+            TextEntry::make('core_feature_warning')
+                ->hiddenLabel()
+                ->columnSpanFull()
+                ->visible(function (Get $get): bool {
+                    $mode = $get('store_mode') ?: 'service';
+                    if ($mode === 'retail') {
+                        return !filter_var($get('custom_features.pos'), FILTER_VALIDATE_BOOLEAN);
+                    }
+
+                    $repairQuota = strtolower(trim((string) ($get('custom_features.max_monthly_repair') ?? '')));
+                    return in_array($repairQuota, ['0', 'false'], true);
+                })
+                ->state(function (Get $get): HtmlString {
+                    $mode = $get('store_mode') ?: 'service';
+                    $message = $mode === 'retail'
+                        ? 'Peringatan: Fitur <strong>Kasir Penjualan Ritel (POS)</strong> sedang nonaktif. POS adalah modul inti untuk Toko Ritel — tanpa POS, kasir penjualan tidak akan tersedia.'
+                        : 'Peringatan: Kuota <strong>Maksimal Servis per Bulan</strong> bernilai <strong>0</strong>. Tenant mode Servis tidak akan dapat membuat tiket servis baru.';
+
+                    return new HtmlString(
+                        '<div class="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-600/50 dark:bg-amber-950/40 dark:text-amber-200">'
+                        . $message
+                        . '</div>'
+                    );
+                }),
+        ];
 
         foreach (TenantManagerService::getManagedTenantFeatures() as $case) {
             $fieldName = 'custom_features.' . $case->value;
+            $isServiceOnly = $case->isServiceOnly();
 
             if ($case->getType() === 'limit') {
-                $components[] = TextInput::make($fieldName)
+                $helperText = $isServiceOnly
+                    ? 'Khusus mode Servis & Reparasi. Isi angka kuota, 0 untuk non-aktif, atau "unlimited".'
+                    : 'Isi angka kuota, 0 untuk non-aktif, atau "unlimited".';
+
+                $field = TextInput::make($fieldName)
                     ->label($case->getLabel())
                     ->default('unlimited')
                     ->placeholder('unlimited atau angka')
-                    ->helperText('Isi angka kuota, 0 untuk non-aktif, atau "unlimited".');
+                    ->helperText($helperText);
+
+                if ($case === \App\Enums\TenantFeature::MAX_MONTHLY_REPAIR) {
+                    $field->live(onBlur: true);
+                }
             } else {
-                $components[] = Toggle::make($fieldName)
+                $field = Toggle::make($fieldName)
                     ->label($case->getLabel())
                     ->default(true);
+
+                if ($isServiceOnly) {
+                    $field->helperText('Khusus mode Servis & Reparasi.');
+                }
+
+                if ($case === \App\Enums\TenantFeature::POS) {
+                    $field->live();
+                }
             }
+
+            if ($isServiceOnly) {
+                $field->hidden(fn (Get $get): bool => ($get('store_mode') ?: 'service') === 'retail');
+            }
+
+            $components[] = $field;
         }
 
         return $components;
@@ -127,6 +174,22 @@ class TenantForm
                     ->default(true)
                     ->required(),
 
+                Select::make('store_mode')
+                    ->label('Mode Toko / Jenis Bisnis')
+                    ->options([
+                        'service' => 'Jasa Servis & Toko (Reparasi)',
+                        'retail' => 'Toko Ritel / Non-Reparasi (Produk & Kasir)',
+                    ])
+                    ->default('service')
+                    ->required()
+                    ->live()
+                    ->disabled(fn (string $operation): bool => $operation !== 'create')
+                    ->dehydrated(fn (string $operation): bool => $operation === 'create')
+                    ->helperText(fn (string $operation): string => $operation === 'create'
+                        ? 'PERHATIAN: Jenis bisnis menentukan struktur menu, dashboard, dan alur aplikasi tenant. Pilihan ini bersifat PERMANEN dan tidak dapat diubah setelah bisnis dibuat.'
+                        : 'Mode toko bersifat permanen dan terkunci sejak bisnis dibuat (tidak dapat diubah termasuk oleh Super Admin).')
+                    ->columnSpanFull(),
+
                 Section::make('Konfigurasi Fitur Manual (Tanpa Subscription)')
                     ->columnSpanFull()
                     ->description('Atur fitur dan batas kuota secara manual untuk tenant tanpa subscription. Default semua fitur aktif dan kuota unlimited.')
@@ -135,8 +198,17 @@ class TenantForm
                         Action::make('enableAllCustomFeatures')
                             ->label('Aktifkan Semua')
                             ->icon('heroicon-o-check-circle')
-                            ->action(function (Set $set) {
+                            ->action(function (Set $set, Get $get) {
+                                $isRetail = ($get('store_mode') ?: 'service') === 'retail';
                                 foreach (TenantManagerService::getManagedTenantFeatures() as $case) {
+                                    if ($isRetail && $case->isServiceOnly()) {
+                                        $set(
+                                            'custom_features.' . $case->value,
+                                            $case->getType() === 'limit' ? '0' : false
+                                        );
+                                        continue;
+                                    }
+
                                     $set(
                                         'custom_features.' . $case->value,
                                         $case->getType() === 'limit' ? 'unlimited' : true

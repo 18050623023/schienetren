@@ -22,6 +22,12 @@ class BusinessesTable
                 TextColumn::make('business_name')
                     ->label('Nama Bisnis')
                     ->searchable(),
+                TextColumn::make('store_mode')
+                    ->label('Mode Toko')
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state): string => $state === 'retail' ? 'Retail' : 'Service')
+                    ->color(fn (?string $state): string => $state === 'retail' ? 'info' : 'warning')
+                    ->sortable(),
                 TextColumn::make('domain.domain')
                     ->label('Domain'),
                 ToggleColumn::make('is_active')

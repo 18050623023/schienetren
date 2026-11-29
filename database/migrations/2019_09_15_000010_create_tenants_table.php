@@ -21,6 +21,7 @@ class CreateTenantsTable extends Migration
 
             // your custom columns may go here
             $table->string('business_name')->nullable();
+            $table->string('store_mode', 20)->default('service');
             $table->foreignId('user_id')
                   ->constrained() // Membuat foreign key ke tabel 'users'
                   ->onDelete('cascade'); // Opsional: Hapus profile jika user dihapus

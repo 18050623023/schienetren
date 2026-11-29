@@ -26,6 +26,7 @@ class Tenant extends ModelsTenant implements TenantWithDatabase, HasName, Ownabl
     protected $fillable = [
         'id',
         'business_name',
+        'store_mode',
         'is_active',
         'user_id',
         'subscription_id',
@@ -48,6 +49,7 @@ class Tenant extends ModelsTenant implements TenantWithDatabase, HasName, Ownabl
         return [
             'id',
             'business_name',
+            'store_mode',
             'user_id',
             'subscription_id',
             'data',
@@ -61,8 +63,29 @@ class Tenant extends ModelsTenant implements TenantWithDatabase, HasName, Ownabl
         parent::booted();
 
         static::creating(function ($tenant) {
+            if (empty($tenant->store_mode)) {
+                $tenant->store_mode = 'service';
+            }
+
+            if (!in_array($tenant->store_mode, ['service', 'retail'], true)) {
+                throw new \InvalidArgumentException("Mode toko tidak valid: {$tenant->store_mode}.");
+            }
+
             if (Auth::check() && !User::isBypassSubscriptionUser(Auth::user())) {
                 $tenant->user_id = Auth::id();
+            }
+        });
+
+        static::updating(function ($tenant) {
+            $originalMode = $tenant->getOriginal('store_mode');
+
+            if (
+                $originalMode !== null
+                && $originalMode !== ''
+                && $tenant->isDirty('store_mode')
+                && $tenant->store_mode !== $originalMode
+            ) {
+                throw new \RuntimeException('Mode toko (store_mode) bersifat permanen dan tidak dapat diubah setelah bisnis dibuat.');
             }
         });
     }
@@ -144,6 +167,11 @@ class Tenant extends ModelsTenant implements TenantWithDatabase, HasName, Ownabl
      */
     public function hasFeatureCode(\App\Enums\TenantFeature $feature): bool
     {
+        // Fitur khusus servis selalu non-aktif pada tenant mode ritel
+        if (($this->store_mode ?? 'service') === 'retail' && $feature->isServiceOnly()) {
+            return false;
+        }
+
         // 1. Cek dari jatah paket langganan (tenant_feature_limits)
         $value = $this->getFeatureValue($feature);
         // Untuk tipe limit, null berarti unlimited (aktif); false atau 0 berarti non-aktif.

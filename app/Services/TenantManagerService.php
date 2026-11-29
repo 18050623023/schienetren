@@ -103,6 +103,13 @@ class TenantManagerService
             $data['id'] = \Illuminate\Support\Str::slug($data['business_name']);
         }
 
+        // 1b. Normalisasi dan validasi mode toko (permanen sejak dibuat)
+        $storeMode = $data['store_mode'] ?? 'service';
+        if (!in_array($storeMode, ['service', 'retail'], true)) {
+            throw new \InvalidArgumentException("Mode toko tidak valid: {$storeMode}.");
+        }
+        $data['store_mode'] = $storeMode;
+
         // 2. Cek apakah database sudah terdaftar
         if (function_exists('checkTenantDatabase') && checkTenantDatabase($data['id'])) {
             throw new \Exception('Database Sudah terdaftar');
@@ -218,6 +225,18 @@ class TenantManagerService
      */
     protected static function writeFeatureLimits(Tenant $tenant, array $mergedFeatures): void
     {
+        // Pada tenant mode ritel, fitur khusus servis otomatis dinonaktifkan (0)
+        // tanpa mengubah kolom tenants.store_mode yang bersifat permanen.
+        if (($tenant->store_mode ?? 'service') === 'retail') {
+            foreach (TenantFeature::serviceOnlyCases() as $serviceCase) {
+                $code = $serviceCase->value;
+                $mergedFeatures[$code] = [
+                    'type' => $mergedFeatures[$code]['type'] ?? $serviceCase->getType(),
+                    'value' => $serviceCase->getType() === 'limit' ? '0' : false,
+                ];
+            }
+        }
+
         $tenant->run(function () use ($mergedFeatures) {
             DB::transaction(function () use ($mergedFeatures) {
                 DB::table('tenant_feature_limits')->delete();

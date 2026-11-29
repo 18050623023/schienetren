@@ -628,13 +628,25 @@
                                         $type = $item['type'] ?? null;
                                         $val = $item['value'] ?? null;
                                         $name = $item['name'] ?? \Illuminate\Support\Str::headline($code);
+                                        $description = $item['description'] ?? null;
+                                        $serviceOnly = !empty($item['service_only']);
                                         if ($type === 'boolean' || is_bool($val)) {
                                             if (filter_var($val, FILTER_VALIDATE_BOOLEAN) || $val === '1' || $val === 1) {
-                                                $boolFeatures[] = ['name' => $name, 'value' => null];
+                                                $boolFeatures[] = [
+                                                    'name' => $name,
+                                                    'value' => null,
+                                                    'description' => $description,
+                                                    'service_only' => $serviceOnly,
+                                                ];
                                             }
                                         } else {
                                             $formattedVal = is_numeric($val) ? number_format((float) $val, 0, ',', '.') : $val;
-                                            $limitFeatures[] = ['name' => $name, 'value' => $formattedVal];
+                                            $limitFeatures[] = [
+                                                'name' => $name,
+                                                'value' => $formattedVal,
+                                                'description' => $description,
+                                                'service_only' => $serviceOnly,
+                                            ];
                                         }
                                     }
                                     $displayFeatures = array_merge($limitFeatures, $boolFeatures);
@@ -677,12 +689,22 @@
                                                     <svg class="h-5 w-5 shrink-0 mt-0.5 text-primary-600 dark:text-primary-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                                                         <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" clip-rule="evenodd" />
                                                     </svg>
-                                                    <span class="leading-snug">
-                                                        @if ($feat['value'] !== null)
-                                                            <span class="text-zinc-600 dark:text-zinc-400">{{ $feat['name'] }}:</span>
-                                                            <strong class="font-semibold text-zinc-950 dark:text-white tabular-nums">{{ $feat['value'] }}</strong>
-                                                        @else
-                                                            <span class="font-medium text-zinc-800 dark:text-zinc-200">{{ $feat['name'] }}</span>
+                                                    <span class="leading-snug block">
+                                                        <span class="inline-flex flex-wrap items-center gap-1.5">
+                                                            @if ($feat['value'] !== null)
+                                                                <span class="text-zinc-600 dark:text-zinc-400">{{ $feat['name'] }}:</span>
+                                                                <strong class="font-semibold text-zinc-950 dark:text-white tabular-nums">{{ $feat['value'] }}</strong>
+                                                            @else
+                                                                <span class="font-medium text-zinc-800 dark:text-zinc-200">{{ $feat['name'] }}</span>
+                                                            @endif
+                                                            @if (!empty($feat['service_only']))
+                                                                <span class="inline-flex items-center rounded-full bg-amber-100 dark:bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
+                                                                    Khusus Servis
+                                                                </span>
+                                                            @endif
+                                                        </span>
+                                                        @if (!empty($feat['description']))
+                                                            <span class="mt-0.5 block text-xs text-zinc-500 dark:text-zinc-400">{{ $feat['description'] }}</span>
                                                         @endif
                                                     </span>
                                                 </li>

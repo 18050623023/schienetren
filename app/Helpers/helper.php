@@ -37,6 +37,33 @@ if (! function_exists('checkTenantDatabase')) {
     }
 }
 
+if (! function_exists('tenant_store_mode')) {
+    function tenant_store_mode(): string
+    {
+        if (! tenant()) {
+            return 'service';
+        }
+
+        $mode = tenant('store_mode');
+
+        return in_array($mode, ['service', 'retail'], true) ? $mode : 'service';
+    }
+}
+
+if (! function_exists('tenant_is_retail')) {
+    function tenant_is_retail(): bool
+    {
+        return tenant_store_mode() === 'retail';
+    }
+}
+
+if (! function_exists('tenant_has_service_module')) {
+    function tenant_has_service_module(): bool
+    {
+        return ! tenant_is_retail();
+    }
+}
+
 // get tenant settings
 if (! function_exists('settingTenant')) {
     function settingTenant($key, $default = null, bool $fresh = false)
