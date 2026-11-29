@@ -126,11 +126,19 @@ if (! function_exists('tenant_brand_logo_url')) {
             return $logo;
         }
 
-        if (! \Illuminate\Support\Facades\Storage::disk('public')->exists($logo)) {
+        $disk = \Illuminate\Support\Facades\Storage::disk('public');
+        if (! $disk->exists($logo)) {
             return null;
         }
 
-        return tenant_asset($logo);
+        $url = tenant_asset($logo);
+        try {
+            $mtime = $disk->lastModified($logo);
+
+            return $url . (str_contains($url, '?') ? '&' : '?') . 'v=' . $mtime;
+        } catch (\Throwable) {
+            return $url;
+        }
     }
 }
 

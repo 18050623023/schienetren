@@ -74,12 +74,18 @@ try {
     settingTenant('brand_logo', null, true);
 
     $logoUrl = tenant_brand_logo_url();
-    assertSameValue(true, is_string($logoUrl) && str_ends_with($logoUrl, '/tenancy/assets/' . $testLogoPath), 'tenant_brand_logo_url() resolves via tenancy/assets');
+    $expectedMtime = Storage::disk('public')->lastModified($testLogoPath);
+    assertSameValue(true, is_string($logoUrl) && str_ends_with($logoUrl, '/tenancy/assets/' . $testLogoPath . '?v=' . $expectedMtime), 'tenant_brand_logo_url() resolves via tenancy/assets with mtime cache-buster');
     assertSameValue('/tenancy/assets/' . $testLogoPath, Storage::disk('public')->url($testLogoPath), 'Storage::disk(public)->url() resolves to /tenancy/assets for FileUpload preview');
 
+    // Updating the same filename changes the cache-busted URL
+    touch(Storage::disk('public')->path($testLogoPath), $expectedMtime + 5);
+    $updatedLogoUrl = tenant_brand_logo_url();
+    assertSameValue(true, is_string($updatedLogoUrl) && $updatedLogoUrl !== $logoUrl && str_ends_with($updatedLogoUrl, '?v=' . ($expectedMtime + 5)), 'tenant_brand_logo_url() updates ?v= when logo file is replaced');
+
     $tenantPanel = filament()->getPanel('tenant');
-    assertSameValue($logoUrl, $tenantPanel->getBrandLogo(), 'TenantPanel brandLogo returns tenant logo URL');
-    assertSameValue($logoUrl, $tenantPanel->getFavicon(), 'TenantPanel favicon returns tenant logo URL');
+    assertSameValue($updatedLogoUrl, $tenantPanel->getBrandLogo(), 'TenantPanel brandLogo returns tenant logo URL');
+    assertSameValue($updatedLogoUrl, $tenantPanel->getFavicon(), 'TenantPanel favicon returns tenant logo URL');
 
     // Missing file on disk falls back to null (no broken img)
     Storage::disk('public')->delete($testLogoPath);
