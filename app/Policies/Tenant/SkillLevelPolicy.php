@@ -12,6 +12,15 @@ use App\Policies\Traits\HasRecordRules;
 class SkillLevelPolicy
 {
     use HandlesAuthorization, HasRecordRules;
+
+    public function before(authUser $authUser, string $ability): ?bool
+    {
+        if (!tenant_has_service_module() || !tenant()->hasFeatureCode(TenantFeature::SKILL_MANAGEMENT)) {
+            return false;
+        }
+
+        return null;
+    }
     
     public function viewAny(authUser $authUser): bool
     {

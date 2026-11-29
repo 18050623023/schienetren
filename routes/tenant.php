@@ -33,6 +33,7 @@ Route::middleware([
     Route::get('/cek-status', App\Livewire\ClientRepairStatus::class)->name('client.repair.status')->middleware(['throttle:15,1']);
     
     Route::get('/repairs/{repair}/print', function (\App\Models\Tenant\Repair $repair) {
+        abort_unless(tenant_has_service_module(), 403);
         abort_unless(auth('tenant')->user()?->can('view', $repair), 403);
         $repair->load(['client', 'branch', 'repairDevices.deviceType', 'repairDevices.repairItems', 'receivedBy']);
         return view('print.nota-pengambilan', compact('repair'));
@@ -101,7 +102,7 @@ Route::middleware([
     })->name('tenant.reports.inventory.print')->middleware(['auth:tenant']);
 
     Route::get('/reports/service/print', function (\Illuminate\Http\Request $request, \App\Services\Reports\ServiceReportService $service) {
-        abort_unless(tenant()->hasFeatureCode(TenantFeature::ADVANCED_REPORTS), 403);
+        abort_unless(tenant_has_service_module() && tenant()->hasFeatureCode(TenantFeature::ADVANCED_REPORTS), 403);
         $user = auth('tenant')->user();
         $allowedRoles = array_merge(
             (array) settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin']),

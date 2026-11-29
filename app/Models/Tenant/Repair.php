@@ -310,6 +310,10 @@ class Repair extends Model
             return \App\DTOs\FeatureCheckResult::passed();
         }
 
+        if (!tenant_has_service_module()) {
+            return \App\DTOs\FeatureCheckResult::disabled('Modul servis & reparasi tidak aktif pada mode toko ritel.');
+        }
+
         // Cek status toggle on/off dari fitur
         $toggle = \App\Models\Tenant\FeatureToggle::where('feature_code', \App\Enums\TenantFeature::MAX_MONTHLY_REPAIR->value)->first();
         if ($toggle && !$toggle->is_enabled) {
@@ -317,7 +321,10 @@ class Repair extends Model
         }
 
         $maxLimit = $tenant->getFeatureValue(\App\Enums\TenantFeature::MAX_MONTHLY_REPAIR);
-        if ($maxLimit === null || $maxLimit === false || $maxLimit < 0) {
+        if ($maxLimit === false) {
+            return \App\DTOs\FeatureCheckResult::disabled('Fitur kuota tiket servis bulanan tidak termasuk dalam paket langganan.');
+        }
+        if ($maxLimit === null || $maxLimit < 0) {
             return \App\DTOs\FeatureCheckResult::passed(); // Unlimited
         }
 

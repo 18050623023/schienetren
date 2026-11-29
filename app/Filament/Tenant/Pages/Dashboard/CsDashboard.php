@@ -17,7 +17,11 @@ class CsDashboard extends BaseDashboard
 
     public static function canAccess(): bool
     {
-        return Auth::user()->hasRole(settingTenant('tenant_cs_roles', ['customer_service']));
+        if (!tenant_has_service_module()) {
+            return false;
+        }
+
+        return Auth::user()?->hasRole(settingTenant('tenant_cs_roles', ['customer_service'])) ?? false;
     }
 
     protected function getHeaderWidgets(): array

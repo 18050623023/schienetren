@@ -17,7 +17,11 @@ class TechnicianDashboard extends BaseDashboard
 
     public static function canAccess(): bool
     {
-        return Auth::user()->hasRole(settingTenant('tenant_technical_roles', ['teknisi', 'technician']));
+        if (!tenant_has_service_module()) {
+            return false;
+        }
+
+        return Auth::user()?->hasRole(settingTenant('tenant_technical_roles', ['teknisi', 'technician'])) ?? false;
     }
 
     protected function getHeaderWidgets(): array

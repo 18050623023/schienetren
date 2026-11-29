@@ -42,7 +42,7 @@ class ServiceReportPage extends Page implements HasForms
      */
     public static function canAccess(): bool
     {
-        if (!tenant()->hasFeatureCode(TenantFeature::ADVANCED_REPORTS)) {
+        if (!tenant_has_service_module() || !tenant()->hasFeatureCode(TenantFeature::ADVANCED_REPORTS)) {
             return false;
         }
 

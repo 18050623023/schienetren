@@ -72,7 +72,7 @@ class TechnicianBoard extends BoardPage
     // canaccess
     public static function canAccess(): bool
     {
-        if (!tenant()->hasFeatureCode(TenantFeature::KANBAN_TECHNICIAN)) {
+        if (!tenant_has_service_module() || !tenant()->hasFeatureCode(TenantFeature::KANBAN_TECHNICIAN)) {
             return false;
         }
 

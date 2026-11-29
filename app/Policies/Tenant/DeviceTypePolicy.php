@@ -11,6 +11,15 @@ use App\Policies\Traits\HasRecordRules;
 class DeviceTypePolicy
 {
     use HandlesAuthorization, HasRecordRules;
+
+    public function before(authUser $authUser, string $ability): ?bool
+    {
+        if (!tenant_has_service_module()) {
+            return false;
+        }
+
+        return null;
+    }
     
     public function viewAny(authUser $authUser): bool
     {

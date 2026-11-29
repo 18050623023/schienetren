@@ -29,6 +29,8 @@ class ClientRepairStatus extends Component implements HasForms, \Filament\Infoli
 
     public function mount(): void
     {
+        abort_unless(tenant_has_service_module(), 404);
+
         $token = request()->query('token');
         if ($token) {
             try {

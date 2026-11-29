@@ -27,11 +27,20 @@ class SkillEmployeeResource extends Resource
 
     public static function canViewAny(): bool
     {
-        if (!tenant()->hasFeatureCode(TenantFeature::SKILL_MANAGEMENT)) {
+        if (!tenant_has_service_module() || !tenant()->hasFeatureCode(TenantFeature::SKILL_MANAGEMENT)) {
             return false;
         }
 
         return \Illuminate\Support\Facades\Auth::user()?->can('viewAny:skill_employee') ?? true;
+    }
+
+    public static function getAuthorizationResponse(string|\UnitEnum $action, ?\Illuminate\Database\Eloquent\Model $record = null): \Illuminate\Auth\Access\Response
+    {
+        if (!tenant_has_service_module() || !tenant()->hasFeatureCode(TenantFeature::SKILL_MANAGEMENT)) {
+            return \Illuminate\Auth\Access\Response::deny('Modul manajemen skill tidak aktif.');
+        }
+
+        return parent::getAuthorizationResponse($action, $record);
     }
 
     // public static function shouldRegisterNavigation(): bool
