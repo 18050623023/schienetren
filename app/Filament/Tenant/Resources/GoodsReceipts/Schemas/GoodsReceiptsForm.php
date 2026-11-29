@@ -59,7 +59,7 @@ class GoodsReceiptsForm
                             ->label('Tanggal Order')
                             // ->default(now())
                             ->required(),
-                        Forms\Components\TextArea::make('order_notes')
+                        Forms\Components\Textarea::make('order_notes')
                             ->disabled()
                             ->label('Catatan Order')
                             ->columnSpan(2),
@@ -86,7 +86,7 @@ class GoodsReceiptsForm
                             ->label('Received Date')
                             ->required(),
 
-                        Forms\Components\TextArea::make('notes')
+                        Forms\Components\Textarea::make('notes')
                             ->label('Catatan')
                             ->columnSpan(2),
 

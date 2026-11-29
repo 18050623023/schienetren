@@ -27,7 +27,7 @@ class SectionItemFormGoodsReceipt
                 ->addable(false)
                 ->schema([
                     // form hidden purchase oreder id
-                    Forms\Components\hidden::make('purchase_order_item_id')
+                    Forms\Components\Hidden::make('purchase_order_item_id')
                         ->dehydrated()
                         ,
 

@@ -44,7 +44,7 @@ class StockOpnameForm
                             ->label('Tanggal')
                             ->default(now())
                             ->required(),
-                        Forms\Components\TextArea::make('note')
+                        Forms\Components\Textarea::make('note')
                             ->label('Catatan')
                             ->columnSpan(3),
                     ]),

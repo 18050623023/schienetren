@@ -41,7 +41,7 @@ class GoodsReceiptsRelationManager extends RelationManager
                         Forms\Components\DatePicker::make('date')
                             ->label('Received Date'),
 
-                        Forms\Components\TextArea::make('notes')
+                        Forms\Components\Textarea::make('notes')
                             ->label('Catatan'),
 
                         Forms\Components\FileUpload::make('attachment')

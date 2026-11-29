@@ -51,10 +51,10 @@ class PurchaseOrderForm
                                     ->prefix('+62')
                                     ->tel()
                                     ->required(),
-                                Forms\Components\TextArea::make('address')
+                                Forms\Components\Textarea::make('address')
                                     ->columnSpan(3)
                                     ->required(),
-                                Forms\Components\TextArea::make('description')
+                                Forms\Components\Textarea::make('description')
                                     ->columnSpan(3),
                             ])
                             ->columns(3)
@@ -68,7 +68,7 @@ class PurchaseOrderForm
                             ->label('Tanggal')
                             ->default(now())
                             ->required(),
-                        Forms\Components\TextArea::make('notes')
+                        Forms\Components\Textarea::make('notes')
                             ->label('Catatan')
                             ->columnSpan(2),
                         Forms\Components\FileUpload::make('attachment')

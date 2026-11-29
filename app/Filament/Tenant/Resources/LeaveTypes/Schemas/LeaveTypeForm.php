@@ -74,7 +74,7 @@ class LeaveTypeForm
                             })
                     )
                     ->live(),
-                textInput::make('quota_per_request')
+                TextInput::make('quota_per_request')
                     ->numeric()
                     ->default(0)
                     // ->disabled(fn ($get) => ! $get('quota_enabled'))

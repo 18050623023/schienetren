@@ -23,7 +23,7 @@ class SupplierForm
                     ->required()
                     ->prefix('+62')
                     ->tel(),
-                TextArea::make('address')
+                Textarea::make('address')
                     ->required()
                     ->columnSpan(2),
                 Textarea::make('description'),

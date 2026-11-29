@@ -133,7 +133,7 @@ class ViewAttendance extends ViewRecord
                     ->columns(2)
                     ->schema([
                         TimePicker::make('time_in'),
-                        TextArea::make('notes_in'),
+                        Textarea::make('notes_in'),
                         TextInput::make('late_in'),
                         TextInput::make('early_in'),
                         TextInput::make('accuracy_in'),
@@ -152,7 +152,7 @@ class ViewAttendance extends ViewRecord
                     ->columns(2)
                     ->schema([
                         TimePicker::make('time_out'),
-                        TextArea::make('notes_out'),
+                        Textarea::make('notes_out'),
                         TextInput::make('late_out'),
                         TextInput::make('early_out'),
                         TextInput::make('accuracy_out'),
