@@ -14,7 +14,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Placeholder;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Support\Exceptions\Halt;
 use Illuminate\Support\HtmlString;
@@ -208,9 +208,9 @@ class AdjustStockAction
                     })
                     ->live(),
 
-                Placeholder::make('current_stock_info')
+                TextEntry::make('current_stock_info')
                     ->label('Informasi Stok Saat Ini')
-                    ->content(function (callable $get) {
+                    ->state(function (callable $get) {
                         $branchId = $get('branch_id');
                         $productId = $get('product_id');
                         $variantId = $get('product_variant_id');

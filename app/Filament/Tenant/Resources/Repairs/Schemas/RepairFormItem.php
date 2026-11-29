@@ -4,7 +4,7 @@ namespace App\Filament\Tenant\Resources\Repairs\Schemas;
 
 use Filament\Actions\Action;
 use Filament\Forms\Components\Hidden;
-use Filament\Forms\Components\Placeholder;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Repeater\TableColumn;
 use Filament\Forms\Components\Textarea;
@@ -207,9 +207,9 @@ class RepairFormItem
                             ->readOnly(),
                     ]),
 
-                Placeholder::make('grand_total_sparepart')
+                TextEntry::make('grand_total_sparepart')
                     // ->hiddenLabel()
-                    ->content(function (Get $get) {
+                    ->state(function (Get $get) {
                         $items = $get('repair_items') ?? [];
                         $total = collect($items)->sum(fn($item) => (float) ($item['subtotal'] ?? (($item['price'] ?? 0) * ($item['qty'] ?? 1))));
 

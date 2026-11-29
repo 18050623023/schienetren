@@ -5,7 +5,6 @@ namespace App\Filament\Tenant\Resources\Stocks\Tables;
 use App\Filament\Tenant\Resources\Stocks\Actions\AdjustStockAction;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
-use Filament\Forms\Components\Placeholder;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Infolists\Components\ViewEntry;

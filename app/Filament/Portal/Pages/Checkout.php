@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Auth;
 use Filament\Notifications\Notification;
 use Illuminate\Support\HtmlString;
 use Filament\Actions\Action;
-use Filament\Forms\Components\Placeholder;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\EmptyState;
 use Filament\Schemas\Components\Section;
@@ -151,9 +151,9 @@ class Checkout extends Page implements HasForms
                 Section::make('Makin Hemat Pakai Promo!')
                     ->collapsed()
                     ->schema([
-                        Placeholder::make('active_promo')
+                        TextEntry::make('active_promo')
                             ->hiddenLabel()
-                            ->content(function () use ($intent, $plan, $addon) {
+                            ->state(function () use ($intent, $plan, $addon) {
                                 if (!$this->appliedPromoCode) {
                                     return new HtmlString("<div class='text-gray-500 text-sm'>Belum ada promo yang terpasang.</div>");
                                 }
@@ -285,11 +285,11 @@ class Checkout extends Page implements HasForms
                                         ->reactive()
                                         ->afterStateUpdated(fn($state, callable $set) => $set('bank_account_id', $state)),
     
-                                    Placeholder::make('payment_instructions')
+                                    TextEntry::make('payment_instructions')
                                         ->columnSpan(2)
                                         ->label('Instruksi Pembayaran')
                                         ->hidden(fn(Get $get) => !$get('bank_account_id'))
-                                        ->content(function (Get $get) {
+                                        ->state(function (Get $get) {
                                             $method = BankAccount::find($get('bank_account_id'));
                                             if (!$method) return null;
     
@@ -415,9 +415,9 @@ class Checkout extends Page implements HasForms
                                 return 'info';
                             })
                             ->columnSpanFull(),
-                        Placeholder::make('plan_name')
+                        TextEntry::make('plan_name')
                             ->label('Item Tagihan')
-                            ->content(function () use ($intent, $plan, $addon) {
+                            ->state(function () use ($intent, $plan, $addon) {
                                 if (($intent['type'] ?? '') === 'subscription') {
                                     return $plan ? 'Langganan: ' . $plan->name : '-';
                                 } elseif (($intent['type'] ?? '') === 'addon') {
@@ -427,9 +427,9 @@ class Checkout extends Page implements HasForms
                                 }
                                 return '-';
                             }),
-                        Placeholder::make('plan_price')
+                        TextEntry::make('plan_price')
                             ->label('Rincian Tagihan')
-                            ->content(function (Get $get) use ($intent, $plan, $addon) {
+                            ->state(function (Get $get) use ($intent, $plan, $addon) {
                                 $price = 0;
                                 $receivedBalance = null;
 

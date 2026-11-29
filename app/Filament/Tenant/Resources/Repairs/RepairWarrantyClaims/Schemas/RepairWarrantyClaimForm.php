@@ -7,7 +7,7 @@ use Filament\Schemas\Schema;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Placeholder;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
@@ -23,20 +23,20 @@ class RepairWarrantyClaimForm
             ->components([
                 Section::make('Detail Klaim Garansi')
                     ->schema([
-                        Placeholder::make('item_name')
+                        TextEntry::make('item_name')
                             ->label('Item / Servis yang Diklaim')
-                            ->content(function ($record) {
+                            ->state(function ($record) {
                                 if (!$record) return '-';
                                 $productName = $record->repairItemWarranty->repairItem->productVariant->product->name ?? '';
                                 $variantName = $record->repairItemWarranty->repairItem->productVariant->name ?? '';
                                 return trim($productName . ' ' . $variantName);
                             }),
-                        Placeholder::make('repair_code')
+                        TextEntry::make('repair_code')
                             ->label('Kode Perbaikan Asal')
-                            ->content(fn ($record) => $record?->repairItemWarranty?->repairItem?->repairDevice?->repair?->code ?? '-'),
-                        Placeholder::make('warranty_period')
+                            ->state(fn ($record) => $record?->repairItemWarranty?->repairItem?->repairDevice?->repair?->code ?? '-'),
+                        TextEntry::make('warranty_period')
                             ->label('Masa Garansi')
-                            ->content(function ($record) {
+                            ->state(function ($record) {
                                 if (!$record) return '-';
                                 $start = $record->repairItemWarranty->start_date;
                                 $end = $record->repairItemWarranty->end_date;
@@ -237,9 +237,9 @@ class RepairWarrantyClaimForm
                                     $fullItemName = trim($productName . ' ' . $variantName) ?: 'Sparepart / Servis';
 
                                     return [
-                                        Placeholder::make('info_item')
+                                        TextEntry::make('info_item')
                                             ->label('Item yang Diretur')
-                                            ->content("{$fullItemName} (Harga Asal: Rp " . number_format($origPrice, 0, ',', '.') . ")"),
+                                            ->state("{$fullItemName} (Harga Asal: Rp " . number_format($origPrice, 0, ',', '.') . ")"),
                                         \Filament\Forms\Components\TextInput::make('refund_amount')
                                             ->label('Nominal Pengembalian Dana (Refund)')
                                             ->numeric()
@@ -387,24 +387,24 @@ class RepairWarrantyClaimForm
                 Section::make('Rincian Retur & Pengembalian Dana (Refund)')
                     ->visible(fn ($record) => !empty($record?->refund_payment_id))
                     ->schema([
-                        Placeholder::make('refund_amount_display')
+                        TextEntry::make('refund_amount_display')
                             ->label('Nominal Refund')
-                            ->content(fn ($record) => 'Rp ' . number_format($record?->refund_amount ?? 0, 0, ',', '.')),
-                        Placeholder::make('refund_method_display')
+                            ->state(fn ($record) => 'Rp ' . number_format($record?->refund_amount ?? 0, 0, ',', '.')),
+                        TextEntry::make('refund_method_display')
                             ->label('Metode Pengeluaran Kas')
-                            ->content(fn ($record) => $record?->refundPayment?->paymentMethod?->name ?? '-'),
-                        Placeholder::make('return_action_display')
+                            ->state(fn ($record) => $record?->refundPayment?->paymentMethod?->name ?? '-'),
+                        TextEntry::make('return_action_display')
                             ->label('Status Fisik Barang')
-                            ->content(function ($record) {
+                            ->state(function ($record) {
                                 return match ($record?->return_item_action) {
                                     'restock' => 'Dikembalikan ke Stok Gudang (Restock)',
                                     'scrap' => 'Dibuang / Limbah (Scrap)',
                                     default => 'Barang Rusak (Disiapkan untuk Supplier)',
                                 };
                             }),
-                        Placeholder::make('refund_reason_display')
+                        TextEntry::make('refund_reason_display')
                             ->label('Alasan Retur')
-                            ->content(fn ($record) => $record?->refundPayment?->refund_reason ?? '-'),
+                            ->state(fn ($record) => $record?->refundPayment?->refund_reason ?? '-'),
                     ])->columns(4),
             ]);
     }

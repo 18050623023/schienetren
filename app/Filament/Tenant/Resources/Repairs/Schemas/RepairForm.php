@@ -122,9 +122,9 @@ class RepairForm
                             ,
 
                             
-                        \Filament\Forms\Components\Placeholder::make('signature_preview')
+                        \Filament\Infolists\Components\TextEntry::make('signature_preview')
                             ->label('Tanda Tangan')
-                            ->content(function (?Model $record) {
+                            ->state(function (?Model $record) {
                                 $repair = $record instanceof \App\Models\Tenant\Repair ? $record : $record?->repair;
                                 $base64 = $repair?->repairHandover()->where('type', 'pickup')->first()?->signature;
                                 
@@ -289,9 +289,9 @@ class RepairForm
                             ->dehydrated(false)
                             ->disabled(fn($record) => $record && $record->repairInvoice && $record->repairInvoice->paid_amount > 0),
 
-                        \Filament\Forms\Components\Placeholder::make('subtotal_display')
+                        \Filament\Infolists\Components\TextEntry::make('subtotal_display')
                             ->label('Sub Total Keseluruhan')
-                            ->content(function (Get $get) {
+                            ->state(function (Get $get) {
                                 $total = 0;
                                 $devices = $get('repair_devices') ?? [];
 
