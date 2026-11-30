@@ -37,6 +37,24 @@ class RepairWarrantyClaimResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-shield-exclamation';
 
+    public static function canViewAny(): bool
+    {
+        if (! tenant_has_service_module()) {
+            return false;
+        }
+
+        return parent::canViewAny();
+    }
+
+    public static function getAuthorizationResponse(string|\UnitEnum $action, ?\Illuminate\Database\Eloquent\Model $record = null): \Illuminate\Auth\Access\Response
+    {
+        if (! tenant_has_service_module()) {
+            return \Illuminate\Auth\Access\Response::deny('Modul servis & klaim garansi tidak aktif pada mode toko ritel.');
+        }
+
+        return parent::getAuthorizationResponse($action, $record);
+    }
+
     public static function form(Schema $schema): Schema
     {
         return RepairWarrantyClaimForm::configure($schema);

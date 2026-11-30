@@ -7,6 +7,9 @@
     {{-- Navigasi Tab & Tombol Aksi (Export / Print) --}}
     <div class="flex flex-col lg:flex-row items-center justify-between gap-4 border-b border-gray-200 dark:border-gray-800 pb-3">
         {{-- Tab Switcher --}}
+        @php
+            $availableTabs = \App\Filament\Tenant\Pages\Reports\InventoryReportPage::availableTabs();
+        @endphp
         <div class="flex flex-wrap items-center gap-1 bg-gray-100 dark:bg-gray-800 p-1 rounded-xl">
             <button
                 type="button"
@@ -30,38 +33,44 @@
                 </div>
             </button>
 
-            <button
-                type="button"
-                wire:click="setTab('opnames')"
-                class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all {{ $activeTab === 'opnames' ? 'bg-white dark:bg-gray-900 text-primary-600 dark:text-primary-400 shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:white' }}"
-            >
-                <div class="flex items-center gap-1.5">
-                    <x-filament::icon icon="heroicon-o-clipboard-document-check" class="w-4 h-4" />
-                    <span>Selisih Opname</span>
-                </div>
-            </button>
+            @if (in_array('opnames', $availableTabs, true))
+                <button
+                    type="button"
+                    wire:click="setTab('opnames')"
+                    class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all {{ $activeTab === 'opnames' ? 'bg-white dark:bg-gray-900 text-primary-600 dark:text-primary-400 shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:white' }}"
+                >
+                    <div class="flex items-center gap-1.5">
+                        <x-filament::icon icon="heroicon-o-clipboard-document-check" class="w-4 h-4" />
+                        <span>Selisih Opname</span>
+                    </div>
+                </button>
+            @endif
 
-            <button
-                type="button"
-                wire:click="setTab('transfers')"
-                class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all {{ $activeTab === 'transfers' ? 'bg-white dark:bg-gray-900 text-primary-600 dark:text-primary-400 shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:white' }}"
-            >
-                <div class="flex items-center gap-1.5">
-                    <x-filament::icon icon="heroicon-o-truck" class="w-4 h-4" />
-                    <span>Transfer Cabang</span>
-                </div>
-            </button>
+            @if (in_array('transfers', $availableTabs, true))
+                <button
+                    type="button"
+                    wire:click="setTab('transfers')"
+                    class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all {{ $activeTab === 'transfers' ? 'bg-white dark:bg-gray-900 text-primary-600 dark:text-primary-400 shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:white' }}"
+                >
+                    <div class="flex items-center gap-1.5">
+                        <x-filament::icon icon="heroicon-o-truck" class="w-4 h-4" />
+                        <span>Transfer Cabang</span>
+                    </div>
+                </button>
+            @endif
 
-            <button
-                type="button"
-                wire:click="setTab('purchases')"
-                class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all {{ $activeTab === 'purchases' ? 'bg-white dark:bg-gray-900 text-primary-600 dark:text-primary-400 shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:white' }}"
-            >
-                <div class="flex items-center gap-1.5">
-                    <x-filament::icon icon="heroicon-o-shopping-cart" class="w-4 h-4" />
-                    <span>Pengadaan PO</span>
-                </div>
-            </button>
+            @if (in_array('purchases', $availableTabs, true))
+                <button
+                    type="button"
+                    wire:click="setTab('purchases')"
+                    class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all {{ $activeTab === 'purchases' ? 'bg-white dark:bg-gray-900 text-primary-600 dark:text-primary-400 shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:white' }}"
+                >
+                    <div class="flex items-center gap-1.5">
+                        <x-filament::icon icon="heroicon-o-shopping-cart" class="w-4 h-4" />
+                        <span>Pengadaan PO</span>
+                    </div>
+                </button>
+            @endif
         </div>
 
         {{-- Action Buttons --}}

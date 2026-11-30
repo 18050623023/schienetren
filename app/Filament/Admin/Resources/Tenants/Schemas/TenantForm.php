@@ -2,6 +2,7 @@
 
 namespace App\Filament\Admin\Resources\Tenants\Schemas;
 
+use App\Enums\TenantFeature;
 use App\Models\User;
 use App\Services\TenantManagerService;
 use Filament\Actions\Action;
@@ -59,43 +60,159 @@ class TenantForm
                 }),
         ];
 
-        foreach (TenantManagerService::getManagedTenantFeatures() as $case) {
-            $fieldName = 'custom_features.' . $case->value;
-            $isServiceOnly = $case->isServiceOnly();
+        $managedFeatures = TenantManagerService::getManagedTenantFeatures();
+        $casesByGroup = [];
+        foreach ($managedFeatures as $case) {
+            $casesByGroup[$case->moduleGroup()][] = $case;
+        }
 
-            if ($case->getType() === 'limit') {
-                $helperText = $isServiceOnly
-                    ? 'Khusus mode Servis & Reparasi. Isi angka kuota, 0 untuk non-aktif, atau "unlimited".'
-                    : 'Isi angka kuota, 0 untuk non-aktif, atau "unlimited".';
+        foreach (TenantFeature::moduleGroups() as $groupKey => $meta) {
+            $groupCases = $casesByGroup[$groupKey] ?? [];
+            if (empty($groupCases)) {
+                continue;
+            }
 
-                $field = TextInput::make($fieldName)
-                    ->label($case->getLabel())
-                    ->default('unlimited')
-                    ->placeholder('unlimited atau angka')
-                    ->helperText($helperText);
+            $groupComponents = [];
 
-                if ($case === \App\Enums\TenantFeature::MAX_MONTHLY_REPAIR) {
-                    $field->live(onBlur: true);
+            if ($groupKey === 'hr') {
+                $groupComponents[] = TextEntry::make('hr_employee_disabled_warning')
+                    ->hiddenLabel()
+                    ->columnSpanFull()
+                    ->visible(fn (Get $get): bool => ! filter_var($get('custom_features.' . TenantFeature::EMPLOYEE->value), FILTER_VALIDATE_BOOLEAN))
+                    ->state(fn (): HtmlString => new HtmlString(
+                        '<div class="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-600/50 dark:bg-amber-950/40 dark:text-amber-200">'
+                        . 'Perhatian: Menonaktifkan <strong>Data Karyawan</strong> akan otomatis menonaktifkan seluruh fitur HR Lifecycle (Absensi, Geofencing, Shift, Hari Libur, Cuti, dan Payroll) serta penugasan staf/teknisi berbasis karyawan.'
+                        . '</div>'
+                    ));
+            }
+
+            foreach ($groupCases as $case) {
+                $fieldName = 'custom_features.' . $case->value;
+                $isServiceOnly = $case->isServiceOnly();
+                $isRetailToggleOnly = $case->isRetailToggleOnly();
+
+                if ($case->getType() === 'limit') {
+                    $helperText = $isServiceOnly
+                        ? 'Khusus mode Servis & Reparasi. Isi angka kuota, 0 untuk non-aktif, atau "unlimited".'
+                        : 'Isi angka kuota, 0 untuk non-aktif, atau "unlimited".';
+
+                    $field = TextInput::make($fieldName)
+                        ->label($case->getLabel())
+                        ->default('unlimited')
+                        ->placeholder('unlimited atau angka')
+                        ->helperText($helperText);
+
+                    if ($case === TenantFeature::MAX_MONTHLY_REPAIR) {
+                        $field->live(onBlur: true);
+                    }
+                } else {
+                    $field = Toggle::make($fieldName)
+                        ->label($case->getLabel())
+                        ->default(true)
+                        ->dehydrated(true);
+
+                    if ($isServiceOnly) {
+                        $field->helperText('Khusus mode Servis & Reparasi.');
+                    } elseif ($isRetailToggleOnly) {
+                        $field->helperText('Khusus mode Toko Ritel. Pada mode Servis/Hybrid selalu aktif otomatis.');
+                    }
+
+                    $dependents = $case->dependentFeatures();
+                    if ($case === TenantFeature::POS || ! empty($dependents)) {
+                        $field->live();
+                    }
+
+                    if (! empty($dependents)) {
+                        $field->afterStateUpdated(function ($state, Set $set) use ($dependents): void {
+                            if (! filter_var($state, FILTER_VALIDATE_BOOLEAN)) {
+                                foreach ($dependents as $dep) {
+                                    $set('custom_features.' . $dep->value, false);
+                                }
+                            }
+                        });
+                    }
+
+                    $parent = $case->parentFeature();
+                    if ($parent !== null) {
+                        $ancestorCodes = [];
+                        $cursor = $parent;
+                        while ($cursor !== null) {
+                            $ancestorCodes[] = $cursor->value;
+                            $cursor = $cursor->parentFeature();
+                        }
+
+                        $field->disabled(function (Get $get) use ($ancestorCodes): bool {
+                            foreach ($ancestorCodes as $ancestorCode) {
+                                if (! filter_var($get('custom_features.' . $ancestorCode), FILTER_VALIDATE_BOOLEAN)) {
+                                    return true;
+                                }
+                            }
+
+                            return false;
+                        });
+                    }
                 }
-            } else {
-                $field = Toggle::make($fieldName)
-                    ->label($case->getLabel())
-                    ->default(true);
 
                 if ($isServiceOnly) {
-                    $field->helperText('Khusus mode Servis & Reparasi.');
+                    $field->hidden(fn (Get $get): bool => ($get('store_mode') ?: 'service') === 'retail');
+                } elseif ($isRetailToggleOnly) {
+                    $field->hidden(fn (Get $get): bool => ($get('store_mode') ?: 'service') !== 'retail');
                 }
 
-                if ($case === \App\Enums\TenantFeature::POS) {
-                    $field->live();
-                }
+                $groupComponents[] = $field;
             }
 
-            if ($isServiceOnly) {
-                $field->hidden(fn (Get $get): bool => ($get('store_mode') ?: 'service') === 'retail');
+            $groupSection = Section::make($meta['label'])
+                ->description($meta['description'])
+                ->icon($meta['icon'])
+                ->columnSpanFull()
+                ->compact()
+                ->columns(3)
+                ->headerActions([
+                    Action::make('enableCustomGroup_' . $groupKey)
+                        ->label('Aktifkan Modul')
+                        ->icon('heroicon-o-check-circle')
+                        ->size('xs')
+                        ->action(function (Set $set, Get $get) use ($groupCases): void {
+                            $isRetail = ($get('store_mode') ?: 'service') === 'retail';
+                            foreach ($groupCases as $case) {
+                                if ($isRetail && $case->isServiceOnly()) {
+                                    continue;
+                                }
+                                $cursor = $case->parentFeature();
+                                while ($cursor !== null) {
+                                    $set('custom_features.' . $cursor->value, true);
+                                    $cursor = $cursor->parentFeature();
+                                }
+                                $set('custom_features.' . $case->value, $case->getType() === 'limit' ? 'unlimited' : true);
+                            }
+                        }),
+                    Action::make('disableCustomGroup_' . $groupKey)
+                        ->label('Nonaktifkan Modul')
+                        ->icon('heroicon-o-x-circle')
+                        ->color('danger')
+                        ->size('xs')
+                        ->action(function (Set $set, Get $get) use ($groupCases): void {
+                            $isRetail = ($get('store_mode') ?: 'service') === 'retail';
+                            foreach ($groupCases as $case) {
+                                if (! $isRetail && $case->isRetailToggleOnly()) {
+                                    $set('custom_features.' . $case->value, true);
+                                    continue;
+                                }
+                                $set('custom_features.' . $case->value, $case->getType() === 'limit' ? '0' : false);
+                                foreach ($case->dependentFeatures() as $dep) {
+                                    $set('custom_features.' . $dep->value, false);
+                                }
+                            }
+                        }),
+                ])
+                ->schema($groupComponents);
+
+            if ($groupKey === 'repair') {
+                $groupSection->hidden(fn (Get $get): bool => ($get('store_mode') ?: 'service') === 'retail');
             }
 
-            $components[] = $field;
+            $components[] = $groupSection;
         }
 
         return $components;
@@ -219,8 +336,13 @@ class TenantForm
                             ->label('Matikan Semua')
                             ->icon('heroicon-o-x-circle')
                             ->color('danger')
-                            ->action(function (Set $set) {
+                            ->action(function (Set $set, Get $get) {
+                                $isRetail = ($get('store_mode') ?: 'service') === 'retail';
                                 foreach (TenantManagerService::getManagedTenantFeatures() as $case) {
+                                    if (! $isRetail && $case->isRetailToggleOnly()) {
+                                        $set('custom_features.' . $case->value, true);
+                                        continue;
+                                    }
                                     $set(
                                         'custom_features.' . $case->value,
                                         $case->getType() === 'limit' ? '0' : false

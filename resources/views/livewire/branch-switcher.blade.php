@@ -1,10 +1,10 @@
 <div>
-    @if($user->hasRole('owner') && $tenant->hasFeatureCode(\App\Enums\TenantFeature::MAX_BRANCH))
+    @if($canSwitchBranch && $tenant?->hasFeatureCode(\App\Enums\TenantFeature::MAX_BRANCH))
 
         <x-filament::input.wrapper>
             <x-filament::input.select 
                 wire:model.live="setCurrentBranchId" 
-                :disabled="!$hasBypassRole"
+                :disabled="!$canSwitchBranch"
             >
                 <option value="" >Not Selected</option>
 

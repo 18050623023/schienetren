@@ -26,6 +26,9 @@ class ResolveAvailableFeatures
             if (tenant_is_retail() && $enum?->isServiceOnly()) {
                 return false;
             }
+            if (! tenant_is_retail() && $enum?->isRetailToggleOnly()) {
+                return false;
+            }
 
             $raw = strtolower(trim((string) ($limit->max_value ?? '')));
             if ($limit->feature_type === 'boolean') {

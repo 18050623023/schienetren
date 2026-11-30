@@ -113,9 +113,32 @@ class InventoryReportPage extends Page implements HasForms
             ->statePath('data');
     }
 
+    /**
+     * Daftar tab laporan stok & gudang berdasarkan fitur tenant.
+     *
+     * @return list<string>
+     */
+    public static function availableTabs(): array
+    {
+        $tenant = tenant();
+        $tabs = ['valuation', 'movements'];
+
+        if ($tenant?->hasFeatureCode(TenantFeature::STOCK_OPNAME)) {
+            $tabs[] = 'opnames';
+        }
+        if ($tenant?->hasFeatureCode(TenantFeature::STOCK_TRANSFER)) {
+            $tabs[] = 'transfers';
+        }
+        if ($tenant?->hasFeatureCode(TenantFeature::PURCHASE_ORDER)) {
+            $tabs[] = 'purchases';
+        }
+
+        return $tabs;
+    }
+
     public function setTab(string $tab): void
     {
-        if (in_array($tab, ['valuation', 'movements', 'opnames', 'transfers', 'purchases'])) {
+        if (in_array($tab, static::availableTabs(), true)) {
             $this->activeTab = $tab;
         }
     }

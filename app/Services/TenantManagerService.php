@@ -239,6 +239,15 @@ class TenantManagerService
                     'value' => $serviceCase->getType() === 'limit' ? '0' : false,
                 ];
             }
+        } else {
+            // Pada mode servis/non-ritel, fitur yang toggle-nya khusus ritel (misal CLIENT) selalu wajib aktif
+            foreach (TenantFeature::retailToggleOnlyCases() as $retailToggleCase) {
+                $code = $retailToggleCase->value;
+                $mergedFeatures[$code] = [
+                    'type' => $mergedFeatures[$code]['type'] ?? $retailToggleCase->getType(),
+                    'value' => true,
+                ];
+            }
         }
 
         $tenant->run(function () use ($mergedFeatures) {

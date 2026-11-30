@@ -2,6 +2,7 @@
 
 namespace App\Policies\Tenant;
 
+use App\Enums\TenantFeature;
 use App\Models\Tenant\User as authUser;
 use App\Models\Tenant\Client;
 use Illuminate\Auth\Access\Response;
@@ -11,6 +12,15 @@ use App\Policies\Traits\HasRecordRules;
 class ClientPolicy
 {
     use HandlesAuthorization, HasRecordRules;
+
+    public function before(authUser $authUser, string $ability): ?bool
+    {
+        if (function_exists('tenant') && tenant() && ! tenant()->hasFeatureCode(TenantFeature::CLIENT)) {
+            return false;
+        }
+
+        return null;
+    }
     
     public function viewAny(authUser $authUser): bool
     {

@@ -2,6 +2,7 @@
 
 namespace App\Policies\Tenant;
 
+use App\Enums\TenantFeature;
 use App\Models\Tenant\User as authUser;
 use App\Models\Tenant\Supplier;
 use Illuminate\Auth\Access\Response;
@@ -11,6 +12,13 @@ use App\Policies\Traits\HasRecordRules;
 class SupplierPolicy
 {
     use HandlesAuthorization, HasRecordRules;
+
+    public function before(): ?bool
+    {
+        return (function_exists('tenant') && tenant() && ! tenant()->hasFeatureCode(TenantFeature::PURCHASE_ORDER))
+            ? false
+            : null;
+    }
     
     public function viewAny(authUser $authUser): bool
     {

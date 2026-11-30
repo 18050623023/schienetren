@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\Attendances;
 
+use App\Enums\TenantFeature;
 use App\Filament\Tenant\Resources\Attendances\Pages\CreateAttendance;
 use App\Filament\Tenant\Resources\Attendances\Pages\EditAttendance;
 use App\Filament\Tenant\Resources\Attendances\Pages\ListAttendances;
@@ -24,6 +25,24 @@ class AttendanceResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'Attendance';
     protected static string|UnitEnum|null $navigationGroup = 'Attendance';
+
+    public static function canViewAny(): bool
+    {
+        if (! tenant()->hasFeatureCode(TenantFeature::ATTENDANCE)) {
+            return false;
+        }
+
+        return parent::canViewAny();
+    }
+
+    public static function getAuthorizationResponse(string|\UnitEnum $action, ?\Illuminate\Database\Eloquent\Model $record = null): \Illuminate\Auth\Access\Response
+    {
+        if (! tenant()->hasFeatureCode(TenantFeature::ATTENDANCE)) {
+            return \Illuminate\Auth\Access\Response::deny('Fitur Absensi tidak aktif pada tenant ini.');
+        }
+
+        return parent::getAuthorizationResponse($action, $record);
+    }
 
     public static function form(Schema $schema): Schema
     {

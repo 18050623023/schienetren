@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\Employees;
 
+use App\Enums\TenantFeature;
 use App\Filament\Tenant\Resources\Employees\Pages\CreateEmployees;
 use App\Filament\Tenant\Resources\Employees\Pages\EditEmployees;
 use App\Filament\Tenant\Resources\Employees\Pages\ListEmployees;
@@ -26,6 +27,24 @@ class EmployeesResource extends Resource
     protected static ?string $recordTitleAttribute = 'Employee';
 
     protected static string|UnitEnum|null $navigationGroup = 'Employees';
+
+    public static function canViewAny(): bool
+    {
+        if (! tenant()->hasFeatureCode(TenantFeature::EMPLOYEE)) {
+            return false;
+        }
+
+        return parent::canViewAny();
+    }
+
+    public static function getAuthorizationResponse(string|\UnitEnum $action, ?\Illuminate\Database\Eloquent\Model $record = null): \Illuminate\Auth\Access\Response
+    {
+        if (! tenant()->hasFeatureCode(TenantFeature::EMPLOYEE)) {
+            return \Illuminate\Auth\Access\Response::deny('Fitur Data Karyawan & Penempatan tidak aktif pada tenant ini.');
+        }
+
+        return parent::getAuthorizationResponse($action, $record);
+    }
 
     public static function form(Schema $schema): Schema
     {

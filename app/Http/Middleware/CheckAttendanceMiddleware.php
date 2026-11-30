@@ -2,12 +2,14 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\TenantFeature;
+use App\Models\Tenant\Attendance;
+use App\Models\Tenant\Branch;
+use App\Models\Tenant\EmployeeAssignment;
 use Closure;
+use Filament\Facades\Filament;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Filament\Facades\Filament;
-use App\Models\Tenant\EmployeeAssignment;
-use App\Models\Tenant\Attendance;
 
 class CheckAttendanceMiddleware
 {
@@ -22,6 +24,25 @@ class CheckAttendanceMiddleware
             $user = Filament::auth()->user();
 
             if ($user) {
+                $hasAttendanceModule = function_exists('tenant')
+                    && tenant()
+                    && tenant()->hasFeatureCode(TenantFeature::ATTENDANCE);
+
+                if (!$hasAttendanceModule) {
+                    // Tanpa modul Absensi/Karyawan, tetap pastikan user non-bypass punya konteks cabang fallback
+                    if (
+                        !$user->hasRole(settingTenant('tenant_bypass_roles', ['owner']))
+                        && !session()->has('current_branch_id')
+                    ) {
+                        $fallbackBranchId = Branch::where('is_active', true)->value('id') ?? Branch::value('id');
+                        if ($fallbackBranchId) {
+                            session(['current_branch_id' => $fallbackBranchId]);
+                        }
+                    }
+
+                    return $next($request);
+                }
+
                 $currentRoute = $request->route()?->getName();
                 
                 // 1. Bypass pengecekan jika sedang berada di rute-rute berikut:

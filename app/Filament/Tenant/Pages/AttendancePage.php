@@ -365,6 +365,10 @@ class AttendancePage extends Page implements HasForms, HasTable
 
     public static function canAccess(): bool
     {
+        if (! (tenant()?->hasFeatureCode(\App\Enums\TenantFeature::ATTENDANCE) ?? false)) {
+            return false;
+        }
+
         return !Auth::user()?->hasRole('owner');
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\AttendanceCorrections;
 
+use App\Enums\TenantFeature;
 use App\Filament\Tenant\Resources\AttendanceCorrections\Pages\CreateAttendanceCorrection;
 use App\Filament\Tenant\Resources\AttendanceCorrections\Pages\EditAttendanceCorrection;
 use App\Filament\Tenant\Resources\AttendanceCorrections\Pages\ListAttendanceCorrections;
@@ -24,6 +25,24 @@ class AttendanceCorrectionResource extends Resource
     // protected static ?string $recordTitleAttribute = 'Attendance Correction';
     protected static ?string $recordTitleAttribute = 'date';
     protected static string|UnitEnum|null $navigationGroup = 'Attendance';
+
+    public static function canViewAny(): bool
+    {
+        if (! tenant()->hasFeatureCode(TenantFeature::ATTENDANCE)) {
+            return false;
+        }
+
+        return parent::canViewAny();
+    }
+
+    public static function getAuthorizationResponse(string|\UnitEnum $action, ?\Illuminate\Database\Eloquent\Model $record = null): \Illuminate\Auth\Access\Response
+    {
+        if (! tenant()->hasFeatureCode(TenantFeature::ATTENDANCE)) {
+            return \Illuminate\Auth\Access\Response::deny('Fitur Absensi & Koreksi Absensi tidak aktif pada tenant ini.');
+        }
+
+        return parent::getAuthorizationResponse($action, $record);
+    }
 
     public static function form(Schema $schema): Schema
     {

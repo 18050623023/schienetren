@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\EmployeeAssignments;
 
+use App\Enums\TenantFeature;
 use App\Filament\Tenant\Resources\EmployeeAssignments\Pages\CreateEmployeeAssignment;
 use App\Filament\Tenant\Resources\EmployeeAssignments\Pages\EditEmployeeAssignment;
 use App\Filament\Tenant\Resources\EmployeeAssignments\Pages\ListEmployeeAssignments;
@@ -28,6 +29,24 @@ class EmployeeAssignmentResource extends Resource
     protected static ?string $recordTitleAttribute = 'Employee Assignment';
 
     protected static string|UnitEnum|null $navigationGroup = 'Employees';
+
+    public static function canViewAny(): bool
+    {
+        if (! tenant()->hasFeatureCode(TenantFeature::EMPLOYEE)) {
+            return false;
+        }
+
+        return parent::canViewAny();
+    }
+
+    public static function getAuthorizationResponse(string|\UnitEnum $action, ?\Illuminate\Database\Eloquent\Model $record = null): \Illuminate\Auth\Access\Response
+    {
+        if (! tenant()->hasFeatureCode(TenantFeature::EMPLOYEE)) {
+            return \Illuminate\Auth\Access\Response::deny('Fitur Data Karyawan & Penempatan tidak aktif pada tenant ini.');
+        }
+
+        return parent::getAuthorizationResponse($action, $record);
+    }
 
     public static function getNavigationUrl(): string
     {

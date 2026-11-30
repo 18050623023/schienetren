@@ -29,6 +29,10 @@ class CustomEditProfile extends EditProfile
 
     protected function mutateFormDataBeforeFill(array $data): array
     {
+        if (! (tenant()?->hasFeatureCode(TenantFeature::EMPLOYEE) ?? false)) {
+            return $data;
+        }
+
         $employee = Employee::where('user_id', \Filament\Facades\Filament::auth()->id())->with('skills')->first();
         if ($employee) {
             $data = array_merge($data, $employee->attributesToArray());
@@ -77,6 +81,10 @@ class CustomEditProfile extends EditProfile
         // Update the User record natively
         $record = parent::handleRecordUpdate($record, $data);
 
+        if (! (tenant()?->hasFeatureCode(TenantFeature::EMPLOYEE) ?? false)) {
+            return $record;
+        }
+
         // Update Employee record
         $employee = Employee::where('user_id', $record->id)->first();
         if ($employee) {
@@ -116,11 +124,13 @@ class CustomEditProfile extends EditProfile
                     ->icon('heroicon-o-exclamation-triangle')
                     ->iconColor('warning')
                     ->description('Silakan hubungi HRD atau Admin untuk dibuatkan NIP agar Anda dapat melengkapi alamat dan data pribadi lainnya.')
-                    ->visible(fn () => !Employee::where('user_id', \Filament\Facades\Filament::auth()->id())->exists()),
+                    ->visible(fn () => (tenant()?->hasFeatureCode(TenantFeature::EMPLOYEE) ?? false)
+                        && !Employee::where('user_id', \Filament\Facades\Filament::auth()->id())->exists()),
 
                 Group::make()
                     ->columns(2)
-                    ->visible(fn() => Employee::where('user_id', \Filament\Facades\Filament::auth()->id())->exists())
+                    ->visible(fn () => (tenant()?->hasFeatureCode(TenantFeature::EMPLOYEE) ?? false)
+                        && Employee::where('user_id', \Filament\Facades\Filament::auth()->id())->exists())
                     ->schema([
                         Section::make('Informasi Pribadi (Pegawai)')
                             ->schema([

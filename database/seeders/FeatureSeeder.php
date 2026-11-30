@@ -19,7 +19,7 @@ class FeatureSeeder extends Seeder
             $feature = Feature::firstOrCreate(
                 ['code' => $case->value],
                 [
-                    'name' => $case->getLabel(),
+                    'name' => $case->defaultLabel(),
                     'type' => $case->getType(),
                     'description' => $case->getDescription(),
                 ]
@@ -27,10 +27,20 @@ class FeatureSeeder extends Seeder
 
             if ($feature->wasRecentlyCreated) {
                 $created++;
-                $this->command->info("Created feature: {$case->value} ({$case->getLabel()})");
-            } elseif (empty($feature->description)) {
-                $feature->update(['description' => $case->getDescription()]);
-                $updated++;
+                $this->command->info("Created feature: {$case->value} ({$case->defaultLabel()})");
+            } else {
+                $updates = [];
+                if (empty($feature->description)) {
+                    $updates['description'] = $case->getDescription();
+                }
+                if ($case === TenantFeature::PURCHASE_ORDER && $feature->name === 'Purchase Order & Pengadaan') {
+                    $updates['name'] = $case->defaultLabel();
+                    $updates['description'] = $case->getDescription();
+                }
+                if (! empty($updates)) {
+                    $feature->update($updates);
+                    $updated++;
+                }
             }
         }
 

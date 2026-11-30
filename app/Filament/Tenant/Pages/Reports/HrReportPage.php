@@ -35,11 +35,37 @@ class HrReportPage extends Page implements HasForms
     public string $activeTab = 'attendance'; // 'attendance', 'leave', 'payroll'
 
     /**
+     * Daftar tab laporan HR yang aktif berdasarkan fitur tenant.
+     *
+     * @return list<string>
+     */
+    public static function availableTabs(): array
+    {
+        $tenant = tenant();
+        if (! $tenant) {
+            return [];
+        }
+
+        $tabs = [];
+        if ($tenant->hasFeatureCode(TenantFeature::ATTENDANCE)) {
+            $tabs[] = 'attendance';
+        }
+        if ($tenant->hasFeatureCode(TenantFeature::LEAVE)) {
+            $tabs[] = 'leave';
+        }
+        if ($tenant->hasFeatureCode(TenantFeature::PAYROLL)) {
+            $tabs[] = 'payroll';
+        }
+
+        return $tabs;
+    }
+
+    /**
      * Membatasi hak akses hanya untuk Owner, Admin, dan HR.
      */
     public static function canAccess(): bool
     {
-        if (!tenant()->hasFeatureCode(TenantFeature::ADVANCED_REPORTS)) {
+        if (!tenant()->hasFeatureCode(TenantFeature::ADVANCED_REPORTS) || empty(static::availableTabs())) {
             return false;
         }
 
@@ -54,6 +80,11 @@ class HrReportPage extends Page implements HasForms
 
     public function mount(): void
     {
+        $availableTabs = static::availableTabs();
+        if (! empty($availableTabs) && ! in_array($this->activeTab, $availableTabs, true)) {
+            $this->activeTab = $availableTabs[0];
+        }
+
         $currentBranchId = session('current_branch_id');
 
         $this->form->fill([
@@ -123,7 +154,7 @@ class HrReportPage extends Page implements HasForms
      */
     public function setTab(string $tab): void
     {
-        if (in_array($tab, ['attendance', 'leave', 'payroll'])) {
+        if (in_array($tab, static::availableTabs(), true)) {
             $this->activeTab = $tab;
         }
     }

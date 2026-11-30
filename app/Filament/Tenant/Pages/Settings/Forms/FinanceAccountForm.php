@@ -39,6 +39,7 @@ class FinanceAccountForm
 
                         Select::make('finance_account_ap')
                             ->label('Akun Hutang Usaha (AP)')
+                            ->visible(fn (): bool => tenant()?->hasFeatureCode(TenantFeature::PURCHASE_ORDER) ?? false)
                             ->options($accountOptions)
                             ->searchable()
                             ->nullable()
@@ -56,6 +57,7 @@ class FinanceAccountForm
 
                         Select::make('finance_account_salary_expense')
                             ->label('Akun Beban Gaji Karyawan')
+                            ->visible(fn (): bool => tenant()?->hasFeatureCode(TenantFeature::PAYROLL) ?? false)
                             ->options($accountOptions)
                             ->searchable()
                             ->nullable()
@@ -64,6 +66,7 @@ class FinanceAccountForm
 
                         Select::make('finance_account_general_expense')
                             ->label('Akun Beban Operasional Umum')
+                            ->visible(fn (): bool => tenant()?->hasFeatureCode(TenantFeature::FINANCE_EXPENSE) ?? false)
                             ->options($accountOptions)
                             ->searchable()
                             ->nullable()

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\Suppliers;
 
+use App\Enums\TenantFeature;
 use App\Filament\Tenant\Resources\Suppliers\Pages\CreateSupplier;
 use App\Filament\Tenant\Resources\Suppliers\Pages\EditSupplier;
 use App\Filament\Tenant\Resources\Suppliers\Pages\ListSuppliers;
@@ -23,6 +24,20 @@ class SupplierResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'Suppliers Management';
     protected static string|UnitEnum|null $navigationGroup = 'Purchasing';
+
+    public static function canViewAny(): bool
+    {
+        if (! tenant()->hasFeatureCode(TenantFeature::PURCHASE_ORDER)) {
+            return false;
+        }
+
+        return parent::canViewAny();
+    }
+
+    public static function canCreate(): bool
+    {
+        return tenant()->hasFeatureCode(TenantFeature::PURCHASE_ORDER) && parent::canCreate();
+    }
 
     public static function form(Schema $schema): Schema
     {

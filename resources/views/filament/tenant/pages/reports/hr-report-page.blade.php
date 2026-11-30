@@ -7,39 +7,48 @@
     {{-- Navigasi Tab & Tombol Aksi (Export / Print) --}}
     <div class="flex flex-col sm:flex-row items-center justify-between gap-4 border-b border-gray-200 dark:border-gray-800 pb-3">
         {{-- Tab Switcher --}}
+        @php
+            $availableTabs = \App\Filament\Tenant\Pages\Reports\HrReportPage::availableTabs();
+        @endphp
         <div class="flex items-center space-x-1 sm:space-x-2 bg-gray-100 dark:bg-gray-800 p-1 rounded-xl">
-            <button
-                type="button"
-                wire:click="setTab('attendance')"
-                class="px-4 py-2 text-sm font-medium rounded-lg transition-all {{ $activeTab === 'attendance' ? 'bg-white dark:bg-gray-900 text-primary-600 dark:text-primary-400 shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white' }}"
-            >
-                <div class="flex items-center gap-2">
-                    <x-filament::icon icon="heroicon-o-clock" class="w-4 h-4" />
-                    <span>Presensi & Jam Kerja</span>
-                </div>
-            </button>
+            @if (in_array('attendance', $availableTabs, true))
+                <button
+                    type="button"
+                    wire:click="setTab('attendance')"
+                    class="px-4 py-2 text-sm font-medium rounded-lg transition-all {{ $activeTab === 'attendance' ? 'bg-white dark:bg-gray-900 text-primary-600 dark:text-primary-400 shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white' }}"
+                >
+                    <div class="flex items-center gap-2">
+                        <x-filament::icon icon="heroicon-o-clock" class="w-4 h-4" />
+                        <span>Presensi & Jam Kerja</span>
+                    </div>
+                </button>
+            @endif
 
-            <button
-                type="button"
-                wire:click="setTab('leave')"
-                class="px-4 py-2 text-sm font-medium rounded-lg transition-all {{ $activeTab === 'leave' ? 'bg-white dark:bg-gray-900 text-primary-600 dark:text-primary-400 shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white' }}"
-            >
-                <div class="flex items-center gap-2">
-                    <x-filament::icon icon="heroicon-o-calendar-days" class="w-4 h-4" />
-                    <span>Cuti & Izin</span>
-                </div>
-            </button>
+            @if (in_array('leave', $availableTabs, true))
+                <button
+                    type="button"
+                    wire:click="setTab('leave')"
+                    class="px-4 py-2 text-sm font-medium rounded-lg transition-all {{ $activeTab === 'leave' ? 'bg-white dark:bg-gray-900 text-primary-600 dark:text-primary-400 shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white' }}"
+                >
+                    <div class="flex items-center gap-2">
+                        <x-filament::icon icon="heroicon-o-calendar-days" class="w-4 h-4" />
+                        <span>Cuti & Izin</span>
+                    </div>
+                </button>
+            @endif
 
-            <button
-                type="button"
-                wire:click="setTab('payroll')"
-                class="px-4 py-2 text-sm font-medium rounded-lg transition-all {{ $activeTab === 'payroll' ? 'bg-white dark:bg-gray-900 text-primary-600 dark:text-primary-400 shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white' }}"
-            >
-                <div class="flex items-center gap-2">
-                    <x-filament::icon icon="heroicon-o-banknotes" class="w-4 h-4" />
-                    <span>Penggajian & Komisi</span>
-                </div>
-            </button>
+            @if (in_array('payroll', $availableTabs, true))
+                <button
+                    type="button"
+                    wire:click="setTab('payroll')"
+                    class="px-4 py-2 text-sm font-medium rounded-lg transition-all {{ $activeTab === 'payroll' ? 'bg-white dark:bg-gray-900 text-primary-600 dark:text-primary-400 shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white' }}"
+                >
+                    <div class="flex items-center gap-2">
+                        <x-filament::icon icon="heroicon-o-banknotes" class="w-4 h-4" />
+                        <span>Penggajian & Komisi</span>
+                    </div>
+                </button>
+            @endif
         </div>
 
         {{-- Action Buttons --}}

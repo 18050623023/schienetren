@@ -56,13 +56,15 @@ class BranchSwitcher extends Component
         $tenant = tenant();
         // dd($currentBranchId);
 
-        $hasBypassRole = $user->hasRole(settingTenant('tenant_bypass_roles', 'owner'));
+        $hasBypassRole = $user->hasRole(settingTenant('tenant_bypass_roles', ['owner']));
+        $canSwitchBranch = $hasBypassRole || ! ($tenant?->hasFeatureCode(\App\Enums\TenantFeature::EMPLOYEE) ?? true);
 
         return view('livewire.branch-switcher', [
             'branches' => $branches,
             'user' => $user,
             'tenant' => $tenant,
             'hasBypassRole' => $hasBypassRole,
+            'canSwitchBranch' => $canSwitchBranch,
         ]);
     }
 }

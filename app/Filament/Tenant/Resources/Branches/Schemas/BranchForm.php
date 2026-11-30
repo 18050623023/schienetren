@@ -54,14 +54,15 @@ class BranchForm
                     ]),
                 Section::make('Location')
                     ->columns(2)
+                    ->visible(fn (): bool => tenant()?->hasFeatureCode(\App\Enums\TenantFeature::ATTENDANCE_GEOFENCE) ?? false)
                     ->schema([
                         TextInput::make('latitude')
-                            ->required()
+                            ->required(fn (): bool => tenant()?->hasFeatureCode(\App\Enums\TenantFeature::ATTENDANCE_GEOFENCE) ?? false)
                             ->live()
                             ->default(fn () => (float) settingTenant('default_latitude', -7.306442797571482)),
 
                         TextInput::make('longitude')
-                            ->required()
+                            ->required(fn (): bool => tenant()?->hasFeatureCode(\App\Enums\TenantFeature::ATTENDANCE_GEOFENCE) ?? false)
                             ->live()
                             ->default(fn () => (float) settingTenant('default_longitude', 112.72933465285585)),
 
@@ -69,10 +70,11 @@ class BranchForm
                             ->label('Radius Absensi (Meter)')
                             ->numeric()
                             ->default(fn () => (int) settingTenant('default_attendance_radius', 10))
-                            ->required(),
+                            ->required(fn (): bool => tenant()?->hasFeatureCode(\App\Enums\TenantFeature::ATTENDANCE_GEOFENCE) ?? false),
                     ]),
 
                 GeofenceMap::make('map')
+                    ->visible(fn (): bool => tenant()?->hasFeatureCode(\App\Enums\TenantFeature::ATTENDANCE_GEOFENCE) ?? false)
                     ->columnSpanFull()
                     ->latitudeField('latitude')
                     ->longitudeField('longitude')

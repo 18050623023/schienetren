@@ -29,6 +29,11 @@ class FinanceExpenseResource extends Resource
     
     protected static ?string $navigationLabel = 'Pengeluaran';
 
+    public static function canAccess(): bool
+    {
+        return tenant()?->hasFeatureCode(\App\Enums\TenantFeature::FINANCE_EXPENSE) ?? false;
+    }
+
     public static function form(Schema $schema): Schema
     {
         return FinanceExpenseForm::configure($schema);

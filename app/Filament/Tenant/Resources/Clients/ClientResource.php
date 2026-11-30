@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\Clients;
 
+use App\Enums\TenantFeature;
 use App\Filament\Tenant\Resources\Clients\Pages\CreateClient;
 use App\Filament\Tenant\Resources\Clients\Pages\EditClient;
 use App\Filament\Tenant\Resources\Clients\Pages\ListClients;
@@ -63,6 +64,10 @@ class ClientResource extends Resource
 
     public static function canAccess(): bool
     {
+        if (! tenant()?->hasFeatureCode(TenantFeature::CLIENT)) {
+            return false;
+        }
+
         return Auth::user()?->can('viewAny:client') ?? false;
     }
 

@@ -167,9 +167,20 @@ class Tenant extends ModelsTenant implements TenantWithDatabase, HasName, Ownabl
      */
     public function hasFeatureCode(\App\Enums\TenantFeature $feature): bool
     {
+        // 0. Cek parent feature dependency (misal: ATTENDANCE_GEOFENCE -> ATTENDANCE -> EMPLOYEE)
+        $parent = $feature->parentFeature();
+        if ($parent !== null && !$this->hasFeatureCode($parent)) {
+            return false;
+        }
+
         // Fitur khusus servis selalu non-aktif pada tenant mode ritel
         if (($this->store_mode ?? 'service') === 'retail' && $feature->isServiceOnly()) {
             return false;
+        }
+
+        // Fitur yang toggle-nya khusus mode ritel (misal CLIENT) selalu aktif pada mode servis/non-ritel
+        if (($this->store_mode ?? 'service') !== 'retail' && $feature->isRetailToggleOnly()) {
+            return true;
         }
 
         // 1. Cek dari jatah paket langganan (tenant_feature_limits)
@@ -231,22 +242,31 @@ class Tenant extends ModelsTenant implements TenantWithDatabase, HasName, Ownabl
 
     /**
      * Ambil atau buat otomatis Client default (Pelanggan Umum).
-     * Digunakan ketika fitur CLIENT dinonaktifkan.
+     * Digunakan untuk transaksi walk-in POS maupun saat pelanggan khusus tidak dipilih.
      */
     public function getDefaultClient()
     {
         return $this->run(function () {
-            $defaultName = settingTenant('default_client_name', 'Pelanggan Umum');
-            
-            // Gunakan firstOrCreate untuk mengambil atau membuat otomatis jika belum ada
-            return \App\Models\Tenant\Client::firstOrCreate(
-                ['name' => $defaultName],
-                [
-                    'phone' => '-',
-                    'whatsapp' => '-',
-                    'address' => 'Pelanggan Walk-in',
-                ]
-            );
+            $defaultName = trim((string) settingTenant('default_client_name', 'Pelanggan Umum')) ?: 'Pelanggan Umum';
+
+            $client = \App\Models\Tenant\Client::withTrashed()
+                ->where('name', $defaultName)
+                ->first();
+
+            if ($client) {
+                if ($client->trashed()) {
+                    $client->restore();
+                }
+
+                return $client;
+            }
+
+            return \App\Models\Tenant\Client::create([
+                'name' => $defaultName,
+                'phone' => '-',
+                'whatsapp' => '-',
+                'address' => 'Pelanggan Walk-in',
+            ]);
         });
     }
 }

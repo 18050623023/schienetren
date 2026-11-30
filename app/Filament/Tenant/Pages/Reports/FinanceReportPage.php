@@ -110,9 +110,32 @@ class FinanceReportPage extends Page implements HasForms
             ->statePath('data');
     }
 
+    /**
+     * Daftar tab laporan keuangan berdasarkan fitur & mode toko tenant.
+     *
+     * @return list<string>
+     */
+    public static function availableTabs(): array
+    {
+        $tenant = tenant();
+        $tabs = ['cashflow', 'profit_loss'];
+
+        if (tenant_has_service_module()) {
+            $tabs[] = 'receivables';
+        }
+        if ($tenant?->hasFeatureCode(TenantFeature::PURCHASE_ORDER)) {
+            $tabs[] = 'payables';
+        }
+        if ($tenant?->hasFeatureCode(TenantFeature::FINANCE_EXPENSE)) {
+            $tabs[] = 'expenses';
+        }
+
+        return $tabs;
+    }
+
     public function setTab(string $tab): void
     {
-        if (in_array($tab, ['cashflow', 'profit_loss', 'receivables', 'payables', 'expenses'])) {
+        if (in_array($tab, static::availableTabs(), true)) {
             $this->activeTab = $tab;
         }
     }
