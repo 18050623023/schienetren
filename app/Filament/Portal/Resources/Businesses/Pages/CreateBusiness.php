@@ -5,11 +5,26 @@ namespace App\Filament\Portal\Resources\Businesses\Pages;
 use App\Filament\Portal\Resources\Businesses\BusinessResource;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
+use Filament\Schemas\Components\View;
+use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Auth;
 
 class CreateBusiness extends CreateRecord
 {
     protected static string $resource = BusinessResource::class;
+
+    public function content(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                View::make('filament.components.tenant-creating-notification')
+                    ->viewData([
+                        'title' => 'Sedang memproses pembuatan toko...',
+                        'body' => 'Database, migrasi, dan data awal toko sedang disiapkan. Mohon tunggu sebentar dan jangan tutup halaman ini.',
+                    ]),
+                $this->getFormContentComponent(),
+            ]);
+    }
 
 
     protected function getRedirectUrl(): string
@@ -83,15 +98,25 @@ class CreateBusiness extends CreateRecord
         }
     }
 
-    protected function afterCreate(): void
+    // protected function afterCreate(): void
+    // {
+    //     $tenant = $this->record;
+    //
+    //     // 1. Tampilkan notifikasi proses migrasi
+    //     \Filament\Notifications\Notification::make()
+    //         ->title('Sedang memproses pembuatan toko...')
+    //         ->body("Toko {$tenant->business_name} sedang disiapkan di background, mohon tunggu beberapa saat.")
+    //         ->info()
+    //         ->send();
+    // }
+
+    protected function getCreatedNotification(): ?Notification
     {
         $tenant = $this->record;
 
-        // 1. Tampilkan notifikasi proses migrasi
-        \Filament\Notifications\Notification::make()
-            ->title('Sedang memproses pembuatan toko...')
-            ->body("Toko {$tenant->business_name} sedang disiapkan di background, mohon tunggu beberapa saat.")
-            ->info()
-            ->send();
+        return Notification::make()
+            ->success()
+            ->title('Toko berhasil dibuat')
+            ->body("Toko {$tenant->business_name} beserta database dan data awalnya sudah siap digunakan.");
     }
 }
