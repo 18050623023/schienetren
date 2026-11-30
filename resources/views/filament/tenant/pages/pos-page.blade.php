@@ -226,27 +226,29 @@
                         @endif
                     </div>
 
-                    {{-- Pilih Pelanggan --}}
-                    <div class="flex items-center gap-2">
-                        <div class="flex-1">
-                            <x-filament::input.wrapper prefix-icon="heroicon-m-user">
-                                <x-filament::input.select wire:model.live="selectedClientId">
-                                    <option value="">👤 Pelanggan Umum (Walk-in)</option>
-                                    @foreach(\App\Models\Tenant\Client::orderBy('name')->get() as $c)
-                                        <option value="{{ $c->id }}">{{ $c->name }} ({{ $c->phone ?: 'No telp' }})</option>
-                                    @endforeach
-                                </x-filament::input.select>
-                            </x-filament::input.wrapper>
+                    {{-- Pilih Pelanggan (disembunyikan jika fitur CLIENT nonaktif pada mode ritel) --}}
+                    @if($this->clientFeatureEnabled)
+                        <div class="flex items-center gap-2">
+                            <div class="flex-1">
+                                <x-filament::input.wrapper prefix-icon="heroicon-m-user">
+                                    <x-filament::input.select wire:model.live="selectedClientId">
+                                        <option value="">👤 {{ $this->defaultClientLabel }} (Walk-in)</option>
+                                        @foreach($this->selectableClients as $c)
+                                            <option value="{{ $c->id }}">{{ $c->name }} ({{ $c->phone ?: 'No telp' }})</option>
+                                        @endforeach
+                                    </x-filament::input.select>
+                                </x-filament::input.wrapper>
+                            </div>
+                            <x-filament::button
+                                type="button"
+                                wire:click="openNewClientModal"
+                                color="gray"
+                                size="sm"
+                                icon="heroicon-m-user-plus"
+                                title="Tambah Pelanggan Baru"
+                            />
                         </div>
-                        <x-filament::button
-                            type="button"
-                            wire:click="openNewClientModal"
-                            color="gray"
-                            size="sm"
-                            icon="heroicon-m-user-plus"
-                            title="Tambah Pelanggan Baru"
-                        />
-                    </div>
+                    @endif
                 </div>
 
                 {{-- Daftar Item Keranjang (Scrollable) --}}
@@ -343,53 +345,111 @@
                         <span class="font-bold text-gray-900 dark:text-white">Rp {{ number_format($this->subtotal, 0, ',', '.') }}</span>
                     </div>
 
-                    {{-- Diskon Global --}}
-                    <div class="flex items-center justify-between gap-3">
-                        <span class="text-gray-600 dark:text-gray-400 font-medium">Diskon</span>
-                        <div class="w-44 shrink-0 py-2">
-                            <x-filament::input.wrapper>
-                                <x-slot name="prefix">
-                                    <button 
-                                        type="button" 
-                                        wire:click="$set('discountType', '{{ $discountType === 'fixed' ? 'percentage' : 'fixed' }}')"
-                                        class="flex items-center gap-1 font-bold text-xs text-primary-600 dark:text-primary-400 hover:text-primary-500 cursor-pointer select-none -ms-1 py-0.5 px-1 rounded transition focus:outline-hidden"
-                                        title="Klik untuk beralih antara Rp dan %"
-                                    >
-                                        <span>{{ $discountType === 'fixed' ? 'Rp' : '%' }}</span>
-                                        <x-filament::icon icon="heroicon-m-arrows-up-down" class="w-3 h-3 opacity-60" />
-                                    </button>
-                                </x-slot>
-                                <x-filament::input 
-                                    type="number" 
-                                    wire:model.live="discountValue" 
-                                    min="0"
-                                    class="text-right text-xs"
-                                    placeholder="0"
-                                />
-                            </x-filament::input.wrapper>
+                    {{-- Diskon Global (Master + Manual) --}}
+                    <div class="space-y-1.5 pt-1">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-gray-600 dark:text-gray-400 font-medium">Diskon</span>
+                            <div class="w-52 shrink-0">
+                                <x-filament::input.wrapper>
+                                    <x-filament::input.select wire:model.live="discountSelection" class="text-xs">
+                                        <option value="">Tanpa Diskon</option>
+                                        <option value="manual">✏️ Input Manual (Rp / %)</option>
+                                        @foreach($this->availableDiscounts as $disc)
+                                            <option value="{{ $disc->id }}">
+                                                {{ $disc->name }} ({{ $disc->type === 'percentage' ? rtrim(rtrim(number_format($disc->value, 2, '.', ''), '0'), '.') . '%' : 'Rp ' . number_format($disc->value, 0, ',', '.') }})
+                                            </option>
+                                        @endforeach
+                                    </x-filament::input.select>
+                                </x-filament::input.wrapper>
+                            </div>
                         </div>
-                    </div>
-                    @if($this->discountAmount > 0)
-                        <div class="flex justify-between text-danger-600 text-[11px] font-medium pl-1">
-                            <span>Potongan Diskon:</span>
-                            <span>- Rp {{ number_format($this->discountAmount, 0, ',', '.') }}</span>
-                        </div>
-                    @endif
 
-                    {{-- Pajak (Opsional) --}}
-                    <div class="flex items-center justify-between gap-3">
-                        <span class="text-gray-600 dark:text-gray-400 font-medium">Pajak</span>
-                        <div class="w-44 shrink-0">
-                            <x-filament::input.wrapper prefix="Rp">
-                                <x-filament::input 
-                                    type="number" 
-                                    wire:model.live="taxAmount" 
-                                    min="0"
-                                    class="text-right text-xs"
-                                    placeholder="0"
-                                />
-                            </x-filament::input.wrapper>
+                        @if($discountSelection === 'manual')
+                            <div class="flex justify-end">
+                                <div class="w-52">
+                                    <x-filament::input.wrapper>
+                                        <x-slot name="prefix">
+                                            <button 
+                                                type="button" 
+                                                wire:click="$set('discountType', '{{ $discountType === 'fixed' ? 'percentage' : 'fixed' }}')"
+                                                class="flex items-center gap-1 font-bold text-xs text-primary-600 dark:text-primary-400 hover:text-primary-500 cursor-pointer select-none -ms-1 py-0.5 px-1 rounded transition focus:outline-hidden"
+                                                title="Klik untuk beralih antara Rp dan %"
+                                            >
+                                                <span>{{ $discountType === 'fixed' ? 'Rp' : '%' }}</span>
+                                                <x-filament::icon icon="heroicon-m-arrows-up-down" class="w-3 h-3 opacity-60" />
+                                            </button>
+                                        </x-slot>
+                                        <x-filament::input 
+                                            type="number" 
+                                            wire:model.live="discountValue" 
+                                            min="0"
+                                            class="text-right text-xs"
+                                            placeholder="0"
+                                        />
+                                    </x-filament::input.wrapper>
+                                </div>
+                            </div>
+                        @endif
+
+                        @php
+                            $discEval = $this->discountEvaluation;
+                        @endphp
+                        @if(ctype_digit($discountSelection) && ! $discEval['eligible'] && $discEval['reason'])
+                            <div class="text-[11px] text-amber-600 dark:text-amber-400 font-medium pl-1">
+                                ⚠️ {{ $discEval['reason'] }}
+                            </div>
+                        @elseif($this->discountAmount > 0)
+                            <div class="flex justify-between text-danger-600 text-[11px] font-medium pl-1">
+                                <span>
+                                    Potongan Diskon
+                                    @if($discEval['capped'])
+                                        (maks. tercapai)
+                                    @endif:
+                                </span>
+                                <span>- Rp {{ number_format($this->discountAmount, 0, ',', '.') }}</span>
+                            </div>
+                        @endif
+                    </div>
+
+                    {{-- Pajak (Master + Manual) --}}
+                    <div class="space-y-1.5 pt-1">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-gray-600 dark:text-gray-400 font-medium">Pajak</span>
+                            <div class="w-52 shrink-0">
+                                <x-filament::input.wrapper>
+                                    <x-filament::input.select wire:model.live="taxSelection" class="text-xs">
+                                        <option value="">Tanpa Pajak</option>
+                                        <option value="manual">✏️ Input Manual (Rp)</option>
+                                        @foreach($this->availableTaxes as $taxItem)
+                                            <option value="{{ $taxItem->id }}">
+                                                {{ $taxItem->name }} ({{ $taxItem->formattedRate() }})
+                                            </option>
+                                        @endforeach
+                                    </x-filament::input.select>
+                                </x-filament::input.wrapper>
+                            </div>
                         </div>
+
+                        @if($taxSelection === 'manual')
+                            <div class="flex justify-end">
+                                <div class="w-52">
+                                    <x-filament::input.wrapper prefix="Rp">
+                                        <x-filament::input 
+                                            type="number" 
+                                            wire:model.live="taxAmount" 
+                                            min="0"
+                                            class="text-right text-xs"
+                                            placeholder="0"
+                                        />
+                                    </x-filament::input.wrapper>
+                                </div>
+                            </div>
+                        @elseif($this->computedTaxAmount > 0)
+                            <div class="flex justify-between text-gray-600 dark:text-gray-400 text-[11px] font-medium pl-1">
+                                <span>{{ $this->selectedMasterTax?->name ?? 'Pajak' }} ({{ $this->selectedMasterTax?->formattedRate() }}):</span>
+                                <span>+ Rp {{ number_format($this->computedTaxAmount, 0, ',', '.') }}</span>
+                            </div>
+                        @endif
                     </div>
 
                     {{-- Total Tagihan Akhir --}}
@@ -581,6 +641,7 @@
     </x-filament::modal>
 
     {{-- ==================== MODAL 3: TAMBAH PELANGGAN CEPAT ==================== --}}
+    @if($this->clientFeatureEnabled)
     <x-filament::modal id="pos-client-modal" width="md">
         <x-slot name="heading">
             <div class="flex items-center gap-2">
@@ -633,5 +694,6 @@
             </div>
         </x-slot>
     </x-filament::modal>
+    @endif
 
 </x-filament-panels::page>

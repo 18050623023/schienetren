@@ -4,6 +4,8 @@ namespace App\Services\Pos;
 
 use App\Enums\TenantFeature;
 use App\Models\Tenant\Branch;
+use App\Models\Tenant\Client;
+use App\Models\Tenant\Discount;
 use App\Models\Tenant\ProductSerial;
 use App\Models\Tenant\ProductVariant;
 use App\Models\Tenant\Sale;
@@ -11,6 +13,7 @@ use App\Models\Tenant\SaleItem;
 use App\Models\Tenant\SaleItemSerial;
 use App\Models\Tenant\Stock;
 use App\Models\Tenant\StockMovement;
+use App\Models\Tenant\Tax;
 use Exception;
 use Illuminate\Support\Facades\DB;
 
@@ -97,19 +100,49 @@ class PosCheckoutService
                 ];
             }
 
-            // 3. Kalkulasi Diskon Global, Pajak, dan Grand Total
+            // 3. Kalkulasi Diskon Global (Master atau Manual), Pajak (Master atau Manual), dan Grand Total
+            $discountId = ! empty($data['discount_id']) ? (int) $data['discount_id'] : null;
             $discountType = $data['discount_type'] ?? null;
-            $discountValue = (float) ($data['discount_value'] ?? 0);
-            $discountAmount = 0;
+            $discountValue = max(0, (float) ($data['discount_value'] ?? 0));
+            $discountAmount = 0.0;
 
-            if ($discountType === 'percentage') {
-                $discountAmount = ($calculatedSubtotal * ($discountValue / 100));
-            } elseif ($discountType === 'fixed') {
-                $discountAmount = min($calculatedSubtotal, $discountValue);
+            if ($discountId !== null) {
+                $discount = Discount::available()->find($discountId);
+                if (! $discount) {
+                    throw new Exception('Promo / diskon master yang dipilih sudah tidak aktif atau di luar masa berlaku.');
+                }
+
+                $evaluation = $discount->calculateForSubtotal($calculatedSubtotal);
+                if (! $evaluation['eligible']) {
+                    throw new Exception($evaluation['reason'] ?? 'Transaksi belum memenuhi syarat minimal diskon.');
+                }
+
+                $discountType = $discount->type;
+                $discountValue = (float) $discount->value;
+                $discountAmount = $evaluation['amount'];
+            } else {
+                if ($discountType === 'percentage') {
+                    $discountAmount = min($calculatedSubtotal, round($calculatedSubtotal * ($discountValue / 100), 2));
+                } elseif ($discountType === 'fixed') {
+                    $discountAmount = min($calculatedSubtotal, $discountValue);
+                }
             }
 
-            $taxAmount = max(0, (float) ($data['tax_amount'] ?? 0));
-            $grandTotal = max(0, ($calculatedSubtotal - $discountAmount) + $taxAmount);
+            $taxableAmount = max(0, $calculatedSubtotal - $discountAmount);
+            $taxId = ! empty($data['tax_id']) ? (int) $data['tax_id'] : null;
+
+            if ($taxId !== null) {
+                $tax = Tax::active()->find($taxId);
+                if (! $tax) {
+                    throw new Exception('Tarif pajak master yang dipilih tidak ditemukan atau sedang nonaktif.');
+                }
+
+                $taxAmount = $tax->calculateForAmount($taxableAmount);
+            } else {
+                $taxAmount = max(0, (float) ($data['tax_amount'] ?? 0));
+            }
+
+            $grandTotal = max(0, $taxableAmount + $taxAmount);
 
             $paidAmount = (float) ($data['paid_amount'] ?? 0);
             if ($paidAmount < $grandTotal) {
@@ -118,19 +151,31 @@ class PosCheckoutService
 
             $changeAmount = max(0, $paidAmount - $grandTotal);
 
+            // 3b. Resolusi Client: jika walk-in (kosong), otomatis hubungkan ke Pelanggan Umum default
+            $clientId = ! empty($data['client_id']) ? (int) $data['client_id'] : null;
+            if ($clientId !== null) {
+                if (! Client::whereKey($clientId)->exists()) {
+                    throw new Exception('Data pelanggan yang dipilih tidak ditemukan.');
+                }
+            } else {
+                $clientId = tenant()->getDefaultClient()->id;
+            }
+
             // 4. Buat Rekord Sale
             $sale = Sale::create([
                 'branch_id' => $branchId,
-                'client_id' => $data['client_id'] ?? null,
+                'client_id' => $clientId,
                 'cashier_id' => $cashierId,
                 'cash_shift_id' => $data['cash_shift_id'] ?? null,
                 'invoice_number' => $invoiceNumber,
                 'date' => now(),
                 'status' => 'completed',
                 'subtotal' => $calculatedSubtotal,
+                'discount_id' => $discountId,
                 'discount_type' => $discountType,
                 'discount_value' => $discountValue,
                 'discount_amount' => $discountAmount,
+                'tax_id' => $taxId,
                 'tax_amount' => $taxAmount,
                 'grand_total' => $grandTotal,
                 'paid_amount' => $paidAmount,
@@ -200,7 +245,7 @@ class PosCheckoutService
                 }
             }
 
-            return $sale->load(['items.productVariant.product', 'items.serials', 'client', 'paymentMethod', 'cashier']);
+            return $sale->load(['items.productVariant.product', 'items.serials', 'client', 'paymentMethod', 'cashier', 'discount', 'tax']);
         });
     }
 

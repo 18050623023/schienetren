@@ -21,6 +21,7 @@ class SalesTable
     {
         return $table
             ->modifyQueryUsing(function ($query) {
+                $query->with(['discount', 'tax']);
                 $currentBranchId = session('current_branch_id');
                 if ($currentBranchId) {
                     $query->where('branch_id', $currentBranchId);
@@ -49,12 +50,24 @@ class SalesTable
 
                 TextColumn::make('client.name')
                     ->label('Pelanggan')
-                    ->default('Walk-in Customer (Umum)')
+                    ->default(fn (): string => trim((string) settingTenant('default_client_name', 'Pelanggan Umum')) ?: 'Pelanggan Umum')
                     ->searchable(),
 
                 TextColumn::make('cashier.name')
                     ->label('Kasir')
                     ->searchable(),
+
+                TextColumn::make('discount_amount')
+                    ->label('Diskon')
+                    ->money('IDR', locale: 'id')
+                    ->description(fn (Sale $record): ?string => $record->discount?->name)
+                    ->toggleable(isToggledHiddenByDefault: true),
+
+                TextColumn::make('tax_amount')
+                    ->label('Pajak')
+                    ->money('IDR', locale: 'id')
+                    ->description(fn (Sale $record): ?string => $record->tax ? "{$record->tax->name} ({$record->tax->formattedRate()})" : null)
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('grand_total')
                     ->label('Total Transaksi')

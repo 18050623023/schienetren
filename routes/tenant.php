@@ -41,12 +41,13 @@ Route::middleware([
 
     Route::get('/pos/sales/{sale}/print', function (\App\Models\Tenant\Sale $sale) {
         abort_unless(auth('tenant')->user()?->can('view', $sale), 403);
-        $sale->load(['client', 'branch', 'cashier', 'paymentMethod', 'items.productVariant.product', 'items.serials']);
+        $sale->load(['client', 'branch', 'cashier', 'paymentMethod', 'discount', 'tax', 'items.productVariant.product', 'items.serials']);
         return view('print.pos-receipt', compact('sale'));
     })->name('tenant.pos.sales.print')->middleware(['auth:tenant']);
 
     Route::get('/reports/hr/print', function (\Illuminate\Http\Request $request, \App\Services\Reports\HrReportService $service) {
-        abort_unless(tenant()->hasFeatureCode(TenantFeature::ADVANCED_REPORTS), 403);
+        $availableTabs = \App\Filament\Tenant\Pages\Reports\HrReportPage::availableTabs();
+        abort_unless(tenant()->hasFeatureCode(TenantFeature::ADVANCED_REPORTS) && ! empty($availableTabs), 403);
         $user = auth('tenant')->user();
         abort_unless($user && ($user->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin'])) || $user->hasRole(['hr', 'manager'])), 403);
 
@@ -57,7 +58,8 @@ Route::middleware([
             'period' => $request->get('period'),
             'employee_id' => $request->get('employee_id'),
         ];
-        $tab = $request->get('tab', 'attendance');
+        $tab = $request->get('tab', $availableTabs[0]);
+        abort_unless(in_array($tab, $availableTabs, true), 403);
 
         $reportData = match ($tab) {
             'leave' => $service->getLeaveReport($filters),
@@ -86,6 +88,7 @@ Route::middleware([
             'status' => $request->get('status'),
         ];
         $tab = $request->get('tab', 'valuation');
+        abort_unless(in_array($tab, \App\Filament\Tenant\Pages\Reports\InventoryReportPage::availableTabs(), true), 403);
 
         $reportData = match ($tab) {
             'movements' => $service->getStockMovementReport($filters),
@@ -156,6 +159,7 @@ Route::middleware([
             'supplier_id' => $request->get('supplier_id'),
         ];
         $tab = $request->get('tab', 'cashflow');
+        abort_unless(in_array($tab, \App\Filament\Tenant\Pages\Reports\FinanceReportPage::availableTabs(), true), 403);
 
         $reportData = match ($tab) {
             'profit_loss' => $service->getProfitLossReport($filters),

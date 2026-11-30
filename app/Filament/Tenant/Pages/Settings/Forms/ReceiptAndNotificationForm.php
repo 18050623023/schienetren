@@ -2,6 +2,9 @@
 
 namespace App\Filament\Tenant\Pages\Settings\Forms;
 
+use App\Enums\TenantFeature;
+use Closure;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
@@ -10,20 +13,36 @@ use Filament\Support\Icons\Heroicon;
 
 class ReceiptAndNotificationForm
 {
-    public static function make(): Tab
+    public static function make(?Closure $taxOptions = null): Tab
     {
         return Tab::make('Nota & Notifikasi')
             ->icon(Heroicon::OutlinedPrinter)
+            ->visible(fn (): bool => tenant_has_service_module() || (tenant()?->hasFeatureCode(TenantFeature::POS) ?? false))
             ->schema([
                 Section::make('Struk Belanja Kasir (POS)')
-                    ->description('Teks informasi dan catatan kaki pada cetakan struk kasir thermal.')
-                    ->columns(1)
+                    ->description('Pengaturan pelanggan walk-in default, pajak default POS, serta teks pada cetakan struk kasir thermal.')
+                    ->visible(fn (): bool => tenant()?->hasFeatureCode(TenantFeature::POS) ?? false)
+                    ->columns(2)
                     ->schema([
+                        TextInput::make('default_client_name')
+                            ->label('Nama Pelanggan Umum (Walk-in)')
+                            ->placeholder('Pelanggan Umum')
+                            ->maxLength(120)
+                            ->helperText('Nama pelanggan default untuk transaksi POS tanpa pemilihan pelanggan khusus (otomatis dihubungkan ke data Client default).'),
+                        Select::make('pos_default_tax_id')
+                            ->label('Pajak Default Kasir (POS)')
+                            ->options($taxOptions ?? fn (): array => [])
+                            ->searchable()
+                            ->nullable()
+                            ->placeholder('Tanpa Pajak Default')
+                            ->helperText('Jika dipilih, tarif pajak ini otomatis terpilih saat kasir membuka halaman POS.'),
                         TextInput::make('pos_receipt_footer_title')
                             ->label('Judul Penutup Struk')
+                            ->columnSpanFull()
                             ->placeholder('Terima Kasih Atas Kunjungan Anda!'),
                         Textarea::make('pos_receipt_footer_notes')
                             ->label('Catatan Kaki Struk / Syarat Retur')
+                            ->columnSpanFull()
                             ->rows(2)
                             ->placeholder('Barang yang sudah dibeli dapat ditukar jika bergaransi resmi sesuai ketentuan toko.'),
                     ]),

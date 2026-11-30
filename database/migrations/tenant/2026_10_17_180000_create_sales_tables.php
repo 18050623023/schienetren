@@ -23,9 +23,11 @@ return new class extends Migration
             $table->enum('status', ['draft', 'completed', 'refunded', 'void'])->default('completed')->index();
 
             $table->decimal('subtotal', 15, 2)->default(0);
+            $table->foreignId('discount_id')->nullable()->constrained('discounts')->nullOnDelete();
             $table->string('discount_type', 20)->nullable();
             $table->decimal('discount_value', 15, 2)->default(0);
             $table->decimal('discount_amount', 15, 2)->default(0);
+            $table->foreignId('tax_id')->nullable()->constrained('taxes')->nullOnDelete();
             $table->decimal('tax_amount', 15, 2)->default(0);
             $table->decimal('grand_total', 15, 2)->default(0);
             $table->decimal('paid_amount', 15, 2)->default(0);

@@ -75,7 +75,7 @@ try {
     // 4. LoadTenantSettings defaults & batch COA validation
     $loader = new LoadTenantSettings();
     $loaded = $loader->execute($limits);
-    checkAssert(! array_key_exists('default_client_name', $loaded), 'Dead key default_client_name is removed from loaded settings');
+    checkAssert(array_key_exists('default_client_name', $loaded), 'default_client_name exists in LoadTenantSettings for POS walk-in client');
     checkAssert(array_key_exists('brand_name', $loaded) && array_key_exists('invoice_prefix', $loaded), 'Core setting keys exist in LoadTenantSettings');
 
     $coaKeys = [

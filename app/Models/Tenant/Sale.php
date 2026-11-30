@@ -23,9 +23,11 @@ class Sale extends Model
         'date',
         'status',
         'subtotal',
+        'discount_id',
         'discount_type',
         'discount_value',
         'discount_amount',
+        'tax_id',
         'tax_amount',
         'grand_total',
         'paid_amount',
@@ -68,6 +70,16 @@ class Sale extends Model
     public function paymentMethod(): BelongsTo
     {
         return $this->belongsTo(PaymentMethod::class);
+    }
+
+    public function discount(): BelongsTo
+    {
+        return $this->belongsTo(Discount::class);
+    }
+
+    public function tax(): BelongsTo
+    {
+        return $this->belongsTo(Tax::class);
     }
 
     public function items(): HasMany

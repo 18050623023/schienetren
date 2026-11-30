@@ -57,7 +57,7 @@ class SettingsPage extends Page implements HasForms
             DocumentPrefixForm::make(),
             FinanceAccountForm::make($loader->financeAccountOptionsResolver()),
             AccessAndLocationForm::make($loader->roleOptionsResolver()),
-            ReceiptAndNotificationForm::make(),
+            ReceiptAndNotificationForm::make($loader->taxOptionsResolver()),
             FeatureModuleForm::make($featureLimits),
         ]));
 

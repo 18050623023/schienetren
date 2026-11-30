@@ -183,7 +183,7 @@
         <tr>
             <td>Pelanggan</td>
             <td>:</td>
-            <td>{{ $sale->client?->name ?? 'Walk-in Customer (Umum)' }}</td>
+            <td>{{ $sale->client?->name ?? (trim((string) settingTenant('default_client_name', 'Pelanggan Umum')) ?: 'Pelanggan Umum') }}</td>
         </tr>
     </table>
 
@@ -244,13 +244,26 @@
         </tr>
         @if($sale->discount_amount > 0)
             <tr>
-                <td>Diskon @if($sale->discount_type === 'percentage')({{ $sale->discount_value }}%)@endif</td>
+                <td>
+                    Diskon
+                    @if($sale->discount)
+                        ({{ $sale->discount->code ?: $sale->discount->name }})
+                    @elseif($sale->discount_type === 'percentage')
+                        ({{ rtrim(rtrim(number_format($sale->discount_value, 2, '.', ''), '0'), '.') }}%)
+                    @endif
+                </td>
                 <td class="text-right">- Rp {{ number_format($sale->discount_amount, 0, ',', '.') }}</td>
             </tr>
         @endif
         @if($sale->tax_amount > 0)
             <tr>
-                <td>Pajak</td>
+                <td>
+                    @if($sale->tax)
+                        {{ $sale->tax->name }} ({{ $sale->tax->formattedRate() }})
+                    @else
+                        Pajak
+                    @endif
+                </td>
                 <td class="text-right">+ Rp {{ number_format($sale->tax_amount, 0, ',', '.') }}</td>
             </tr>
         @endif

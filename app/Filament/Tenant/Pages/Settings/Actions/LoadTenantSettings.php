@@ -3,6 +3,7 @@
 namespace App\Filament\Tenant\Pages\Settings\Actions;
 
 use App\Models\Tenant\FinanceAccount;
+use App\Models\Tenant\Tax;
 use Closure;
 use Illuminate\Support\Collection;
 use Spatie\Permission\Models\Role;
@@ -46,6 +47,8 @@ class LoadTenantSettings
             'store_operating_hours' => settingTenant('store_operating_hours', ''),
 
             // Nota & Notifikasi
+            'default_client_name' => settingTenant('default_client_name', 'Pelanggan Umum'),
+            'pos_default_tax_id' => $this->resolveValidDefaultTaxId(),
             'pos_receipt_footer_title' => settingTenant('pos_receipt_footer_title', 'Terima Kasih Atas Kunjungan Anda!'),
             'pos_receipt_footer_notes' => settingTenant('pos_receipt_footer_notes', 'Barang yang sudah dibeli dapat ditukar jika bergaransi resmi sesuai ketentuan toko.'),
             'repair_uncollected_days_limit' => (int) settingTenant('repair_uncollected_days_limit', 30),
@@ -101,6 +104,46 @@ class LoadTenantSettings
 
             return $options;
         };
+    }
+
+    /**
+     * Resolver lazy + memoized untuk opsi Pajak aktif (maks. 1 query per render).
+     */
+    public function taxOptionsResolver(): Closure
+    {
+        $options = null;
+
+        return static function () use (&$options): array {
+            if ($options === null) {
+                try {
+                    $options = Tax::active()
+                        ->orderBy('name')
+                        ->get()
+                        ->mapWithKeys(fn (Tax $tax): array => [$tax->id => "{$tax->name} ({$tax->formattedRate()})"])
+                        ->toArray();
+                } catch (\Throwable) {
+                    $options = [];
+                }
+            }
+
+            return $options;
+        };
+    }
+
+    protected function resolveValidDefaultTaxId(): ?int
+    {
+        $raw = settingTenant('pos_default_tax_id');
+        if ($raw === null || $raw === '') {
+            return null;
+        }
+
+        $id = (int) $raw;
+
+        try {
+            return Tax::active()->whereKey($id)->exists() ? $id : null;
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /**

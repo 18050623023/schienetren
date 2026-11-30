@@ -27,6 +27,11 @@ class Client extends Model
         return $this->hasMany(Repair::class);
     }
 
+    public function sales()
+    {
+        return $this->hasMany(Sale::class);
+    }
+
     public function scopeForBranch($query, $branchId)
     {
         if (!$branchId) {

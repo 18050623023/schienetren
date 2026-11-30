@@ -5,11 +5,13 @@ namespace App\Filament\Tenant\Pages;
 use App\Models\Tenant\Branch;
 use App\Models\Tenant\Category;
 use App\Models\Tenant\Client;
+use App\Models\Tenant\Discount;
 use App\Models\Tenant\PaymentMethod;
 use App\Models\Tenant\Product;
 use App\Models\Tenant\ProductSerial;
 use App\Models\Tenant\ProductVariant;
 use App\Models\Tenant\Stock;
+use App\Models\Tenant\Tax;
 use App\Services\Pos\PosCheckoutService;
 use App\Enums\TenantFeature;
 use BackedEnum;
@@ -44,10 +46,12 @@ class PosPage extends Page
     // Cart: array of items
     public array $cart = [];
 
-    // Global adjustments
-    public string $discountType = 'fixed'; // 'fixed' | 'percentage'
+    // Global adjustments ('' = none, 'manual' = input manual, numeric string = ID master)
+    public string $discountSelection = '';
+    public string $discountType = 'fixed'; // 'fixed' | 'percentage' (untuk mode manual)
     public float $discountValue = 0;
-    public float $taxAmount = 0;
+    public string $taxSelection = '';
+    public float $taxAmount = 0; // untuk mode manual
 
     // Checkout modal
     public bool $showPaymentModal = false;
@@ -78,7 +82,8 @@ class PosPage extends Page
 
         $bypassRoles = settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin']);
         return $user->hasRole($bypassRoles)
-            || $user->hasRole(['cashier', 'customer_service', 'cs', 'manager'])
+            || $user->hasRole(['kasir', 'cashier', 'customer_service', 'cs', 'manager'])
+            || $user->can('create:sale')
             || $user->can('access_pos');
     }
 
@@ -90,6 +95,34 @@ class PosPage extends Page
         $defaultMethod = PaymentMethod::where('is_active', true)->first();
         if ($defaultMethod) {
             $this->paymentMethodId = $defaultMethod->id;
+        }
+
+        $this->applyDefaultTaxSelection();
+    }
+
+    protected function applyDefaultTaxSelection(): void
+    {
+        $defaultTaxId = settingTenant('pos_default_tax_id');
+        if ($defaultTaxId && Tax::active()->whereKey((int) $defaultTaxId)->exists()) {
+            $this->taxSelection = (string) ((int) $defaultTaxId);
+            $this->taxAmount = 0;
+        } else {
+            $this->taxSelection = '';
+            $this->taxAmount = 0;
+        }
+    }
+
+    public function updatedDiscountSelection(): void
+    {
+        if ($this->discountSelection !== 'manual') {
+            $this->discountValue = 0;
+        }
+    }
+
+    public function updatedTaxSelection(): void
+    {
+        if ($this->taxSelection !== 'manual') {
+            $this->taxAmount = 0;
         }
     }
 
@@ -306,9 +339,57 @@ class PosPage extends Page
     public function clearCart(): void
     {
         $this->cart = [];
+        $this->selectedClientId = null;
+        $this->discountSelection = '';
         $this->discountValue = 0;
-        $this->taxAmount = 0;
+        $this->applyDefaultTaxSelection();
         $this->paidAmount = 0;
+    }
+
+    public function getClientFeatureEnabledProperty(): bool
+    {
+        return tenant()?->hasFeatureCode(TenantFeature::CLIENT) ?? true;
+    }
+
+    public function getDefaultClientLabelProperty(): string
+    {
+        return trim((string) settingTenant('default_client_name', 'Pelanggan Umum')) ?: 'Pelanggan Umum';
+    }
+
+    public function getSelectableClientsProperty()
+    {
+        return Client::query()
+            ->where('name', '!=', $this->defaultClientLabel)
+            ->orderBy('name')
+            ->get();
+    }
+
+    public function getAvailableDiscountsProperty()
+    {
+        return Discount::available()->orderBy('name')->get();
+    }
+
+    public function getAvailableTaxesProperty()
+    {
+        return Tax::active()->orderBy('name')->get();
+    }
+
+    public function getSelectedMasterDiscountProperty(): ?Discount
+    {
+        if (! ctype_digit($this->discountSelection)) {
+            return null;
+        }
+
+        return Discount::available()->find((int) $this->discountSelection);
+    }
+
+    public function getSelectedMasterTaxProperty(): ?Tax
+    {
+        if (! ctype_digit($this->taxSelection)) {
+            return null;
+        }
+
+        return Tax::active()->find((int) $this->taxSelection);
     }
 
     public function getSubtotalProperty(): float
@@ -316,18 +397,63 @@ class PosPage extends Page
         return array_sum(array_column($this->cart, 'subtotal'));
     }
 
-    public function getDiscountAmountProperty(): float
+    /**
+     * @return array{eligible: bool, amount: float, capped: bool, reason: ?string}
+     */
+    public function getDiscountEvaluationProperty(): array
     {
         $sub = $this->subtotal;
-        if ($this->discountType === 'percentage') {
-            return ($sub * ($this->discountValue / 100));
+
+        if ($this->discountSelection === 'manual') {
+            $val = max(0, (float) $this->discountValue);
+            $amount = $this->discountType === 'percentage'
+                ? min($sub, round($sub * ($val / 100), 2))
+                : min($sub, $val);
+
+            return [
+                'eligible' => true,
+                'amount' => $amount,
+                'capped' => false,
+                'reason' => null,
+            ];
         }
-        return min($sub, $this->discountValue);
+
+        $master = $this->selectedMasterDiscount;
+        if ($master) {
+            return $master->calculateForSubtotal($sub);
+        }
+
+        return [
+            'eligible' => true,
+            'amount' => 0.0,
+            'capped' => false,
+            'reason' => null,
+        ];
+    }
+
+    public function getDiscountAmountProperty(): float
+    {
+        return $this->discountEvaluation['amount'];
+    }
+
+    public function getComputedTaxAmountProperty(): float
+    {
+        if ($this->taxSelection === 'manual') {
+            return max(0, (float) $this->taxAmount);
+        }
+
+        $masterTax = $this->selectedMasterTax;
+        if ($masterTax) {
+            $taxable = max(0, $this->subtotal - $this->discountAmount);
+            return $masterTax->calculateForAmount($taxable);
+        }
+
+        return 0.0;
     }
 
     public function getGrandTotalProperty(): float
     {
-        return max(0, ($this->subtotal - $this->discountAmount) + $this->taxAmount);
+        return max(0, ($this->subtotal - $this->discountAmount) + $this->computedTaxAmount);
     }
 
     public function getChangeAmountProperty(): float
@@ -339,6 +465,14 @@ class PosPage extends Page
     {
         if (empty($this->cart)) {
             Notification::make()->title('Keranjang belanja masih kosong')->warning()->send();
+            return;
+        }
+
+        if (ctype_digit($this->discountSelection) && ! $this->discountEvaluation['eligible']) {
+            Notification::make()
+                ->title($this->discountEvaluation['reason'] ?? 'Syarat minimal transaksi diskon belum terpenuhi')
+                ->warning()
+                ->send();
             return;
         }
 
@@ -365,6 +499,10 @@ class PosPage extends Page
 
     public function openNewClientModal(): void
     {
+        if (! $this->clientFeatureEnabled) {
+            return;
+        }
+
         $this->newClientName = '';
         $this->newClientPhone = '';
         $this->showNewClientModal = true;
@@ -379,6 +517,10 @@ class PosPage extends Page
 
     public function quickCreateClient(): void
     {
+        if (! $this->clientFeatureEnabled) {
+            return;
+        }
+
         $name = trim($this->newClientName);
         if (empty($name)) {
             Notification::make()->title('Nama pelanggan wajib diisi')->warning()->send();
@@ -436,14 +578,19 @@ class PosPage extends Page
                 ];
             }
 
+            $discountId = ctype_digit($this->discountSelection) ? (int) $this->discountSelection : null;
+            $taxId = ctype_digit($this->taxSelection) ? (int) $this->taxSelection : null;
+
             $sale = $checkoutService->checkout([
                 'branch_id' => $this->branchId,
                 'cashier_id' => Auth::id(),
-                'client_id' => $this->selectedClientId,
+                'client_id' => $this->clientFeatureEnabled ? $this->selectedClientId : null,
                 'payment_method_id' => $this->paymentMethodId,
-                'discount_type' => $this->discountType,
-                'discount_value' => $this->discountValue,
-                'tax_amount' => $this->taxAmount,
+                'discount_id' => $discountId,
+                'discount_type' => $this->discountSelection === 'manual' ? $this->discountType : null,
+                'discount_value' => $this->discountSelection === 'manual' ? $this->discountValue : 0,
+                'tax_id' => $taxId,
+                'tax_amount' => $this->taxSelection === 'manual' ? $this->taxAmount : 0,
                 'paid_amount' => $this->paidAmount,
                 'notes' => $this->notes,
                 'items' => $itemsPayload,
