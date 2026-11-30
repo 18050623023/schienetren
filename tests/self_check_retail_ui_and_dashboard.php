@@ -7,7 +7,7 @@ $app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 use App\Enums\TenantFeature;
 use App\Filament\Tenant\Pages\Dashboard\OwnerDashboard;
 use App\Filament\Tenant\Pages\Dashboard\RetailOwnerDashboard;
-use App\Filament\Tenant\Pages\SettingsPage;
+use App\Filament\Tenant\Pages\Settings\SettingsPage;
 use App\Filament\Tenant\Widgets\Retail\RetailFinancialOverviewWidget;
 use App\Filament\Tenant\Widgets\Retail\RetailPaymentMethodChartWidget;
 use App\Filament\Tenant\Widgets\Retail\RetailRecentSalesWidget;

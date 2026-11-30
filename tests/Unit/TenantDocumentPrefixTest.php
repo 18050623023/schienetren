@@ -46,8 +46,8 @@ class TenantDocumentPrefixTest extends TestCase
 
     public function test_settings_page_mount_contains_all_prefix_and_finance_keys(): void
     {
-        $this->assertTrue(class_exists(\App\Filament\Tenant\Pages\SettingsPage::class));
-        $page = new \App\Filament\Tenant\Pages\SettingsPage();
+        $this->assertTrue(class_exists(\App\Filament\Tenant\Pages\Settings\SettingsPage::class));
+        $page = new \App\Filament\Tenant\Pages\Settings\SettingsPage();
         $schema = $page->form(new \Filament\Schemas\Schema());
         $components = $schema->getComponents();
         $this->assertNotEmpty($components);
