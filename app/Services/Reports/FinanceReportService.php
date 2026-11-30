@@ -80,7 +80,7 @@ class FinanceReportService
 
         $refunds = $refundQuery->get();
 
-        $totalCashIn = (float) $cashInPayments->sum('amount') + (float) $posSales->sum('paid_amount');
+        $totalCashIn = (float) $cashInPayments->sum('amount') + (float) $posSales->sum('grand_total');
         $totalExpenses = (float) $expenses->sum('amount');
         $totalRefunds = (float) $refunds->sum('amount');
         $totalCashOut = $totalExpenses + $totalRefunds;
@@ -107,9 +107,11 @@ class FinanceReportService
             ];
         }
 
+        $defaultClientName = trim((string) settingTenant('default_client_name', 'Pelanggan Umum')) ?: 'Pelanggan Umum';
+
         foreach ($posSales as $s) {
             $date = $s->date ?: $s->created_at;
-            $clientName = $s->client?->name ?? 'Walk-in Customer';
+            $clientName = $s->client?->name ?? $defaultClientName;
 
             $transactions[] = [
                 'type' => 'in',
@@ -120,7 +122,7 @@ class FinanceReportService
                 'description' => "Penjualan Langsung POS - {$clientName}",
                 'branch' => $s->branch?->name ?? '-',
                 'method' => $s->paymentMethod?->name ?? 'Tunai',
-                'amount' => (float) $s->paid_amount,
+                'amount' => (float) $s->grand_total,
             ];
         }
 
@@ -206,15 +208,85 @@ class FinanceReportService
             ->where('status', '!=', 'refunded')
             ->with([
                 'repair.repairDevices.repairItems.productVariant',
+                'discount',
+                'tax',
             ]);
 
         $invoices = $invoiceQuery->get();
 
-        $totalRevenue = (float) $invoices->sum('grand_total');
-        $totalPaidRevenue = (float) $invoices->sum('paid_amount');
-        $totalCogs = 0; // HPP Modal Suku Cadang Terjual
+        $grossRevenue = 0.0;
+        $totalDiscount = 0.0;
+        $totalRevenue = 0.0; // Pendapatan Bersih (Net Revenue, TIDAK termasuk pajak)
+        $totalPaidRevenue = 0.0;
+        $totalTaxCollected = 0.0;
+        $totalCogs = 0.0; // HPP Modal Barang / Suku Cadang Terjual
+
+        $discountGroups = [];
+        $taxGroups = [];
+
+        $recordDiscount = function (string $key, string $name, ?string $code, float $amount) use (&$discountGroups): void {
+            if ($amount <= 0) {
+                return;
+            }
+            if (! isset($discountGroups[$key])) {
+                $discountGroups[$key] = [
+                    'name' => $name,
+                    'code' => $code ?: '-',
+                    'tx_count' => 0,
+                    'amount' => 0.0,
+                ];
+            }
+            $discountGroups[$key]['tx_count']++;
+            $discountGroups[$key]['amount'] += $amount;
+        };
+
+        $recordTax = function (string $key, string $name, string $rateLabel, float $amount) use (&$taxGroups): void {
+            if ($amount <= 0) {
+                return;
+            }
+            if (! isset($taxGroups[$key])) {
+                $taxGroups[$key] = [
+                    'name' => $name,
+                    'rate_label' => $rateLabel,
+                    'tx_count' => 0,
+                    'amount' => 0.0,
+                ];
+            }
+            $taxGroups[$key]['tx_count']++;
+            $taxGroups[$key]['amount'] += $amount;
+        };
 
         foreach ($invoices as $inv) {
+            $invTax = max(0.0, (float) ($inv->tax_amount ?? 0));
+            $invGrand = max(0.0, (float) ($inv->grand_total ?? 0));
+            $invNet = max(0.0, $invGrand - $invTax);
+            $invSub = (float) ($inv->subtotal ?? 0);
+            $invDiscount = $invSub > $invNet ? round($invSub - $invNet, 2) : 0.0;
+            $invGross = $invNet + $invDiscount;
+
+            $grossRevenue += $invGross;
+            $totalDiscount += $invDiscount;
+            $totalRevenue += $invNet;
+            $totalTaxCollected += $invTax;
+            $totalPaidRevenue += min($invNet, max(0.0, (float) ($inv->paid_amount ?? 0)));
+
+            if ($invDiscount > 0) {
+                if ($inv->discount) {
+                    $recordDiscount('d_' . $inv->discount->id, $inv->discount->name, $inv->discount->code, $invDiscount);
+                } else {
+                    $recordDiscount('d_manual', 'Diskon Manual', null, $invDiscount);
+                }
+            }
+
+            if ($invTax > 0) {
+                if ($inv->tax) {
+                    $recordTax('t_' . $inv->tax->id, $inv->tax->name, $inv->tax->formattedRate(), $invTax);
+                } else {
+                    $rateLabel = ! empty($inv->tax_rate) ? ((float) $inv->tax_rate . '%') : 'Manual';
+                    $recordTax('t_manual', 'Pajak Manual', $rateLabel, $invTax);
+                }
+            }
+
             $devices = $inv->repair?->repairDevices ?? collect();
             foreach ($devices as $dev) {
                 foreach ($dev->repairItems as $item) {
@@ -230,15 +302,38 @@ class FinanceReportService
             ->completed()
             ->betweenDates($dateFrom, $dateTo)
             ->forBranch($branchId)
-            ->with(['items']);
+            ->with(['items', 'discount', 'tax']);
 
         $posSales = $posSaleQuery->get();
-        $posRevenue = (float) $posSales->sum('grand_total');
-        $posPaidRevenue = (float) $posSales->sum('paid_amount');
-        $totalRevenue += $posRevenue;
-        $totalPaidRevenue += $posPaidRevenue;
 
         foreach ($posSales as $s) {
+            $sSub = max(0.0, (float) ($s->subtotal ?? 0));
+            $sDisc = max(0.0, (float) ($s->discount_amount ?? 0));
+            $sTax = max(0.0, (float) ($s->tax_amount ?? 0));
+            $sNet = max(0.0, $sSub - $sDisc);
+
+            $grossRevenue += $sSub;
+            $totalDiscount += $sDisc;
+            $totalRevenue += $sNet;
+            $totalPaidRevenue += $sNet; // Transaksi POS 'completed' sudah terbayar lunas (di luar pajak)
+            $totalTaxCollected += $sTax;
+
+            if ($sDisc > 0) {
+                if ($s->discount) {
+                    $recordDiscount('d_' . $s->discount->id, $s->discount->name, $s->discount->code, $sDisc);
+                } else {
+                    $recordDiscount('d_manual', 'Diskon Manual', null, $sDisc);
+                }
+            }
+
+            if ($sTax > 0) {
+                if ($s->tax) {
+                    $recordTax('t_' . $s->tax->id, $s->tax->name, $s->tax->formattedRate(), $sTax);
+                } else {
+                    $recordTax('t_manual', 'Pajak Manual', 'Manual', $sTax);
+                }
+            }
+
             foreach ($s->items as $sItem) {
                 $qty = (int) ($sItem->qty ?? 1);
                 $costPrice = (float) ($sItem->cost_price ?? 0);
@@ -274,10 +369,19 @@ class FinanceReportService
         }
         usort($expenseCategories, fn($a, $b) => $b['amount'] <=> $a['amount']);
 
+        $discountBreakdown = array_values($discountGroups);
+        usort($discountBreakdown, fn($a, $b) => $b['amount'] <=> $a['amount']);
+
+        $taxBreakdown = array_values($taxGroups);
+        usort($taxBreakdown, fn($a, $b) => $b['amount'] <=> $a['amount']);
+
         return [
             'summary' => [
+                'gross_revenue' => $grossRevenue,
+                'total_discount' => $totalDiscount,
                 'total_revenue' => $totalRevenue,
                 'total_paid_revenue' => $totalPaidRevenue,
+                'total_tax_collected' => $totalTaxCollected,
                 'total_cogs' => $totalCogs,
                 'gross_profit' => $grossProfit,
                 'gross_margin_pct' => $grossMarginPct,
@@ -286,6 +390,8 @@ class FinanceReportService
                 'net_margin_pct' => $netMarginPct,
             ],
             'expense_breakdown' => $expenseCategories,
+            'discount_breakdown' => $discountBreakdown,
+            'tax_breakdown' => $taxBreakdown,
         ];
     }
 
@@ -529,15 +635,28 @@ class FinanceReportService
                 case 'profit_loss':
                     $data = $this->getProfitLossReport($filters);
                     fputcsv($handle, ['Pos Keuangan Laba Rugi', 'Nominal (Rp)', 'Keterangan']);
-                    fputcsv($handle, ['Total Pendapatan Servis & Sparepart', $data['summary']['total_revenue'], 'Omset Penjualan Faktur']);
-                    fputcsv($handle, ['Total HPP Modal Sparepart', $data['summary']['total_cogs'], 'Biaya Modal Barang Terjual']);
-                    fputcsv($handle, ['Laba Kotor Operasional (Gross Profit)', $data['summary']['gross_profit'], "Margin: {$data['summary']['gross_margin_pct']}%"]);
-                    fputcsv($handle, ['Total Beban Operasional Toko', $data['summary']['total_operating_expenses'], 'Biaya Operasional']);
-                    fputcsv($handle, ['Laba Bersih Operasional (Net Profit)', $data['summary']['net_profit'], "Margin: {$data['summary']['net_margin_pct']}%"]);
+                    fputcsv($handle, ['Penjualan Kotor (Gross Sales)', $data['summary']['gross_revenue'], 'Total sebelum diskon & pajak']);
+                    fputcsv($handle, ['(-) Potongan Diskon', -$data['summary']['total_discount'], 'Total potongan promo & diskon manual']);
+                    fputcsv($handle, ['(=) Pendapatan Bersih (Net Revenue)', $data['summary']['total_revenue'], 'Omset bersih tidak termasuk pajak']);
+                    fputcsv($handle, ['(-) Harga Pokok Penjualan (HPP)', -$data['summary']['total_cogs'], 'Biaya modal barang terjual']);
+                    fputcsv($handle, ['(=) Laba Kotor Operasional (Gross Profit)', $data['summary']['gross_profit'], "Margin: {$data['summary']['gross_margin_pct']}%"]);
+                    fputcsv($handle, ['(-) Total Beban Operasional Toko', -$data['summary']['total_operating_expenses'], 'Biaya operasional']);
+                    fputcsv($handle, ['(=) Laba Bersih Operasional (Net Profit)', $data['summary']['net_profit'], "Margin: {$data['summary']['net_margin_pct']}%"]);
+                    fputcsv($handle, ['[Info Non-Laba] Total Pajak Terkumpul', $data['summary']['total_tax_collected'], 'Pungutan/titipan pajak (tidak masuk laba)']);
                     fputcsv($handle, []);
                     fputcsv($handle, ['Rincian Kategori Biaya Operasional', 'Nominal (Rp)', 'Persentase (%)']);
                     foreach ($data['expense_breakdown'] as $c) {
                         fputcsv($handle, [$c['name'], $c['amount'], $c['percentage'] . '%']);
+                    }
+                    fputcsv($handle, []);
+                    fputcsv($handle, ['Rekap Potongan Diskon', 'Kode', 'Jumlah Transaksi', 'Total Potongan (Rp)']);
+                    foreach ($data['discount_breakdown'] as $d) {
+                        fputcsv($handle, [$d['name'], $d['code'], $d['tx_count'], $d['amount']]);
+                    }
+                    fputcsv($handle, []);
+                    fputcsv($handle, ['Rekap Pungutan Pajak (Non-Laba)', 'Tarif', 'Jumlah Transaksi', 'Total Pajak (Rp)']);
+                    foreach ($data['tax_breakdown'] as $t) {
+                        fputcsv($handle, [$t['name'], $t['rate_label'], $t['tx_count'], $t['amount']]);
                     }
                     break;
 

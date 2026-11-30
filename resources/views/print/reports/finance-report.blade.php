@@ -227,20 +227,24 @@
         @elseif ($tab === 'profit_loss')
             <div class="kpi-grid">
                 <div class="kpi-card">
-                    <div class="kpi-title">Total Omset</div>
+                    <div class="kpi-title">Pendapatan Bersih</div>
                     <div class="kpi-val">Rp {{ number_format($summary['total_revenue'] ?? 0, 0, ',', '.') }}</div>
                 </div>
                 <div class="kpi-card">
-                    <div class="kpi-title">Modal HPP Sparepart</div>
-                    <div class="kpi-val" style="color: #d97706;">Rp {{ number_format($summary['total_cogs'] ?? 0, 0, ',', '.') }}</div>
+                    <div class="kpi-title">Potongan Diskon</div>
+                    <div class="kpi-val" style="color: #dc2626;">Rp {{ number_format($summary['total_discount'] ?? 0, 0, ',', '.') }}</div>
                 </div>
                 <div class="kpi-card">
-                    <div class="kpi-title">Beban Operasional Toko</div>
-                    <div class="kpi-val" style="color: #dc2626;">Rp {{ number_format($summary['total_operating_expenses'] ?? 0, 0, ',', '.') }}</div>
+                    <div class="kpi-title">Modal HPP Barang</div>
+                    <div class="kpi-val" style="color: #d97706;">Rp {{ number_format($summary['total_cogs'] ?? 0, 0, ',', '.') }}</div>
                 </div>
                 <div class="kpi-card">
                     <div class="kpi-title">Laba Bersih Operasional</div>
                     <div class="kpi-val" style="color: #16a34a;">Rp {{ number_format($summary['net_profit'] ?? 0, 0, ',', '.') }}</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Pajak (Non-Laba)</div>
+                    <div class="kpi-val" style="color: #0284c7;">Rp {{ number_format($summary['total_tax_collected'] ?? 0, 0, ',', '.') }}</div>
                 </div>
             </div>
 
@@ -254,14 +258,24 @@
                 </thead>
                 <tbody>
                     <tr>
-                        <td class="font-bold">Total Pendapatan Operasional (Faktur)</td>
-                        <td class="text-right font-bold">Rp {{ number_format($summary['total_revenue'] ?? 0, 0, ',', '.') }}</td>
-                        <td>100.0% dari total omset</td>
+                        <td class="font-bold">Penjualan Kotor (Gross Sales)</td>
+                        <td class="text-right font-bold">Rp {{ number_format($summary['gross_revenue'] ?? 0, 0, ',', '.') }}</td>
+                        <td>Total transaksi sebelum diskon &amp; pajak</td>
                     </tr>
                     <tr>
-                        <td>(-) Harga Pokok Penjualan (HPP Sparepart Terjual)</td>
+                        <td>(-) Total Potongan Diskon</td>
+                        <td class="text-right" style="color: #dc2626;">-Rp {{ number_format($summary['total_discount'] ?? 0, 0, ',', '.') }}</td>
+                        <td>Total promo master &amp; diskon manual</td>
+                    </tr>
+                    <tr style="background: #f5f5f5;">
+                        <td class="font-bold">(=) Pendapatan Bersih (Net Revenue)</td>
+                        <td class="text-right font-bold">Rp {{ number_format($summary['total_revenue'] ?? 0, 0, ',', '.') }}</td>
+                        <td>100.0% omset bersih (tidak termasuk pajak)</td>
+                    </tr>
+                    <tr>
+                        <td>(-) Harga Pokok Penjualan (HPP Barang Terjual)</td>
                         <td class="text-right" style="color: #dc2626;">-Rp {{ number_format($summary['total_cogs'] ?? 0, 0, ',', '.') }}</td>
-                        <td>Biaya modal suku cadang yang digunakan</td>
+                        <td>Biaya modal barang / suku cadang terjual</td>
                     </tr>
                     <tr style="background: #f5f5f5;">
                         <td class="font-bold">(=) Laba Kotor (Gross Profit)</td>
@@ -277,6 +291,11 @@
                         <td class="font-bold">(=) Laba Bersih Operasional (Net Profit)</td>
                         <td class="text-right font-bold" style="color: #16a34a; font-size: 11px;">Rp {{ number_format($summary['net_profit'] ?? 0, 0, ',', '.') }}</td>
                         <td>Margin Bersih: {{ $summary['net_margin_pct'] ?? 0 }}%</td>
+                    </tr>
+                    <tr style="background: #f0f9ff;">
+                        <td class="font-bold" style="color: #0369a1;">[Info Non-Laba] Total Pajak Terkumpul</td>
+                        <td class="text-right font-bold" style="color: #0369a1;">Rp {{ number_format($summary['total_tax_collected'] ?? 0, 0, ',', '.') }}</td>
+                        <td>Pungutan / titipan pajak (dipisahkan dari laba)</td>
                     </tr>
                 </tbody>
             </table>
@@ -299,6 +318,54 @@
                         </tr>
                     @empty
                         <tr><td colspan="3" class="text-center">Tidak ada rincian beban.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+
+            <h3 style="font-size: 11px; margin-top: 18px; margin-bottom: 6px;">Rekap Potongan Diskon</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Nama Diskon / Promo</th>
+                        <th>Kode</th>
+                        <th class="text-center">Jumlah Transaksi</th>
+                        <th class="text-right">Total Potongan (Rp)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($reportData['discount_breakdown'] ?? [] as $disc)
+                        <tr>
+                            <td class="font-bold">{{ $disc['name'] }}</td>
+                            <td>{{ $disc['code'] }}</td>
+                            <td class="text-center">{{ $disc['tx_count'] }}</td>
+                            <td class="text-right">Rp {{ number_format($disc['amount'], 0, ',', '.') }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="4" class="text-center">Tidak ada potongan diskon pada periode ini.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+
+            <h3 style="font-size: 11px; margin-top: 18px; margin-bottom: 6px;">Rekap Pungutan Pajak (Non-Laba)</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Nama Pajak</th>
+                        <th>Tarif</th>
+                        <th class="text-center">Jumlah Transaksi</th>
+                        <th class="text-right">Total Pajak (Rp)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($reportData['tax_breakdown'] ?? [] as $tx)
+                        <tr>
+                            <td class="font-bold">{{ $tx['name'] }}</td>
+                            <td>{{ $tx['rate_label'] }}</td>
+                            <td class="text-center">{{ $tx['tx_count'] }}</td>
+                            <td class="text-right">Rp {{ number_format($tx['amount'], 0, ',', '.') }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="4" class="text-center">Tidak ada pungutan pajak pada periode ini.</td></tr>
                     @endforelse
                 </tbody>
             </table>

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Widgets\Retail;
 
+use App\Enums\TenantFeature;
 use App\Models\Tenant\Client;
 use App\Models\Tenant\FinanceExpense;
 use App\Models\Tenant\Product;
@@ -21,9 +22,15 @@ class RetailFinancialOverviewWidget extends BaseWidget
 
     protected int|string|array $columnSpan = 'full';
 
+    public static function getSort(): int
+    {
+        return tenant_is_retail() ? 1 : 10;
+    }
+
     public static function canView(): bool
     {
-        if (!tenant_is_retail()) {
+        $hasPos = tenant()?->hasFeatureCode(TenantFeature::POS) ?? false;
+        if (! tenant_is_retail() && ! $hasPos) {
             return false;
         }
 
@@ -53,11 +60,12 @@ class RetailFinancialOverviewWidget extends BaseWidget
             ->whereYear('date', $now->year)
             ->whereMonth('date', $now->month);
 
-        $revenueThisMonth = (float) (clone $salesThisMonthQuery)->sum('grand_total');
+        $revenueThisMonth = (float) (clone $salesThisMonthQuery)->sum(DB::raw('GREATEST(0, subtotal - discount_amount)'));
+        $taxCollectedThisMonth = (float) (clone $salesThisMonthQuery)->sum('tax_amount');
         $txCountThisMonth = (clone $salesThisMonthQuery)->count();
 
         $salesTodayQuery = (clone $salesBase)->whereDate('date', $today);
-        $revenueToday = (float) (clone $salesTodayQuery)->sum('grand_total');
+        $revenueToday = (float) (clone $salesTodayQuery)->sum(DB::raw('GREATEST(0, subtotal - discount_amount)'));
         $txCountToday = (clone $salesTodayQuery)->count();
 
         // 2. Keuangan: Estimasi Laba Kotor (Omset - HPP), Beban Kas, & Hutang PO
@@ -72,17 +80,24 @@ class RetailFinancialOverviewWidget extends BaseWidget
 
         $grossProfitThisMonth = $revenueThisMonth - $cogsThisMonth;
 
-        $expensesThisMonth = (float) FinanceExpense::query()
-            ->forBranch($branchId)
-            ->whereYear('date', $now->year)
-            ->whereMonth('date', $now->month)
-            ->sum('amount');
+        $hasFinanceExpense = tenant()?->hasFeatureCode(TenantFeature::FINANCE_EXPENSE) ?? false;
+        $hasPurchaseOrder = tenant()?->hasFeatureCode(TenantFeature::PURCHASE_ORDER) ?? false;
 
-        $supplierDebt = (float) PurchaseOrder::query()
-            ->where('remaining_amount', '>', 0)
-            ->where('status', '!=', 'canceled')
-            ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
-            ->sum('remaining_amount');
+        $expensesThisMonth = $hasFinanceExpense
+            ? (float) FinanceExpense::query()
+                ->forBranch($branchId)
+                ->whereYear('date', $now->year)
+                ->whereMonth('date', $now->month)
+                ->sum('amount')
+            : 0.0;
+
+        $supplierDebt = $hasPurchaseOrder
+            ? (float) PurchaseOrder::query()
+                ->where('remaining_amount', '>', 0)
+                ->where('status', '!=', 'canceled')
+                ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
+                ->sum('remaining_amount')
+            : 0.0;
 
         // 3. Produk & Kondisi Stok
         $totalProducts = Product::query()
@@ -94,13 +109,27 @@ class RetailFinancialOverviewWidget extends BaseWidget
             ->where('stock', '<=', 5)
             ->count();
 
-        // 4. Pelanggan
-        $totalClients = Client::count();
+        // 4. Pelanggan (tampilkan hanya jika fitur manajemen pelanggan aktif)
+        $hasClientFeature = tenant()?->hasFeatureCode(TenantFeature::CLIENT) ?? true;
+        $totalClients = $hasClientFeature ? Client::count() : null;
 
-        $financeDescription = 'Beban bulan ini: Rp ' . number_format($expensesThisMonth, 0, ',', '.');
-        if ($supplierDebt > 0) {
-            $financeDescription .= ' • Hutang PO: Rp ' . number_format($supplierDebt, 0, ',', '.');
+        $financeParts = [];
+        if ($hasFinanceExpense) {
+            $financeParts[] = 'Beban bulan ini: Rp ' . number_format($expensesThisMonth, 0, ',', '.');
         }
+        if ($hasPurchaseOrder && $supplierDebt > 0) {
+            $financeParts[] = 'Hutang PO: Rp ' . number_format($supplierDebt, 0, ',', '.');
+        }
+        if ($taxCollectedThisMonth > 0) {
+            $financeParts[] = 'Pajak (non-laba): Rp ' . number_format($taxCollectedThisMonth, 0, ',', '.');
+        }
+        $financeDescription = ! empty($financeParts)
+            ? implode(' • ', $financeParts)
+            : 'Selisih omset bersih & HPP bulan ini';
+
+        $txDescription = $hasClientFeature
+            ? "Hari ini: {$txCountToday} struk • {$totalClients} pelanggan"
+            : "Hari ini: {$txCountToday} struk";
 
         return [
             Stat::make('Omset Penjualan Bulan Ini', 'Rp ' . number_format($revenueThisMonth, 0, ',', '.'))
@@ -119,7 +148,7 @@ class RetailFinancialOverviewWidget extends BaseWidget
                 ->color($lowStockCount > 0 ? 'warning' : 'info'),
 
             Stat::make('Transaksi POS Bulan Ini', number_format($txCountThisMonth, 0, ',', '.') . ' Struk')
-                ->description("Hari ini: {$txCountToday} struk • {$totalClients} pelanggan")
+                ->description($txDescription)
                 ->descriptionIcon('heroicon-m-shopping-cart')
                 ->color('info'),
         ];

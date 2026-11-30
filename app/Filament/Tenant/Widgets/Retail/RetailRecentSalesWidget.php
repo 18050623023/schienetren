@@ -19,9 +19,32 @@ class RetailRecentSalesWidget extends BaseWidget
 
     protected static ?string $heading = 'Transaksi Penjualan Terbaru';
 
+    public static function getSort(): int
+    {
+        return tenant_is_retail() ? 4 : 11;
+    }
+
     public static function canView(): bool
     {
-        return tenant_is_retail() && Auth::check();
+        $user = Auth::user();
+        if (! $user) {
+            return false;
+        }
+
+        if (tenant_is_retail()) {
+            return true;
+        }
+
+        if (! (tenant()?->hasFeatureCode(TenantFeature::POS) ?? false)) {
+            return false;
+        }
+
+        $allowedRoles = array_merge(
+            (array) settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin']),
+            ['manager', 'finance', 'head_finance']
+        );
+
+        return $user->hasRole($allowedRoles);
     }
 
     public function table(Table $table): Table
@@ -45,7 +68,7 @@ class RetailRecentSalesWidget extends BaseWidget
 
                 TextColumn::make('client.name')
                     ->label('Pelanggan')
-                    ->default('Pelanggan Umum'),
+                    ->default(fn (): string => trim((string) settingTenant('default_client_name', 'Pelanggan Umum')) ?: 'Pelanggan Umum'),
 
                 TextColumn::make('cashier.name')
                     ->label('Kasir')

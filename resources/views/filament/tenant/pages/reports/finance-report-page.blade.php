@@ -7,6 +7,9 @@
     {{-- Navigasi Tab & Tombol Aksi (Export / Print) --}}
     <div class="flex flex-col lg:flex-row items-center justify-between gap-4 border-b border-gray-200 dark:border-gray-800 pb-3">
         {{-- Tab Switcher --}}
+        @php
+            $availableTabs = \App\Filament\Tenant\Pages\Reports\FinanceReportPage::availableTabs();
+        @endphp
         <div class="flex flex-wrap items-center gap-1 bg-gray-100 dark:bg-gray-800 p-1 rounded-xl">
             <button
                 type="button"
@@ -30,38 +33,44 @@
                 </div>
             </button>
 
-            <button
-                type="button"
-                wire:click="setTab('receivables')"
-                class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all {{ $activeTab === 'receivables' ? 'bg-white dark:bg-gray-900 text-primary-600 dark:text-primary-400 shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white' }}"
-            >
-                <div class="flex items-center gap-1.5">
-                    <x-filament::icon icon="heroicon-o-document-text" class="w-4 h-4" />
-                    <span>Piutang Pelanggan</span>
-                </div>
-            </button>
+            @if (in_array('receivables', $availableTabs, true))
+                <button
+                    type="button"
+                    wire:click="setTab('receivables')"
+                    class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all {{ $activeTab === 'receivables' ? 'bg-white dark:bg-gray-900 text-primary-600 dark:text-primary-400 shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white' }}"
+                >
+                    <div class="flex items-center gap-1.5">
+                        <x-filament::icon icon="heroicon-o-document-text" class="w-4 h-4" />
+                        <span>Piutang Pelanggan</span>
+                    </div>
+                </button>
+            @endif
 
-            <button
-                type="button"
-                wire:click="setTab('payables')"
-                class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all {{ $activeTab === 'payables' ? 'bg-white dark:bg-gray-900 text-primary-600 dark:text-primary-400 shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white' }}"
-            >
-                <div class="flex items-center gap-1.5">
-                    <x-filament::icon icon="heroicon-o-shopping-bag" class="w-4 h-4" />
-                    <span>Hutang Supplier (PO)</span>
-                </div>
-            </button>
+            @if (in_array('payables', $availableTabs, true))
+                <button
+                    type="button"
+                    wire:click="setTab('payables')"
+                    class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all {{ $activeTab === 'payables' ? 'bg-white dark:bg-gray-900 text-primary-600 dark:text-primary-400 shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white' }}"
+                >
+                    <div class="flex items-center gap-1.5">
+                        <x-filament::icon icon="heroicon-o-shopping-bag" class="w-4 h-4" />
+                        <span>Hutang Supplier (PO)</span>
+                    </div>
+                </button>
+            @endif
 
-            <button
-                type="button"
-                wire:click="setTab('expenses')"
-                class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all {{ $activeTab === 'expenses' ? 'bg-white dark:bg-gray-900 text-primary-600 dark:text-primary-400 shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white' }}"
-            >
-                <div class="flex items-center gap-1.5">
-                    <x-filament::icon icon="heroicon-o-credit-card" class="w-4 h-4" />
-                    <span>Beban Operasional</span>
-                </div>
-            </button>
+            @if (in_array('expenses', $availableTabs, true))
+                <button
+                    type="button"
+                    wire:click="setTab('expenses')"
+                    class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all {{ $activeTab === 'expenses' ? 'bg-white dark:bg-gray-900 text-primary-600 dark:text-primary-400 shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white' }}"
+                >
+                    <div class="flex items-center gap-1.5">
+                        <x-filament::icon icon="heroicon-o-credit-card" class="w-4 h-4" />
+                        <span>Beban Operasional</span>
+                    </div>
+                </button>
+            @endif
         </div>
 
         {{-- Action Buttons --}}
@@ -207,13 +216,13 @@
             {{-- Summary Cards --}}
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
-                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">Total Omset Pendapatan</div>
+                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">Pendapatan Bersih (Net Sales)</div>
                     <div class="text-2xl font-bold text-gray-900 dark:text-white mt-1">Rp {{ number_format($summary['total_revenue'] ?? 0, 0, ',', '.') }}</div>
-                    <div class="text-xs text-gray-500 mt-0.5">Sudah Terbayar: Rp {{ number_format($summary['total_paid_revenue'] ?? 0, 0, ',', '.') }}</div>
+                    <div class="text-xs text-gray-500 mt-0.5">Kotor: Rp {{ number_format($summary['gross_revenue'] ?? 0, 0, ',', '.') }} • Diskon: Rp {{ number_format($summary['total_discount'] ?? 0, 0, ',', '.') }}</div>
                 </div>
 
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
-                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">HPP Modal Suku Cadang</div>
+                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">HPP Modal Barang</div>
                     <div class="text-2xl font-bold text-warning-600 dark:text-warning-400 mt-1">Rp {{ number_format($summary['total_cogs'] ?? 0, 0, ',', '.') }}</div>
                     <div class="text-xs text-gray-500 mt-0.5">Biaya modal barang terjual</div>
                 </div>
@@ -229,7 +238,7 @@
                     <div class="text-2xl font-bold {{ ($summary['net_profit'] ?? 0) >= 0 ? 'text-success-600 dark:text-success-400' : 'text-danger-600 dark:text-danger-400' }} mt-1">
                         Rp {{ number_format($summary['net_profit'] ?? 0, 0, ',', '.') }}
                     </div>
-                    <div class="text-xs text-gray-500 mt-0.5">Margin Bersih: {{ $summary['net_margin_pct'] ?? 0 }}%</div>
+                    <div class="text-xs text-gray-500 mt-0.5">Margin Bersih: {{ $summary['net_margin_pct'] ?? 0 }}% • Pajak (Non-Laba): Rp {{ number_format($summary['total_tax_collected'] ?? 0, 0, ',', '.') }}</div>
                 </div>
             </div>
 
@@ -238,13 +247,21 @@
                 {{-- Pos Laba Rugi --}}
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-5 shadow-sm space-y-4">
                     <h3 class="text-sm font-semibold text-gray-900 dark:text-white">Laporan Laba Rugi Sederhana</h3>
-                    <div class="space-y-3 text-xs">
+                    <div class="space-y-2.5 text-xs">
                         <div class="flex justify-between items-center py-1.5 border-b border-gray-100 dark:border-gray-800">
-                            <span class="font-medium text-gray-700 dark:text-gray-300">Pendapatan Servis & Sparepart (Faktur)</span>
-                            <span class="font-bold text-gray-900 dark:text-white">Rp {{ number_format($summary['total_revenue'] ?? 0, 0, ',', '.') }}</span>
+                            <span class="font-medium text-gray-700 dark:text-gray-300">Penjualan Kotor (Gross Sales)</span>
+                            <span class="font-bold text-gray-900 dark:text-white">Rp {{ number_format($summary['gross_revenue'] ?? 0, 0, ',', '.') }}</span>
                         </div>
                         <div class="flex justify-between items-center py-1.5 border-b border-gray-100 dark:border-gray-800 text-danger-600">
-                            <span>(-) Harga Pokok Penjualan (HPP Sparepart Terjual)</span>
+                            <span>(-) Total Potongan Diskon</span>
+                            <span class="font-medium">-Rp {{ number_format($summary['total_discount'] ?? 0, 0, ',', '.') }}</span>
+                        </div>
+                        <div class="flex justify-between items-center py-2 bg-gray-50 dark:bg-gray-800/50 px-3 rounded-lg font-bold">
+                            <span class="text-gray-800 dark:text-gray-200">(=) Pendapatan Bersih (Net Revenue)</span>
+                            <span class="text-gray-900 dark:text-white">Rp {{ number_format($summary['total_revenue'] ?? 0, 0, ',', '.') }}</span>
+                        </div>
+                        <div class="flex justify-between items-center py-1.5 border-b border-gray-100 dark:border-gray-800 text-danger-600">
+                            <span>(-) Harga Pokok Penjualan (HPP Barang Terjual)</span>
                             <span class="font-medium">-Rp {{ number_format($summary['total_cogs'] ?? 0, 0, ',', '.') }}</span>
                         </div>
                         <div class="flex justify-between items-center py-2 bg-gray-50 dark:bg-gray-800/50 px-3 rounded-lg font-bold">
@@ -259,6 +276,15 @@
                             <span class="text-primary-900 dark:text-primary-200">(=) Estimasi Laba Bersih Operasional</span>
                             <span class="{{ ($summary['net_profit'] ?? 0) >= 0 ? 'text-success-600' : 'text-danger-600' }}">
                                 Rp {{ number_format($summary['net_profit'] ?? 0, 0, ',', '.') }}
+                            </span>
+                        </div>
+                        <div class="flex justify-between items-center py-2 bg-info-50 dark:bg-info-950/30 px-3 rounded-lg border border-info-200 dark:border-info-900/50">
+                            <div>
+                                <div class="font-semibold text-info-800 dark:text-info-300">Pajak Terkumpul (Titipan Pajak — Non-Laba)</div>
+                                <div class="text-[11px] text-info-600 dark:text-info-400">Dicatat terpisah dari laba bersih sesuai kaidah akuntansi</div>
+                            </div>
+                            <span class="font-bold text-info-700 dark:text-info-300">
+                                Rp {{ number_format($summary['total_tax_collected'] ?? 0, 0, ',', '.') }}
                             </span>
                         </div>
                     </div>
@@ -284,6 +310,75 @@
                         @empty
                             <p class="text-xs text-gray-500 py-6 text-center">Belum ada pengeluaran operasional.</p>
                         @endforelse
+                    </div>
+                </div>
+            </div>
+
+            {{-- 2-Column: Rekap Potongan Diskon & Rekap Pungutan Pajak --}}
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden shadow-sm">
+                    <div class="px-4 py-3 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
+                        <h3 class="text-sm font-semibold text-gray-900 dark:text-white">Rekap Potongan Diskon</h3>
+                        <span class="text-xs font-semibold text-danger-600">Total: Rp {{ number_format($summary['total_discount'] ?? 0, 0, ',', '.') }}</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left">
+                            <thead class="bg-gray-50 dark:bg-gray-800/50 text-gray-600 dark:text-gray-400 uppercase font-semibold">
+                                <tr>
+                                    <th class="px-4 py-2.5">Nama Diskon / Promo</th>
+                                    <th class="px-4 py-2.5">Kode</th>
+                                    <th class="px-4 py-2.5 text-center">Transaksi</th>
+                                    <th class="px-4 py-2.5 text-right">Total Potongan</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                                @forelse ($reportData['discount_breakdown'] ?? [] as $disc)
+                                    <tr>
+                                        <td class="px-4 py-2.5 font-medium text-gray-900 dark:text-white">{{ $disc['name'] }}</td>
+                                        <td class="px-4 py-2.5 font-mono text-gray-500">{{ $disc['code'] }}</td>
+                                        <td class="px-4 py-2.5 text-center">{{ $disc['tx_count'] }}</td>
+                                        <td class="px-4 py-2.5 text-right font-semibold text-danger-600">Rp {{ number_format($disc['amount'], 0, ',', '.') }}</td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="4" class="px-4 py-6 text-center text-gray-500">Belum ada potongan diskon pada periode ini.</td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden shadow-sm">
+                    <div class="px-4 py-3 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
+                        <h3 class="text-sm font-semibold text-gray-900 dark:text-white">Rekap Pungutan Pajak (Non-Laba)</h3>
+                        <span class="text-xs font-semibold text-info-600">Total: Rp {{ number_format($summary['total_tax_collected'] ?? 0, 0, ',', '.') }}</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left">
+                            <thead class="bg-gray-50 dark:bg-gray-800/50 text-gray-600 dark:text-gray-400 uppercase font-semibold">
+                                <tr>
+                                    <th class="px-4 py-2.5">Nama Pajak</th>
+                                    <th class="px-4 py-2.5">Tarif</th>
+                                    <th class="px-4 py-2.5 text-center">Transaksi</th>
+                                    <th class="px-4 py-2.5 text-right">Total Pajak</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                                @forelse ($reportData['tax_breakdown'] ?? [] as $tx)
+                                    <tr>
+                                        <td class="px-4 py-2.5 font-medium text-gray-900 dark:text-white">{{ $tx['name'] }}</td>
+                                        <td class="px-4 py-2.5 text-gray-500">{{ $tx['rate_label'] }}</td>
+                                        <td class="px-4 py-2.5 text-center">{{ $tx['tx_count'] }}</td>
+                                        <td class="px-4 py-2.5 text-right font-semibold text-info-600">Rp {{ number_format($tx['amount'], 0, ',', '.') }}</td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="4" class="px-4 py-6 text-center text-gray-500">Belum ada pungutan pajak pada periode ini.</td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             </div>

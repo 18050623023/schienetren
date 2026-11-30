@@ -69,7 +69,7 @@ class OwnerDashboard extends BaseDashboard
      */
     public function getWidgets(): array
     {
-        return [
+        $widgets = [
             // Operasional Harian Toko
             \App\Filament\Tenant\Widgets\DailyOperationsWidget::class,
 
@@ -85,5 +85,13 @@ class OwnerDashboard extends BaseDashboard
             // Tabel 5 Servis Masuk Terbaru (Full Width)
             \App\Filament\Tenant\Widgets\Owner\OwnerRecentRepairsWidget::class,
         ];
+
+        // Mode Hybrid (Servis + POS aktif): sisipkan 2 widget POS inti secara minimalis
+        if (tenant()?->hasFeatureCode(\App\Enums\TenantFeature::POS)) {
+            $widgets[] = \App\Filament\Tenant\Widgets\Retail\RetailFinancialOverviewWidget::class;
+            $widgets[] = \App\Filament\Tenant\Widgets\Retail\RetailRecentSalesWidget::class;
+        }
+
+        return $widgets;
     }
 }
