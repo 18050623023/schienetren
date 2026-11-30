@@ -33,9 +33,10 @@ use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use App\Http\Middleware\ScopeTenantSessions;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
 use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
-use Stancl\Tenancy\Middleware\ScopeSessions;
+// use Stancl\Tenancy\Middleware\ScopeSessions;
 use YousefAman\ModalRepeater\ModalRepeaterPlugin;
 
 class TenantPanelProvider extends PanelProvider
@@ -103,7 +104,8 @@ class TenantPanelProvider extends PanelProvider
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
-                ScopeSessions::class,
+                // ScopeSessions::class,
+                ScopeTenantSessions::class,
                 AuthenticateSession::class,
                 ShareErrorsFromSession::class,
                 VerifyCsrfToken::class,
@@ -119,7 +121,8 @@ class TenantPanelProvider extends PanelProvider
             ->tenantMiddleware([
                 InitializeTenancyByDomain::class,
                 PreventAccessFromCentralDomains::class,
-                ScopeSessions::class,
+                // ScopeSessions::class,
+                ScopeTenantSessions::class,
             ])
             ->plugin(ModalRepeaterPlugin::make())
             ->plugin(\Relaticle\Flowforge\FlowforgePlugin::make());
