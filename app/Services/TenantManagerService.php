@@ -134,10 +134,12 @@ class TenantManagerService
         $manualFeatures = empty($data['subscription_id']) && is_array($customFeatures) ? $customFeatures : null;
 
         // 6. Sinkronisasi fitur segera jika DB tenant sudah termigrasi (agar tidak bergantung pada queue worker)
-        self::syncTenantFeaturesIfReady($tenant, $manualFeatures);
+        $isSynced = self::syncTenantFeaturesIfReady($tenant, $manualFeatures);
 
-        // 7. Dispatch job setup tenant
-        self::setupNewTenant($tenant, $manualFeatures);
+        // 7. Dispatch job setup tenant hanya jika migrasi/setup belum berjalan secara sinkron
+        if (!$isSynced) {
+            self::setupNewTenant($tenant, $manualFeatures);
+        }
 
         return $tenant;
     }
@@ -145,17 +147,17 @@ class TenantManagerService
     /**
      * Sinkronisasi fitur tenant segera bila tabel tenant_feature_limits sudah tersedia.
      */
-    public static function syncTenantFeaturesIfReady(Tenant $tenant, ?array $customFeatures = null): void
+    public static function syncTenantFeaturesIfReady(Tenant $tenant, ?array $customFeatures = null): bool
     {
         $hasTable = false;
         try {
             $hasTable = $tenant->run(fn () => Schema::hasTable('tenant_feature_limits'));
         } catch (\Throwable $e) {
-            return;
+            return false;
         }
 
         if (!$hasTable) {
-            return;
+            return false;
         }
 
         if ($tenant->subscription_id) {
@@ -169,6 +171,8 @@ class TenantManagerService
                 $customFeatures ?? self::getDefaultBypassFeatures()
             );
         }
+
+        return true;
     }
 
     /**

@@ -9,6 +9,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use ReflectionClass;
+use Spatie\Permission\PermissionRegistrar;
 
 class PermissionService
 {
@@ -93,6 +94,69 @@ class PermissionService
                 }
             }
         }
+    }
+
+    /**
+     * Sinkronisasi seluruh permission resource Filament pada panel tertentu ke role target
+     * tanpa membutuhkan Console Command interaktif.
+     *
+     * @return list<string>
+     */
+    public function syncPanelPermissions(
+        string $panelId,
+        string $permissionModelClass,
+        string $roleModelClass,
+        string $roleName,
+        string $guardName
+    ): array {
+        $panel = Filament::getPanel($panelId);
+        $actions = config('custom.policies.methods', ['viewAny', 'view', 'create', 'update', 'delete']);
+        $role = $roleModelClass::where('name', $roleName)
+            ->where('guard_name', $guardName)
+            ->first();
+
+        $permissionNames = [];
+
+        foreach ($panel->getResources() as $resource) {
+            $model = null;
+
+            if (method_exists($resource, 'getModel')) {
+                $model = $resource::getModel();
+            } else {
+                try {
+                    $reflection = new ReflectionClass($resource);
+                    $model = $reflection->getStaticPropertyValue('model');
+                } catch (\ReflectionException $e) {
+                    continue;
+                }
+            }
+
+            if (! $model) {
+                continue;
+            }
+
+            $permissionSlug = Str::snake(class_basename($model));
+
+            foreach ($actions as $action) {
+                $permissionName = "{$action}:{$permissionSlug}";
+                $permissionModelClass::firstOrCreate([
+                    'name' => $permissionName,
+                    'guard_name' => $guardName,
+                ]);
+                $permissionNames[] = $permissionName;
+            }
+        }
+
+        $permissionNames = array_values(array_unique($permissionNames));
+
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        if ($role && $permissionNames !== []) {
+            $role->givePermissionTo($permissionNames);
+            app(PermissionRegistrar::class)->forgetCachedPermissions();
+        }
+
+        return $permissionNames;
     }
 
     /**

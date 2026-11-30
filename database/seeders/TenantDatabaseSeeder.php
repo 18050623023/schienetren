@@ -58,6 +58,14 @@ class TenantDatabaseSeeder extends Seeder
 
         $owner->assignRole('owner');
 
+        app(\App\Services\PermissionService::class)->syncPanelPermissions(
+            panelId: 'tenant',
+            permissionModelClass: \App\Models\Tenant\Permission::class,
+            roleModelClass: \App\Models\Tenant\Role::class,
+            roleName: 'owner',
+            guardName: 'tenant',
+        );
+
         $this->call([
             // InventorySeeder dinonaktifkan agar database hanya memuat master data murni (tanpa dummy dummy inventory/transaksi)
             // InventorySeeder::class,
