@@ -2,11 +2,14 @@
 
 namespace App\Filament\Tenant\Resources\Permissions\Tables;
 
+use App\Services\PermissionService;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class PermissionsTable
 {
@@ -15,9 +18,20 @@ class PermissionsTable
         return $table
             ->columns([
                 TextColumn::make('name')
-                    ->searchable(),
+                    ->label('Permission')
+                    ->searchable()
+                    ->sortable(),
+                TextColumn::make('module_label')
+                    ->label('Modul')
+                    ->badge()
+                    ->getStateUsing(function ($record): string {
+                        $service = app(PermissionService::class);
+                        $slug = $service->extractSlugFromPermissionName((string) $record->name);
+                        return $service->getModuleLabelForPermissionSlug($slug);
+                    }),
                 TextColumn::make('guard_name')
-                    ->searchable(),
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()
@@ -28,7 +42,27 @@ class PermissionsTable
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                //
+                SelectFilter::make('module_group')
+                    ->label('Kategori Modul')
+                    ->options(fn (): array => app(PermissionService::class)->getActiveModuleGroupOptionsForTenant())
+                    ->query(function (Builder $query, array $data): Builder {
+                        $groupKey = $data['value'] ?? null;
+                        if (! $groupKey) {
+                            return $query;
+                        }
+
+                        $slugs = app(PermissionService::class)->getActiveSlugsInModuleGroup($groupKey);
+                        if (empty($slugs)) {
+                            return $query->whereRaw('1 = 0');
+                        }
+
+                        return $query->where(function (Builder $q) use ($slugs): void {
+                            foreach ($slugs as $slug) {
+                                $q->orWhere('name', 'like', "%:{$slug}")
+                                    ->orWhere('name', $slug);
+                            }
+                        });
+                    }),
             ])
             ->recordActions([
                 EditAction::make(),

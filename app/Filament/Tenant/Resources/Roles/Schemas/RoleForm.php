@@ -23,7 +23,7 @@ class RoleForm
                     ->required(),
 
                 Section::make('Permissions')
-                    ->description('Pilih permission berdasarkan resource.')
+                    ->description('Pilih permission berdasarkan kategori modul yang aktif pada tenant ini.')
                     ->headerActions([
                         \Filament\Actions\Action::make('selectAll')
                             ->label('Select All')
@@ -37,7 +37,7 @@ class RoleForm
                             ->action(fn ($set) => self::updatePermissionsState($set, null, true)),
                     ])
                     ->schema(self::getDynamicPermissionSchema())
-                    ->columns(2)
+                    ->columns(1)
                     ->columnSpanFull(),
 
             ]);
@@ -54,24 +54,29 @@ class RoleForm
     }
 
     /**
-     * Update permissions state dynamically
+     * Update permissions state dynamically (hanya untuk modul yang sedang aktif)
      */
     private static function updatePermissionsState(callable $set, ?string $filter = null, bool $deselect = false): void
     {
+        $service = app(\App\Services\PermissionService::class);
+        $activeSlugs = array_flip($service->getActivePermissionSlugsForTenant(Permission::class));
+
         $permissions = Permission::query()
             ->when($filter, fn ($query) => $query->where('name', 'like', $filter))
             ->get();
 
         $grouped = [];
+        foreach (array_keys($activeSlugs) as $slug) {
+            $grouped[$slug] = [];
+        }
+
         foreach ($permissions as $permission) {
-            $parts = explode(':', $permission->name);
-            if (count($parts) === 2) {
-                if (!isset($grouped[$parts[1]])) {
-                    $grouped[$parts[1]] = [];
-                }
-                if (!$deselect) {
-                    $grouped[$parts[1]][] = $permission->name;
-                }
+            $slug = $service->extractSlugFromPermissionName($permission->name);
+            if (! isset($activeSlugs[$slug])) {
+                continue;
+            }
+            if (! $deselect) {
+                $grouped[$slug][] = $permission->name;
             }
         }
 

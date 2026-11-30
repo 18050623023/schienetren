@@ -23,29 +23,24 @@ class EditRole extends EditRecord
 
 
 
-    // Dipanggil setelah simpan untuk sinkronisasi permissions
+    // Dipanggil setelah simpan untuk sinkronisasi permissions (non-destruktif terhadap modul yang OFF)
     protected function afterSave(): void
     {
-        // $this->syncPermissions();
-        $role = $this->record;
-
-        $selectedPermissions = collect($this->form->getState()['permissions'] ?? []);
-
-        // Hapus & simpan ulang permission secara benar menggunakan Spatie
-        $role->syncPermissions($selectedPermissions);
-
-        // WAJIB: clear cache Spatie
-        app()->make(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+        app(\App\Services\PermissionService::class)->syncRolePermissionsForTenant(
+            role: $this->record,
+            formPermissions: $this->form->getState()['permissions'] ?? [],
+            preserveInactive: true,
+        );
     }
 
-    // (opsional) Kalau Anda butuh mutate saat fill (biasanya tidak perlu karena afterStateHydrated di atas sudah mengisi)
     protected function mutateFormDataBeforeFill(array $data): array
     {
+        $service = app(\App\Services\PermissionService::class);
         $permissions = $this->record->permissions->pluck('name')->toArray();
         $grouped = [];
 
         foreach ($permissions as $permission) {
-            if (! str_contains($permission, ':')) {
+            if (! str_contains($permission, ':') || ! $service->isPermissionNameEnabledForTenant($permission)) {
                 continue;
             }
             [$action, $model] = explode(':', $permission, 2);

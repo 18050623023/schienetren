@@ -9,12 +9,14 @@ use App\Filament\Tenant\Resources\Permissions\Schemas\PermissionForm;
 use App\Filament\Tenant\Resources\Permissions\Tables\PermissionsTable;
 use App\Models\Tenant\Permission;
 use App\Models\Tenant\User;
+use App\Services\PermissionService;
 use BackedEnum;
 use UnitEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class PermissionResource extends Resource
 {
@@ -49,6 +51,23 @@ class PermissionResource extends Resource
             'create' => CreatePermission::route('/create'),
             'edit' => EditPermission::route('/{record}/edit'),
         ];
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery();
+        $activeSlugs = app(PermissionService::class)->getActivePermissionSlugsForTenant(Permission::class);
+
+        if (empty($activeSlugs)) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        return $query->where(function (Builder $q) use ($activeSlugs): void {
+            foreach ($activeSlugs as $slug) {
+                $q->orWhere('name', 'like', "%:{$slug}")
+                    ->orWhere('name', $slug);
+            }
+        });
     }
 
     // public static function canViewAny(User $user): bool

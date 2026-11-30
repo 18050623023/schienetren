@@ -17,13 +17,11 @@ class CreateRole extends CreateRecord
 
     private function syncPermissions()
     {
-        $selected = collect($this->data['permissions'] ?? [])
-            ->flatten()
-            ->filter()
-            ->values()
-            ->toArray();
-
-        $this->record->syncPermissions($selected);
+        app(\App\Services\PermissionService::class)->syncRolePermissionsForTenant(
+            role: $this->record,
+            formPermissions: $this->data['permissions'] ?? [],
+            preserveInactive: false,
+        );
     }
 
     protected function getRedirectUrl(): string

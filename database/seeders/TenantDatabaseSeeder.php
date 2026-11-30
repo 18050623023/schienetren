@@ -19,10 +19,18 @@ class TenantDatabaseSeeder extends Seeder
     public function run(): void
     {
         // Panggil seeder master data dari tabel utama (tenant__schienetren)
-        $this->call([
-            TenantMasterRolesTableSeeder::class,
-            TenantMasterPermissionsTableSeeder::class,
-            TenantMasterRoleHasPermissionsTableSeeder::class,
+        $roleAndPermissionSeeders = tenant_is_retail()
+            ? [
+                TenantMasterPermissionsTableSeeder::class,
+                TenantRetailRolesSeeder::class,
+            ]
+            : [
+                TenantMasterRolesTableSeeder::class,
+                TenantMasterPermissionsTableSeeder::class,
+                TenantMasterRoleHasPermissionsTableSeeder::class,
+            ];
+
+        $this->call(array_merge($roleAndPermissionSeeders, [
             TenantMasterBranchesTableSeeder::class,
             TenantMasterBrandsTableSeeder::class,
             TenantMasterCategoriesTableSeeder::class,
@@ -39,7 +47,7 @@ class TenantDatabaseSeeder extends Seeder
             TenantMasterSkillSpecializationsTableSeeder::class,
             TenantMasterTaxesTableSeeder::class,
             TenantMasterUnitsTableSeeder::class,
-        ]);
+        ]));
 
         // Jika owner belum ada dalam role seeder di atas, ini akan membuatnya
         // $superAdmin = Role::create(['name' => 'owner', 'guard_name' => 'tenant']);
