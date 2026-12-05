@@ -1,112 +1,14 @@
 @php
-    $repair = isset($getRecord) ? $getRecord() : $repair;
-    $repair->loadMissing([
-        'repairDevices.brand',
-        'repairDevices.repairItems.productVariant.product',
-        'repairDevices.repairItems.repairItemWarranties.repairWarrantyClaims',
-    ]);
-
-    $locale = app()->getLocale();
-    $isCanceledOrImpossible = in_array($repair->status, [
-        \App\Enums\RepairStatus::Cancel,
-        \App\Enums\RepairStatus::NotPossible,
-    ], true);
-
-    $unitMap = [
-        'day' => 'Day',
-        'week' => 'Week',
-        'month' => 'Month',
-        'year' => 'Year',
-    ];
-
-    $deviceGroups = [];
-    $now = now();
-
-    foreach ($repair->repairDevices as $index => $device) {
-        $deviceLabel = trim(($device->brand?->name ?? '') . ' ' . ($device->model ?? ''))
-            ?: __('Device :number', ['number' => $index + 1]);
-        $entries = [];
-
-        foreach ($device->repairItems as $item) {
-            $product = $item->productVariant?->product;
-            $variant = $item->productVariant;
-            $itemTitle = trim((string) ($product?->name ?? $variant?->name ?? __('Item')));
-            $variantLabel = ($variant?->name && $variant->name !== $product?->name) ? $variant->name : null;
-
-            if ($item->repairItemWarranties->isNotEmpty()) {
-                foreach ($item->repairItemWarranties as $warranty) {
-                    $startAt = $warranty->start_date ? \Carbon\Carbon::parse($warranty->start_date)->startOfDay() : null;
-                    $endAt = $warranty->end_date ? \Carbon\Carbon::parse($warranty->end_date)->endOfDay() : null;
-                    $hasActiveClaim = $warranty->repairWarrantyClaims
-                        ->whereIn('status', ['pending', 'in_progress'])
-                        ->isNotEmpty();
-
-                    $unitKey = $unitMap[strtolower((string) ($warranty->duration_unit ?? ''))] ?? null;
-                    $durationLabel = ($warranty->duration_value && $unitKey)
-                        ? __(':value :unit Warranty', ['value' => $warranty->duration_value, 'unit' => __($unitKey)])
-                        : null;
-
-                    if ($warranty->status === 'void') {
-                        $state = 'void';
-                    } elseif ($warranty->status === 'expired' || ($endAt && $endAt->lte($now))) {
-                        $state = 'expired';
-                    } elseif ($endAt && $endAt->gt($now)) {
-                        $remainingSeconds = max(0, (int) $now->diffInSeconds($endAt, false));
-                        $state = $remainingSeconds <= (7 * 86400) ? 'expiring_soon' : 'active';
-                    } else {
-                        $state = 'expired';
-                    }
-
-                    $remainingSeconds = ($endAt && $endAt->gt($now)) ? max(0, (int) $now->diffInSeconds($endAt, false)) : 0;
-                    $totalSeconds = ($startAt && $endAt && $endAt->gt($startAt)) ? max(1, (int) $startAt->diffInSeconds($endAt)) : 0;
-                    $remainingPct = $totalSeconds > 0
-                        ? max(0, min(100, (int) round(($remainingSeconds / $totalSeconds) * 100)))
-                        : 0;
-
-                    $entries[] = [
-                        'state' => $state,
-                        'item_title' => $itemTitle,
-                        'variant_label' => $variantLabel,
-                        'duration_label' => $durationLabel,
-                        'start_label' => $startAt ? $startAt->copy()->locale($locale)->translatedFormat('d M Y') : null,
-                        'end_label' => $endAt ? $endAt->copy()->locale($locale)->translatedFormat('d M Y') : null,
-                        'end_timestamp_ms' => $endAt ? $endAt->getTimestampMs() : 0,
-                        'remaining_seconds' => $remainingSeconds,
-                        'remaining_pct' => $remainingPct,
-                        'has_active_claim' => $hasActiveClaim,
-                    ];
-                }
-            } elseif (! $isCanceledOrImpossible && ((int) ($product?->warranty_value ?? 0)) > 0) {
-                $unitKey = $unitMap[strtolower((string) ($product->warranty_unit ?? ''))] ?? null;
-                $durationLabel = $unitKey
-                    ? __(':value :unit Warranty', ['value' => $product->warranty_value, 'unit' => __($unitKey)])
-                    : __('Warranty :value', ['value' => $product->warranty_value]);
-
-                $entries[] = [
-                    'state' => 'pending_delivery',
-                    'item_title' => $itemTitle,
-                    'variant_label' => $variantLabel,
-                    'duration_label' => $durationLabel,
-                    'start_label' => null,
-                    'end_label' => null,
-                    'end_timestamp_ms' => 0,
-                    'remaining_seconds' => 0,
-                    'remaining_pct' => 100,
-                    'has_active_claim' => false,
-                ];
-            }
-        }
-
-        if ($entries !== []) {
-            $deviceGroups[] = [
-                'device_label' => $deviceLabel,
-                'serial_number' => $device->serial_number,
-                'entries' => $entries,
-            ];
-        }
-    }
-
+    $deviceGroups = \App\Livewire\ClientRepairStatus::warrantyDeviceGroups(
+        isset($getRecord) ? $getRecord() : ($repair ?? null)
+    );
     $showDeviceHeaders = count($deviceGroups) > 1;
+    $countdownUnits = [
+        ['key' => 'days', 'label' => __('Days')],
+        ['key' => 'hours', 'label' => __('Hours')],
+        ['key' => 'minutes', 'label' => __('Minutes')],
+        ['key' => 'seconds', 'label' => __('Seconds')],
+    ];
 @endphp
 
 <div class="space-y-4">
@@ -133,12 +35,11 @@
             <div class="space-y-3">
                 @foreach ($group['entries'] as $entry)
                     @php
-                        $isRunning = in_array($entry['state'], ['active', 'expiring_soon'], true);
-                        $initSecs = $entry['remaining_seconds'];
-                        $initDays = intdiv($initSecs, 86400);
-                        $initHours = intdiv($initSecs % 86400, 3600);
-                        $initMinutes = intdiv($initSecs % 3600, 60);
-                        $initSeconds = $initSecs % 60;
+                        $isRunning = $entry['is_running'];
+                        $countdown = $entry['countdown'];
+                        $countdownAccentClass = $entry['state'] === 'expiring_soon'
+                            ? 'text-warning-600 dark:text-warning-400'
+                            : 'text-primary-600 dark:text-primary-400';
                     @endphp
 
                     <div
@@ -146,10 +47,10 @@
                             x-data="{
                                 endMs: {{ $entry['end_timestamp_ms'] }},
                                 expired: false,
-                                days: {{ $initDays }},
-                                hours: '{{ str_pad((string) $initHours, 2, '0', STR_PAD_LEFT) }}',
-                                minutes: '{{ str_pad((string) $initMinutes, 2, '0', STR_PAD_LEFT) }}',
-                                seconds: '{{ str_pad((string) $initSeconds, 2, '0', STR_PAD_LEFT) }}',
+                                days: {{ $countdown['days'] }},
+                                hours: '{{ $countdown['hours'] }}',
+                                minutes: '{{ $countdown['minutes'] }}',
+                                seconds: '{{ $countdown['seconds'] }}',
                                 timer: null,
                                 tick() {
                                     const diff = Math.floor((this.endMs - Date.now()) / 1000);
@@ -241,22 +142,12 @@
                             <div x-show="!expired" class="mt-3 pt-3 border-t border-gray-200 dark:border-gray-700 space-y-3">
                                 <!-- Live Countdown Grid (matching Filament & tenant primary theme) -->
                                 <div class="grid grid-cols-4 gap-2">
-                                    <div class="rounded-lg bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 px-2 py-2 text-center shadow-2xs">
-                                        <div class="text-lg sm:text-xl font-extrabold tabular-nums {{ $entry['state'] === 'expiring_soon' ? 'text-warning-600 dark:text-warning-400' : 'text-primary-600 dark:text-primary-400' }}" x-text="days">{{ $initDays }}</div>
-                                        <div class="text-[11px] font-medium text-gray-500 dark:text-gray-400">{{ __('Days') }}</div>
-                                    </div>
-                                    <div class="rounded-lg bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 px-2 py-2 text-center shadow-2xs">
-                                        <div class="text-lg sm:text-xl font-extrabold tabular-nums {{ $entry['state'] === 'expiring_soon' ? 'text-warning-600 dark:text-warning-400' : 'text-primary-600 dark:text-primary-400' }}" x-text="hours">{{ str_pad((string) $initHours, 2, '0', STR_PAD_LEFT) }}</div>
-                                        <div class="text-[11px] font-medium text-gray-500 dark:text-gray-400">{{ __('Hours') }}</div>
-                                    </div>
-                                    <div class="rounded-lg bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 px-2 py-2 text-center shadow-2xs">
-                                        <div class="text-lg sm:text-xl font-extrabold tabular-nums {{ $entry['state'] === 'expiring_soon' ? 'text-warning-600 dark:text-warning-400' : 'text-primary-600 dark:text-primary-400' }}" x-text="minutes">{{ str_pad((string) $initMinutes, 2, '0', STR_PAD_LEFT) }}</div>
-                                        <div class="text-[11px] font-medium text-gray-500 dark:text-gray-400">{{ __('Minutes') }}</div>
-                                    </div>
-                                    <div class="rounded-lg bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 px-2 py-2 text-center shadow-2xs">
-                                        <div class="text-lg sm:text-xl font-extrabold tabular-nums {{ $entry['state'] === 'expiring_soon' ? 'text-warning-600 dark:text-warning-400' : 'text-primary-600 dark:text-primary-400' }}" x-text="seconds">{{ str_pad((string) $initSeconds, 2, '0', STR_PAD_LEFT) }}</div>
-                                        <div class="text-[11px] font-medium text-gray-500 dark:text-gray-400">{{ __('Seconds') }}</div>
-                                    </div>
+                                    @foreach ($countdownUnits as $unit)
+                                        <div class="rounded-lg bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 px-2 py-2 text-center shadow-2xs">
+                                            <div class="text-lg sm:text-xl font-extrabold tabular-nums {{ $countdownAccentClass }}" x-text="{{ $unit['key'] }}">{{ $countdown[$unit['key']] }}</div>
+                                            <div class="text-[11px] font-medium text-gray-500 dark:text-gray-400">{{ $unit['label'] }}</div>
+                                        </div>
+                                    @endforeach
                                 </div>
 
                                 <!-- Remaining Warranty Progress Bar -->

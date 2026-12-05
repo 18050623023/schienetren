@@ -88,7 +88,7 @@ class SettingsPage extends Page implements HasForms, HasSearchableConfigurationS
                 Select::make('central_bypass_roles')
                     ->label('Bypass Roles (Unlimited Access)')
                     ->multiple()
-                    ->options(Role::pluck('name', 'name'))
+                    ->options(fn () => Role::pluck('name', 'name'))
                     ->helperText(fn (): string => __('Roles with full central admin access that can create and manage tenants without a subscription.')),
             ])
             ->statePath('data');

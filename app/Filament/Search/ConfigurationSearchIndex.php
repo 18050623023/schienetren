@@ -5,6 +5,7 @@ namespace App\Filament\Search;
 use App\Filament\Search\Contracts\HasSearchableConfigurationSchema;
 use Filament\Forms\Components\Field;
 use Filament\Pages\Page;
+use Filament\Panel;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
@@ -12,11 +13,36 @@ use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Throwable;
 
 class ConfigurationSearchIndex
 {
+    /**
+     * @return array<int, class-string<Page&HasSearchableConfigurationSchema>>
+     */
+    public function accessiblePages(?Panel $panel = null): array
+    {
+        $panel ??= filament()->getCurrentOrDefaultPanel();
+
+        if ($panel === null) {
+            return [];
+        }
+
+        return collect($panel->getPages())
+            ->filter(fn (string $page): bool => is_subclass_of($page, HasSearchableConfigurationSchema::class))
+            ->filter(fn (string $page): bool => $page::canAccess())
+            ->values()
+            ->all();
+    }
+
+    public function hasAccessiblePages(?Panel $panel = null): bool
+    {
+        return $this->accessiblePages($panel) !== [];
+    }
+
     /**
      * @return array<int, array{label: string, description: string, keywords: string, url: string}>
      */
@@ -28,12 +54,50 @@ class ConfigurationSearchIndex
             return [];
         }
 
-        return collect($panel->getPages())
-            ->filter(fn (string $page): bool => is_subclass_of($page, HasSearchableConfigurationSchema::class))
-            ->filter(fn (string $page): bool => $page::canAccess())
+        $pages = $this->accessiblePages($panel);
+
+        if ($pages === []) {
+            return [];
+        }
+
+        $build = fn (): array => collect($pages)
             ->flatMap(fn (string $page): array => $this->entriesForPage($page))
             ->values()
             ->all();
+
+        // ponytail: 5-min TTL caches schema reflection per user/panel/locale; add explicit invalidation on SettingsPage::save() if dynamic tabs ever need instant refresh.
+        $cacheKey = $this->cacheKey($panel->getId(), $pages);
+
+        try {
+            // Cache::store() avoids Stancl's CacheManager tagging wrapper, which fails on file/database stores.
+            return Cache::store()->remember($cacheKey, now()->addMinutes(5), $build);
+        } catch (Throwable) {
+            return $build();
+        }
+    }
+
+    /**
+     * @param  array<int, class-string<Page&HasSearchableConfigurationSchema>>  $pages
+     */
+    public function cacheKey(string $panelId, array $pages): string
+    {
+        $scope = tenant() ? 'tenant_'.tenant()->getTenantKey() : 'central';
+        $userId = $this->currentUserId();
+        $locale = app()->getLocale();
+        $pagesHash = md5(implode('|', $pages));
+
+        return "{$scope}_config_search_index:{$panelId}:{$userId}:{$locale}:{$pagesHash}";
+    }
+
+    private function currentUserId(): string
+    {
+        try {
+            $id = filament()->auth()->id();
+        } catch (Throwable) {
+            $id = Auth::id();
+        }
+
+        return (string) ($id ?? 'guest');
     }
 
     /**
@@ -47,7 +111,7 @@ class ConfigurationSearchIndex
 
         return $this->entriesForSchema(
             $page->form(Schema::make($page)),
-            $this->text($page->getTitle()),
+            $this->text($page->getTitle()) ?? '',
             $pageClass::getUrl(),
         );
     }

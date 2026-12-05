@@ -4,29 +4,31 @@ namespace App\Livewire;
 
 use App\Filament\Search\ConfigurationSearchIndex;
 use Illuminate\Support\Str;
+use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class ConfigurationSearch extends Component
 {
-    /** @var array<int, array{label: string, description: string, keywords: string, url: string}> */
-    public array $entries = [];
+    #[Locked]
+    public bool $isAvailable = false;
 
     public string $query = '';
 
     public function mount(ConfigurationSearchIndex $index): void
     {
-        $this->entries = $index->entries();
-    }
-
-    public function getIsAvailableProperty(): bool
-    {
-        return $this->entries !== [];
+        $this->isAvailable = $index->hasAccessiblePages();
     }
 
     /** @return array<int, array{label: string, description: string, keywords: string, url: string}> */
-    public function getResultsProperty(): array
+    #[Computed]
+    public function results(): array
     {
-        return self::filter($this->entries, $this->query);
+        if (! $this->isAvailable || trim($this->query) === '') {
+            return [];
+        }
+
+        return self::filter(app(ConfigurationSearchIndex::class)->entries(), $this->query);
     }
 
     /**
