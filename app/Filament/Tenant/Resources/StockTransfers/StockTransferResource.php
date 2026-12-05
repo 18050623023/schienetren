@@ -28,6 +28,16 @@ class StockTransferResource extends Resource
     protected static ?string $recordTitleAttribute = 'Stock Transfer';
     protected static string|UnitEnum|null $navigationGroup = 'Stock';
 
+    public static function getModelLabel(): string
+    {
+        return __('Stock Transfer');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Stock Transfers');
+    }
+
     public static function canViewAny(): bool
     {
         return tenant()->hasFeatureCode(TenantFeature::STOCK_TRANSFER);

@@ -124,7 +124,7 @@ class Branch extends Model
     {
         return self::checkFeatureLimit(
             \App\Enums\TenantFeature::MAX_BRANCH,
-            'cabang aktif',
+            'active branches',
             'is_active',
             $record
         );

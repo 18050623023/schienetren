@@ -19,7 +19,7 @@ class SkillEmployee extends Model implements Ownable
     {
         static::creating(function ($skillEmployee) {
             if (function_exists('tenant') && tenant() && !tenant()->hasFeatureCode(\App\Enums\TenantFeature::SKILL_MANAGEMENT)) {
-                throw new \Exception('Fitur Manajemen Skill Teknisi tidak aktif pada langganan Anda.');
+                throw new \Exception(__('The Technician Skill Management feature is not active on your subscription.'));
             }
         });
     }

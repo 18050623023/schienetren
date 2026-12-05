@@ -143,7 +143,7 @@ class User extends Authenticatable implements FilamentUser, HasLocalePreference
     {
         return self::checkFeatureLimit(
             TenantFeature::MAX_USER,
-            'pengguna / staf toko',
+            'users / store staff',
             null,
             $record
         );

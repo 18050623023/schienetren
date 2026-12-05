@@ -25,6 +25,16 @@ class FinanceAccountCategoryResource extends Resource
     // Sembunyikan dari sidebar karena diakses via tombol di halaman Finance Accounts
     protected static bool $shouldRegisterNavigation = false;
 
+    public static function getModelLabel(): string
+    {
+        return __('Account Category');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Account Categories');
+    }
+
     public static function canViewAny(): bool
     {
         return tenant()->hasFeatureCode(TenantFeature::FINANCE_ADVANCE);

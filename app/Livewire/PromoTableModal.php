@@ -99,7 +99,7 @@ class PromoTableModal extends Component implements HasActions, HasForms, HasTabl
             $desc[] = __('Max. Rp :amount', ['amount' => number_format($record->max_discount, 0, ',', '.')]);
         }
         if ($record->end_date) {
-            $desc[] = __('Valid until :date', ['date' => $record->end_date->format('d M Y')]);
+            $desc[] = __('Valid until :date', ['date' => $record->end_date->translatedFormat('d M Y')]);
         }
 
         return implode(' • ', $desc);

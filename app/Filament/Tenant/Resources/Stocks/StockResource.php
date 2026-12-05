@@ -25,6 +25,16 @@ class StockResource extends Resource
     // protected static ?string $cluster = StocksCluster::class;    
     protected static string|UnitEnum|null $navigationGroup = 'Stock';
 
+    public static function getModelLabel(): string
+    {
+        return __('Stock');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Stocks');
+    }
+
 
     public static function form(Schema $schema): Schema
     {

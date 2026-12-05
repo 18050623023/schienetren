@@ -679,7 +679,7 @@
                                         <div class="flex items-center justify-between gap-2">
                                             <h3 class="text-lg font-bold text-zinc-950 dark:text-white">{{ $plan->name }}</h3>
                                             <span class="inline-flex items-center rounded-md bg-zinc-100 dark:bg-white/10 px-2 py-0.5 text-xs font-medium text-zinc-600 dark:text-zinc-300">
-                                                {{ $plan->duration }} {{ __($plan->duration_unit) }}
+                                                {{ $plan->duration }} {{ \App\Services\TimeConversionService::translateUnit((string) $plan->duration_unit) }}
                                             </span>
                                         </div>
                                         <p class="mt-1.5 text-sm text-zinc-500 dark:text-zinc-400">
@@ -691,7 +691,7 @@
                                                 Rp{{ number_format($plan->price, 0, ',', '.') }}
                                             </span>
                                             <span class="text-sm font-medium text-zinc-500 dark:text-zinc-400">
-                                                / {{ $plan->duration }} {{ __($plan->duration_unit) }}
+                                                / {{ $plan->duration }} {{ \App\Services\TimeConversionService::translateUnit((string) $plan->duration_unit) }}
                                             </span>
                                         </div>
 

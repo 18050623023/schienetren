@@ -38,7 +38,7 @@ class PurchaseOrder extends Model
     {
         static::creating(function ($po) {
             if (function_exists('tenant') && tenant() && !tenant()->hasFeatureCode(TenantFeature::PURCHASE_ORDER)) {
-                throw new \Exception('Fitur Purchase Order tidak aktif pada paket langganan Anda.');
+                throw new \Exception(__('The Purchase Order feature is not active on your subscription plan.'));
             }
         });
 

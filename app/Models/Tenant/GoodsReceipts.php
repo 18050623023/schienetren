@@ -23,7 +23,7 @@ class GoodsReceipts extends Model
     {
         static::creating(function ($receipt) {
             if (function_exists('tenant') && tenant() && !tenant()->hasFeatureCode(TenantFeature::PURCHASE_ORDER)) {
-                throw new \Exception('Fitur Penerimaan Barang (Goods Receipts) tidak aktif pada paket langganan Anda.');
+                throw new \Exception(__('The Goods Receipts feature is not active on your subscription plan.'));
             }
         });
 

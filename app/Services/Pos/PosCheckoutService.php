@@ -66,9 +66,13 @@ class PosCheckoutService
                 $currentStock = $stock ? (int) $stock->stock : 0;
                 if ($currentStock < $totalReqQty) {
                     $variant = ProductVariant::with('product')->find($vId);
-                    $prodName = $variant?->product?->name ?? 'Produk';
+                    $prodName = $variant?->product?->name ?? __('Product');
                     $varName = $variant?->name ? " ({$variant->name})" : '';
-                    throw new Exception("Stok untuk \"{$prodName}{$varName}\" tidak mencukupi. Tersedia: {$currentStock}, diminta: {$totalReqQty}.");
+                    throw new Exception(__('Insufficient stock for ":item". Available: :available, requested: :requested.', [
+                        'item' => $prodName.$varName,
+                        'available' => $currentStock,
+                        'requested' => $totalReqQty,
+                    ]));
                 }
             }
 
@@ -109,12 +113,12 @@ class PosCheckoutService
             if ($discountId !== null) {
                 $discount = Discount::available()->find($discountId);
                 if (! $discount) {
-                    throw new Exception('Promo / diskon master yang dipilih sudah tidak aktif atau di luar masa berlaku.');
+                    throw new Exception(__('The selected promo / master discount is inactive or expired.'));
                 }
 
                 $evaluation = $discount->calculateForSubtotal($calculatedSubtotal);
                 if (! $evaluation['eligible']) {
-                    throw new Exception($evaluation['reason'] ?? 'Transaksi belum memenuhi syarat minimal diskon.');
+                    throw new Exception($evaluation['reason'] ?? __('Transaction does not meet the minimum discount requirements.'));
                 }
 
                 $discountType = $discount->type;
@@ -134,7 +138,7 @@ class PosCheckoutService
             if ($taxId !== null) {
                 $tax = Tax::active()->find($taxId);
                 if (! $tax) {
-                    throw new Exception('Tarif pajak master yang dipilih tidak ditemukan atau sedang nonaktif.');
+                    throw new Exception(__('The selected master tax rate was not found or is inactive.'));
                 }
 
                 $taxAmount = $tax->calculateForAmount($taxableAmount);
@@ -146,7 +150,10 @@ class PosCheckoutService
 
             $paidAmount = (float) ($data['paid_amount'] ?? 0);
             if ($paidAmount < $grandTotal) {
-                throw new Exception("Nominal pembayaran kurang. Total: Rp " . number_format($grandTotal, 0, ',', '.') . ", dibayar: Rp " . number_format($paidAmount, 0, ',', '.'));
+                throw new Exception(__('Insufficient payment amount. Total: Rp :total, paid: Rp :paid.', [
+                    'total' => number_format($grandTotal, 0, ',', '.'),
+                    'paid' => number_format($paidAmount, 0, ',', '.'),
+                ]));
             }
 
             $changeAmount = max(0, $paidAmount - $grandTotal);
@@ -155,7 +162,7 @@ class PosCheckoutService
             $clientId = ! empty($data['client_id']) ? (int) $data['client_id'] : null;
             if ($clientId !== null) {
                 if (! Client::whereKey($clientId)->exists()) {
-                    throw new Exception('Data pelanggan yang dipilih tidak ditemukan.');
+                    throw new Exception(__('The selected customer was not found.'));
                 }
             } else {
                 $clientId = tenant()->getDefaultClient()->id;
@@ -261,7 +268,7 @@ class PosCheckoutService
     {
         return DB::transaction(function () use ($sale, $reason) {
             if ($sale->status !== 'completed') {
-                throw new Exception("Hanya transaksi dengan status 'completed' yang dapat dibatalkan.");
+                throw new Exception(__('Only completed transactions can be voided.'));
             }
 
             $sale->load(['items.serials.productSerial']);

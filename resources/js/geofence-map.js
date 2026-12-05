@@ -110,7 +110,8 @@ document.addEventListener('alpine:init', () => {
 
                 // Peringatan jika akurasi jelek (lebih dari 150 meter)
                 if (e.accuracy > 150) {
-                    alert(`Akurasi GPS rendah (${Math.round(e.accuracy)} meter). Mohon pindah ke area terbuka agar sinyal GPS lebih kuat dan akurat.`);
+                    const tpl = state.messages?.lowAccuracy || 'Low GPS accuracy (:accuracy meters). Please move to an open area for a stronger, more accurate GPS signal.';
+                    alert(tpl.replace(':accuracy', Math.round(e.accuracy)));
                 }
 
                 // Untuk menghitung jarak, titik kantor (office) diambil dari latCircle/lngCircle
@@ -135,7 +136,7 @@ document.addEventListener('alpine:init', () => {
             });
 
             this.map.on('locationerror', (e) => {
-                alert("Gagal mendeteksi lokasi otomatis. Mohon aktifkan GPS perangkat Anda dan beri izin akses browser.");
+                alert(state.messages?.locationError || 'Failed to detect location automatically. Please enable GPS on your device and grant browser location access.');
                 console.error(e.message);
             });
         },

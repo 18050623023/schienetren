@@ -83,7 +83,10 @@ class StockAdjustmentService
 
             // 2. Validasi stok untuk direction 'out'
             if ($direction === 'out' && $stock->stock < $quantity) {
-                throw new Exception("Stok tidak mencukupi untuk pengurangan. Stok saat ini: {$stock->stock}, diminta: {$quantity}.");
+                throw new Exception(__('Insufficient stock for deduction. Current stock: :current, requested: :requested.', [
+                    'current' => $stock->stock,
+                    'requested' => $quantity,
+                ]));
             }
 
             // 3. Validasi Serial Number jika produk memiliki SN
@@ -93,7 +96,10 @@ class StockAdjustmentService
                 if ($direction === 'out') {
                     $selectedCount = count($selectedSerialIds);
                     if ($selectedCount !== $quantity) {
-                        throw new Exception("Jumlah nomor seri yang dipilih ({$selectedCount}) harus sama dengan kuantitas pengurangan ({$quantity}).");
+                        throw new Exception(__('The number of selected serial numbers (:selected) must match the deduction quantity (:quantity).', [
+                            'selected' => $selectedCount,
+                            'quantity' => $quantity,
+                        ]));
                     }
 
                     $serials = ProductSerial::whereIn('id', $selectedSerialIds)
@@ -102,7 +108,7 @@ class StockAdjustmentService
                         ->get();
 
                     if ($serials->count() !== $quantity) {
-                        throw new Exception("Salah satu atau lebih nomor seri yang dipilih tidak valid atau tidak berstatus available di cabang ini.");
+                        throw new Exception(__('One or more selected serial numbers are invalid or not available in this branch.'));
                     }
 
                     $targetStatus = match ($reason) {
@@ -120,7 +126,10 @@ class StockAdjustmentService
                     $newCount = count($cleanSerials);
 
                     if ($newCount !== $quantity) {
-                        throw new Exception("Jumlah nomor seri yang diinput ({$newCount}) harus sama dengan kuantitas penambahan ({$quantity}).");
+                        throw new Exception(__('The number of entered serial numbers (:entered) must match the addition quantity (:quantity).', [
+                            'entered' => $newCount,
+                            'quantity' => $quantity,
+                        ]));
                     }
 
                     foreach ($cleanSerials as $sn) {
@@ -129,7 +138,7 @@ class StockAdjustmentService
                             ->first();
 
                         if ($existing && $existing->status === 'available') {
-                            throw new Exception("Nomor seri '{$sn}' sudah terdaftar dan berstatus available di sistem.");
+                            throw new Exception(__("Serial number ':sn' is already registered and available in the system.", ['sn' => $sn]));
                         }
 
                         if ($existing) {

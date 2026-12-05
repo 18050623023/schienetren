@@ -38,8 +38,18 @@ class StockOpnameResource extends Resource
     public static function getNavigationLabel(): string
     {
         return tenant()->hasFeatureCode(TenantFeature::STOCK_OPNAME)
-            ? 'Stock Opname'
-            : 'Initial Stock';
+            ? __('Stock Opname')
+            : __('Initial Stock');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Stock Opname');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Stock Opnames');
     }
 
     public static function canCreate(): bool
