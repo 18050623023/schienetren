@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'loading_more_cards' => 'Memuat kartu lainnya...',
+    'no_cards_in_column' => 'Tidak ada :cardLabel di kolom ini',
+    'column_label' => ':column, :count :cards',
+    'cards_count' => '{0} :cards|{1} :card|[2,*] :cards',
+    'card_label' => 'Data',
+    'plural_card_label' => 'Data',
+    'cards_pagination' => ':current dari :total :cards',
+    'all_cards_loaded' => 'Semua :total :cards telah dimuat',
+    'add_card' => 'Tambah :card',
+    'limit_reached' => 'Batas tercapai',
+    'unknown_column' => 'Kolom tersebut sudah tidak ada di papan. Muat ulang untuk melihat versi terbaru.',
+    'unknown_card' => 'Kartu tersebut sudah tidak ada di papan. Muat ulang untuk melihat versi terbaru.',
+    'unknown_lane' => 'Jalur tersebut sudah tidak ada di papan. Muat ulang untuk melihat versi terbaru.',
+    'lanes_read_only' => 'Kartu tidak dapat dipindahkan antar jalur :grouping.',
+    'column_full' => ':column sudah mencapai batas :limit.',
+    'board_busy' => 'Kartu lain sedang dipindahkan ke :column. Silakan coba lagi.',
+    'no_value' => 'Tanpa :attribute',
+    'group_by' => 'Kelompokkan berdasarkan',
+    'no_grouping' => 'Tidak ada',
+    'show_more_lanes' => 'Tampilkan jalur lainnya',
+    'show_more_cards' => 'Tampilkan :count lagi',
+    'lane_write_failed' => 'Kartu gagal dipindahkan ke jalur tersebut.',
+];
