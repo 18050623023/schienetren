@@ -4,9 +4,12 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 
+use App\Http\Middleware\SetLocale;
+use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -15,10 +18,10 @@ use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
 use Stancl\Tenancy\Database\Concerns\CentralConnection;
 
-class User extends Authenticatable implements FilamentUser
+class User extends Authenticatable implements FilamentUser, HasLocalePreference
 {
-    /** @use HasFactory<\Database\Factories\UserFactory> */
-    use HasFactory, Notifiable, CentralConnection, HasRoles;
+    /** @use HasFactory<UserFactory> */
+    use CentralConnection, HasFactory, HasRoles, Notifiable;
 
     /**
      * The attributes that are mass assignable.
@@ -29,6 +32,7 @@ class User extends Authenticatable implements FilamentUser
         'name',
         'phone',
         'email',
+        'locale',
         'password',
         'email_verified_at',
         'role',
@@ -57,11 +61,18 @@ class User extends Authenticatable implements FilamentUser
         ];
     }
 
+    public function preferredLocale(): string
+    {
+        return SetLocale::normalizeLocale($this->locale)
+            ?? SetLocale::normalizeLocale(settingCentral('default_locale'))
+            ?? (string) config('app.locale', 'en');
+    }
+
     public function canBypassSubscription(): bool
     {
         $bypassRoles = (array) settingCentral('central_bypass_roles', ['super_admin']);
 
-        return !empty($bypassRoles) && $this->hasRole($bypassRoles);
+        return ! empty($bypassRoles) && $this->hasRole($bypassRoles);
     }
 
     public static function isBypassSubscriptionUser(?AuthenticatableContract $user): bool
@@ -71,7 +82,7 @@ class User extends Authenticatable implements FilamentUser
 
     public function getActiveSubscription()
     {
-        // Mengambil subscription user yang statusnya aktif, 
+        // Mengambil subscription user yang statusnya aktif,
         // dan belum kedaluwarsa (opsional, tergantung struktur tabel Anda)
         return $this->subscriptions()
             ->where('status', 'active')
@@ -87,7 +98,6 @@ class User extends Authenticatable implements FilamentUser
             ->orderBy('starts_at', 'asc')
             ->first();
     }
-
 
     public function tenants(): HasMany
     {

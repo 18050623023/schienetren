@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\EarlyTenantIdentification;
+use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -14,13 +16,16 @@ return Application::configure(basePath: dirname(__DIR__))
         }
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->prepend(\App\Http\Middleware\EarlyTenantIdentification::class);
+        $middleware->prepend(EarlyTenantIdentification::class);
+        $middleware->web(append: [
+            SetLocale::class,
+        ]);
         // $middleware->prepend(\Stancl\Tenancy\Middleware\InitializeTenancyBySubdomain::class);
         // $middleware->prepend(\Stancl\Tenancy\Middleware\InitializeTenancyByDomain::class);
         // $middleware->prepend(\Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains::class);
         // $middleware->append(\Stancl\Tenancy\Middleware\PreventAccessFromUnwantedDomains::class);
         // $middleware->prepend(\Stancl\Tenancy\Middleware\InitializeTenancyByDomainOrSubdomain::class);
-        
+
         // Percayai semua proxy (karena tersembunyi di belakang Cloudflare Tunnel yang aman)
         $middleware->trustProxies(at: '*');
     })

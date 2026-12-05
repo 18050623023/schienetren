@@ -2,11 +2,15 @@
 
 namespace App\Models\Tenant;
 
-use App\Policies\Tenant\UserPolicy;
+use App\DTOs\FeatureCheckResult;
+use App\Enums\TenantFeature;
+use App\Http\Middleware\SetLocale;
 use App\Models\Concerns\HasTenantLimits;
+use App\Policies\Tenant\UserPolicy;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\UsePolicy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -15,10 +19,10 @@ use Spatie\Permission\Traits\HasRoles;
 use Stancl\Tenancy\Database\Concerns\TenantConnection;
 
 #[UsePolicy(UserPolicy::class)]
-class User extends Authenticatable implements FilamentUser
+class User extends Authenticatable implements FilamentUser, HasLocalePreference
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasRoles, Notifiable, TenantConnection, HasTenantLimits;
+    use HasFactory, HasRoles, HasTenantLimits, Notifiable, TenantConnection;
 
     protected $guard_name = 'tenant';
 
@@ -32,6 +36,7 @@ class User extends Authenticatable implements FilamentUser
     protected $fillable = [
         'name',
         'email',
+        'locale',
         'password',
         'email_verified_at',
     ];
@@ -66,6 +71,13 @@ class User extends Authenticatable implements FilamentUser
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    public function preferredLocale(): string
+    {
+        return SetLocale::normalizeLocale($this->locale)
+            ?? SetLocale::normalizeLocale(settingTenant('default_locale'))
+            ?? (string) config('app.locale', 'en');
     }
 
     public function canAccessPanel(Panel $panel): bool
@@ -103,7 +115,6 @@ class User extends Authenticatable implements FilamentUser
             })->exists();
     }
 
-
     public function scopeInBranch($query, $branchId)
     {
         return $query->whereHas('employees.assignments', function ($query) use ($branchId) {
@@ -122,16 +133,16 @@ class User extends Authenticatable implements FilamentUser
 
         static::creating(function ($user) {
             $check = static::checkUserLimit();
-            if (!$check->passed) {
+            if (! $check->passed) {
                 throw new \Exception($check->message);
             }
         });
     }
 
-    public static function checkUserLimit(?self $record = null): \App\DTOs\FeatureCheckResult
+    public static function checkUserLimit(?self $record = null): FeatureCheckResult
     {
         return self::checkFeatureLimit(
-            \App\Enums\TenantFeature::MAX_USER,
+            TenantFeature::MAX_USER,
             'pengguna / staf toko',
             null,
             $record

@@ -4,6 +4,8 @@ namespace App\Providers\Filament;
 
 use App\Filament\Admin\Pages\Dashboard as PagesDashboard;
 use App\Filament\Admin\Widgets\UserRoleWidget;
+use App\Http\Middleware\SetLocale;
+use Filament\Actions\Action;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -23,7 +25,6 @@ use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
-use Filament\Actions\Action;
 
 class AdminPanelProvider extends PanelProvider
 {
@@ -41,7 +42,8 @@ class AdminPanelProvider extends PanelProvider
             ->login()
             ->profile()
             ->userMenuItems([
-                'profile' => fn(Action $action) => $action->label(fn() => filament()->auth()->user()->name),
+                'profile' => fn (Action $action) => $action->label(fn () => filament()->auth()->user()->name),
+                ...SetLocale::userMenuItems(),
             ])
             // ->registration() // Dinonaktifkan untuk keamanan (admin central dibuat via CLI / seeder)
             ->colors([
@@ -65,6 +67,7 @@ class AdminPanelProvider extends PanelProvider
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
                 AuthenticateSession::class,
+                SetLocale::class,
                 ShareErrorsFromSession::class,
                 VerifyCsrfToken::class,
                 SubstituteBindings::class,
