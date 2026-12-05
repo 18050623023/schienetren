@@ -4,7 +4,6 @@ namespace App\Filament\Tenant\Resources\PurchaseOrders\Schemas;
 
 use App\Models\Tenant\Product;
 use App\Models\Tenant\ProductVariant;
-use Closure;
 use Filament\Forms;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Repeater\TableColumn;
@@ -16,16 +15,15 @@ class SectionItemForm
     {
         return [
             Forms\Components\Select::make('product_search')
-                ->label('Cari Produk')
+                ->label('Search Product')
                 ->searchable()
                 ->live()
                 ->dehydrated(false)
-                ->getOptionLabelUsing(fn ($value) =>
-                    optional(ProductVariant::with('product.brand')->find($value),
-                        fn ($variant) => $variant->product->brand->name . ' ' .
-                                        $variant->product->name . ' - ' .
-                                        ($variant->name ?: $variant->sku)
-                    )
+                ->getOptionLabelUsing(fn ($value) => optional(ProductVariant::with('product.brand')->find($value),
+                    fn ($variant) => $variant->product->brand->name.' '.
+                                    $variant->product->name.' - '.
+                                    ($variant->name ?: $variant->sku)
+                )
                 )
                 ->getSearchResultsUsing(function (string $search) {
                     return ProductVariant::query()
@@ -44,19 +42,23 @@ class SectionItemForm
                         ->mapWithKeys(function ($variant) {
                             // dd($variant);
                             $return = [
-                                $variant->id =>
-                                    $variant->product->brand->name .' '. $variant->product->name . ' - ' . ($variant->name ?: $variant->sku)
+                                $variant->id => $variant->product->brand->name.' '.$variant->product->name.' - '.($variant->name ?: $variant->sku),
                             ];
+
                             return $return;
                             // dd($return);
                         });
                 })
                 ->afterStateUpdated(function ($state, callable $set, callable $get) {
 
-                    if (!$state) return;
+                    if (! $state) {
+                        return;
+                    }
 
                     $variant = ProductVariant::with('product')->find($state);
-                    if (!$variant) return;
+                    if (! $variant) {
+                        return;
+                    }
 
                     $items = $get('items') ?? [];
 
@@ -72,7 +74,7 @@ class SectionItemForm
                         }
                     }
 
-                    if (!$found) {
+                    if (! $found) {
                         $items[] = [
                             'product_id' => $variant->product_id,
                             'product_variant_id' => $variant->id,
@@ -83,16 +85,14 @@ class SectionItemForm
                         ];
                     }
 
-                    $set('total', array_sum(array_map(fn ($item) =>
-                        ($item['qty'] ?? 0) * ($item['price'] ?? 0),
-                    $items)));
+                    $set('total', array_sum(array_map(fn ($item) => ($item['qty'] ?? 0) * ($item['price'] ?? 0),
+                        $items)));
 
                     $set('items', $items);
                     $set('product_search', null);
                     PurchaseOrderForm::hitungSisa($get, $set);
                     // dd($total);
                 }),
-
 
             Repeater::make('items')
                 ->label('Products')
@@ -105,7 +105,7 @@ class SectionItemForm
                 ->addable(false)
                 ->schema(function ($livewire) {
 
-                    $isView = $livewire instanceof \Filament\Resources\Pages\ViewRecord;
+                    $isView = $livewire instanceof ViewRecord;
 
                     return array_values(array_filter([
                         Forms\Components\Select::make('product_id')
@@ -113,19 +113,23 @@ class SectionItemForm
                             ->options(Product::pluck('name', 'id')->toArray())
                             ->disabled()->dehydrated()
                             ->searchable()
-                            ->live(debounce:500)
+                            ->live(debounce: 500)
                             ->required(),
 
                         Forms\Components\Select::make('product_variant_id')
+                            ->label('Variant')
                             ->options(function (callable $get) {
-                                if (!$get('product_id')) return [];
+                                if (! $get('product_id')) {
+                                    return [];
+                                }
+
                                 return ProductVariant::where('product_id', $get('product_id'))
                                     ->get()
                                     ->mapWithKeys(function ($variant) {
                                         return [
                                             $variant->id => filled($variant->name)
                                                 ? $variant->name
-                                                : $variant->sku
+                                                : $variant->sku,
                                         ];
                                     });
                             })
@@ -134,9 +138,10 @@ class SectionItemForm
                             ->required(),
 
                         Forms\Components\TextInput::make('qty')
+                            ->label('Quantity')
                             ->numeric()
                             ->minValue(1)
-                            ->live(debounce:500)
+                            ->live(debounce: 500)
                             ->required()
                             ->afterStateUpdated(function (callable $get, callable $set) {
                                 self::updateRepeater($get, $set);
@@ -144,40 +149,41 @@ class SectionItemForm
 
                         $isView
                             ? Forms\Components\TextInput::make('qty_pending')
+                                ->label('Pending')
                                 ->disabled()
                                 ->numeric()
                             : null,
 
                         Forms\Components\TextInput::make('price')
+                            ->label('Price')
                             ->prefix('Rp')
                             ->numeric()
                             ->required()
-                            ->live(debounce:500)
-                            ->afterStateUpdated(function ( callable $get, callable $set) {
+                            ->live(debounce: 500)
+                            ->afterStateUpdated(function (callable $get, callable $set) {
                                 self::updateRepeater($get, $set);
-                            })
-                            ,
+                            }),
                         Forms\Components\TextInput::make('subtotal')
+                            ->label('Subtotal')
                             ->disabled()
                             ->dehydrated()
                             ->prefix('Rp')
                             ->numeric()
-                            ->required()
-                            ,
+                            ->required(),
                     ]));
                 })
 
                 ->table(fn (string $operation) => array_filter([
-                    TableColumn::make('Product'),
-                    TableColumn::make('Variant'),
-                    TableColumn::make('Quantity')
+                    TableColumn::make(__('Product')),
+                    TableColumn::make(__('Variant')),
+                    TableColumn::make(__('Quantity'))
                         ->width('90px'),
                     $operation === 'view'
-                        ? TableColumn::make('Pending')->width('90px')
+                        ? TableColumn::make(__('Pending'))->width('90px')
                         : null,
-                    TableColumn::make('Price')
+                    TableColumn::make(__('Price'))
                         ->width('180px'),
-                    TableColumn::make('Subtotal')
+                    TableColumn::make(__('Subtotal'))
                         ->width('180px'),
                 ]))
                 ->afterStateUpdated(function ($state, callable $set, callable $get) {
@@ -228,5 +234,3 @@ class SectionItemForm
         $set('../../remaining_amount', max(0, $netTotal - $paid_amount));
     }
 }
-
-?>

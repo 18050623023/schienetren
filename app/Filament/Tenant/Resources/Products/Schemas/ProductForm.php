@@ -16,7 +16,6 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
-use Illuminate\Support\Facades\Storage;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class ProductForm
@@ -36,23 +35,23 @@ class ProductForm
                     ->reactive()
                     ->default('product')
                     ->options([
-                        'product' => 'Product',
-                        'service' => 'Service',
+                        'product' => __('Product'),
+                        'service' => __('Service'),
                     ])
                     ->hidden(fn (): bool => tenant_is_retail())
                     ->dehydrated(true),
                 FileUpload::make('image')
                     ->columnSpan(2)
                     ->image()       // ini agar hanya menerima gambar
-                    ->label('Upload Gambar')
+                    ->label('Upload Image')
                     ->directory(function () {
                         return 'images/product';
                     }) // folder penyimpanan
                     ->getUploadedFileNameForStorageUsing(
                         fn (TemporaryUploadedFile $file, callable $get): string => 'product-'.$get('code').'-'.now()->timestamp.'.'.$file->getClientOriginalExtension(),
                     )
-                    // ->visibility('public')
-                    , // jika public
+                // ->visibility('public')
+                , // jika public
                 /* ->required() */
 
                 Section::make()
@@ -88,7 +87,7 @@ class ProductForm
                     ->schema([
                         Select::make('unit_id')
                             ->hidden(fn ($get) => $get('type') == 'service')
-                            ->label('Satuan')
+                            ->label('Unit')
                             ->searchable()
                             ->preload()
                             ->relationship('unit', 'name')
@@ -124,7 +123,7 @@ class ProductForm
                             }),
 
                         Select::make('compatibleModels')
-                            ->label('Kompatibel Untuk')
+                            ->label('Compatible With')
                             ->visible(fn (): bool => tenant_has_service_module())
                             ->multiple()
                             ->searchable()
@@ -133,22 +132,23 @@ class ProductForm
                             ->getOptionLabelFromRecordUsing(fn ($record) => $record->brand ? "{$record->brand->name} - {$record->name}" : $record->name)
                             ->createOptionForm([
                                 Grid::make(2)
-                                ->schema([
-                                    Select::make('brand_id')
-                                        ->relationship('brand', 'name')
-                                        ->required()
-                                        ->searchable()
-                                        ->preload(),
-                                    TextInput::make('name')
-                                        ->required()
-                                        ->label('Model Name'),
-                                    Select::make('device_type_id')
-                                        ->relationship('deviceType', 'name')
-                                        ->required()
-                                        ->searchable()
-                                        ->preload(),
-                                    Textarea::make('description'),
-                                ])
+                                    ->schema([
+                                        Select::make('brand_id')
+                                            ->relationship('brand', 'name')
+                                            ->required()
+                                            ->searchable()
+                                            ->preload(),
+                                        TextInput::make('name')
+                                            ->required()
+                                            ->label('Model Name'),
+                                        Select::make('device_type_id')
+                                            ->label('Device Type')
+                                            ->relationship('deviceType', 'name')
+                                            ->required()
+                                            ->searchable()
+                                            ->preload(),
+                                        Textarea::make('description'),
+                                    ]),
                             ]),
 
                         // TextInput::make('garansi')
@@ -159,19 +159,19 @@ class ProductForm
                         Group::make([
                             TextInput::make('warranty_value')
                                 ->numeric()
-                                ->label('Garansi')
+                                ->label('Warranty')
                                 ->placeholder(30)
                                 ->minValue(0),
 
                             Select::make('warranty_unit')
-                                ->label('Satuan Garansi')
-                                ->options(app(DatabaseService::class)->getEnumValues('products', 'warranty_unit'))
-                                // ->default('day'),
+                                ->label('Warranty Unit')
+                                ->options(app(DatabaseService::class)->getEnumValues('products', 'warranty_unit')),
+                            // ->default('day'),
                         ])
-                        ->columns(2),
+                            ->columns(2),
 
                         Radio::make('has_sn')
-                            ->label('Apakah Produk Memiliki Serial Number?')
+                            ->label('Does this product have a serial number?')
                             ->required()
                             ->boolean()
                             ->inline()
@@ -184,11 +184,11 @@ class ProductForm
                     ->columnSpanFull()
                     ->schema([
                         Toggle::make('has_variant')
-                            ->label('Produk Memiliki Variant?')
+                            ->label('Does this product have variants?')
                             ->reactive()
                             ->default(false),
                         Repeater::make('variants')
-                            ->label('Variant Product')
+                            ->label('Product Variants')
                             ->relationship()
                             ->columns(fn (callable $get) => $get('has_variant') === true ? 4 : 3)
                             ->addable(fn (callable $get) => $get('has_variant') === true)
@@ -197,9 +197,9 @@ class ProductForm
                                 TextInput::make('name')
                                     ->hidden(fn (callable $get) => $get('../../has_variant') === false),
                                 TextInput::make('sku')
+                                    ->label('SKU')
                                     ->rule(function ($get) {
                                         return function (string $attribute, $value, Closure $fail) use ($get) {
-
 
                                             $items = collect($get('../../variants') ?? []);
 
@@ -210,16 +210,18 @@ class ProductForm
                                                 ->filter(fn ($count) => $count > 1);
 
                                             if ($duplicates->has($value)) {
-                                                $fail('SKU ini sudah dipilih di baris lain.');
+                                                $fail(__('This SKU is already selected in another row.'));
                                             }
                                         };
                                     })
                                     ->required(),
                                 TextInput::make('purchase_price')
+                                    ->label('Purchase Price')
                                     ->prefix('Rp')
                                     ->numeric()
                                     ->required(),
                                 TextInput::make('sale_price')
+                                    ->label('Sale Price')
                                     ->prefix('Rp')
                                     ->numeric()
                                     ->required(),

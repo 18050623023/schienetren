@@ -2,9 +2,8 @@
 
 namespace App\Livewire\Tenant;
 
-use App\Models\Tenant\ProductSerial;
-use App\Models\Tenant\StockOpnameItem;
 use App\Models\Tenant\StockOpnameItemSerial;
+use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
@@ -13,13 +12,12 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Livewire\Component;
-use Filament\Actions\Concerns\InteractsWithActions;
 
-class StockOpnameItemSerialTable extends Component implements HasForms, HasTable, HasActions
+class StockOpnameItemSerialTable extends Component implements HasActions, HasForms, HasTable
 {
     use InteractsWithActions;
-    use InteractsWithTable;
     use InteractsWithForms;
+    use InteractsWithTable;
 
     public $itemId;
 
@@ -44,12 +42,12 @@ class StockOpnameItemSerialTable extends Component implements HasForms, HasTable
                     ->badge()
                     ->searchable()
                     ->sortable()
-                    ->color(fn(string $state): string => match (strtolower($state)) {
+                    ->color(fn (string $state): string => match (strtolower($state)) {
                         'ok', 'available' => 'success',
                         default => 'danger',
                     }),
                 TextColumn::make('note')
-                    ->label('Catatan')
+                    ->label('Notes')
                     ->searchable()
                     ->sortable()
                     ->default('-'),

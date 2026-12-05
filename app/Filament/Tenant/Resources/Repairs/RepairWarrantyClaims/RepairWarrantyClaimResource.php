@@ -11,8 +11,10 @@ use App\Models\Tenant\RepairWarrantyClaim;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
-use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Auth\Access\Response;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 use UnitEnum;
 
 class RepairWarrantyClaimResource extends Resource
@@ -22,18 +24,26 @@ class RepairWarrantyClaimResource extends Resource
     public static function getNavigationGroup(): ?string
     {
         // return "";
-        return \Illuminate\Support\Facades\Auth::user()?->hasRole(array_merge(
+        return Auth::user()?->hasRole(array_merge(
             (array) settingTenant('tenant_technical_roles', ['technician']),
             (array) settingTenant('tenant_bypass_roles', ['owner'])
         ))
             ? 'Work In Progress'
             : '';
     }
-    protected static ?string $modelLabel = 'Klaim Garansi';
-    protected static ?string $pluralModelLabel = 'Klaim Garansi';
+
+    public static function getModelLabel(): string
+    {
+        return __('Warranty Claim');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Warranty Claims');
+    }
+
     protected static ?string $slug = 'repair-warranty-claims';
     // protected static ?string $recordTitleAttribute = 'Klaim Garansi';
-
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-shield-exclamation';
 
@@ -46,10 +56,10 @@ class RepairWarrantyClaimResource extends Resource
         return parent::canViewAny();
     }
 
-    public static function getAuthorizationResponse(string|\UnitEnum $action, ?\Illuminate\Database\Eloquent\Model $record = null): \Illuminate\Auth\Access\Response
+    public static function getAuthorizationResponse(string|UnitEnum $action, ?Model $record = null): Response
     {
         if (! tenant_has_service_module()) {
-            return \Illuminate\Auth\Access\Response::deny('Modul servis & klaim garansi tidak aktif pada mode toko ritel.');
+            return Response::deny(__('The service & warranty claim module is disabled in retail store mode.'));
         }
 
         return parent::getAuthorizationResponse($action, $record);

@@ -2,9 +2,9 @@
 
 namespace App\Filament\Tenant\Resources\StockOpnames\Pages;
 
-use App\Filament\Tenant\Resources\StockOpnames\StockOpnameResource;
 use App\Enums\TenantFeature;
-use Filament\Actions\CreateAction;
+use App\Filament\Tenant\Resources\StockOpnames\StockOpnameResource;
+use App\Models\Tenant\Stock;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
 use Illuminate\Database\Eloquent\Builder;
@@ -21,13 +21,15 @@ class ListStockOpnames extends ListRecords
     public function getSubheading(): ?string
     {
         $branchId = session('current_branch_id');
-        if (! $branchId) return null;
+        if (! $branchId) {
+            return null;
+        }
 
-        $hasStock = \App\Models\Tenant\Stock::where('branch_id', $branchId)->where('stock', '>', 0)->exists();
+        $hasStock = Stock::where('branch_id', $branchId)->where('stock', '>', 0)->exists();
         $hasOpname = tenant()->hasFeatureCode(TenantFeature::STOCK_OPNAME);
 
         if ($hasStock && ! $hasOpname) {
-            return 'Saldo awal cabang ini telah terkonfigurasi. Untuk melakukan audit fisik selisih stok berkala, silakan aktifkan fitur Stock Opname.';
+            return __('This branch\'s opening balance is already configured. To perform periodic physical stock discrepancy audits, please enable the Stock Opname feature.');
         }
 
         return null;
@@ -39,11 +41,11 @@ class ListStockOpnames extends ListRecords
         $tabs = [];
 
         if ($hasOpname) {
-            $tabs['audit'] = Tab::make('Audit Stock Opname')
+            $tabs['audit'] = Tab::make(__('Audit Stock Opname'))
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('type', '=', 'regular'));
         }
 
-        $tabs['initial'] = Tab::make('Initial Stock')
+        $tabs['initial'] = Tab::make(__('Initial Stock'))
             ->modifyQueryUsing(fn (Builder $query) => $query->where('type', '=', 'initial'));
 
         return $tabs;
@@ -53,7 +55,6 @@ class ListStockOpnames extends ListRecords
     {
         return tenant()->hasFeatureCode(TenantFeature::STOCK_OPNAME) ? 'audit' : 'initial';
     }
-
 
     // protected function getTableQuery(): Builder
     // {

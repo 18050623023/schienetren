@@ -1,6 +1,6 @@
 <?php
 
-Namespace App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\Forms;
+namespace App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\Forms;
 
 use App\Models\Tenant\Product;
 use App\Models\Tenant\ProductVariant;
@@ -17,7 +17,7 @@ class ProductVariantForm
                 ->options(fn ($record) =>
                     // dd($record),
                     $record
-                        ? \App\Models\Tenant\ProductVariant::where('product_id', $record->id)->pluck('sku', 'id')
+                        ? ProductVariant::where('product_id', $record->id)->pluck('sku', 'id')
                         : []
                 )
                 ->disabled(fn ($record) =>
@@ -32,7 +32,7 @@ class ProductVariantForm
                 )
 
                 ->afterStateHydrated(function ($state, callable $set, $record, $get) {
-                    $product = \App\Models\Tenant\Product::find($get('product_id'));
+                    $product = Product::find($get('product_id'));
 
                     if ($product && $product->has_variant == 0 && $record?->product_variant_id) {
                         $set('product_variant_id', $record->product_variant_id);
@@ -44,6 +44,7 @@ class ProductVariantForm
                 ->columnSpan(2),
 
             Forms\Components\TextInput::make('actual_qty')
+                ->label('Actual Qty')
                 ->numeric()
                 ->required()
                 ->live()
@@ -67,18 +68,19 @@ class ProductVariantForm
                 }),
 
             Forms\Components\TextInput::make('system_qty')
+                ->label('System Qty')
                 ->disabled()
                 ->dehydrated(),
 
             Forms\Components\TextInput::make('difference')
-                ->label('Selisih')
+                ->label('Difference')
                 // ->columnSpanFull()
                 ->disabled()
                 ->dehydrated(false)
                 ->live(),
 
             Forms\Components\Textarea::make('note')
-                ->label('Catatan')
+                ->label('Notes')
                 ->columnSpan(1)
                 ->rows(2),
 
@@ -95,6 +97,7 @@ class ProductVariantForm
                         $items = $component->getState();
 
                         $item = $items[$arguments['item']] ?? null;
+
                         // dd($item);
                         // ✅ tampilkan tombol hapus hanya jika item belum punya id (item baru)
                         return ! isset($item['product_serial_id']);
@@ -124,13 +127,13 @@ class ProductVariantForm
                     Forms\Components\Select::make('status')
                         ->label('Status')
                         ->options([
-                            'OK' => 'OK',
-                            'LOST' => 'Lost',
-                            'EXTRA' => 'Extra',
+                            'OK' => __('OK'),
+                            'LOST' => __('Lost'),
+                            'EXTRA' => __('Extra'),
                         ])
                         ->required(),
                     Forms\Components\Textarea::make('note')
-                        ->label('Catatan')
+                        ->label('Notes')
                         ->rows(2),
                 ])
                 ->minItems(0)

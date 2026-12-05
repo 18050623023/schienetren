@@ -6,12 +6,12 @@ use App\Models\Tenant\Product;
 use App\Models\Tenant\ProductVariant;
 use Closure;
 use Filament\Actions\Action;
-use Filament\Forms\Components\Repeater;
-use Filament\Schemas\Components\Section;
-use Filament\Schemas\Schema;
 use Filament\Forms;
+use Filament\Forms\Components\Repeater;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Auth;
 
 class StockOpnameForm
@@ -20,19 +20,19 @@ class StockOpnameForm
     {
         return $schema
             ->components([
-                Section::make('Informasi Stock Opname')
+                Section::make(__('Stock Opname Information'))
                     ->columnSpanFull()
                     ->columns(3)
                     ->schema([
                         Forms\Components\Select::make('branch_id')
-                            ->label('Cabang')
+                            ->label('Branch')
                             ->relationship('branch', 'name', modifyQueryUsing: function ($query, $operation) {
                                 if ($operation === 'create') {
                                     $query->whereDoesntHave('stockOpnames', fn ($q) => $q->where('type', 'initial'))
-                                          ->whereDoesntHave('stocks', fn ($q) => $q->where('stock', '>', 0));
+                                        ->whereDoesntHave('stocks', fn ($q) => $q->where('stock', '>', 0));
                                 }
                             })
-                            ->helperText(fn (string $operation) => $operation === 'create' ? 'Hanya cabang baru dengan stok 0 yang dapat dipilih.' : null)
+                            ->helperText(fn (string $operation) => $operation === 'create' ? __('Only new branches with 0 stock can be selected.') : null)
                             ->required(),
                         Forms\Components\Select::make('createdBy.name')
                             ->relationship('createdBy', 'name')
@@ -41,17 +41,17 @@ class StockOpnameForm
                             ->disabled()
                             ->dehydrated(false),
                         Forms\Components\DatePicker::make('date')
-                            ->label('Tanggal')
+                            ->label('Date')
                             ->default(now())
                             ->required(),
                         Forms\Components\Textarea::make('note')
-                            ->label('Catatan')
+                            ->label('Notes')
                             ->columnSpan(3),
                     ]),
 
-                Section::make('Items')
+                Section::make(__('Items'))
                     ->columnSpanFull()
-                    ->description('Tambahkan produk dan jumlahnya. Jika produk memiliki serial, field serial akan muncul.')
+                    ->description(__('Add products and their quantities. If a product uses serial numbers, the serial fields will appear.'))
                     ->schema([
                         Repeater::make('items')
                             ->label('Products')
@@ -67,20 +67,22 @@ class StockOpnameForm
                                     // ->afterStateUpdated(fn (callable $set) => $set('product_variant_id', null))
                                     ->afterStateUpdated(function ($state, callable $set) {
 
-                                        if (!$state) {
+                                        if (! $state) {
                                             $set('product_variant_id', null);
+
                                             return;
                                         }
 
                                         $product = Product::find($state);
 
-                                        if (!$product) {
+                                        if (! $product) {
                                             $set('product_variant_id', null);
+
                                             return;
                                         }
 
                                         // Jika product tidak punya variant → set otomatis variant pertama
-                                        if (!$product->has_variant) {
+                                        if (! $product->has_variant) {
                                             $firstVariant = ProductVariant::where('product_id', $product->id)->first();
 
                                             if ($firstVariant) {
@@ -96,12 +98,15 @@ class StockOpnameForm
                                     ->required(),
 
                                 Forms\Components\Select::make('product_variant_id')
+                                    ->label('Product Variant')
                                     ->options(function (callable $get) {
-                                        if (!$get('product_id')) return [];
+                                        if (! $get('product_id')) {
+                                            return [];
+                                        }
+
                                         return ProductVariant::where('product_id', $get('product_id'))->pluck('sku', 'id');
                                     })
-                                    ->disabled(fn ($get) =>
-                                        $get('product_id')
+                                    ->disabled(fn ($get) => $get('product_id')
                                         && Product::find($get('product_id'))?->has_variant == 0
                                         && $get('product_variant_id')
                                     )
@@ -120,7 +125,7 @@ class StockOpnameForm
                                                 ->filter(fn ($count) => $count > 1);
 
                                             if ($duplicates->has($value)) {
-                                                $fail('Variant ini sudah dipilih di baris lain.');
+                                                $fail(__('This variant is already selected in another row.'));
                                             }
                                         };
                                     })
@@ -148,32 +153,31 @@ class StockOpnameForm
                                         if ($product->has_sn) {
                                             $serials = [];
                                             for ($i = 0; $i < (int) $state; $i++) {
-                                                $serials[] = [ 'serial_number' => '' ];
+                                                $serials[] = ['serial_number' => ''];
                                             }
                                             $set('serials', $serials);
                                         }
                                     }),
 
                                 Forms\Components\Textarea::make('note')
-                                    ->label('Catatan')
+                                    ->label('Notes')
                                     ->rows(2),
 
                                 Actions::make([
                                     Action::make('lihat_serials')
-                                        ->label('Lihat Serial Numbers')
+                                        ->label(__('View Serial Numbers'))
                                         ->icon('heroicon-o-list-bullet')
                                         ->button()
-                                        ->visible(fn ($livewire, callable $get) => 
-                                            $livewire instanceof ViewRecord 
+                                        ->visible(fn ($livewire, callable $get) => $livewire instanceof ViewRecord
                                             && count($get('serials') ?? []) > 0
                                         )
                                         ->modalContent(fn (callable $get) => view('filament.tenant.components.stock-opname-serial-modal', ['itemId' => $get('item_id')]))
                                         ->modalSubmitAction(false)
-                                        ->modalCancelActionLabel('Tutup'),
+                                        ->modalCancelActionLabel(__('Close')),
                                 ])->columnSpanFull(),
 
                                 // Repeater untuk serial
-                                Forms\Components\Repeater::make('serials')
+                                Repeater::make('serials')
                                     ->label('Serial Numbers')
                                     ->addable(false)
                                     ->columns(4)
@@ -183,7 +187,7 @@ class StockOpnameForm
                                         Forms\Components\TextInput::make('serial_number')
                                             ->label('Serial')
                                             ->required()
-                                            ->columnSpan(fn($record, $livewire)=>($record?->type == 'regular' && $livewire instanceof ViewRecord) ? 2 : 4)
+                                            ->columnSpan(fn ($record, $livewire) => ($record?->type == 'regular' && $livewire instanceof ViewRecord) ? 2 : 4)
                                             ->maxLength(255)
                                             ->rule(function ($get) {
 
@@ -198,7 +202,7 @@ class StockOpnameForm
                                                         ->filter(fn ($count) => $count > 1);
 
                                                     if ($duplicates->has($value)) {
-                                                        $fail('serial number ini sudah tulis di baris lain.');
+                                                        $fail(__('This serial number is already entered in another row.'));
                                                     }
                                                 };
                                             }),
@@ -210,17 +214,18 @@ class StockOpnameForm
                                                 if ($record?->type == 'regular' && $livewire instanceof ViewRecord) {
                                                     return true;
                                                 }
+
                                                 return false;
                                             })
                                                 // fn ($record, $livewire) => /* dd($record) */ $livewire instanceof ViewRecord)
                                             ->options([
-                                                'OK' => 'OK',
-                                                'LOST' => 'Lost',
-                                                'EXTRA' => 'Extra',
+                                                'OK' => __('OK'),
+                                                'LOST' => __('Lost'),
+                                                'EXTRA' => __('Extra'),
                                             ]),
 
                                         Forms\Components\Textarea::make('note')
-                                            ->label('Catatan')
+                                            ->label('Notes')
                                             ->rows(2)
                                             ->disabled()
                                             ->visible(function ($record, $livewire) {
@@ -228,15 +233,21 @@ class StockOpnameForm
                                                 if ($record?->type == 'regular' && $livewire instanceof ViewRecord) {
                                                     return true;
                                                 }
+
                                                 return false;
                                             }),
                                     ])
                                     ->minItems(0)
                                     ->visible(function (callable $get, $livewire) {
-                                        if ($livewire instanceof ViewRecord) return false;
+                                        if ($livewire instanceof ViewRecord) {
+                                            return false;
+                                        }
                                         $productId = $get('product_id');
-                                        if (! $productId) return false;
-                                            $product = Product::find($productId);
+                                        if (! $productId) {
+                                            return false;
+                                        }
+                                        $product = Product::find($productId);
+
                                         return $product?->has_sn ?? false;
                                     }),
                             ])

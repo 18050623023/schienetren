@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\PurchaseOrders;
 
+use App\Enums\TenantFeature;
 use App\Filament\Tenant\Resources\PurchaseOrders\Pages\CreatePurchaseOrder;
 use App\Filament\Tenant\Resources\PurchaseOrders\Pages\EditPurchaseOrder;
 use App\Filament\Tenant\Resources\PurchaseOrders\Pages\ListPurchaseOrders;
@@ -11,12 +12,13 @@ use App\Filament\Tenant\Resources\PurchaseOrders\Schemas\PurchaseOrderForm;
 use App\Filament\Tenant\Resources\PurchaseOrders\Tables\PurchaseOrdersTable;
 use App\Models\Tenant\PurchaseOrder;
 use BackedEnum;
-use UnitEnum;
-use App\Enums\TenantFeature;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
+use UnitEnum;
 
 class PurchaseOrderResource extends Resource
 {
@@ -25,7 +27,18 @@ class PurchaseOrderResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     protected static ?string $recordTitleAttribute = 'Purchase Order';
+
     protected static string|UnitEnum|null $navigationGroup = 'Purchasing';
+
+    public static function getModelLabel(): string
+    {
+        return __('Purchase Order');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Purchase Orders');
+    }
 
     public static function canViewAny(): bool
     {
@@ -50,7 +63,7 @@ class PurchaseOrderResource extends Resource
     public static function getRelations(): array
     {
         return [
-            'goodsReceipts' => GoodsReceiptsRelationManager::class
+            'goodsReceipts' => GoodsReceiptsRelationManager::class,
         ];
     }
 
@@ -64,12 +77,12 @@ class PurchaseOrderResource extends Resource
         ];
     }
 
-    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->when(session('current_branch_id'), fn (\Illuminate\Database\Eloquent\Builder $query, $branchId) => $query->where('branch_id', $branchId))
+            ->when(session('current_branch_id'), fn (Builder $query, $branchId) => $query->where('branch_id', $branchId))
             ->withoutGlobalScopes([
-                \Illuminate\Database\Eloquent\SoftDeletingScope::class,
+                SoftDeletingScope::class,
             ]);
     }
 }

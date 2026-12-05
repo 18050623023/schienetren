@@ -15,10 +15,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Livewire\Component;
 
-abstract class BaseModalSelector extends Component implements HasForms, HasTable, HasActions
+abstract class BaseModalSelector extends Component implements HasActions, HasForms, HasTable
 {
-
-
     use InteractsWithActions;
     use InteractsWithForms;
     use InteractsWithTable;
@@ -32,13 +30,14 @@ abstract class BaseModalSelector extends Component implements HasForms, HasTable
             ->columns($this->getTableColumns())
             ->actions([
                 ActionsAction::make('select')
-                    ->label('Pilih')
+                    ->label(__('Select'))
                     ->button()
-                    ->action(fn(Model $record) => $this->selectRecord($record))
+                    ->action(fn (Model $record) => $this->selectRecord($record)),
             ]);
     }
 
     abstract protected function getTableQuery(): Builder;
+
     abstract protected function getTableColumns(): array;
 
     protected function selectRecord(Model $record)

@@ -2,25 +2,26 @@
 
 namespace App\Filament\Tenant\Resources\StockOpnames;
 
-use App\Filament\Clusters\Stocks\StocksCluster;
+use App\Enums\TenantFeature;
 use App\Filament\Tenant\Resources\StockOpnames\Pages\CreateStockOpname;
 use App\Filament\Tenant\Resources\StockOpnames\Pages\EditStockOpname;
 use App\Filament\Tenant\Resources\StockOpnames\Pages\ListStockOpnames;
 use App\Filament\Tenant\Resources\StockOpnames\Pages\ViewInitialStock;
 use App\Filament\Tenant\Resources\StockOpnames\Schemas\StockOpnameForm;
 use App\Filament\Tenant\Resources\StockOpnames\Tables\StockOpnamesTable;
+use App\Models\Tenant\Branch;
+use App\Models\Tenant\Stock;
 use App\Models\Tenant\StockOpname;
 use BackedEnum;
-use UnitEnum;
-use Filament\Pages\Enums\SubNavigationPosition;
 use Filament\Navigation\NavigationItem;
+use Filament\Pages\Enums\SubNavigationPosition;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use App\Enums\TenantFeature;
-use App\Models\Tenant\Branch;
-use App\Models\Tenant\Stock;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
+use UnitEnum;
 
 class StockOpnameResource extends Resource
 {
@@ -29,7 +30,9 @@ class StockOpnameResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     protected static ?string $recordTitleAttribute = 'Stock Opname';
+
     protected static string|UnitEnum|null $navigationGroup = 'Stock';
+
     protected static ?SubNavigationPosition $subNavigationPosition = SubNavigationPosition::Start;
 
     public static function getNavigationLabel(): string
@@ -82,7 +85,7 @@ class StockOpnameResource extends Resource
     {
         return [
             'index' => ListStockOpnames::route('/'),
-            'audit'  => Pages\Audit\AuditStockOpname::route('/audit'),
+            'audit' => Pages\Audit\AuditStockOpname::route('/audit'),
             'create' => CreateStockOpname::route('/create'),
             'view' => ViewInitialStock::route('/{record}'),
             // 'edit' => EditStockOpname::route('/{record}/edit'),
@@ -96,8 +99,7 @@ class StockOpnameResource extends Resource
                 ->icon(static::getNavigationIcon() ?? Heroicon::OutlinedRectangleStack)
                 ->group(static::getNavigationGroup())
                 ->url(static::getUrl('index'))
-                ->isActiveWhen(fn () =>
-                    request()->routeIs('filament.*.resources.stock-opnames.*')
+                ->isActiveWhen(fn () => request()->routeIs('filament.*.resources.stock-opnames.*')
                 ),
         ];
     }
@@ -105,22 +107,20 @@ class StockOpnameResource extends Resource
     public static function getSubNavigation(): array
     {
         return [
-            NavigationItem::make('Daftar Stock Opname')
+            NavigationItem::make('Stock Opname List')
                 ->icon(Heroicon::OutlinedRectangleStack)
                 ->url(static::getUrl('index'))
-                ->isActiveWhen(fn () =>
-                    request()->routeIs('filament.*.resources.stock-opnames.index')
+                ->isActiveWhen(fn () => request()->routeIs('filament.*.resources.stock-opnames.index')
                 ),
 
             NavigationItem::make('Stock Opname (Audit)')
                 ->icon('heroicon-o-clipboard-document-check')
                 ->url(static::getUrl('audit'))
                 ->visible(fn () => tenant()->hasFeatureCode(TenantFeature::STOCK_OPNAME))
-                ->isActiveWhen(fn () =>
-                    request()->routeIs('filament.*.resources.stock-opnames.audit')
+                ->isActiveWhen(fn () => request()->routeIs('filament.*.resources.stock-opnames.audit')
                 ),
 
-            NavigationItem::make('Initial Stock (Cabang Baru)')
+            NavigationItem::make('Initial Stock (New Branch)')
                 ->icon(Heroicon::OutlinedRectangleStack)
                 ->url(static::getUrl('create'))
                 ->visible(function () {
@@ -128,6 +128,7 @@ class StockOpnameResource extends Resource
                     if ($branchId) {
                         $hasStock = Stock::where('branch_id', $branchId)->where('stock', '>', 0)->exists();
                         $alreadyInitial = StockOpname::where('branch_id', $branchId)->where('type', 'initial')->exists();
+
                         return ! $hasStock && ! $alreadyInitial;
                     }
 
@@ -136,8 +137,7 @@ class StockOpnameResource extends Resource
                         ->whereDoesntHave('stocks', fn ($q) => $q->where('stock', '>', 0))
                         ->exists();
                 })
-                ->isActiveWhen(fn () =>
-                    request()->routeIs('filament.*.resources.stock-opnames.create')
+                ->isActiveWhen(fn () => request()->routeIs('filament.*.resources.stock-opnames.create')
                 ),
         ];
     }
@@ -163,13 +163,12 @@ class StockOpnameResource extends Resource
     //     ];
     // }
 
-
-    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->when(session('current_branch_id'), fn (\Illuminate\Database\Eloquent\Builder $query, $branchId) => $query->where('branch_id', $branchId))
+            ->when(session('current_branch_id'), fn (Builder $query, $branchId) => $query->where('branch_id', $branchId))
             ->withoutGlobalScopes([
-                \Illuminate\Database\Eloquent\SoftDeletingScope::class,
+                SoftDeletingScope::class,
             ]);
     }
 }

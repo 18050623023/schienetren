@@ -5,8 +5,8 @@ namespace App\Filament\Tenant\Resources\StockOpnames\Pages;
 use App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\Support\AuditStockOpnameHelper;
 use App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\Support\ModalDescriptions;
 use App\Filament\Tenant\Resources\StockOpnames\StockOpnameResource;
+use App\Models\Tenant\Branch;
 use App\Models\Tenant\Product;
-use App\Models\Tenant\ProductSerial;
 use App\Models\Tenant\Stock;
 use App\Models\Tenant\StockOpname;
 use App\Models\Tenant\StockOpnameItem;
@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 
 class CreateStockOpname extends CreateRecord
 {
@@ -40,28 +41,30 @@ class CreateStockOpname extends CreateRecord
 
             if ($hasStock || $alreadyInitial) {
                 Notification::make()
-                    ->title('Initial Stock Tidak Tersedia')
-                    ->body('Cabang ini sudah memiliki saldo stok berjalan atau sudah pernah melakukan Initial Stock sebelumnya.')
+                    ->title(__('Initial Stock Unavailable'))
+                    ->body(__('This branch already has an active stock balance or has previously completed Initial Stock.'))
                     ->warning()
                     ->send();
 
                 redirect(static::getResource()::getUrl('index'));
+
                 return;
             }
         } else {
-            $anyEligible = \App\Models\Tenant\Branch::where('is_active', true)
+            $anyEligible = Branch::where('is_active', true)
                 ->whereDoesntHave('stockOpnames', fn ($q) => $q->where('type', 'initial'))
                 ->whereDoesntHave('stocks', fn ($q) => $q->where('stock', '>', 0))
                 ->exists();
 
             if (! $anyEligible) {
                 Notification::make()
-                    ->title('Initial Stock Tidak Tersedia')
-                    ->body('Seluruh cabang telah memiliki saldo stok. Silakan gunakan menu Penyesuaian Stok atau Pembelian.')
+                    ->title(__('Initial Stock Unavailable'))
+                    ->body(__('All branches already have a stock balance. Please use Stock Adjustment or Purchasing instead.'))
                     ->warning()
                     ->send();
 
                 redirect(static::getResource()::getUrl('index'));
+
                 return;
             }
         }
@@ -107,17 +110,17 @@ class CreateStockOpname extends CreateRecord
         //     });
         return Action::make('submit')
             // ->icon('heroicon-s-shopping-cart')
-            ->label('Submit Stock Opname')
+            ->label(__('Submit Stock Opname'))
             ->requiresConfirmation()
-            ->modalHeading('Confirm Initial Stock')
+            ->modalHeading(__('Confirm Initial Stock'))
             ->modalDescription(ModalDescriptions::initialStockSubmit())
-            ->modalCancelActionLabel('Cancel')
-            ->modalSubmitActionLabel('Confirm')            
+            ->modalCancelActionLabel(__('Cancel'))
+            ->modalSubmitActionLabel(__('Confirm'))
             // ->action(fn (CreateStockOpname $livewire) => $livewire->create())
             ->action(function (CreateStockOpname $livewire) {
                 try {
                     $livewire->create();
-                } catch (\Illuminate\Validation\ValidationException $e) {
+                } catch (ValidationException $e) {
                     // Menangkap ValidationException agar action dianggap "selesai" oleh Filament,
                     // sehingga modal konfirmasi akan tertutup secara otomatis.
                     // Kemudian kita kembalikan error ke form agar user tahu field mana yang salah.
@@ -166,7 +169,7 @@ class CreateStockOpname extends CreateRecord
                 ->exists();
 
             if ($alreadyInitial || $hasStock) {
-                abort(403, 'Initial stock hanya boleh dilakukan satu kali dan saat stok masih 0.');
+                abort(403, __('Initial stock can only be performed once and when stock is still 0.'));
                 // throw new \Exception(
                 //     'Initial stock hanya boleh dilakukan satu kali dan saat stok masih 0.'
                 // );

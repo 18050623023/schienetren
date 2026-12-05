@@ -2,6 +2,13 @@
 
 namespace App\Filament\Tenant\Resources\StockMovements\Schemas;
 
+use App\Filament\Tenant\Resources\GoodsReceipts\GoodsReceiptsResource;
+use App\Filament\Tenant\Resources\Products\ProductResource;
+use App\Filament\Tenant\Resources\Repairs\RepairResource;
+use App\Filament\Tenant\Resources\Repairs\RepairWarrantyClaims\RepairWarrantyClaimResource;
+use App\Filament\Tenant\Resources\Sales\SaleResource;
+use App\Filament\Tenant\Resources\StockOpnames\StockOpnameResource;
+use App\Filament\Tenant\Resources\StockTransfers\StockTransferResource;
 use Filament\Actions\Action;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
@@ -14,44 +21,52 @@ class StockMovementForm
         return $schema
             ->columns(2)
             ->components([
-                Section::make('Informasi Mutasi')
+                Section::make(__('Movement Information'))
                     ->columns(2)
                     ->schema([
-                        TextEntry::make('branch.name')->label('Lokasi Cabang'),
-                        TextEntry::make('created_at')->label('Tanggal & Waktu')->dateTime(),
-                        
+                        TextEntry::make('branch.name')->label('Branch Location'),
+                        TextEntry::make('created_at')->label('Date & Time')->dateTime(),
+
                         TextEntry::make('direction')
-                            ->label('Jenis Pergerakan')
+                            ->label('Movement Type')
                             ->badge()
-                            ->color(fn (string $state) => match($state) {
+                            ->formatStateUsing(fn (string $state) => match ($state) {
+                                'in' => __('In'),
+                                'out' => __('Out'),
+                                'adjust' => __('Adjust'),
+                                default => strtoupper($state),
+                            })
+                            ->color(fn (string $state) => match ($state) {
                                 'in' => 'success',
                                 'out' => 'danger',
                                 'adjust' => 'warning',
                             }),
-                            
+
                         TextEntry::make('quantity')
-                            ->label('Kuantitas')
+                            ->label('Quantity')
                             ->numeric(),
                     ]),
 
-                Section::make('Detail Item & Dokumen')
+                Section::make(__('Item & Document Details'))
                     ->columns(2)
                     ->schema([
                         TextEntry::make('product.name')
-                            ->label('Produk')
+                            ->label('Product')
                             ->formatStateUsing(function ($record) {
                                 $name = $record->product->name;
                                 if ($record->product_variant_id) {
-                                    $name .= ' (' . $record->productVariant->name . ')';
+                                    $name .= ' ('.$record->productVariant->name.')';
                                 }
+
                                 return $name;
                             }),
-                            
+
                         TextEntry::make('source_type')
-                            ->label('Dokumen Referensi')
+                            ->label('Reference Document')
                             ->badge()
                             ->color(function ($state) {
                                 $base = class_basename($state);
+
                                 return match ($base) {
                                     'SaleItem' => 'info',
                                     'RepairItem' => 'warning',
@@ -66,31 +81,33 @@ class StockMovementForm
                             ->formatStateUsing(function ($record) {
                                 $base = class_basename($record->source_type);
                                 $label = match ($base) {
-                                    'SaleItem' => 'Penjualan POS',
-                                    'RepairItem' => 'Servis / Reparasi',
-                                    'StockOpname' => 'Stock Opname',
-                                    'purchase' => 'Penerimaan (PO)',
-                                    'stock_transfer_ship' => 'Transfer Keluar',
-                                    'stock_transfer_receive' => 'Transfer Masuk',
-                                    'RepairWarrantyClaim' => 'Klaim Garansi',
-                                    'Product' => 'Saldo Awal',
+                                    'SaleItem' => __('POS Sale'),
+                                    'RepairItem' => __('Repair / Service'),
+                                    'StockOpname' => __('Stock Opname'),
+                                    'purchase' => __('Goods Receipt (PO)'),
+                                    'stock_transfer_ship' => __('Outbound Transfer'),
+                                    'stock_transfer_receive' => __('Inbound Transfer'),
+                                    'RepairWarrantyClaim' => __('Warranty Claim'),
+                                    'Product' => __('Opening Balance'),
+                                    'manual_adjustment' => __('Manual Adjustment'),
                                     default => $base,
                                 };
-                                return $label . ($record->source_id ? ' (Ref ID: #' . $record->source_id . ')' : '');
+
+                                return $label.($record->source_id ? ' ('.__('Ref ID: #:id', ['id' => $record->source_id]).')' : '');
                             })
                             ->url(fn ($record) => self::resolveSourceUrl($record), shouldOpenInNewTab: true)
                             ->suffixAction(
                                 Action::make('view_source')
-                                    ->label('Buka Dokumen')
+                                    ->label(__('Open Document'))
                                     ->icon('heroicon-m-arrow-top-right-on-square')
                                     ->color('primary')
-                                    ->tooltip('Buka Dokumen Referensi')
+                                    ->tooltip(__('Open Reference Document'))
                                     ->visible(fn ($record) => (bool) self::resolveSourceUrl($record))
                                     ->url(fn ($record) => self::resolveSourceUrl($record), shouldOpenInNewTab: true)
                             ),
 
                         TextEntry::make('note')
-                            ->label('Catatan Mutasi')
+                            ->label('Movement Notes')
                             ->columnSpanFull(),
                     ]),
             ]);
@@ -98,7 +115,7 @@ class StockMovementForm
 
     public static function resolveSourceUrl($record): ?string
     {
-        if (!$record || !$record->source_type) {
+        if (! $record || ! $record->source_type) {
             return null;
         }
 
@@ -110,56 +127,65 @@ class StockMovementForm
                     $invoice = null;
                     try {
                         $invoice = $record->source?->sale?->invoice_number;
-                    } catch (\Throwable) {}
+                    } catch (\Throwable) {
+                    }
 
-                    if (!$invoice && preg_match('/#([A-Za-z0-9\-]+)/', $record->note ?? '', $matches)) {
+                    if (! $invoice && preg_match('/#([A-Za-z0-9\-]+)/', $record->note ?? '', $matches)) {
                         $invoice = $matches[1];
                     }
-                    $url = \App\Filament\Tenant\Resources\Sales\SaleResource::getUrl('index', panel: 'tenant');
-                    return $invoice ? $url . '?tableSearch=' . urlencode($invoice) : $url;
+                    $url = SaleResource::getUrl('index', panel: 'tenant');
+
+                    return $invoice ? $url.'?tableSearch='.urlencode($invoice) : $url;
 
                 case 'RepairItem':
                     $code = null;
                     try {
                         $code = $record->source?->repairDevice?->repair?->code;
-                    } catch (\Throwable) {}
+                    } catch (\Throwable) {
+                    }
 
-                    if (!$code && preg_match('/(?:reparasi|servis)\s+([A-Za-z0-9\-]+)/i', $record->note ?? '', $matches)) {
+                    if (! $code && preg_match('/(?:reparasi|servis)\s+([A-Za-z0-9\-]+)/i', $record->note ?? '', $matches)) {
                         $code = $matches[1];
                     }
-                    $url = \App\Filament\Tenant\Resources\Repairs\RepairResource::getUrl('index', panel: 'tenant');
-                    return $code ? $url . '?tableSearch=' . urlencode($code) : $url;
+                    $url = RepairResource::getUrl('index', panel: 'tenant');
+
+                    return $code ? $url.'?tableSearch='.urlencode($code) : $url;
 
                 case 'StockOpname':
                     if ($record->source_id) {
-                        return \App\Filament\Tenant\Resources\StockOpnames\StockOpnameResource::getUrl('view', ['record' => $record->source_id], panel: 'tenant');
+                        return StockOpnameResource::getUrl('view', ['record' => $record->source_id], panel: 'tenant');
                     }
-                    return \App\Filament\Tenant\Resources\StockOpnames\StockOpnameResource::getUrl('index', panel: 'tenant');
+
+                    return StockOpnameResource::getUrl('index', panel: 'tenant');
 
                 case 'stock_transfer_ship':
                 case 'stock_transfer_receive':
                     if ($record->source_id) {
-                        return \App\Filament\Tenant\Resources\StockTransfers\StockTransferResource::getUrl('edit', ['record' => $record->source_id], panel: 'tenant');
+                        return StockTransferResource::getUrl('edit', ['record' => $record->source_id], panel: 'tenant');
                     }
-                    return \App\Filament\Tenant\Resources\StockTransfers\StockTransferResource::getUrl('index', panel: 'tenant');
+
+                    return StockTransferResource::getUrl('index', panel: 'tenant');
 
                 case 'purchase':
                     if ($record->source_id) {
-                        return \App\Filament\Tenant\Resources\GoodsReceipts\GoodsReceiptsResource::getUrl('view', ['record' => $record->source_id], panel: 'tenant');
+                        return GoodsReceiptsResource::getUrl('view', ['record' => $record->source_id], panel: 'tenant');
                     }
-                    return \App\Filament\Tenant\Resources\GoodsReceipts\GoodsReceiptsResource::getUrl('index', panel: 'tenant');
+
+                    return GoodsReceiptsResource::getUrl('index', panel: 'tenant');
 
                 case 'RepairWarrantyClaim':
                     if ($record->source_id) {
-                        return \App\Filament\Tenant\Resources\Repairs\RepairWarrantyClaims\RepairWarrantyClaimResource::getUrl('edit', ['record' => $record->source_id], panel: 'tenant');
+                        return RepairWarrantyClaimResource::getUrl('edit', ['record' => $record->source_id], panel: 'tenant');
                     }
-                    return \App\Filament\Tenant\Resources\Repairs\RepairWarrantyClaims\RepairWarrantyClaimResource::getUrl('index', panel: 'tenant');
+
+                    return RepairWarrantyClaimResource::getUrl('index', panel: 'tenant');
 
                 case 'Product':
                     if ($record->source_id) {
-                        return \App\Filament\Tenant\Resources\Products\ProductResource::getUrl('edit', ['record' => $record->source_id], panel: 'tenant');
+                        return ProductResource::getUrl('edit', ['record' => $record->source_id], panel: 'tenant');
                     }
-                    return \App\Filament\Tenant\Resources\Products\ProductResource::getUrl('index', panel: 'tenant');
+
+                    return ProductResource::getUrl('index', panel: 'tenant');
 
                 default:
                     return null;

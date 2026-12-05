@@ -16,7 +16,7 @@ class ListSales extends ListRecords
     {
         return [
             Action::make('open_pos')
-                ->label('Buka Kasir POS')
+                ->label(fn (): string => __('Open POS Cashier'))
                 ->icon(Heroicon::OutlinedShoppingCart)
                 ->color('amber')
                 ->url(PosPage::getUrl()),

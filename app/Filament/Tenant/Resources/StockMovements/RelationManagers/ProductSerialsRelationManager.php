@@ -2,20 +2,26 @@
 
 namespace App\Filament\Tenant\Resources\StockMovements\RelationManagers;
 
-use Filament\Schemas\Schema;
 use Filament\Forms;
 use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Database\Eloquent\Model;
 
 class ProductSerialsRelationManager extends RelationManager
 {
     protected static string $relationship = 'productSerials';
-    
-    protected static ?string $title = 'Serial Number';
-    protected static ?string $modelLabel = 'Serial Number';
+
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Serial Number');
+    }
+
+    protected static function getModelLabel(): ?string
+    {
+        return __('Serial Number');
+    }
 
     public function form(Schema $schema): Schema
     {

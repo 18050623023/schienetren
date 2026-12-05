@@ -13,7 +13,10 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Facades\Auth;
 use UnitEnum;
 
@@ -27,19 +30,29 @@ class RepairResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = '';
 
+    public static function getModelLabel(): string
+    {
+        return __('Repair');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Repairs');
+    }
+
     public static function canViewAny(): bool
     {
-        if (!tenant_has_service_module()) {
+        if (! tenant_has_service_module()) {
             return false;
         }
 
         return parent::canViewAny();
     }
 
-    public static function getAuthorizationResponse(string|\UnitEnum $action, ?\Illuminate\Database\Eloquent\Model $record = null): \Illuminate\Auth\Access\Response
+    public static function getAuthorizationResponse(string|UnitEnum $action, ?Model $record = null): Response
     {
-        if (!tenant_has_service_module()) {
-            return \Illuminate\Auth\Access\Response::deny('Modul servis & reparasi tidak aktif pada mode toko ritel.');
+        if (! tenant_has_service_module()) {
+            return Response::deny(__('The repair & service module is disabled in retail store mode.'));
         }
 
         return parent::getAuthorizationResponse($action, $record);
@@ -47,7 +60,7 @@ class RepairResource extends Resource
 
     public static function canCreate(): bool
     {
-        if (!tenant_has_service_module()) {
+        if (! tenant_has_service_module()) {
             return false;
         }
 
@@ -111,7 +124,8 @@ class RepairResource extends Resource
             }
         }
 
-        $query->withoutGlobalScopes([\Illuminate\Database\Eloquent\SoftDeletingScope::class]);
+        $query->withoutGlobalScopes([SoftDeletingScope::class]);
+
         return $query;
     }
 }

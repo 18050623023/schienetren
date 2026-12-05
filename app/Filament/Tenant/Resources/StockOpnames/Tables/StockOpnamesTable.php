@@ -1,29 +1,27 @@
 <?php
 
 namespace App\Filament\Tenant\Resources\StockOpnames\Tables;
+
+use App\Enums\TenantFeature;
 use App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\Actions\ActionStatus;
-use App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\AuditStockOpname;
 use App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\Support\ModalDescriptions;
 use App\Filament\Tenant\Resources\StockOpnames\StockOpnameResource;
 use App\Models\Tenant\Branch;
 use App\Models\Tenant\StockOpname;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
-use Filament\Actions\EditAction;
 use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Select;
-use Filament\Schemas\Components\View;
-use Filament\Tables\Table;
-use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables;
-use Illuminate\Support\Facades\Auth;
+use Filament\Tables\Filters\TrashedFilter;
+use Filament\Tables\Table;
 use Illuminate\Support\Facades\Crypt;
-use Illuminate\Support\HtmlString;
 
 class StockOpnamesTable
 {
@@ -44,15 +42,15 @@ class StockOpnamesTable
                     ->placeholder('-'),
 
                 Tables\Columns\TextColumn::make('cenceledBy.name')
-                    ->label('Cenceled By')
+                    ->label('Canceled By')
                     ->placeholder('-'),
 
                 Tables\Columns\TextColumn::make('branch.name')
-                    ->label('Cabang')
+                    ->label('Branch')
                     ->searchable(),
 
                 Tables\Columns\TextColumn::make('date')
-                    ->label('Tanggal')
+                    ->label('Date')
                     ->date(),
 
                 Tables\Columns\TextColumn::make('items_count')
@@ -75,83 +73,84 @@ class StockOpnamesTable
             ])
             ->filters([
                 TrashedFilter::make(),
-                Tables\Filters\Filter::make('branch')->form([
-                    Select::make('branch_id')->options(Branch::all()->pluck('name','id')->toArray())
-                ])
+                Tables\Filters\Filter::make('branch')
+                    ->label('Branch')
+                    ->form([
+                        Select::make('branch_id')
+                            ->label('Branch')
+                            ->options(Branch::all()->pluck('name', 'id')->toArray()),
+                    ]),
             ])
             ->recordActions([
-                \Filament\Actions\ActionGroup::make([
+                ActionGroup::make([
                     RestoreAction::make(),
                     ForceDeleteAction::make(),
                     Action::make('post')
                         ->icon('heroicon-s-arrow-up-on-square-stack')
                         ->color('success')
-                        ->label(fn (StockOpname $record) =>
-                            $record->type === 'initial'
-                                ? 'Post Initial'
-                                : 'Post Audit'
+                        ->label(fn (StockOpname $record) => $record->type === 'initial'
+                                ? __('Post Initial')
+                                : __('Post Audit')
                         )
                         ->visible(function (StockOpname $record) {
-                            if ($record->type === 'regular' && ! tenant()->hasFeatureCode(\App\Enums\TenantFeature::STOCK_OPNAME)) {
+                            if ($record->type === 'regular' && ! tenant()->hasFeatureCode(TenantFeature::STOCK_OPNAME)) {
                                 return false;
                             }
+
                             return $record->status === 'draft';
                         })
                         ->requiresConfirmation()
-                        ->modalHeading('Confirm Posting Stock')
+                        ->modalHeading(__('Confirm Posting Stock'))
                         ->modalDescription(ModalDescriptions::stockAuditPost())
-                        ->action(fn (StockOpname $record) =>
-                            ActionStatus::initialStockPost($record)
+                        ->action(fn (StockOpname $record) => ActionStatus::initialStockPost($record)
                         ),
 
                     Action::make('edit')
                         ->icon('heroicon-s-pencil-square')
-                        ->label('Edit')
-                        ->visible(fn ($record) => in_array($record->status, ['draft', 'in_progress']) && $record->type === 'regular' && tenant()->hasFeatureCode(\App\Enums\TenantFeature::STOCK_OPNAME))
+                        ->label(__('Edit'))
+                        ->visible(fn ($record) => in_array($record->status, ['draft', 'in_progress']) && $record->type === 'regular' && tenant()->hasFeatureCode(TenantFeature::STOCK_OPNAME))
                         ->requiresConfirmation()
-                        ->url(fn (StockOpname $record) =>
-                            StockOpnameResource::getUrl('audit', [
-                                'token' => Crypt::encryptString(
-                                    $record->id . '|edit'
-                                ),
-                            ])
+                        ->url(fn (StockOpname $record) => StockOpnameResource::getUrl('audit', [
+                            'token' => Crypt::encryptString(
+                                $record->id.'|edit'
+                            ),
+                        ])
                         ),
 
                     Action::make('cancel')
                         ->icon('heroicon-s-x-mark')
-                        ->label('Cancel')
+                        ->label(__('Cancel'))
                         ->color('danger')
                         ->visible(function (StockOpname $record) {
-                            if ($record->type === 'regular' && ! tenant()->hasFeatureCode(\App\Enums\TenantFeature::STOCK_OPNAME)) {
+                            if ($record->type === 'regular' && ! tenant()->hasFeatureCode(TenantFeature::STOCK_OPNAME)) {
                                 return false;
                             }
+
                             return in_array($record->status, ['draft', 'in_progress']);
                         })
                         ->requiresConfirmation()
                         // ->modalHeading('Confirm Posting Stock')
-                        ->modalDescription(fn (StockOpname $record) =>
-                            $record->type === 'initial'
+                        ->modalDescription(fn (StockOpname $record) => $record->type === 'initial'
                                 ? ModalDescriptions::initialStockCancel()
                                 : ModalDescriptions::stockAuditCancel()
                         )
-                        ->action(fn (StockOpname $record) =>
-                            $record->type === 'initial'
+                        ->action(fn (StockOpname $record) => $record->type === 'initial'
                                 ? ActionStatus::initialStockCancel($record)
                                 : ActionStatus::stockAuditCancel($record)
                         )
-                        ->modalHeading(fn (StockOpname $record) =>
-                            $record->type === 'initial'
-                                ? 'Initial Stock Detail'
-                                : 'Stock Audit Detail'
+                        ->modalHeading(fn (StockOpname $record) => $record->type === 'initial'
+                                ? __('Initial Stock Detail')
+                                : __('Stock Audit Detail')
                         ),
 
                     ViewAction::make()
                         ->icon('heroicon-s-eye')
-                        ->label('View')
+                        ->label(__('View'))
                         ->visible(function (StockOpname $record) {
-                            if ($record->type === 'regular' && ! tenant()->hasFeatureCode(\App\Enums\TenantFeature::STOCK_OPNAME)) {
+                            if ($record->type === 'regular' && ! tenant()->hasFeatureCode(TenantFeature::STOCK_OPNAME)) {
                                 return false;
                             }
+
                             return true;
                         }),
                 ]),
@@ -159,8 +158,8 @@ class StockOpnamesTable
             ->toolbarActions([
                 // BulkActionGroup::make([
                 RestoreBulkAction::make(),
-                    ForceDeleteBulkAction::make(),
-                    //     DeleteBulkAction::make(),
+                ForceDeleteBulkAction::make(),
+                //     DeleteBulkAction::make(),
                 // ]),
             ]);
     }

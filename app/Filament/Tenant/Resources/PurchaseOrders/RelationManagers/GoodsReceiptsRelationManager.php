@@ -17,6 +17,11 @@ class GoodsReceiptsRelationManager extends RelationManager
 {
     protected static string $relationship = 'goodsReceipts';
 
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Goods Receipts');
+    }
+
     public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
     {
         return tenant()->hasFeatureCode(TenantFeature::PURCHASE_ORDER);
@@ -30,7 +35,7 @@ class GoodsReceiptsRelationManager extends RelationManager
                     ->label('Goods Receipt Code')
                     ->columnSpan(2),
 
-                Section::make('Informasi Penerimaan')
+                Section::make(__('Receipt Information'))
                     ->columns(3)
                     ->columnSpan(2)
                     ->schema([
@@ -42,10 +47,10 @@ class GoodsReceiptsRelationManager extends RelationManager
                             ->label('Received Date'),
 
                         Forms\Components\Textarea::make('notes')
-                            ->label('Catatan'),
+                            ->label('Notes'),
 
                         Forms\Components\FileUpload::make('attachment')
-                            ->label('Lampiran Surat Jalan')
+                            ->label('Delivery Note Attachment')
                             // ->disk('public')
                             ->directory('purchases/goods-receipts')
                             ->openable()
@@ -55,9 +60,9 @@ class GoodsReceiptsRelationManager extends RelationManager
                             ->columnSpan(3),
                     ]),
 
-                Section::make('Items')
+                Section::make(__('Items'))
                     ->columnSpanFull()
-                    ->description('Item product yang diterima.')
+                    ->description(__('Received product items.'))
                     ->schema([
 
                         Forms\Components\Repeater::make('items')
@@ -66,26 +71,25 @@ class GoodsReceiptsRelationManager extends RelationManager
                             ->reorderableWithDragAndDrop(false)
                             ->schema([
 
-                            Forms\Components\TextInput::make('product_name')
-                                ->label('Product')
-                                ->formatStateUsing(fn ($record) =>
-                                    $record->purchaseOrderItem?->product?->name
-                                ),
+                                Forms\Components\TextInput::make('product_name')
+                                    ->label('Product')
+                                    ->formatStateUsing(fn ($record) => $record->purchaseOrderItem?->product?->name
+                                    ),
 
-                            Forms\Components\TextInput::make('variant_name')
-                                ->label('Variant')
-                                ->formatStateUsing(fn ($record) =>
-                                    $record->purchaseOrderItem?->productVariant?->name
-                                    ?? $record->purchaseOrderItem?->productVariant?->sku
-                                ),
+                                Forms\Components\TextInput::make('variant_name')
+                                    ->label('Variant')
+                                    ->formatStateUsing(fn ($record) => $record->purchaseOrderItem?->productVariant?->name
+                                        ?? $record->purchaseOrderItem?->productVariant?->sku
+                                    ),
                                 Forms\Components\TextInput::make('qty_received')
+                                    ->label('Received Quantity')
                                     ->numeric(),
                             ])
 
                             ->table([
-                                TableColumn::make('Product'),
-                                TableColumn::make('Variant'),
-                                TableColumn::make('Received Quantity')
+                                TableColumn::make(__('Product')),
+                                TableColumn::make(__('Variant')),
+                                TableColumn::make(__('Received Quantity'))
                                     ->width('150px'),
                             ])
                             ->required(),
@@ -100,11 +104,15 @@ class GoodsReceiptsRelationManager extends RelationManager
             ->recordTitleAttribute('code')
             ->columns([
                 TextColumn::make('code')
+                    ->label('Code')
                     ->searchable(),
-                TextColumn::make('receivedBy.name'),
+                TextColumn::make('receivedBy.name')
+                    ->label('Received By'),
                 TextColumn::make('created_at')
+                    ->label('Created at')
                     ->date(),
                 TextColumn::make('updated_at')
+                    ->label('Updated at')
                     ->date(),
                 TextColumn::make('status')
                     ->label('Status')
@@ -113,11 +121,18 @@ class GoodsReceiptsRelationManager extends RelationManager
                         'confirmed', 'posted' => 'success',
                         'canceled' => 'danger',
                         default => 'gray',
+                    })
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        'draft' => __('Draft'),
+                        'confirmed' => __('Confirmed'),
+                        'posted' => __('Posted'),
+                        'canceled' => __('Canceled'),
+                        default => ucfirst($state),
                     }),
                 TextColumn::make('attachment')
-                    ->label('Surat Jalan')
+                    ->label('Delivery Note')
                     ->badge()
-                    ->formatStateUsing(fn ($state) => $state ? 'Ada' : '-')
+                    ->formatStateUsing(fn ($state) => $state ? __('Available') : '-')
                     ->color(fn ($state) => $state ? 'success' : 'gray')
                     ->toggleable(isToggledHiddenByDefault: true),
 
@@ -134,13 +149,12 @@ class GoodsReceiptsRelationManager extends RelationManager
                 ViewAction::make(),
                 // DissociateAction::make(),
                 // DeleteAction::make(),
-            ])
-            // ->toolbarActions([
-            //     BulkActionGroup::make([
-            //         DissociateBulkAction::make(),
-            //         DeleteBulkAction::make(),
-            //     ]),
-            // ])
-            ;
+            ]);
+        // ->toolbarActions([
+        //     BulkActionGroup::make([
+        //         DissociateBulkAction::make(),
+        //         DeleteBulkAction::make(),
+        //     ]),
+        // ])
     }
 }

@@ -5,24 +5,23 @@ namespace App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\Actions;
 use App\Enums\TenantFeature;
 use App\Models\Tenant\ProductSerial;
 use App\Models\Tenant\Stock;
-use App\Models\Tenant\StockMovement;
 use App\Models\Tenant\StockOpname;
 use App\Models\Tenant\StockOpnameItem;
 use App\Services\Stock\StockMovementService;
-use Illuminate\Support\Facades\DB;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
+use Illuminate\Support\Facades\DB;
 
 class ActionStatus
 {
     public static function initialStockPost(StockOpname $opname): void
     {
         if ($opname->status !== 'draft') {
-            abort(403, 'Stock opname sudah diproses, tidak bisa di-post.');
+            abort(403, __('Stock opname has already been processed and cannot be posted.'));
         }
 
         if ($opname->type === 'regular') {
-            abort_unless(tenant()->hasFeatureCode(TenantFeature::STOCK_OPNAME), 403, 'Fitur Stock Opname tidak aktif pada paket langganan Anda.');
+            abort_unless(tenant()->hasFeatureCode(TenantFeature::STOCK_OPNAME), 403, __('Stock Opname feature is not active on your subscription plan.'));
         }
 
         DB::transaction(function () use ($opname) {
@@ -31,9 +30,9 @@ class ActionStatus
 
                 match ($opname->type) {
                     'initial' => static::postInitialItem($opname, $item),
-                    'regular'   => static::postAuditItem($opname, $item),
+                    'regular' => static::postAuditItem($opname, $item),
                     // default   => throw new \Exception('Tipe opname tidak dikenal'),
-                    default => abort(403, 'Tipe opname tidak dikenal'),
+                    default => abort(403, __('Unknown opname type')),
                 };
             }
 
@@ -45,7 +44,10 @@ class ActionStatus
         });
 
         Notification::make()
-            ->title(fn() => ($opname->type === 'initial' ? 'Initial Stock dipost,' : 'Audit Stock dipost,') . ' Stock Opname dikunci')
+            ->title(fn () => $opname->type === 'initial'
+                ? __('Initial Stock posted, Stock Opname locked')
+                : __('Audit Stock posted, Stock Opname locked')
+            )
             ->success()
             ->send();
     }
@@ -62,15 +64,15 @@ class ActionStatus
                 'stock' => 0,
             ]
         );
-        
+
         $oldStockQty = $stock->stock;
-        
+
         $stock->update([
             'stock' => $item->actual_qty,
         ]);
-        
+
         $difference = $item->actual_qty - $oldStockQty;
-        
+
         $serialIds = [];
         if ($item->serials) {
             foreach ($item->serials as $serial) {
@@ -84,13 +86,13 @@ class ActionStatus
                         'status' => 'available',
                     ]
                 );
-                
+
                 if ($productSerial->status !== 'available') {
                     $productSerial->update([
                         'status' => 'available',
                     ]);
                 }
-                
+
                 $serialIds[] = $productSerial->id;
             }
         }
@@ -113,7 +115,7 @@ class ActionStatus
     protected static function postAuditItem(StockOpname $opname, $item): void
     {
         $difference = $item->actual_qty - $item->system_qty;
-                // $opnameSerials = $item->serials->pluck('product_serial_id')->filter()->toArray();
+        // $opnameSerials = $item->serials->pluck('product_serial_id')->filter()->toArray();
         $opnameSerials = $item->serials->where('status', '!=', 'LOST')->pluck('product_serial_id')->filter()->toArray();
 
         // MERUBAH STATUS SERIAL YANG TIDAK ADA DI OPNAME
@@ -158,17 +160,17 @@ class ActionStatus
             }
         }
 
-            // if($difference !== 0){
+        // if($difference !== 0){
 
-            //     $movement->productSerials()->syncWithoutDetaching([
-            //         $productSerial->id
-            //     ]);
-            // }
+        //     $movement->productSerials()->syncWithoutDetaching([
+        //         $productSerial->id
+        //     ]);
+        // }
 
-        //Buat movement jika terdapat perubahan jumlah stock
+        // Buat movement jika terdapat perubahan jumlah stock
         $movement = null;
 
-        if($difference !== 0){
+        if ($difference !== 0) {
             $movement = StockMovementService::create(
                 source: $opname,
                 attributes: [
@@ -198,7 +200,6 @@ class ActionStatus
         //         ->syncWithoutDetaching($serialIds);
         // }
 
-
         // update stocks table menyesuaikan dengan opname
         $stock = Stock::firstOrCreate(
             [
@@ -214,7 +215,6 @@ class ActionStatus
         $stock->update([
             'stock' => $item->actual_qty,
         ]);
-
 
         // $stock = Stock::where('product_id', $item->product_id)
         //             ->where('product_variant_id', $item->product_variant_id)
@@ -241,11 +241,11 @@ class ActionStatus
         return DB::transaction(function () use ($record) {
 
             if ($record->status !== 'draft') {
-                abort(403, 'Stock opname sudah diproses, tidak bisa dibatalkan.');
+                abort(403, __('Stock opname has already been processed and cannot be canceled.'));
             }
 
             if ($record->type !== 'initial') {
-                abort(403, 'Bukan initial stock.');
+                abort(403, __('Not an initial stock record.'));
             }
 
             $hasUsedSerial = ProductSerial::where('branch_id', $record->branch_id)
@@ -253,7 +253,7 @@ class ActionStatus
                 ->exists();
 
             if ($hasUsedSerial) {
-                abort(403, 'Stock opname ini sudah digunakan, tidak bisa dibatalkan.');
+                abort(403, __('This stock opname has already been used and cannot be canceled.'));
             }
 
             // 🔥 RESET GUDANG
@@ -270,16 +270,16 @@ class ActionStatus
     {
         return DB::transaction(function () use ($record) {
             if ($record->status !== 'draft') {
-                abort(403, 'Stock opname sudah diproses, tidak bisa dibatalkan.');
+                abort(403, __('Stock opname has already been processed and cannot be canceled.'));
             }
 
             if ($record->type !== 'regular') {
-                abort(403, 'Bukan audit stock.');
+                abort(403, __('Not a stock audit record.'));
             }
 
-            abort_unless(tenant()->hasFeatureCode(TenantFeature::STOCK_OPNAME), 403, 'Fitur Stock Opname tidak aktif pada paket langganan Anda.');
+            abort_unless(tenant()->hasFeatureCode(TenantFeature::STOCK_OPNAME), 403, __('Stock Opname feature is not active on your subscription plan.'));
 
-            $record->update(['status' => 'canceled']   );
+            $record->update(['status' => 'canceled']);
 
             return true;
         });
