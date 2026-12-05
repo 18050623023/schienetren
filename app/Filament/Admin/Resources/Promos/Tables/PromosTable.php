@@ -16,20 +16,20 @@ class PromosTable
         return $table
             ->columns([
                 TextColumn::make('code')
-                    ->label('Kode Promo')
+                    ->label('Promo Code')
                     ->searchable()
                     ->sortable()
                     ->badge(),
                 TextColumn::make('name')
-                    ->label('Nama Promo')
+                    ->label('Promo Name')
                     ->searchable(),
                 TextColumn::make('target')
                     ->label('Target')
                     ->formatStateUsing(fn (string $state): string => match ($state) {
-                        'all' => 'Semua',
-                        'topup' => 'Topup',
-                        'plan' => 'Plan',
-                        'addon' => 'Addon',
+                        'all' => __('All'),
+                        'topup' => __('Top Up'),
+                        'plan' => __('Plan'),
+                        'addon' => __('Addon'),
                         default => $state,
                     })
                     ->badge()
@@ -41,26 +41,27 @@ class PromosTable
                         default => 'gray',
                     }),
                 TextColumn::make('type')
-                    ->label('Tipe')
+                    ->label('Type')
                     ->badge()
                     ->color(fn (string $state): string => $state === 'percentage' ? 'info' : 'success')
-                    ->formatStateUsing(fn (string $state): string => $state === 'percentage' ? 'Persen (%)' : 'Nominal (Rp)'),
+                    ->formatStateUsing(fn (string $state): string => $state === 'percentage' ? __('Percentage (%)') : __('Fixed (Rp)')),
                 TextColumn::make('value')
-                    ->label('Nilai')
+                    ->label('Value')
                     ->sortable()
                     ->formatStateUsing(function (string $state, $record) {
                         if ($record->type === 'percentage') {
-                            return (float) $state . '%';
+                            return (float) $state.'%';
                         }
-                        return 'Rp ' . number_format($state, 0, ',', '.');
+
+                        return 'Rp '.number_format($state, 0, ',', '.');
                     }),
                 TextColumn::make('usage_limit')
-                    ->label('Kuota')
-                    ->placeholder('Tanpa Batas')
+                    ->label('Quota')
+                    ->placeholder(__('Unlimited'))
                     ->numeric()
                     ->sortable(),
                 IconColumn::make('is_active')
-                    ->label('Aktif')
+                    ->label('Active')
                     ->boolean(),
             ])
             ->filters([

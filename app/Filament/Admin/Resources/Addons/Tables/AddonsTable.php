@@ -16,25 +16,33 @@ class AddonsTable
         return $table
             ->columns([
                 TextColumn::make('name')
+                    ->label('Name')
                     ->searchable(),
                 TextColumn::make('code')
+                    ->label('Code')
                     ->searchable(),
                 TextColumn::make('price')
+                    ->label('Price')
                     ->money()
                     ->sortable(),
                 TextColumn::make('duration_in_days')
+                    ->label('Duration (Days)')
                     ->numeric()
                     ->sortable(),
                 TextColumn::make('grace_period_days')
+                    ->label('Grace Period (Days)')
                     ->numeric()
                     ->sortable(),
                 IconColumn::make('is_active')
+                    ->label('Active')
                     ->boolean(),
                 TextColumn::make('created_at')
+                    ->label('Created at')
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('updated_at')
+                    ->label('Updated at')
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),

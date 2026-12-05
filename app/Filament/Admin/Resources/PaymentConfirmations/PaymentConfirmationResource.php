@@ -12,6 +12,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class PaymentConfirmationResource extends Resource
 {
@@ -20,6 +21,16 @@ class PaymentConfirmationResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     // protected static ?string $recordTitleAttribute = 'invoice.invoice_number';
+
+    public static function getModelLabel(): string
+    {
+        return __('Payment Confirmation');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Payment Confirmations');
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -47,22 +58,9 @@ class PaymentConfirmationResource extends Resource
         ];
     }
 
-    // Menentukan kolom apa saja yang bisa dicari dari fitur Global Search (Search bar atas)
-    public static function getGloballySearchableAttributes(): array
-    {
-        return ['invoice.invoice_number', 'sender_bank_name', 'sender_account_name'];
-    }
-
-    // Mengatur judul hasil pencariannya agar menampilkan Nomor Invoice
-    public static function getGlobalSearchResultTitle(\Illuminate\Database\Eloquent\Model $record): string
-    {
-        return 'Pembayaran: ' . ($record->invoice->invoice_number ?? 'Tanpa Invoice');
-    }
-
     // Mengubah judul record di Header (Modal View, Edit, Delete, Breadcrumb)
-    public static function getRecordTitle(?\Illuminate\Database\Eloquent\Model $record): string
+    public static function getRecordTitle(?Model $record): string
     {
-        return $record?->invoice?->invoice_number ?? 'Pembayaran';
+        return $record?->invoice?->invoice_number ?? __('Payment');
     }
-
 }

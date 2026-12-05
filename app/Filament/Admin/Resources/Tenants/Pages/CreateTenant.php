@@ -21,8 +21,8 @@ class CreateTenant extends CreateRecord
             ->components([
                 View::make('filament.components.tenant-creating-notification')
                     ->viewData([
-                        'title' => 'Sedang memproses pembuatan tenant...',
-                        'body' => 'Database, migrasi, dan data awal tenant sedang disiapkan. Mohon tunggu sebentar dan jangan tutup halaman ini.',
+                        'title' => __('Creating tenant...'),
+                        'body' => __('Tenant database, migrations, and initial data are being prepared. Please wait a moment and do not close this page.'),
                     ]),
                 $this->getFormContentComponent(),
             ]);
@@ -34,12 +34,12 @@ class CreateTenant extends CreateRecord
             return TenantManagerService::createTenant($data);
         } catch (\Exception $e) {
             Notification::make()
-                ->title('Gagal menyimpan')
+                ->title(__('Failed to save'))
                 ->body($e->getMessage())
                 ->danger()
                 ->send();
 
-            throw new Halt();
+            throw new Halt;
         }
     }
 
@@ -61,7 +61,10 @@ class CreateTenant extends CreateRecord
 
         return Notification::make()
             ->success()
-            ->title('Tenant berhasil dibuat')
-            ->body("Tenant {$tenant->business_name} ({$tenant->id}) beserta database dan data awalnya sudah siap digunakan.");
+            ->title(__('Tenant created successfully'))
+            ->body(__('Tenant :name (:id) along with its database and initial data is ready to use.', [
+                'name' => $tenant->business_name,
+                'id' => $tenant->id,
+            ]));
     }
 }

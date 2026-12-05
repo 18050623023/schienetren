@@ -16,11 +16,14 @@ class InvoicesTable
         return $table
             ->columns([
                 TextColumn::make('invoice_number')
+                    ->label('Invoice Number')
                     ->searchable(),
                 TextColumn::make('user.name')
+                    ->label('User')
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('subtotal')
+                    ->label('Subtotal')
                     ->numeric()
                     ->sortable()
                     ->money('IDR'),
@@ -31,11 +34,23 @@ class InvoicesTable
                 //     ->numeric()
                 //     ->sortable(),
                 TextColumn::make('total_amount')
+                    ->label('Total Amount')
                     ->numeric()
                     ->sortable(),
                 TextColumn::make('status')
+                    ->label('Status')
                     ->searchable()
                     ->badge()
+                    ->formatStateUsing(fn (?string $state): string => match ($state) {
+                        'unpaid' => __('Unpaid'),
+                        'waiting_approval' => __('Waiting Approval'),
+                        'waiting_confirmation' => __('Waiting Confirmation'),
+                        'paid' => __('Paid'),
+                        'rejected' => __('Rejected'),
+                        'cancelled', 'canceled' => __('Cancelled'),
+                        'expired' => __('Expired'),
+                        default => (string) $state,
+                    })
                     ->color(fn ($state) => match ($state) {
                         'unpaid' => 'warning',
                         'waiting_confirmation' => 'info',
@@ -46,15 +61,24 @@ class InvoicesTable
                         default => 'gray',
                     }),
                 TextColumn::make('payment_channel')
+                    ->label('Payment Channel')
+                    ->formatStateUsing(fn (?string $state): string => match ($state) {
+                        'manual_transfer' => __('Manual Transfer'),
+                        'wallet' => __('Wallet'),
+                        default => (string) $state,
+                    })
                     ->searchable(),
                 TextColumn::make('paid_at')
+                    ->label('Paid At')
                     ->dateTime()
                     ->sortable(),
                 TextColumn::make('created_at')
+                    ->label('Created at')
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('updated_at')
+                    ->label('Updated at')
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),

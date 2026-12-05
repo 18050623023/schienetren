@@ -20,9 +20,20 @@ class PlanResource extends Resource
     protected static ?string $model = Plan::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+
     protected static string|UnitEnum|null $navigationGroup = 'Master Data';
 
     protected static ?string $recordTitleAttribute = 'name';
+
+    public static function getModelLabel(): string
+    {
+        return __('Plan');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Plans');
+    }
 
     public static function form(Schema $schema): Schema
     {

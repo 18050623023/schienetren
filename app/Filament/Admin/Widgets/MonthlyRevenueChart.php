@@ -5,20 +5,24 @@ namespace App\Filament\Admin\Widgets;
 use App\Models\Invoice;
 use Filament\Widgets\ChartWidget;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 
 class MonthlyRevenueChart extends ChartWidget
 {
     public ?string $filter = 'year';
-    protected ?string $heading = 'Revenue';
+
     protected static ?int $sort = 2;
+
+    public function getHeading(): ?string
+    {
+        return __('Revenue');
+    }
 
     protected function getFilters(): ?array
     {
         return [
-            'week' => '7 Hari Terakhir',
-            'month' => '30 Hari Terakhir',
-            'year' => '12 Bulan Terakhir',
+            'week' => __('Last 7 Days'),
+            'month' => __('Last 30 Days'),
+            'year' => __('Last 12 Months'),
         ];
     }
 
@@ -27,11 +31,11 @@ class MonthlyRevenueChart extends ChartWidget
         $data = [];
         $labels = [];
         $activeFilter = $this->filter;
-        
+
         if ($activeFilter === 'week') {
             for ($i = 6; $i >= 0; $i--) {
                 $day = Carbon::now()->subDays($i);
-                $labels[] = $day->format('d M');
+                $labels[] = $day->translatedFormat('d M');
                 $data[] = Invoice::whereDate('created_at', $day)
                     ->where('status', 'paid')
                     ->sum('total_amount');
@@ -39,7 +43,7 @@ class MonthlyRevenueChart extends ChartWidget
         } elseif ($activeFilter === 'month') {
             for ($i = 29; $i >= 0; $i--) {
                 $day = Carbon::now()->subDays($i);
-                $labels[] = $day->format('d M');
+                $labels[] = $day->translatedFormat('d M');
                 $data[] = Invoice::whereDate('created_at', $day)
                     ->where('status', 'paid')
                     ->sum('total_amount');
@@ -48,8 +52,8 @@ class MonthlyRevenueChart extends ChartWidget
             // default to 'year' (last 12 months)
             for ($i = 11; $i >= 0; $i--) {
                 $month = Carbon::now()->subMonths($i);
-                $labels[] = $month->format('M Y');
-                
+                $labels[] = $month->translatedFormat('M Y');
+
                 $data[] = Invoice::whereYear('created_at', $month->year)
                     ->whereMonth('created_at', $month->month)
                     ->where('status', 'paid')
@@ -60,7 +64,7 @@ class MonthlyRevenueChart extends ChartWidget
         return [
             'datasets' => [
                 [
-                    'label' => 'Revenue (Rp)',
+                    'label' => __('Revenue (Rp)'),
                     'data' => $data,
                     'fill' => 'start',
                 ],

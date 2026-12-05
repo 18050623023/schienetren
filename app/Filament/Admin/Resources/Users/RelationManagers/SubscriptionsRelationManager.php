@@ -8,10 +8,16 @@ use Filament\Actions\CreateAction;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class SubscriptionsRelationManager extends RelationManager
 {
     protected static string $relationship = 'subscriptions';
+
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Subscriptions');
+    }
 
     public function form(Schema $form): Schema
     {

@@ -105,7 +105,7 @@
             
             <div class="pricing-header">
                 <h3 class="pricing-title">{{ $package->name }}</h3>
-                <p class="pricing-desc">Nilai asli saldo yang Anda dapatkan.</p>
+                <p class="pricing-desc">{{ __('Original balance value you receive.') }}</p>
                 <div class="pricing-price">
                     <span class="pricing-price-amount">Rp{{ number_format($package->received_balance, 0, ',', '.') }}</span>
                 </div>
@@ -118,7 +118,7 @@
                         class="text-primary-600 dark:text-primary-400"
                         style="width: 1.25rem; height: 1.25rem; flex-shrink: 0;"
                     />
-                    <span><span style="font-weight: 500;">Saldo Didapat:</span> Rp{{ number_format($package->received_balance, 0, ',', '.') }}</span>
+                    <span><span style="font-weight: 500;">{{ __('Balance Received') }}:</span> Rp{{ number_format($package->received_balance, 0, ',', '.') }}</span>
                 </li>
                 @if($package->received_balance > $package->price)
                 <li class="pricing-feature-item">
@@ -127,7 +127,7 @@
                         class="text-emerald-500 dark:text-emerald-400"
                         style="width: 1.25rem; height: 1.25rem; flex-shrink: 0;"
                     />
-                    <span><span style="font-weight: 500;">Hemat:</span> Rp{{ number_format($package->received_balance - $package->price, 0, ',', '.') }}</span>
+                    <span><span style="font-weight: 500;">{{ __('You Save') }}:</span> Rp{{ number_format($package->received_balance - $package->price, 0, ',', '.') }}</span>
                 </li>
                 @endif
             </ul>
@@ -137,12 +137,12 @@
                 color="primary"
                 style="width: 100%; display: flex; justify-content: center; margin-top: auto;"
             >
-                Beli Paket
+                {{ __('Buy Package') }}
             </x-filament::button>
         </div>
     @empty
         <div style="grid-column: 1 / -1; text-align: center; color: #6b7280; padding: 2.5rem 0;">
-            Belum ada paket promo yang tersedia.
+            {{ __('No promo packages available yet.') }}
         </div>
     @endforelse
 </div>

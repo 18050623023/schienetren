@@ -3,22 +3,25 @@
 namespace App\Filament\Admin\Widgets;
 
 use App\Models\Plan;
-use App\Models\Subscription;
 use Filament\Widgets\ChartWidget;
 
 class PlanDistributionChart extends ChartWidget
 {
-    protected ?string $heading = 'Plan Distribution';
     protected static ?int $sort = 3;
+
+    public function getHeading(): ?string
+    {
+        return __('Plan Distribution');
+    }
 
     protected function getFilters(): ?array
     {
         return [
-            'all' => 'Semua Waktu',
-            'today' => 'Hari Ini',
-            'week' => 'Minggu Ini',
-            'month' => 'Bulan Ini',
-            'year' => 'Tahun Ini',
+            'all' => __('All Time'),
+            'today' => __('Today'),
+            'week' => __('This Week'),
+            'month' => __('This Month'),
+            'year' => __('This Year'),
         ];
     }
 
@@ -45,13 +48,13 @@ class PlanDistributionChart extends ChartWidget
 
         // Generate dynamic colors based on number of plans
         $colors = [
-            '#34d399', '#60a5fa', '#fbbf24', '#f87171', '#a78bfa', '#2dd4bf', '#fb7185'
+            '#34d399', '#60a5fa', '#fbbf24', '#f87171', '#a78bfa', '#2dd4bf', '#fb7185',
         ];
 
         return [
             'datasets' => [
                 [
-                    'label' => 'Active Subscriptions',
+                    'label' => __('Active Subscriptions'),
                     'data' => $data,
                     'backgroundColor' => array_slice($colors, 0, count($data)),
                 ],

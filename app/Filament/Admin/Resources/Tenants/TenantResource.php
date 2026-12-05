@@ -8,14 +8,15 @@ use App\Filament\Admin\Resources\Tenants\Pages\ListTenants;
 use App\Filament\Admin\Resources\Tenants\Schemas\TenantForm;
 use App\Filament\Admin\Resources\Tenants\Tables\TenantsTable;
 use App\Models\Tenant;
+use App\Models\User;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Support\Facades\Auth;
 
 class TenantResource extends Resource
 {
@@ -24,6 +25,16 @@ class TenantResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     protected static ?string $recordTitleAttribute = 'Tenant Management';
+
+    public static function getModelLabel(): string
+    {
+        return __('Tenant');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Tenants');
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -65,7 +76,7 @@ class TenantResource extends Resource
         $query = parent::getEloquentQuery()->withoutGlobalScope('active');
 
         // Jika termasuk central_bypass_roles → lihat semua tenant
-        if (\App\Models\User::isBypassSubscriptionUser(Auth::user())) {
+        if (User::isBypassSubscriptionUser(Auth::user())) {
             return $query;
         }
 

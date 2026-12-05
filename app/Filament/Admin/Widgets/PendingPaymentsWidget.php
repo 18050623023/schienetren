@@ -7,11 +7,15 @@ use Filament\Actions\Action;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget as BaseWidget;
-use Illuminate\Database\Eloquent\Builder;
 
 class PendingPaymentsWidget extends BaseWidget
 {
     protected static ?int $sort = 5;
+
+    protected function getTableHeading(): ?string
+    {
+        return __('Pending Payments');
+    }
 
     public function table(Table $table): Table
     {
@@ -34,6 +38,13 @@ class PendingPaymentsWidget extends BaseWidget
                 Tables\Columns\TextColumn::make('bankAccount.bank_name')
                     ->label('To Bank'),
                 Tables\Columns\BadgeColumn::make('status')
+                    ->label('Status')
+                    ->formatStateUsing(fn (?string $state): string => match ($state) {
+                        'pending' => __('Pending'),
+                        'approved' => __('Approved'),
+                        'rejected' => __('Rejected'),
+                        default => (string) $state,
+                    })
                     ->colors([
                         'warning' => 'pending',
                         'success' => 'approved',
@@ -50,9 +61,9 @@ class PendingPaymentsWidget extends BaseWidget
             // )
             ->headerActions([
                 Action::make('view_all')
-                    ->label('Lihat Semua')
-                    ->url(fn(): string => route('filament.admin.resources.payment-confirmations.index'))
-                    ->icon('heroicon-m-arrow-right')
+                    ->label(__('View All'))
+                    ->url(fn (): string => route('filament.admin.resources.payment-confirmations.index'))
+                    ->icon('heroicon-m-arrow-right'),
             ])
             ->paginated(false);
     }
