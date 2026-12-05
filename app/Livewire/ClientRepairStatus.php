@@ -5,6 +5,8 @@ namespace App\Livewire;
 use App\Enums\RepairStatus;
 use App\Http\Middleware\SetLocale;
 use App\Models\Tenant\Repair;
+use App\Models\Tenant\RepairItemWarranty;
+use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
@@ -252,33 +254,200 @@ class ClientRepairStatus extends Component implements HasActions, HasForms, HasI
 
     public static function hasDisplayableWarranty(?Repair $repair): bool
     {
+        return self::warrantyDeviceGroups($repair) !== [];
+    }
+
+    /**
+     * Single source of truth for public repair warranty display (both section visibility and view data).
+     *
+     * @return array<int, array{
+     *     device_label: string,
+     *     serial_number: ?string,
+     *     entries: array<int, array{
+     *         state: string,
+     *         is_running: bool,
+     *         item_title: string,
+     *         variant_label: ?string,
+     *         duration_label: ?string,
+     *         start_label: ?string,
+     *         end_label: ?string,
+     *         end_timestamp_ms: int,
+     *         remaining_seconds: int,
+     *         remaining_pct: int,
+     *         has_active_claim: bool,
+     *         countdown: array{days: int, hours: string, minutes: string, seconds: string},
+     *     }>
+     * }>
+     */
+    public static function warrantyDeviceGroups(?Repair $repair): array
+    {
         if (! $repair) {
-            return false;
+            return [];
         }
 
         $repair->loadMissing([
+            'repairDevices.brand',
             'repairDevices.repairItems.productVariant.product',
-            'repairDevices.repairItems.repairItemWarranties',
+            'repairDevices.repairItems.repairItemWarranties.repairWarrantyClaims',
         ]);
 
+        $locale = app()->getLocale();
+        $now = now();
         $isCanceledOrImpossible = in_array($repair->status, [
             RepairStatus::Cancel,
             RepairStatus::NotPossible,
         ], true);
 
-        foreach ($repair->repairDevices as $device) {
-            foreach ($device->repairItems as $item) {
-                if ($item->repairItemWarranties->isNotEmpty()) {
-                    return true;
-                }
+        $deviceGroups = [];
 
-                if (! $isCanceledOrImpossible && ((int) ($item->productVariant?->product?->warranty_value ?? 0)) > 0) {
-                    return true;
+        foreach ($repair->repairDevices as $index => $device) {
+            $deviceLabel = trim(($device->brand?->name ?? '').' '.($device->model ?? ''))
+                ?: __('Device :number', ['number' => $index + 1]);
+            $entries = [];
+
+            foreach ($device->repairItems as $item) {
+                $product = $item->productVariant?->product;
+                $variant = $item->productVariant;
+                $itemTitle = trim((string) ($product?->name ?? $variant?->name ?? __('Item')));
+                $variantLabel = ($variant?->name && $variant->name !== $product?->name) ? $variant->name : null;
+
+                if ($item->repairItemWarranties->isNotEmpty()) {
+                    foreach ($item->repairItemWarranties as $warranty) {
+                        $entries[] = self::buildIssuedWarrantyEntry($warranty, $itemTitle, $variantLabel, $locale, $now);
+                    }
+                } elseif (! $isCanceledOrImpossible && ((int) ($product?->warranty_value ?? 0)) > 0) {
+                    $entries[] = [
+                        'state' => 'pending_delivery',
+                        'is_running' => false,
+                        'item_title' => $itemTitle,
+                        'variant_label' => $variantLabel,
+                        'duration_label' => self::formatWarrantyDuration($product->warranty_value, $product->warranty_unit, allowUnitlessFallback: true),
+                        'start_label' => null,
+                        'end_label' => null,
+                        'end_timestamp_ms' => 0,
+                        'remaining_seconds' => 0,
+                        'remaining_pct' => 100,
+                        'has_active_claim' => false,
+                        'countdown' => self::formatCountdownParts(0),
+                    ];
                 }
+            }
+
+            if ($entries !== []) {
+                $deviceGroups[] = [
+                    'device_label' => $deviceLabel,
+                    'serial_number' => $device->serial_number,
+                    'entries' => $entries,
+                ];
             }
         }
 
-        return false;
+        return $deviceGroups;
+    }
+
+    /**
+     * @return array{
+     *     state: string,
+     *     is_running: bool,
+     *     item_title: string,
+     *     variant_label: ?string,
+     *     duration_label: ?string,
+     *     start_label: ?string,
+     *     end_label: ?string,
+     *     end_timestamp_ms: int,
+     *     remaining_seconds: int,
+     *     remaining_pct: int,
+     *     has_active_claim: bool,
+     *     countdown: array{days: int, hours: string, minutes: string, seconds: string},
+     * }
+     */
+    private static function buildIssuedWarrantyEntry(
+        RepairItemWarranty $warranty,
+        string $itemTitle,
+        ?string $variantLabel,
+        string $locale,
+        Carbon $now,
+    ): array {
+        $startAt = $warranty->start_date ? Carbon::parse($warranty->start_date)->startOfDay() : null;
+        $endAt = $warranty->end_date ? Carbon::parse($warranty->end_date)->endOfDay() : null;
+        $hasActiveClaim = $warranty->repairWarrantyClaims
+            ->whereIn('status', ['pending', 'in_progress'])
+            ->isNotEmpty();
+
+        $remainingSeconds = ($endAt && $endAt->gt($now))
+            ? max(0, (int) $now->diffInSeconds($endAt, false))
+            : 0;
+
+        if ($warranty->status === 'void') {
+            $state = 'void';
+        } elseif ($warranty->status === 'expired' || ! $endAt || $remainingSeconds <= 0) {
+            $state = 'expired';
+        } else {
+            $state = $remainingSeconds <= (7 * 86400) ? 'expiring_soon' : 'active';
+        }
+
+        $isRunning = in_array($state, ['active', 'expiring_soon'], true);
+        $countdownSeconds = $isRunning ? $remainingSeconds : 0;
+        $totalSeconds = ($startAt && $endAt && $endAt->gt($startAt))
+            ? max(1, (int) $startAt->diffInSeconds($endAt))
+            : 0;
+        $remainingPct = ($isRunning && $totalSeconds > 0)
+            ? max(0, min(100, (int) round(($countdownSeconds / $totalSeconds) * 100)))
+            : 0;
+
+        return [
+            'state' => $state,
+            'is_running' => $isRunning,
+            'item_title' => $itemTitle,
+            'variant_label' => $variantLabel,
+            'duration_label' => self::formatWarrantyDuration($warranty->duration_value, $warranty->duration_unit),
+            'start_label' => $startAt ? $startAt->copy()->locale($locale)->translatedFormat('d M Y') : null,
+            'end_label' => $endAt ? $endAt->copy()->locale($locale)->translatedFormat('d M Y') : null,
+            'end_timestamp_ms' => $endAt ? $endAt->getTimestampMs() : 0,
+            'remaining_seconds' => $countdownSeconds,
+            'remaining_pct' => $remainingPct,
+            'has_active_claim' => $hasActiveClaim,
+            'countdown' => self::formatCountdownParts($countdownSeconds),
+        ];
+    }
+
+    private static function formatWarrantyDuration(int|string|null $value, ?string $unit, bool $allowUnitlessFallback = false): ?string
+    {
+        $numericValue = (int) ($value ?? 0);
+
+        if ($numericValue <= 0) {
+            return null;
+        }
+
+        $unitMap = [
+            'day' => 'Day',
+            'week' => 'Week',
+            'month' => 'Month',
+            'year' => 'Year',
+        ];
+
+        $unitKey = $unitMap[strtolower((string) ($unit ?? ''))] ?? null;
+
+        if ($unitKey !== null) {
+            return __(':value :unit Warranty', ['value' => $numericValue, 'unit' => __($unitKey)]);
+        }
+
+        return $allowUnitlessFallback ? __('Warranty :value', ['value' => $numericValue]) : null;
+    }
+
+    /**
+     * @return array{days: int, hours: string, minutes: string, seconds: string}
+     */
+    private static function formatCountdownParts(int $seconds): array
+    {
+        $seconds = max(0, $seconds);
+
+        return [
+            'days' => intdiv($seconds, 86400),
+            'hours' => str_pad((string) intdiv($seconds % 86400, 3600), 2, '0', STR_PAD_LEFT),
+            'minutes' => str_pad((string) intdiv($seconds % 3600, 60), 2, '0', STR_PAD_LEFT),
+            'seconds' => str_pad((string) ($seconds % 60), 2, '0', STR_PAD_LEFT),
+        ];
     }
 
     public function render()
