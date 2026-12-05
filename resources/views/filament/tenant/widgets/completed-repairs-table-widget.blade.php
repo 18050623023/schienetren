@@ -1,12 +1,12 @@
 <x-filament-widgets::widget class="fi-wi-table space-y-4">
     <div class="flex items-center gap-2">
-        <x-filament::tabs label="Filter Status Riwayat">
+        <x-filament::tabs :label="__('History Status Filter')">
             <x-filament::tabs.item
                 :active="$statusTab === 'all'"
                 wire:click="$set('statusTab', 'all')"
                 :badge="$this->getDeviceCount('all')"
             >
-                Semua Riwayat
+                {{ __('All History') }}
             </x-filament::tabs.item>
 
             <x-filament::tabs.item
@@ -15,7 +15,7 @@
                 :badge="$this->getDeviceCount('done')"
                 badge-color="success"
             >
-                Done (Selesai)
+                {{ __('Done') }}
             </x-filament::tabs.item>
 
             <x-filament::tabs.item
@@ -24,7 +24,7 @@
                 :badge="$this->getDeviceCount('not_possible')"
                 badge-color="danger"
             >
-                Not Possible
+                {{ __('Not Possible') }}
             </x-filament::tabs.item>
 
             <x-filament::tabs.item
@@ -33,7 +33,7 @@
                 :badge="$this->getDeviceCount('cancel')"
                 badge-color="danger"
             >
-                Cancel (Dibatalkan)
+                {{ __('Canceled') }}
             </x-filament::tabs.item>
         </x-filament::tabs>
     </div>

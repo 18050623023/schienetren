@@ -12,63 +12,63 @@ class DocumentPrefixForm
 {
     public static function make(): Tab
     {
-        return Tab::make('Prefix Dokumen')
+        return Tab::make(__('Document Prefixes'))
             ->icon(Heroicon::OutlinedDocumentText)
             ->schema([
-                Section::make('Prefix Penomoran Dokumen')
-                    ->description('Format awalan kode otomatis untuk penomoran dokumen dan transaksi.')
+                Section::make(__('Document Numbering Prefixes'))
+                    ->description(__('Automatic code prefix format for documents and transactions.'))
                     ->columns(3)
                     ->schema([
                         TextInput::make('invoice_prefix')
-                            ->label('Prefix Invoice')
+                            ->label('Invoice Prefix')
                             ->placeholder('INV')
                             ->visible(fn (): bool => tenant_has_service_module())
-                            ->helperText('Contoh: INV -> INV-CABANG-000001'),
+                            ->helperText(__('Example: INV -> INV-BRANCH-000001')),
                         TextInput::make('repair_prefix')
-                            ->label('Prefix Servis / Repair')
+                            ->label('Repair / Service Prefix')
                             ->placeholder('REP')
                             ->visible(fn (): bool => tenant_has_service_module())
-                            ->helperText('Contoh: REP -> REP-CABANG-000001'),
+                            ->helperText(__('Example: REP -> REP-BRANCH-000001')),
                         TextInput::make('po_prefix')
-                            ->label('Prefix Purchase Order (PO)')
+                            ->label('Purchase Order (PO) Prefix')
                             ->placeholder('PO')
                             ->visible(fn (): bool => tenant()?->hasFeatureCode(TenantFeature::PURCHASE_ORDER) ?? false)
-                            ->helperText('Contoh: PO -> PO-20261013-XXXX'),
+                            ->helperText(__('Example: PO -> PO-20261013-XXXX')),
                         TextInput::make('po_dp_prefix')
-                            ->label('Prefix Uang Muka PO (DP)')
+                            ->label('PO Down Payment (DP) Prefix')
                             ->placeholder('PO-DP')
                             ->visible(fn (): bool => tenant()?->hasFeatureCode(TenantFeature::PURCHASE_ORDER) ?? false)
-                            ->helperText('Contoh: PO-DP -> PO-DP-PO-20261018-XXXX'),
+                            ->helperText(__('Example: PO-DP -> PO-DP-PO-20261018-XXXX')),
                         TextInput::make('pay_debt_prefix')
-                            ->label('Prefix Bayar Hutang Supplier')
+                            ->label('Supplier Debt Payment Prefix')
                             ->placeholder('PAY')
                             ->visible(fn (): bool => tenant()?->hasFeatureCode(TenantFeature::PURCHASE_ORDER) ?? false)
-                            ->helperText('Contoh: PAY -> PAY-PO-20261018-XXXX-...'),
+                            ->helperText(__('Example: PAY -> PAY-PO-20261018-XXXX-...')),
                         TextInput::make('goods_receipt_prefix')
-                            ->label('Prefix Penerimaan Barang (GR)')
+                            ->label('Goods Receipt (GR) Prefix')
                             ->placeholder('GR')
                             ->visible(fn (): bool => tenant()?->hasFeatureCode(TenantFeature::PURCHASE_ORDER) ?? false)
-                            ->helperText('Contoh: GR -> GR-20261013-XXXX'),
+                            ->helperText(__('Example: GR -> GR-20261013-XXXX')),
                         TextInput::make('stock_transfer_prefix')
-                            ->label('Prefix Mutasi Stok (TRF)')
+                            ->label('Stock Transfer (TRF) Prefix')
                             ->placeholder('TRF')
                             ->visible(fn (): bool => tenant()?->hasFeatureCode(TenantFeature::STOCK_TRANSFER) ?? false)
-                            ->helperText('Contoh: TRF -> TRF-202610-XXXX'),
+                            ->helperText(__('Example: TRF -> TRF-202610-XXXX')),
                         TextInput::make('journal_prefix')
-                            ->label('Prefix Jurnal Akuntansi (JRN)')
+                            ->label('Accounting Journal (JRN) Prefix')
                             ->placeholder('JRN')
                             ->visible(fn (): bool => tenant()?->hasFeatureCode(TenantFeature::FINANCE_ADVANCE) ?? false)
-                            ->helperText('Contoh: JRN -> JRN-202610-0001'),
+                            ->helperText(__('Example: JRN -> JRN-202610-0001')),
                         TextInput::make('pos_prefix')
-                            ->label('Prefix Point of Sale (POS)')
+                            ->label('Point of Sale (POS) Prefix')
                             ->placeholder('POS')
                             ->visible(fn (): bool => tenant()?->hasFeatureCode(TenantFeature::POS) ?? false)
-                            ->helperText('Contoh: POS -> POS-CABANG-20261017-0001'),
+                            ->helperText(__('Example: POS -> POS-BRANCH-20261017-0001')),
                         TextInput::make('pay_repair_prefix')
-                            ->label('Prefix Pelunasan Tagihan Servis')
+                            ->label('Repair Payment Prefix')
                             ->placeholder('PAY')
                             ->visible(fn (): bool => tenant_has_service_module())
-                            ->helperText('Contoh: PAY -> PAY-20261018-XXXX'),
+                            ->helperText(__('Example: PAY -> PAY-20261018-XXXX')),
                     ]),
             ]);
     }

@@ -39,9 +39,9 @@ class TakePicture extends Field
     public function getConfig(?string $key = null): array|string|null
     {
         $this->config['label'] = $this->getLabel();
-        $this->config['header'] = 'Take Picture';
-        $this->config['placeholder'] = 'Open Camera';
-        $this->config['capture'] = 'Capture Photo';
+        $this->config['header'] = __('Take Picture');
+        $this->config['placeholder'] = __('Open Camera');
+        $this->config['capture'] = __('Capture Photo');
         $this->config['aspectRatio'] = '16:9';
 
         if ($key === null) {

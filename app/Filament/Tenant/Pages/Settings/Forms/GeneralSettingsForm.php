@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Pages\Settings\Forms;
 
+use App\Http\Middleware\SetLocale;
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
@@ -15,11 +16,11 @@ class GeneralSettingsForm
 {
     public static function make(): Tab
     {
-        return Tab::make('Umum')
+        return Tab::make(__('General'))
             ->icon(Heroicon::OutlinedBuildingStorefront)
             ->schema([
-                Section::make('Identitas Brand & Tampilan')
-                    ->description('Konfigurasi nama toko, logo brand, dan warna tema tenant.')
+                Section::make(__('Brand Identity & Appearance'))
+                    ->description(__('Configure your store name, brand logo, and tenant theme color.'))
                     ->columns(2)
                     ->schema([
                         TextInput::make('brand_name')
@@ -27,62 +28,70 @@ class GeneralSettingsForm
                             ->placeholder('Schienetren'),
 
                         ColorPicker::make('color_primary')
-                            ->label('Warna Utama Tenant')
-                            ->helperText('Otomatis diterapkan ke warna utama panel admin, halaman depan toko, dan halaman cek status.')
+                            ->label('Tenant Primary Color')
+                            ->helperText(__('Automatically applied to the admin panel primary color, storefront homepage, and status tracker page.'))
                             ->nullable(),
 
+                        Select::make('default_locale')
+                            ->label('Default Language')
+                            ->options(fn (): array => SetLocale::supportedLocales())
+                            ->default(config('app.locale', 'en'))
+                            ->required()
+                            ->in(fn (): array => array_keys(SetLocale::supportedLocales()))
+                            ->helperText(fn (): string => __('Default language for this tenant. Each user can still choose their own language in Edit Profile or the user menu.')),
+
                         FileUpload::make('brand_logo')
-                            ->label('Logo Brand / Toko')
+                            ->label('Brand / Store Logo')
                             ->image()
                             ->disk('public')
                             ->directory('images/branding')
                             ->visibility('public')
                             ->maxSize(2048)
                             ->imagePreviewHeight('80')
-                            ->helperText('Format PNG, JPG, atau WebP (maks. 2 MB). Diterapkan ke panel admin, favicon, halaman depan toko, cek status, dan nota.')
+                            ->helperText(__('PNG, JPG, or WebP format (max 2 MB). Applied to admin panel, favicon, storefront homepage, status tracker, and receipts.'))
                             ->columnSpanFull()
-                            ->getUploadedFileNameForStorageUsing(fn ($file) => 'Logo.' . $file->getClientOriginalExtension())
+                            ->getUploadedFileNameForStorageUsing(fn ($file) => 'Logo.'.$file->getClientOriginalExtension())
                             ->nullable(),
                     ]),
 
-                Section::make('Halaman Depan Toko (Homepage)')
-                    ->description('Opsional — kustomisasi mode tampilan, teks pengenalan, kontak WhatsApp utama, dan jam operasional yang tampil di halaman publik toko Anda.')
+                Section::make(__('Store Homepage'))
+                    ->description(__('Optional — customize display mode, intro text, primary WhatsApp contact, and operating hours displayed on your public storefront page.'))
                     ->columns(2)
                     ->schema([
                         Select::make('store_mode')
-                            ->label('Mode Toko / Jenis Bisnis')
-                            ->options([
-                                'service' => 'Jasa Servis & Toko (Reparasi)',
-                                'retail' => 'Toko Ritel / Non-Reparasi (Produk & Kasir)',
+                            ->label('Store Mode / Business Type')
+                            ->options(fn (): array => [
+                                'service' => __('Repair Service & Store'),
+                                'retail' => __('Retail Store / Non-Repair (Products & POS)'),
                             ])
                             ->default(fn (): string => tenant_store_mode())
                             ->disabled()
                             ->dehydrated(false)
-                            ->helperText('Jenis bisnis ditentukan dari Central Panel dan bersifat permanen (read-only).')
+                            ->helperText(__('Business type is set from Central Panel and is permanent (read-only).'))
                             ->columnSpanFull(),
 
                         TextInput::make('store_tagline')
-                            ->label('Tagline Singkat')
-                            ->placeholder('Solusi Servis Profesional & Sparepart Terpercaya')
+                            ->label('Short Tagline')
+                            ->placeholder(__('Professional Repair Solutions & Trusted Spare Parts'))
                             ->maxLength(120),
 
                         TextInput::make('store_operating_hours')
-                            ->label('Jam Operasional')
-                            ->placeholder('Senin - Sabtu, 09.00 - 18.00 WIB')
+                            ->label('Operating Hours')
+                            ->placeholder(__('Monday - Saturday, 09:00 - 18:00'))
                             ->maxLength(100),
 
                         TextInput::make('store_whatsapp')
-                            ->label('Nomor WhatsApp Utama')
+                            ->label('Primary WhatsApp Number')
                             ->tel()
                             ->prefix('+62')
                             ->placeholder('81234567890')
-                            ->helperText('Jika dikosongkan, otomatis menggunakan nomor telepon cabang aktif pertama.'),
+                            ->helperText(__('If left blank, automatically uses the phone number of the first active branch.')),
 
                         Textarea::make('store_description')
-                            ->label('Deskripsi Singkat Toko')
+                            ->label('Short Store Description')
                             ->rows(3)
                             ->columnSpanFull()
-                            ->placeholder('Layanan perbaikan perangkat cepat, transparan, bergaransi resmi, serta penyediaan sparepart berkualitas untuk kebutuhan Anda.'),
+                            ->placeholder(__('Fast, transparent, officially warranted device repair services and quality spare parts for your needs.')),
                     ]),
             ]);
     }

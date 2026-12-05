@@ -15,9 +15,15 @@ use Illuminate\Support\Facades\Auth;
 class RetailOwnerDashboard extends BaseDashboard
 {
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-home';
+
     protected static string $routePath = 'retail-owner';
-    protected static ?string $title = 'Dashboard Toko';
+
     protected static ?string $navigationLabel = 'Dashboard';
+
+    public function getTitle(): string
+    {
+        return __('Store Dashboard');
+    }
 
     public static function canAccess(): bool
     {

@@ -35,7 +35,7 @@ class RetailFinancialOverviewWidget extends BaseWidget
         }
 
         $user = Auth::user();
-        if (!$user) {
+        if (! $user) {
             return false;
         }
 
@@ -115,39 +115,39 @@ class RetailFinancialOverviewWidget extends BaseWidget
 
         $financeParts = [];
         if ($hasFinanceExpense) {
-            $financeParts[] = 'Beban bulan ini: Rp ' . number_format($expensesThisMonth, 0, ',', '.');
+            $financeParts[] = __('Expenses this month: Rp :amount', ['amount' => number_format($expensesThisMonth, 0, ',', '.')]);
         }
         if ($hasPurchaseOrder && $supplierDebt > 0) {
-            $financeParts[] = 'Hutang PO: Rp ' . number_format($supplierDebt, 0, ',', '.');
+            $financeParts[] = __('PO Debt: Rp :amount', ['amount' => number_format($supplierDebt, 0, ',', '.')]);
         }
         if ($taxCollectedThisMonth > 0) {
-            $financeParts[] = 'Pajak (non-laba): Rp ' . number_format($taxCollectedThisMonth, 0, ',', '.');
+            $financeParts[] = __('Tax (non-profit): Rp :amount', ['amount' => number_format($taxCollectedThisMonth, 0, ',', '.')]);
         }
         $financeDescription = ! empty($financeParts)
             ? implode(' • ', $financeParts)
-            : 'Selisih omset bersih & HPP bulan ini';
+            : __('Net revenue minus COGS this month');
 
         $txDescription = $hasClientFeature
-            ? "Hari ini: {$txCountToday} struk • {$totalClients} pelanggan"
-            : "Hari ini: {$txCountToday} struk";
+            ? __('Today: :count receipts • :clients customers', ['count' => $txCountToday, 'clients' => $totalClients])
+            : __('Today: :count receipts', ['count' => $txCountToday]);
 
         return [
-            Stat::make('Omset Penjualan Bulan Ini', 'Rp ' . number_format($revenueThisMonth, 0, ',', '.'))
-                ->description('Hari ini: Rp ' . number_format($revenueToday, 0, ',', '.'))
+            Stat::make(__('Monthly Sales Revenue'), 'Rp '.number_format($revenueThisMonth, 0, ',', '.'))
+                ->description(__('Today: Rp :amount', ['amount' => number_format($revenueToday, 0, ',', '.')]))
                 ->descriptionIcon('heroicon-m-banknotes')
                 ->color('success'),
 
-            Stat::make('Estimasi Laba Kotor', 'Rp ' . number_format($grossProfitThisMonth, 0, ',', '.'))
+            Stat::make(__('Estimated Gross Profit'), 'Rp '.number_format($grossProfitThisMonth, 0, ',', '.'))
                 ->description($financeDescription)
                 ->descriptionIcon('heroicon-m-chart-bar')
                 ->color($grossProfitThisMonth >= 0 ? 'primary' : 'danger'),
 
-            Stat::make('Jumlah Produk Aktif', number_format($totalProducts, 0, ',', '.') . ' Produk')
-                ->description($lowStockCount > 0 ? "{$lowStockCount} stok varian menipis/habis (≤ 5)" : 'Semua stok aman')
+            Stat::make(__('Active Products'), __(':count Products', ['count' => number_format($totalProducts, 0, ',', '.')]))
+                ->description($lowStockCount > 0 ? __(':count variants low/out of stock (≤ 5)', ['count' => $lowStockCount]) : __('All stock levels healthy'))
                 ->descriptionIcon($lowStockCount > 0 ? 'heroicon-m-exclamation-triangle' : 'heroicon-m-cube')
                 ->color($lowStockCount > 0 ? 'warning' : 'info'),
 
-            Stat::make('Transaksi POS Bulan Ini', number_format($txCountThisMonth, 0, ',', '.') . ' Struk')
+            Stat::make(__('Monthly POS Transactions'), __(':count Receipts', ['count' => number_format($txCountThisMonth, 0, ',', '.')]))
                 ->description($txDescription)
                 ->descriptionIcon('heroicon-m-shopping-cart')
                 ->color('info'),

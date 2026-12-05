@@ -28,7 +28,12 @@ class SettingsPage extends Page implements HasForms
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCog6Tooth;
 
-    protected static ?string $navigationLabel = 'Pengaturan Umum';
+    protected static ?string $navigationLabel = 'General Settings';
+
+    public function getTitle(): string
+    {
+        return __('General Settings');
+    }
 
     protected string $view = 'filament.tenant.pages.settings-page';
 
@@ -37,19 +42,19 @@ class SettingsPage extends Page implements HasForms
     public function mount(): void
     {
         $featureLimits = $this->getAvailableFeatureLimits();
-        $settings = (new LoadTenantSettings())->execute($featureLimits);
+        $settings = (new LoadTenantSettings)->execute($featureLimits);
 
         $this->form->fill($settings);
     }
 
     public function getAvailableFeatureLimits(): Collection
     {
-        return (new ResolveAvailableFeatures())->execute();
+        return (new ResolveAvailableFeatures)->execute();
     }
 
     public function form(Schema $schema): Schema
     {
-        $loader = new LoadTenantSettings();
+        $loader = new LoadTenantSettings;
         $featureLimits = $this->getAvailableFeatureLimits();
 
         $tabs = array_values(array_filter([
@@ -63,7 +68,7 @@ class SettingsPage extends Page implements HasForms
 
         return $schema
             ->components([
-                Tabs::make('Pengaturan Tenant')
+                Tabs::make(__('Tenant Settings'))
                     ->tabs($tabs)
                     ->persistTabInQueryString(),
             ])
@@ -72,10 +77,10 @@ class SettingsPage extends Page implements HasForms
 
     public function save(): void
     {
-        (new SaveTenantSettings())->execute($this->form->getState());
+        (new SaveTenantSettings)->execute($this->form->getState());
 
         Notification::make()
-            ->title('Pengaturan berhasil disimpan')
+            ->title(__('Settings saved successfully'))
             ->success()
             ->send();
 

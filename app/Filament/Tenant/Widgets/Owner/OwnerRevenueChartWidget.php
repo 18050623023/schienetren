@@ -23,13 +23,16 @@ class OwnerRevenueChartWidget extends ChartWidget
     public ?string $filter = 'year';
 
     // Judul kartu widget grafik
-    protected ?string $heading = 'Tren Pendapatan Servis';
+    public function getHeading(): ?string
+    {
+        return __('Service Revenue Trend');
+    }
 
     // Urutan posisi widget
     protected static ?int $sort = 3;
 
     // Lebar kolom responsif (8 dari 12 kolom pada desktop agar berdampingan dengan donut chart)
-    protected int | string | array $columnSpan = [
+    protected int|string|array $columnSpan = [
         'default' => 'full',
         'lg' => 8,
     ];
@@ -41,7 +44,7 @@ class OwnerRevenueChartWidget extends ChartWidget
     public static function canView(): bool
     {
         $user = Auth::user();
-        if (!$user) {
+        if (! $user) {
             return false;
         }
 
@@ -54,9 +57,9 @@ class OwnerRevenueChartWidget extends ChartWidget
     protected function getFilters(): ?array
     {
         return [
-            'week' => '7 Hari Terakhir',
-            'month' => '30 Hari Terakhir',
-            'year' => '12 Bulan Terakhir',
+            'week' => __('Last 7 Days'),
+            'month' => __('Last 30 Days'),
+            'year' => __('Last 12 Months'),
         ];
     }
 
@@ -120,7 +123,7 @@ class OwnerRevenueChartWidget extends ChartWidget
         return [
             'datasets' => [
                 [
-                    'label' => 'Pendapatan (Rp)',
+                    'label' => __('Revenue (Rp)'),
                     'data' => $data,
                     'fill' => 'start',
                     'borderColor' => '#10b981',

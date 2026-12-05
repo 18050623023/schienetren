@@ -15,36 +15,36 @@ class AccessAndLocationForm
 {
     public static function make(Closure $roleOptions): Tab
     {
-        return Tab::make('Hak Akses & Lokasi')
+        return Tab::make(__('Access & Location'))
             ->icon(Heroicon::OutlinedUserGroup)
             ->schema([
-                Section::make('Role Operasional')
-                    ->description('Pengaturan hak akses role untuk pengecualian dan operasional.')
+                Section::make(__('Operational Roles'))
+                    ->description(__('Configure role access permissions for bypass and operational teams.'))
                     ->columns(3)
                     ->schema([
                         Select::make('tenant_bypass_roles')
-                            ->label('Role Pengecualian (Unlimited Access)')
+                            ->label('Bypass Roles (Unlimited Access)')
                             ->multiple()
                             ->options($roleOptions)
-                            ->helperText('Role yang memiliki akses penuh untuk admin.'),
+                            ->helperText(__('Roles with full administrative access.')),
 
                         Select::make('tenant_cs_roles')
-                            ->label('Role Customer Service')
+                            ->label('Customer Service Roles')
                             ->visible(fn (): bool => tenant_has_service_module())
                             ->multiple()
                             ->options($roleOptions)
-                            ->helperText('Role untuk customer service.'),
+                            ->helperText(__('Roles assigned to customer service staff.')),
 
                         Select::make('tenant_technical_roles')
-                            ->label('Role Technical Support')
+                            ->label('Technical Support Roles')
                             ->visible(fn (): bool => tenant_has_service_module())
                             ->multiple()
                             ->options($roleOptions)
-                            ->helperText('Role untuk teknisi.'),
+                            ->helperText(__('Roles assigned to technicians.')),
                     ]),
 
-                Section::make('Default Location')
-                    ->description('Set koordinat default untuk sistem absensi dan lokasi pusat.')
+                Section::make(__('Default Location'))
+                    ->description(__('Set default coordinates for the attendance system and head office location.'))
                     ->visible(fn (): bool => tenant()?->hasFeatureCode(TenantFeature::ATTENDANCE_GEOFENCE) ?? false)
                     ->columns(3)
                     ->schema([
@@ -57,13 +57,13 @@ class AccessAndLocationForm
                             ->numeric()
                             ->required(fn (): bool => tenant()?->hasFeatureCode(TenantFeature::ATTENDANCE_GEOFENCE) ?? false),
                         TextInput::make('default_attendance_radius')
-                            ->label('Radius Absensi (Meter)')
+                            ->label('Attendance Radius (Meters)')
                             ->numeric()
                             ->default(10)
-                            ->helperText('Radius toleransi default saat membuat cabang baru.')
+                            ->helperText(__('Default tolerance radius when creating a new branch.'))
                             ->required(fn (): bool => tenant()?->hasFeatureCode(TenantFeature::ATTENDANCE_GEOFENCE) ?? false),
                         GeofenceMap::make('default_location_map')
-                            ->label('Pilih Lokasi di Peta')
+                            ->label('Pick Location on Map')
                             ->columnSpanFull()
                             ->live()
                             ->latitudeField('default_latitude')

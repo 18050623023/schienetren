@@ -34,7 +34,7 @@ class OwnerFinancialOverviewWidget extends BaseWidget
     public static function canView(): bool
     {
         $user = Auth::user();
-        if (!$user) {
+        if (! $user) {
             return false;
         }
 
@@ -112,26 +112,26 @@ class OwnerFinancialOverviewWidget extends BaseWidget
         // ---------------------------------------------------------------------
         return [
             // Kartu 1: Pendapatan Bulan Ini
-            Stat::make('Pendapatan Bulan Ini', 'Rp ' . number_format($revenueThisMonth, 0, ',', '.'))
-                ->description('Hari ini: Rp ' . number_format($revenueToday, 0, ',', '.'))
+            Stat::make(__('Monthly Revenue'), 'Rp '.number_format($revenueThisMonth, 0, ',', '.'))
+                ->description(__('Today: Rp :amount', ['amount' => number_format($revenueToday, 0, ',', '.')]))
                 ->descriptionIcon('heroicon-m-banknotes')
                 ->color('success'),
 
             // Kartu 2: Piutang Pelanggan
-            Stat::make('Piutang Pelanggan', 'Rp ' . number_format($totalReceivables, 0, ',', '.'))
-                ->description($unpaidInvoiceCount . ' tagihan belum lunas')
+            Stat::make(__('Customer Receivables'), 'Rp '.number_format($totalReceivables, 0, ',', '.'))
+                ->description(__(':count unpaid invoices', ['count' => $unpaidInvoiceCount]))
                 ->descriptionIcon('heroicon-m-clock')
                 ->color($totalReceivables > 0 ? 'warning' : 'gray'),
 
             // Kartu 3: Unit Servis yang Sedang Dikerjakan
-            Stat::make('Servis Aktif Berjalan', $activeRepairCount . ' Unit')
-                ->description('Dalam proses penanganan')
+            Stat::make(__('Active Repairs'), __(':count Units', ['count' => $activeRepairCount]))
+                ->description(__('Currently in progress'))
                 ->descriptionIcon('heroicon-m-wrench-screwdriver')
                 ->color('primary'),
 
             // Kartu 4: Total Pelanggan Terdaftar
-            Stat::make('Total Pelanggan', number_format($totalClients, 0, ',', '.') . ' Klien')
-                ->description('+' . $newClientsThisMonth . ' klien baru bulan ini')
+            Stat::make(__('Total Customers'), __(':count Clients', ['count' => number_format($totalClients, 0, ',', '.')]))
+                ->description(__('+:count new clients this month', ['count' => $newClientsThisMonth]))
                 ->descriptionIcon('heroicon-m-user-group')
                 ->color('info'),
         ];
