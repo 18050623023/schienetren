@@ -82,9 +82,14 @@ class TenantPanelProvider extends PanelProvider
             // ->viteTheme('resources/css/filament/tenant/theme.css')
             ->sidebarCollapsibleOnDesktop()
             ->sidebarWidth('18rem')
+            ->globalSearch(false)
             ->renderHook(
                 PanelsRenderHook::GLOBAL_SEARCH_BEFORE,
                 fn () => Blade::render('@livewire(\'branch-switcher\')'),// Filament::renderComponent(BranchSwitcher::class),
+            )
+            ->renderHook(
+                PanelsRenderHook::SIDEBAR_NAV_START,
+                fn () => Blade::render('@livewire(\'configuration-search\')'),
             )
             ->renderHook(
                 PanelsRenderHook::STYLES_AFTER,

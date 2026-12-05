@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Pages\Settings;
 
+use App\Filament\Search\Contracts\HasSearchableConfigurationSchema;
 use App\Filament\Tenant\Pages\Settings\Actions\LoadTenantSettings;
 use App\Filament\Tenant\Pages\Settings\Actions\ResolveAvailableFeatures;
 use App\Filament\Tenant\Pages\Settings\Actions\SaveTenantSettings;
@@ -22,7 +23,7 @@ use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 
-class SettingsPage extends Page implements HasForms
+class SettingsPage extends Page implements HasForms, HasSearchableConfigurationSchema
 {
     use InteractsWithForms;
 

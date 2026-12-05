@@ -2,6 +2,7 @@
 
 namespace App\Filament\Admin\Pages;
 
+use App\Filament\Search\Contracts\HasSearchableConfigurationSchema;
 use App\Http\Middleware\SetLocale;
 use App\Models\Setting;
 use BackedEnum;
@@ -18,7 +19,7 @@ use Illuminate\Support\Facades\Auth;
 use Spatie\Permission\Models\Role;
 use UnitEnum;
 
-class SettingsPage extends Page implements HasForms
+class SettingsPage extends Page implements HasForms, HasSearchableConfigurationSchema
 {
     use InteractsWithForms;
 
