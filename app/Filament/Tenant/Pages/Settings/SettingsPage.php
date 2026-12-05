@@ -12,6 +12,7 @@ use App\Filament\Tenant\Pages\Settings\Forms\FeatureModuleForm;
 use App\Filament\Tenant\Pages\Settings\Forms\FinanceAccountForm;
 use App\Filament\Tenant\Pages\Settings\Forms\GeneralSettingsForm;
 use App\Filament\Tenant\Pages\Settings\Forms\ReceiptAndNotificationForm;
+use App\Http\Middleware\SetLocale;
 use BackedEnum;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
@@ -85,7 +86,7 @@ class SettingsPage extends Page implements HasForms, HasSearchableConfigurationS
             ->success()
             ->send();
 
-        redirect(request()->header('Referer') ?: static::getUrl());
+        $this->redirect(SetLocale::sameOriginReferer(request(), static::getUrl()));
     }
 
     public static function canAccess(): bool

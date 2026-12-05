@@ -227,7 +227,7 @@ class Tenant extends ModelsTenant implements TenantWithDatabase, HasName, Ownabl
                 ->update($updateData);
 
             if ($affected === 0) {
-                throw new \Exception("Data tenant sedang diubah oleh proses lain (Race Condition). Silakan coba lagi.");
+                throw new \Exception(__('Tenant data is being modified by another process. Please try again.'));
             }
 
             // Sesuaikan state model di memory agar sinkron

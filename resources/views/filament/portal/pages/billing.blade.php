@@ -74,7 +74,7 @@
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; padding: 1rem; border-radius: 0.75rem; border: 1px solid var(--gray-200, #e5e7eb); background-color: rgba(0,0,0,0.02);">
                         <div>
                             <span class="block text-gray-500 dark:text-gray-400" style="margin-bottom: 0.25rem; font-size: 0.875rem;">{{ __('Valid Until') }}</span>
-                            <span class="font-medium" style="font-size: 0.875rem;">{{ $this->activeSubscription->ends_at ? $this->activeSubscription->ends_at->format('d M Y') : __('Forever') }}</span>
+                            <span class="font-medium" style="font-size: 0.875rem;">{{ $this->activeSubscription->ends_at ? $this->activeSubscription->ends_at->translatedFormat('d M Y') : __('Forever') }}</span>
                         </div>
                         <div>
                             <span class="block text-gray-500 dark:text-gray-400" style="margin-bottom: 0.25rem; font-size: 0.875rem;">{{ __('Auto-Renew') }}</span>
@@ -93,8 +93,8 @@
                                 <h4 class="font-medium text-warning-800 dark:text-warning-300" style="margin-bottom: 0.25rem;">{{ __('Upcoming Plan') }}: {{ $this->scheduledSubscription->plan->name }}</h4>
                                 <p class="text-sm text-warning-700 dark:text-warning-400">
                                     {{ __('This plan is scheduled and will automatically activate after your current plan expires (from :start to :end).', [
-                                        'start' => $this->scheduledSubscription->starts_at->format('d M Y'),
-                                        'end' => $this->scheduledSubscription->ends_at->format('d M Y'),
+                                        'start' => $this->scheduledSubscription->starts_at->translatedFormat('d M Y'),
+                                        'end' => $this->scheduledSubscription->ends_at->translatedFormat('d M Y'),
                                     ]) }}
                                 </p>
                             </div>

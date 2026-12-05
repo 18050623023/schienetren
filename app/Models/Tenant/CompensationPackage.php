@@ -18,7 +18,7 @@ class CompensationPackage extends Model
     {
         static::creating(function ($package) {
             if (function_exists('tenant') && tenant() && !tenant()->hasFeatureCode(\App\Enums\TenantFeature::PAYROLL)) {
-                throw new \Exception('Fitur Penggajian & Kompensasi tidak aktif pada langganan Anda.');
+                throw new \Exception(__('The Payroll & Compensation feature is not active on your subscription.'));
             }
         });
     }

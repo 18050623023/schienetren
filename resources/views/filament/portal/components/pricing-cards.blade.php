@@ -105,17 +105,8 @@
                 <h3 class="pricing-title">{{ $plan->name }}</h3>
                 <p class="pricing-desc">{{ __('Perfect for scaling your business operations.') }}</p>
                 <div class="pricing-price">
-                    @php
-                        $durationUnitKey = match (strtolower((string) $plan->duration_unit)) {
-                            'hari' => 'day',
-                            'minggu' => 'week',
-                            'bulan' => 'month',
-                            'tahun' => 'year',
-                            default => strtolower((string) $plan->duration_unit),
-                        };
-                    @endphp
                     <span class="pricing-price-amount">Rp{{ number_format($plan->price, 0, ',', '.') }}</span>
-                    <span class="pricing-price-duration">/{{ $plan->duration }} {{ __($durationUnitKey) }}</span>
+                    <span class="pricing-price-duration">/{{ $plan->duration }} {{ \App\Services\TimeConversionService::translateUnit((string) $plan->duration_unit) }}</span>
                 </div>
             </div>
 

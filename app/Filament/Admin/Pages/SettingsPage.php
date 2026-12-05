@@ -112,7 +112,7 @@ class SettingsPage extends Page implements HasForms, HasSearchableConfigurationS
             ->success()
             ->send();
 
-        redirect(request()->header('Referer') ?: static::getUrl());
+        $this->redirect(SetLocale::sameOriginReferer(request(), static::getUrl()));
     }
 
     public static function canAccess(): bool

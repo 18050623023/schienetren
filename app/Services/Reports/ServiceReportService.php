@@ -199,7 +199,7 @@ class ServiceReportService
         foreach ($grouped as $assignmentId => $jobs) {
             $firstJob = $jobs->first();
             $assignment = $firstJob->employeeAssignment;
-            $techName = $assignment?->employee?->name ?? 'Teknisi #' . $assignmentId;
+            $techName = $assignment?->employee?->name ?? __('Technician #:id', ['id' => $assignmentId]);
             $branchName = $assignment?->branch?->name ?? '-';
 
             $totalAssigned = $jobs->count();
@@ -305,7 +305,7 @@ class ServiceReportService
         $totalDevices = $devices->count();
 
         // 1. Distribusi per Brand
-        $brandGrouped = $devices->groupBy(fn($d) => $d->brand?->name ?? 'Lain-lain');
+        $brandGrouped = $devices->groupBy(fn ($d) => $d->brand?->name ?? __('Others'));
         $brandsBreakdown = [];
         foreach ($brandGrouped as $brandName => $items) {
             $cnt = $items->count();
@@ -316,10 +316,10 @@ class ServiceReportService
                 'percentage' => $pct,
             ];
         }
-        usort($brandsBreakdown, fn($a, $b) => $b['count'] <=> $a['count']);
+        usort($brandsBreakdown, fn ($a, $b) => $b['count'] <=> $a['count']);
 
         // 2. Distribusi per Device Type
-        $typeGrouped = $devices->groupBy(fn($d) => $d->deviceType?->name ?? 'Lainnya');
+        $typeGrouped = $devices->groupBy(fn ($d) => $d->deviceType?->name ?? __('Other'));
         $typesBreakdown = [];
         foreach ($typeGrouped as $typeName => $items) {
             $cnt = $items->count();
@@ -526,10 +526,10 @@ class ServiceReportService
             };
 
             $statusLabel = match ($statusVal) {
-                'completed' => 'Selesai / Diganti',
-                'rejected' => 'Ditolak',
-                'in_progress' => 'Sedang Diproses',
-                default => 'Menunggu Review',
+                'completed' => __('Completed / Replaced'),
+                'rejected' => __('Rejected'),
+                'in_progress' => __('In Progress'),
+                default => __('Pending Review'),
             };
 
             $rows[] = [
@@ -539,7 +539,7 @@ class ServiceReportService
                 'new_ticket' => $newRepair?->code ?? '-',
                 'client_name' => $client?->name ?? '-',
                 'branch_name' => $origRepair?->branch?->name ?? $newRepair?->branch?->name ?? '-',
-                'item_name' => $product?->name ?? 'Jasa / Sparepart',
+                'item_name' => $product?->name ?? __('Service / Spare Part'),
                 'problems' => $claim->problems ?: '-',
                 'solution' => $claim->solution ?: '-',
                 'status' => $statusVal,
@@ -578,18 +578,18 @@ class ServiceReportService
      */
     public function exportCsv(string $tab, array $filters): StreamedResponse
     {
-        $filename = 'Laporan-Servis-' . ucfirst($tab) . '-' . date('Ymd-His') . '.csv';
+        $filename = __('service-report').'-'.ucfirst($tab).'-'.date('Ymd-His').'.csv';
 
         return response()->streamDownload(function () use ($tab, $filters) {
             $handle = fopen('php://output', 'w');
 
             // UTF-8 BOM untuk kompatibilitas instan dengan Microsoft Excel
-            fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF));
+            fprintf($handle, chr(0xEF).chr(0xBB).chr(0xBF));
 
             switch ($tab) {
                 case 'technicians':
                     $data = $this->getTechnicianPerformanceReport($filters);
-                    fputcsv($handle, ['Nama Teknisi', 'Cabang', 'Total Unit Ditangani', 'Selesai', 'Dalam Proses', 'Batal', 'Tingkat Keberhasilan (%)', 'Rata-rata Durasi (Hari)', 'Total Komisi (Rp)']);
+                    fputcsv($handle, [__('Technician Name'), __('Branch'), __('Total Units Handled'), __('Completed'), __('In Progress'), __('Canceled'), __('Success Rate (%)'), __('Avg. Duration (Days)'), __('Total Commission (Rp)')]);
                     foreach ($data['rows'] as $r) {
                         fputcsv($handle, [
                             $r['technician_name'],
@@ -598,7 +598,7 @@ class ServiceReportService
                             $r['completed_count'],
                             $r['in_progress_count'],
                             $r['canceled_count'],
-                            $r['success_rate'] . '%',
+                            $r['success_rate'].'%',
                             $r['avg_tat_days'],
                             $r['total_commission'],
                         ]);
@@ -607,12 +607,12 @@ class ServiceReportService
 
                 case 'fault_trends':
                     $data = $this->getDeviceFaultAnalyticsReport($filters);
-                    fputcsv($handle, ['Tipe Model / Seri Perangkat', 'Jumlah Unit Masuk', 'Persentase (%)', 'Contoh Masalah / Gejala']);
+                    fputcsv($handle, [__('Device Model / Series'), __('Incoming Units'), __('Percentage (%)'), __('Sample Problems / Symptoms')]);
                     foreach ($data['top_models'] as $m) {
                         fputcsv($handle, [
                             $m['model'],
                             $m['count'],
-                            $m['percentage'] . '%',
+                            $m['percentage'].'%',
                             $m['sample_problems'],
                         ]);
                     }
@@ -620,7 +620,7 @@ class ServiceReportService
 
                 case 'crm':
                     $data = $this->getCustomerInsightsReport($filters);
-                    fputcsv($handle, ['Nama Pelanggan', 'No Telepon', 'No WhatsApp', 'Alamat', 'Jumlah Tiket', 'Jumlah Perangkat', 'Total Belanja Servis (Rp)', 'Kunjungan Pertama', 'Kunjungan Terakhir', 'Status']);
+                    fputcsv($handle, [__('Customer Name'), __('Phone No.'), __('WhatsApp No.'), __('Address'), __('Ticket Count'), __('Device Count'), __('Total Service Spend (Rp)'), __('First Visit'), __('Last Visit'), __('Status')]);
                     foreach ($data['rows'] as $c) {
                         fputcsv($handle, [
                             $c['name'],
@@ -632,14 +632,14 @@ class ServiceReportService
                             $c['total_spend'],
                             $c['first_visit'],
                             $c['last_visit'],
-                            $c['is_repeat'] ? 'Pelanggan Berulang' : 'Pelanggan Baru',
+                            $c['is_repeat'] ? __('Repeat Customer') : __('New Customer'),
                         ]);
                     }
                     break;
 
                 case 'warranty':
                     $data = $this->getWarrantyClaimReport($filters);
-                    fputcsv($handle, ['ID Klaim', 'Tanggal Klaim', 'Tiket Awal', 'Tiket Baru RMA', 'Pelanggan', 'Cabang', 'Komponen / Jasa', 'Masalah', 'Solusi', 'Status', 'Nominal Refund (Rp)', 'Petugas']);
+                    fputcsv($handle, [__('Claim ID'), __('Claim Date'), __('Original Ticket'), __('New RMA Ticket'), __('Customer'), __('Branch'), __('Component / Service'), __('Issue'), __('Solution'), __('Status'), __('Refund Amount (Rp)'), __('Handled By')]);
                     foreach ($data['rows'] as $w) {
                         fputcsv($handle, [
                             $w['id'],
@@ -661,7 +661,7 @@ class ServiceReportService
                 case 'operations':
                 default:
                     $data = $this->getServiceOperationsReport($filters);
-                    fputcsv($handle, ['No Tiket', 'Tanggal Masuk', 'Pelanggan', 'No Telepon', 'Cabang', 'Rincian Perangkat', 'Jml Unit', 'Teknisi', 'Status', 'Total Biaya (Rp)', 'Sudah Dibayar (Rp)', 'Durasi Selesai (Hari)']);
+                    fputcsv($handle, [__('Ticket No.'), __('Check-in Date'), __('Customer'), __('Phone No.'), __('Branch'), __('Device Details'), __('Units'), __('Technician'), __('Status'), __('Total Cost (Rp)'), __('Paid (Rp)'), __('Turnaround Time (Days)')]);
                     foreach ($data['rows'] as $row) {
                         fputcsv($handle, [
                             $row['code'],

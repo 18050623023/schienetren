@@ -7,7 +7,14 @@ use App\Enums\CompensationPackageComponentBasedOn;
 use App\Enums\RepairDeviceStatus;
 use App\Enums\RepairStatus;
 use App\Enums\TenantFeature;
+use App\Filament\Tenant\Resources\FinanceAccountCategories\FinanceAccountCategoryResource;
+use App\Filament\Tenant\Resources\FinanceAccounts\FinanceAccountResource;
+use App\Filament\Tenant\Resources\Products\ProductResource;
+use App\Filament\Tenant\Resources\StockOpnames\StockOpnameResource;
+use App\Filament\Tenant\Resources\Stocks\StockResource;
+use App\Filament\Tenant\Resources\StockTransfers\StockTransferResource;
 use App\Http\Middleware\SetLocale;
+use App\Services\TimeConversionService;
 use App\Models\Tenant;
 use App\Models\Tenant\Permission;
 use App\Models\Tenant\Repair;
@@ -66,7 +73,9 @@ if (in_array('--central', $argv ?? [], true)) {
                 ['/admin/invoices', ['Invoices'], ['Tagihan']],
                 ['/admin/payment-confirmations', ['Payment Confirmations'], ['Konfirmasi Pembayaran']],
                 ['/admin/users', ['Users'], ['Pengguna']],
+                ['/admin/profile', ['Language', 'Follow Default'], ['Bahasa', 'Ikuti Default']],
                 ['/portal', ['Welcome,', 'Buy Plan / Top Up'], ['Selamat Datang,', 'Beli Paket / Top Up']],
+                ['/portal/profile', ['Language', 'Follow Default'], ['Bahasa', 'Ikuti Default']],
                 ['/portal/billing', ['Billing & Subscription', 'Payment History'], ['Tagihan & Langganan', 'Riwayat Pembayaran']],
                 ['/portal/checkout', ['Checkout', 'Order Summary'], ['Checkout', 'Ringkasan Pesanan']],
                 ['/portal/businesses', ['My Businesses', 'Create New Business'], ['Bisnis Saya', 'Buat Bisnis Baru']],
@@ -164,9 +173,40 @@ SetLocale::apply('id');
 $check(App::getLocale() === 'id', 'SetLocale::apply(id) sets App locale to id');
 $check(Carbon::getLocale() === 'id', 'SetLocale::apply(id) syncs Carbon locale to id');
 $check(__('Default Language') === 'Bahasa Default', 'lang/id.json translates Default Language');
+$check(__('Day') === 'Hari', 'lang/id.json translates Day as Hari (duration unit)');
+$check(TimeConversionService::translateUnit('bulan') === 'bulan', 'TimeConversionService::translateUnit(bulan) returns bulan in id');
 $check(
     str_contains((string) __('validation.required', ['attribute' => 'Email']), 'wajib diisi'),
     'lang/id/validation.php translates required validation message'
+);
+$check(
+    str_contains((string) __('auth.failed'), 'tidak sesuai'),
+    'lang/id/auth.php translates failed login message'
+);
+$check(
+    str_contains((string) __('passwords.sent'), 'tautan reset'),
+    'lang/id/passwords.php translates password reset message'
+);
+$check(
+    __('filament-take-picture-field::take-picture-field.take_photo') === 'Ambil Foto',
+    'lang/vendor/filament-take-picture-field/id translates take_photo'
+);
+$check(
+    __('flowforge::flowforge.loading_more_cards') === 'Memuat kartu lainnya...',
+    'lang/vendor/flowforge/id translates loading_more_cards'
+);
+$check(
+    __('filament-autograph::filament-autograph.actions.clear.label') === 'Hapus',
+    'lang/vendor/filament-autograph/id translates clear action'
+);
+$check(
+    ProductResource::getPluralModelLabel() === 'Produk'
+        && StockResource::getPluralModelLabel() === 'Stok'
+        && StockOpnameResource::getPluralModelLabel() === 'Stock Opname'
+        && StockTransferResource::getPluralModelLabel() === 'Mutasi Stok'
+        && FinanceAccountResource::getPluralModelLabel() === 'Bagan Akun (COA)'
+        && FinanceAccountCategoryResource::getPluralModelLabel() === 'Kategori Akun',
+    'All 6 Tenant Resources return Indonesian plural model labels in id'
 );
 $check(
     TextInput::make('start_date')->getLabel() === 'Tanggal Mulai',
@@ -175,6 +215,7 @@ $check(
 
 SetLocale::apply('en');
 $check(App::getLocale() === 'en' && Carbon::getLocale() === 'en', 'SetLocale::apply(en) resets App & Carbon locale to en');
+$check(TimeConversionService::translateUnit('bulan') === 'month', 'TimeConversionService::translateUnit(bulan) returns month in en');
 $check(
     TextInput::make('start_date')->getLabel() === 'Start date',
     'Global Filament translateLabel() keeps English auto-label in en'

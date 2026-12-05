@@ -231,7 +231,7 @@ class HrReportService
     public function exportAttendanceCsv(array $filters): StreamedResponse
     {
         $report = $this->getAttendanceReport($filters);
-        $fileName = 'laporan-presensi-' . date('Ymd-His') . '.csv';
+        $fileName = __('attendance-report').'-'.date('Ymd-His').'.csv';
 
         return response()->streamDownload(function () use ($report) {
             $handle = fopen('php://output', 'w');
@@ -240,18 +240,18 @@ class HrReportService
 
             // Header Kolom CSV
             fputcsv($handle, [
-                'No',
-                'Nama Karyawan',
-                'Kode Pegawai',
-                'Cabang',
-                'Hadir Tepat Waktu (Hari)',
-                'Terlambat (Hari)',
-                'Total Menit Terlambat',
-                'Total Menit Pulang Cepat',
-                'Total Menit Lembur',
-                'Cuti / Izin (Hari)',
-                'Alpha (Hari)',
-                'Tingkat Kehadiran (%)',
+                __('No'),
+                __('Employee Name'),
+                __('Employee Code'),
+                __('Branch'),
+                __('On-Time Present (Days)'),
+                __('Late (Days)'),
+                __('Total Late Minutes'),
+                __('Total Early Leave Minutes'),
+                __('Total Overtime Minutes'),
+                __('Leave / Permission (Days)'),
+                __('Absent (Days)'),
+                __('Attendance Rate (%)'),
             ]);
 
             $no = 1;
@@ -284,22 +284,22 @@ class HrReportService
     public function exportLeaveCsv(array $filters): StreamedResponse
     {
         $report = $this->getLeaveReport($filters);
-        $fileName = 'laporan-cuti-' . date('Ymd-His') . '.csv';
+        $fileName = __('leave-report').'-'.date('Ymd-His').'.csv';
 
         return response()->streamDownload(function () use ($report) {
             $handle = fopen('php://output', 'w');
             fwrite($handle, "\xEF\xBB\xBF");
 
             fputcsv($handle, [
-                'No',
-                'Nama Karyawan',
-                'Jenis Cuti',
-                'Tanggal Mulai',
-                'Tanggal Selesai',
-                'Durasi (Hari)',
-                'Status',
-                'Alasan',
-                'Disetujui / Ditolak Oleh',
+                __('No'),
+                __('Employee Name'),
+                __('Leave Type'),
+                __('Start Date'),
+                __('End Date'),
+                __('Duration (Days)'),
+                __('Status'),
+                __('Reason'),
+                __('Approved / Rejected By'),
             ]);
 
             $no = 1;
@@ -329,23 +329,23 @@ class HrReportService
     public function exportPayrollCsv(array $filters): StreamedResponse
     {
         $report = $this->getPayrollReport($filters);
-        $fileName = 'laporan-penggajian-' . ($filters['period'] ?? date('Y-m')) . '.csv';
+        $fileName = __('payroll-report').'-'.($filters['period'] ?? date('Y-m')).'.csv';
 
         return response()->streamDownload(function () use ($report) {
             $handle = fopen('php://output', 'w');
             fwrite($handle, "\xEF\xBB\xBF");
 
             fputcsv($handle, [
-                'No',
-                'Periode',
-                'Nama Karyawan',
-                'Cabang',
-                'Gaji Pokok',
-                'Tunjangan & Komisi',
-                'Potongan',
-                'Gaji Bersih',
-                'Metode Pembayaran',
-                'Status',
+                __('No'),
+                __('Period'),
+                __('Employee Name'),
+                __('Branch'),
+                __('Basic Salary'),
+                __('Allowances & Commissions'),
+                __('Deductions'),
+                __('Net Salary'),
+                __('Payment Method'),
+                __('Status'),
             ]);
 
             $no = 1;

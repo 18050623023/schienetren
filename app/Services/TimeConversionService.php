@@ -61,6 +61,19 @@ class TimeConversionService
         return ['value' => $days, 'unit' => 'hari'];
     }
 
+    public static function translateUnit(string $unit): string
+    {
+        $key = match (strtolower(trim($unit))) {
+            'hari', 'day', 'days' => 'day',
+            'minggu', 'week', 'weeks' => 'week',
+            'bulan', 'month', 'months' => 'month',
+            'tahun', 'year', 'years' => 'year',
+            default => strtolower(trim($unit)),
+        };
+
+        return __($key);
+    }
+
     /**
      * Generate Filament form components for a duration field
      *

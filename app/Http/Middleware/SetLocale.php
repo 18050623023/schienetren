@@ -28,6 +28,16 @@ class SetLocale
             $queryLocale = static::normalizeLocale($request->query('lang'));
 
             if ($queryLocale !== null) {
+                try {
+                    $guard = static::isTenantContext() ? 'tenant' : 'web';
+                    $user = Auth::guard($guard)->user();
+                    if ($user !== null) {
+                        $user->forceFill(['locale' => $queryLocale])->save();
+                    }
+                } catch (\Throwable) {
+                    // Fall back to cookie sync if persistence fails.
+                }
+
                 static::apply($queryLocale);
 
                 return redirect()
@@ -144,6 +154,20 @@ class SetLocale
         return $keys[(($index === false ? 0 : $index) + 1) % count($keys)];
     }
 
+    public static function sameOriginReferer(Request $request, ?string $fallbackUrl = null): string
+    {
+        $origin = $request->getSchemeAndHttpHost();
+        $referer = $request->headers->get('Referer');
+
+        if (is_string($referer) && str_starts_with($referer, $origin.'/')) {
+            return $referer;
+        }
+
+        return is_string($fallbackUrl) && $fallbackUrl !== ''
+            ? $fallbackUrl
+            : $origin.'/';
+    }
+
     /**
      * Build a safe ?lang= switch URL that never points to Livewire's POST /update endpoint.
      */
@@ -153,7 +177,7 @@ class SetLocale
         $valid = static::normalizeLocale($locale) ?? static::defaultLocaleForCurrentContext();
 
         if (! $request->isMethod('GET') || $request->headers->has('X-Livewire')) {
-            $base = (string) ($request->header('Referer') ?: url('/'));
+            $base = static::sameOriginReferer($request);
             $parts = parse_url($base);
             $query = [];
             if (! empty($parts['query'])) {
@@ -209,9 +233,9 @@ class SetLocale
                     static::syncCookie($next);
                     static::apply($next);
 
-                    $fallbackUrl = Filament::getCurrentPanel()?->getUrl() ?? '/';
+                    $fallbackUrl = Filament::getCurrentPanel()?->getUrl();
 
-                    return redirect(request()->header('Referer') ?: $fallbackUrl);
+                    return redirect(static::sameOriginReferer(request(), $fallbackUrl));
                 }),
         ];
     }

@@ -283,7 +283,7 @@
                                     <td class="px-4 py-3">{{ $req->leaveType?->name ?? '-' }}</td>
                                     <td class="px-4 py-3">
                                         <div class="text-xs">
-                                            {{ __(':start to :end', ['start' => \Carbon\Carbon::parse($req->start_date)->format('d M Y'), 'end' => \Carbon\Carbon::parse($req->end_date)->format('d M Y')]) }}
+                                            {{ __(':start to :end', ['start' => \Carbon\Carbon::parse($req->start_date)->translatedFormat('d M Y'), 'end' => \Carbon\Carbon::parse($req->end_date)->translatedFormat('d M Y')]) }}
                                         </div>
                                     </td>
                                     <td class="px-4 py-3 text-center font-bold text-gray-900 dark:text-white">{{ __(':days days', ['days' => $req->total_days]) }}</td>
@@ -340,7 +340,7 @@
                                     <td class="px-4 py-3 text-center font-medium text-warning-600">{{ __(':days days', ['days' => $b->used]) }}</td>
                                     <td class="px-4 py-3 text-center font-bold text-success-600">{{ __(':days days', ['days' => $b->remaining]) }}</td>
                                     <td class="px-4 py-3 text-xs text-gray-500">
-                                        {{ __(':start to :end', ['start' => \Carbon\Carbon::parse($b->period_start)->format('d M Y'), 'end' => \Carbon\Carbon::parse($b->period_end)->format('d M Y')]) }}
+                                        {{ __(':start to :end', ['start' => \Carbon\Carbon::parse($b->period_start)->translatedFormat('d M Y'), 'end' => \Carbon\Carbon::parse($b->period_end)->translatedFormat('d M Y')]) }}
                                     </td>
                                 </tr>
                             @empty

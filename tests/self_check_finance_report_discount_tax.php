@@ -177,7 +177,7 @@ try {
         ob_start();
         $csvResponse->sendContent();
         $csvOutput = ob_get_clean();
-        checkFinReport(str_contains($csvOutput, 'Penjualan Kotor') && str_contains($csvOutput, 'PPN Uji Laporan'), 'CSV export includes gross/discount/net/tax rows and breakdowns');
+        checkFinReport(str_contains($csvOutput, __('Gross Sales')) && str_contains($csvOutput, 'PPN Uji Laporan'), 'CSV export includes gross/discount/net/tax rows and breakdowns');
     } finally {
         $checkout->voidSale($sale, 'Self-check cleanup');
         DB::table('stock_movements')->where('source_type', SaleItem::class)

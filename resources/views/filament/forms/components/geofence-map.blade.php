@@ -42,7 +42,10 @@
             latCircle: '{{ $latCircle }}',
             lngCircle: '{{ $lngCircle }}',
             radCircle: '{{ $radCircle }}',
-
+            messages: @js([
+                'lowAccuracy' => __('Low GPS accuracy (:accuracy meters). Please move to an open area for a stronger, more accurate GPS signal.'),
+                'locationError' => __('Failed to detect location automatically. Please enable GPS on your device and grant browser location access.'),
+            ]),
         })"
     >
         <div

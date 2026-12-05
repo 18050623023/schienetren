@@ -34,8 +34,8 @@ trait HasTenantLimits
 
         // Cek status toggle on/off dari fitur
         $toggle = \App\Models\Tenant\FeatureToggle::where('feature_code', $feature->value)->first();
-        if ($toggle && !$toggle->is_enabled) {
-            return \App\DTOs\FeatureCheckResult::disabled("Fitur {$entityName} sedang dinonaktifkan.");
+        if ($toggle && ! $toggle->is_enabled) {
+            return \App\DTOs\FeatureCheckResult::disabled(__('The :entity feature is currently disabled.', ['entity' => __($entityName)]));
         }
 
         $maxLimit = $tenant->getFeatureValue($feature);
@@ -62,7 +62,10 @@ trait HasTenantLimits
         }
 
         if ($currentCount >= $maxLimit) {
-            return \App\DTOs\FeatureCheckResult::limitExceeded("Batas maksimal {$entityName} ({$maxLimit}) telah tercapai sesuai paket langganan Anda.");
+            return \App\DTOs\FeatureCheckResult::limitExceeded(__('The maximum limit of :entity (:limit) for your subscription plan has been reached.', [
+                'entity' => __($entityName),
+                'limit' => $maxLimit,
+            ]));
         }
 
         return \App\DTOs\FeatureCheckResult::passed();

@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Filament\Admin\Pages\Dashboard as PagesDashboard;
 use App\Filament\Admin\Widgets\UserRoleWidget;
+use App\Filament\Pages\Auth\CentralEditProfile;
 use App\Http\Middleware\SetLocale;
 use Filament\Actions\Action;
 use Filament\Http\Middleware\Authenticate;
@@ -42,7 +43,7 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->domain(config('tenancy.main_domain'))
             ->login()
-            ->profile()
+            ->profile(CentralEditProfile::class)
             ->userMenuItems([
                 'profile' => fn (Action $action) => $action->label(fn () => filament()->auth()->user()->name),
                 ...SetLocale::userMenuItems(),

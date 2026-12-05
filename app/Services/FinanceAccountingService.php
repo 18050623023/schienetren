@@ -39,11 +39,14 @@ class FinanceAccountingService
         // Validasi Balance (Double-Entry check)
         // Menggunakan abs() dan epsilon 0.001 untuk menghindari isu presisi desimal
         if (abs($totalDebit - $totalCredit) > 0.001) {
-            throw new Exception("Jurnal tidak seimbang (Unbalanced). Total Debit: {$totalDebit}, Total Kredit: {$totalCredit}");
+            throw new Exception(__('Journal is unbalanced. Total Debit: :debit, Total Credit: :credit', [
+                'debit' => $totalDebit,
+                'credit' => $totalCredit,
+            ]));
         }
 
         if ($totalDebit == 0) {
-            throw new Exception("Nilai transaksi tidak boleh nol.");
+            throw new Exception(__('Transaction amount cannot be zero.'));
         }
 
         return DB::transaction(function () use ($branchId, $date, $description, $items, $journalable, $userId) {

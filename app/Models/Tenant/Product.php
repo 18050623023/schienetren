@@ -130,7 +130,7 @@ class Product extends Model
     {
         return self::checkFeatureLimit(
             \App\Enums\TenantFeature::MAX_PRODUCT,
-            'katalog produk / sparepart',
+            'product / spare part catalog items',
             null,
             $record
         );

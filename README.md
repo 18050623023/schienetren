@@ -5,9 +5,9 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Laravel-12.x-FF2D20?style=for-the-badge&logo=laravel&logoColor=white" alt="Laravel 12">
-  <img src="https://img.shields.io/badge/Filament-v4-FDAE4B?style=for-the-badge&logo=filament&logoColor=black" alt="Filament PHP v4">
-  <img src="https://img.shields.io/badge/PHP-^8.2-777BB4?style=for-the-badge&logo=php&logoColor=white" alt="PHP 8.2+">
+  <img src="https://img.shields.io/badge/Laravel-13.x-FF2D20?style=for-the-badge&logo=laravel&logoColor=white" alt="Laravel 13">
+  <img src="https://img.shields.io/badge/Filament-v5-FDAE4B?style=for-the-badge&logo=filament&logoColor=black" alt="Filament PHP v5">
+  <img src="https://img.shields.io/badge/PHP-^8.3-777BB4?style=for-the-badge&logo=php&logoColor=white" alt="PHP 8.3+">
   <img src="https://img.shields.io/badge/Multi--Tenancy-Database--per--Tenant-007ACC?style=for-the-badge" alt="Database per Tenant">
   <img src="https://img.shields.io/badge/Database-MySQL%208-4479A1?style=for-the-badge&logo=mysql&logoColor=white" alt="MySQL 8">
   <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="License MIT">
@@ -138,11 +138,11 @@ Schienetren mengadopsi **Feature Gating** berbasis paket langganan dan sakelar m
 
 | Kebutuhan | Versi Minimal | Keterangan |
 | :--- | :--- | :--- |
-| **PHP** | `>= 8.2` | Direkomendasikan PHP 8.2 atau 8.3 |
+| **PHP** | `>= 8.3` | Mendukung PHP 8.3 atau 8.4; image Docker menggunakan PHP 8.4 |
 | **Ekstensi PHP** | - | `pdo_mysql`, `mbstring`, `openssl`, `tokenizer`, `xml`, `ctype`, `json`, `bcmath`, `curl`, `fileinfo`, `gd` / `imagick` |
 | **Basis Data** | MySQL `>= 8.0` / MariaDB `>= 10.4` | User DB butuh hak `CREATE DATABASE` untuk multi-tenant otomatis |
 | **Composer** | `>= 2.x` | Pengelolaan pustaka PHP |
-| **Node.js & NPM** | Node `>= 18.x`, NPM `>= 9.x` | Kompilasi aset Vite & Tailwind CSS |
+| **Node.js & NPM** | Node `>= 20.19`, NPM `>= 10.x` | Kompilasi aset Vite 8 & Tailwind CSS 4; image Docker menggunakan Node 22 |
 | **Web Server** | Laragon / Nginx / Apache | **Laragon** direkomendasikan di Windows untuk auto-resolving `*.test` |
 
 ---
@@ -368,7 +368,7 @@ server {
     }
 
     location ~ \.php$ {
-        fastcgi_pass unix:/var/run/php/php8.2-fpm.sock;
+        fastcgi_pass unix:/var/run/php/php8.4-fpm.sock; # sesuaikan dengan versi PHP terpasang
         fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
         include fastcgi_params;
     }

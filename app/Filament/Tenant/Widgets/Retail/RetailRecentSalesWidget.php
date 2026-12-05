@@ -106,7 +106,7 @@ class RetailRecentSalesWidget extends BaseWidget
                 TextColumn::make('date')
                     ->label('Time')
                     ->since()
-                    ->tooltip(fn (Sale $record): string => $record->date?->format('d M Y H:i') ?? '-'),
+                    ->tooltip(fn (Sale $record): string => $record->date?->translatedFormat('d M Y H:i') ?? '-'),
             ])
             ->headerActions([
                 Action::make('viewAllSales')
