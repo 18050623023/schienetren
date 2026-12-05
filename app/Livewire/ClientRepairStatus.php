@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Enums\RepairStatus;
 use App\Http\Middleware\SetLocale;
 use App\Models\Tenant\Repair;
 use Filament\Actions\Action;
@@ -113,6 +114,8 @@ class ClientRepairStatus extends Component implements HasActions, HasForms, HasI
             'repairDevices.deviceType',
             'repairDevices.brand',
             'repairDevices.repairPhotos',
+            'repairDevices.repairItems.productVariant.product',
+            'repairDevices.repairItems.repairItemWarranties.repairWarrantyClaims',
         ])
             ->whereRaw('LOWER(code) = ?', [strtolower($code)])
             ->whereHas('client', function ($query) use ($phone) {
@@ -169,6 +172,15 @@ class ClientRepairStatus extends Component implements HasActions, HasForms, HasI
                                             ->label(__('Last Updated Date'))
                                             ->date('d F Y'),
                                     ])->columns(2),
+
+                                Section::make(__('Item & Service Warranty'))
+                                    ->icon('heroicon-o-shield-check')
+                                    ->visible(fn (?Repair $record): bool => self::hasDisplayableWarranty($record))
+                                    ->schema([
+                                        ViewEntry::make('warranty_countdown')
+                                            ->view('livewire.client-repair-status.partials.warranty-countdown')
+                                            ->hiddenLabel(),
+                                    ]),
 
                                 Section::make(__('Unit Service History'))
                                     ->icon('heroicon-o-clock')
@@ -236,6 +248,37 @@ class ClientRepairStatus extends Component implements HasActions, HasForms, HasI
                             ]),
                     ]),
             ]);
+    }
+
+    public static function hasDisplayableWarranty(?Repair $repair): bool
+    {
+        if (! $repair) {
+            return false;
+        }
+
+        $repair->loadMissing([
+            'repairDevices.repairItems.productVariant.product',
+            'repairDevices.repairItems.repairItemWarranties',
+        ]);
+
+        $isCanceledOrImpossible = in_array($repair->status, [
+            RepairStatus::Cancel,
+            RepairStatus::NotPossible,
+        ], true);
+
+        foreach ($repair->repairDevices as $device) {
+            foreach ($device->repairItems as $item) {
+                if ($item->repairItemWarranties->isNotEmpty()) {
+                    return true;
+                }
+
+                if (! $isCanceledOrImpossible && ((int) ($item->productVariant?->product?->warranty_value ?? 0)) > 0) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     public function render()
