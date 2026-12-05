@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\Auth\CentralEditProfile;
 use App\Filament\Portal\Pages\Auth\Register;
 use App\Filament\Portal\Pages\PortalDashboard;
 use App\Http\Middleware\SetLocale;
@@ -43,7 +44,7 @@ class PortalPanelProvider extends PanelProvider
             ->login()
             ->registration(Register::class)
             ->passwordReset()
-            ->profile()
+            ->profile(CentralEditProfile::class)
             ->userMenuItems([
                 'profile' => fn (Action $action) => $action->label(fn () => filament()->auth()->user()->name),
                 ...SetLocale::userMenuItems(),
