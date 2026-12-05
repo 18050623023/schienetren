@@ -3,11 +3,11 @@
     $primaryColor = tenant_primary_color() ?? '#f59e0b';
 @endphp
 <!DOCTYPE html>
-<html lang="id">
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Struk Pembelian - {{ $sale->invoice_number }}</title>
+    <title>{{ __('Purchase Receipt') }} - {{ $sale->invoice_number }}</title>
     <style>
         @page {
             margin: 0;
@@ -145,8 +145,8 @@
 </head>
 <body>
     <div class="action-bar">
-        <button class="btn-action" onclick="window.print()">🖨️ Cetak Struk</button>
-        <button class="btn-action btn-close" onclick="window.close()">✖️ Tutup</button>
+        <button class="btn-action" onclick="window.print()">🖨️ {{ __('Print Receipt') }}</button>
+        <button class="btn-action btn-close" onclick="window.close()">✖️ {{ __('Close') }}</button>
     </div>
 
     <div class="header">
@@ -158,7 +158,7 @@
             <div class="store-info">{{ $sale->branch->address }}</div>
         @endif
         @if($sale->branch?->phone)
-            <div class="store-info">Telp: {{ $sale->branch->phone }}</div>
+            <div class="store-info">{{ __('Phone') }}: {{ $sale->branch->phone }}</div>
         @endif
     </div>
 
@@ -166,22 +166,22 @@
 
     <table class="meta-table">
         <tr>
-            <td style="width: 45%;">No. Struk</td>
+            <td style="width: 45%;">{{ __('Receipt No.') }}</td>
             <td style="width: 5%;">:</td>
             <td class="bold">{{ $sale->invoice_number }}</td>
         </tr>
         <tr>
-            <td>Tanggal</td>
+            <td>{{ __('Date') }}</td>
             <td>:</td>
             <td>{{ $sale->date ? $sale->date->format('d/m/Y H:i') : now()->format('d/m/Y H:i') }}</td>
         </tr>
         <tr>
-            <td>Kasir</td>
+            <td>{{ __('Cashier') }}</td>
             <td>:</td>
             <td>{{ $sale->cashier?->name ?? '-' }}</td>
         </tr>
         <tr>
-            <td>Pelanggan</td>
+            <td>{{ __('Customer') }}</td>
             <td>:</td>
             <td>{{ $sale->client?->name ?? (trim((string) settingTenant('default_client_name', 'Pelanggan Umum')) ?: 'Pelanggan Umum') }}</td>
         </tr>
@@ -192,16 +192,16 @@
     <table class="items-table">
         <thead>
             <tr>
-                <th class="text-left" style="width: 50%;">Item</th>
-                <th class="text-center" style="width: 15%;">Qty</th>
-                <th class="text-right" style="width: 35%;">Subtotal</th>
+                <th class="text-left" style="width: 50%;">{{ __('Item') }}</th>
+                <th class="text-center" style="width: 15%;">{{ __('Qty') }}</th>
+                <th class="text-right" style="width: 35%;">{{ __('Subtotal') }}</th>
             </tr>
         </thead>
         <tbody>
             @foreach($sale->items as $item)
                 <tr>
                     <td colspan="3" class="item-name">
-                        {{ $item->productVariant?->product?->name ?? 'Produk' }}
+                        {{ $item->productVariant?->product?->name ?? __('Product') }}
                         @if($item->productVariant?->name)
                             ({{ $item->productVariant->name }})
                         @endif
@@ -227,7 +227,7 @@
                 @if($item->warranty_days > 0)
                     <tr>
                         <td colspan="3" class="item-warranty">
-                            🛡️ Garansi: {{ $item->warranty_days }} Hari
+                            🛡️ {{ __('Warranty') }}: {{ $item->warranty_days }} {{ __('Days') }}
                         </td>
                     </tr>
                 @endif
@@ -239,13 +239,13 @@
 
     <table class="total-table">
         <tr>
-            <td>Subtotal</td>
+            <td>{{ __('Subtotal') }}</td>
             <td class="text-right">Rp {{ number_format($sale->subtotal, 0, ',', '.') }}</td>
         </tr>
         @if($sale->discount_amount > 0)
             <tr>
                 <td>
-                    Diskon
+                    {{ __('Discount') }}
                     @if($sale->discount)
                         ({{ $sale->discount->code ?: $sale->discount->name }})
                     @elseif($sale->discount_type === 'percentage')
@@ -261,22 +261,22 @@
                     @if($sale->tax)
                         {{ $sale->tax->name }} ({{ $sale->tax->formattedRate() }})
                     @else
-                        Pajak
+                        {{ __('Tax') }}
                     @endif
                 </td>
                 <td class="text-right">+ Rp {{ number_format($sale->tax_amount, 0, ',', '.') }}</td>
             </tr>
         @endif
         <tr class="bold" style="font-size: 12px;">
-            <td style="padding-top: 3px;">TOTAL</td>
+            <td style="padding-top: 3px;">{{ mb_strtoupper(__('Total')) }}</td>
             <td class="text-right" style="padding-top: 3px;">Rp {{ number_format($sale->grand_total, 0, ',', '.') }}</td>
         </tr>
         <tr>
-            <td style="padding-top: 3px;">Bayar ({{ $sale->paymentMethod?->name ?? 'Tunai' }})</td>
+            <td style="padding-top: 3px;">{{ __('Pay (:method)', ['method' => $sale->paymentMethod?->name ?? __('Cash')]) }}</td>
             <td class="text-right" style="padding-top: 3px;">Rp {{ number_format($sale->paid_amount, 0, ',', '.') }}</td>
         </tr>
         <tr class="bold">
-            <td>Kembalian</td>
+            <td>{{ __('Change') }}</td>
             <td class="text-right">Rp {{ number_format($sale->change_amount, 0, ',', '.') }}</td>
         </tr>
     </table>

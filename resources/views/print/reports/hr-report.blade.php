@@ -1,14 +1,14 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>
-        Laporan HR - 
+        {{ __('HR Report') }} - 
         {{ match($tab) {
-            'leave' => 'Cuti dan Izin',
-            'payroll' => 'Penggajian',
-            default => 'Presensi dan Jam Kerja',
+            'leave' => __('Leave & Time Off'),
+            'payroll' => __('Payroll'),
+            default => __('Attendance & Work Hours'),
         } }}
     </title>
     <style>
@@ -110,9 +110,9 @@
     <div class="container">
         <div class="no-print" style="margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center;">
             <button onclick="window.print()" style="padding: 8px 16px; cursor: pointer; background: {{ $primaryColor }}; color: #fff; border: none; border-radius: 4px; font-weight: bold;">
-                Cetak Dokumen
+                {{ __('Print Document') }}
             </button>
-            <span style="color: #666; font-size: 11px;">Gunakan browser print (Ctrl+P) untuk menyimpan sebagai PDF</span>
+            <span style="color: #666; font-size: 11px;">{{ __('Use browser print (Ctrl+P) to save as PDF') }}</span>
         </div>
 
         <div class="header">
@@ -123,27 +123,26 @@
                 {{ settingTenant('brand_name', 'SCHIENETREN') }}
             </h1>
             <h2>
-                LAPORAN 
                 {{ match($tab) {
-                    'leave' => 'REKAPITULASI CUTI & IZIN KARYAWAN',
-                    'payroll' => 'REKAPITULASI PENGGAJIAN & KOMISI',
-                    default => 'REKAPITULASI PRESENSI & JAM KERJA',
+                    'leave' => __('EMPLOYEE LEAVE & TIME OFF SUMMARY REPORT'),
+                    'payroll' => __('PAYROLL & COMMISSION SUMMARY REPORT'),
+                    default => __('ATTENDANCE & WORK HOURS SUMMARY REPORT'),
                 } }}
             </h2>
         </div>
 
         <div class="meta-box">
             <div>
-                <strong>Cabang:</strong> {{ $branch?->name ?? 'Semua Cabang' }}<br>
-                <strong>Karyawan:</strong> {{ $employee?->user?->name ?? 'Semua Karyawan' }}
+                <strong>{{ __('Branch') }}:</strong> {{ $branch?->name ?? __('All Branches') }}<br>
+                <strong>{{ __('Employee') }}:</strong> {{ $employee?->user?->name ?? __('All Employees') }}
             </div>
             <div style="text-align: right;">
                 @if ($tab === 'payroll')
-                    <strong>Periode Gaji:</strong> {{ $filters['period'] ?? date('Y-m') }}<br>
+                    <strong>{{ __('Payroll Period') }}:</strong> {{ $filters['period'] ?? date('Y-m') }}<br>
                 @else
-                    <strong>Periode:</strong> {{ \Carbon\Carbon::parse($filters['date_from'] ?? now()->startOfMonth())->format('d/m/Y') }} s/d {{ \Carbon\Carbon::parse($filters['date_to'] ?? now()->endOfMonth())->format('d/m/Y') }}<br>
+                    <strong>{{ __('Period') }}:</strong> {{ \Carbon\Carbon::parse($filters['date_from'] ?? now()->startOfMonth())->format('d/m/Y') }} {{ __('to') }} {{ \Carbon\Carbon::parse($filters['date_to'] ?? now()->endOfMonth())->format('d/m/Y') }}<br>
                 @endif
-                <strong>Dicetak Pada:</strong> {{ now()->format('d/m/Y H:i') }}
+                <strong>{{ __('Printed At') }}:</strong> {{ now()->format('d/m/Y H:i') }}
             </div>
         </div>
 
@@ -152,18 +151,18 @@
             <table>
                 <thead>
                     <tr>
-                        <th class="text-center" style="width: 30px;">No</th>
-                        <th>Nama Karyawan</th>
-                        <th>Kode</th>
-                        <th>Cabang</th>
-                        <th class="text-center">Hadir</th>
-                        <th class="text-center">Tepat Waktu</th>
-                        <th class="text-center">Terlambat</th>
-                        <th class="text-center">Pulang Cepat</th>
-                        <th class="text-center">Lembur</th>
-                        <th class="text-center">Cuti/Izin</th>
-                        <th class="text-center">Alpha</th>
-                        <th class="text-right">% Kehadiran</th>
+                        <th class="text-center" style="width: 30px;">{{ __('No.') }}</th>
+                        <th>{{ __('Employee Name') }}</th>
+                        <th>{{ __('Code') }}</th>
+                        <th>{{ __('Branch') }}</th>
+                        <th class="text-center">{{ __('Present') }}</th>
+                        <th class="text-center">{{ __('On Time') }}</th>
+                        <th class="text-center">{{ __('Late') }}</th>
+                        <th class="text-center">{{ __('Early Leave') }}</th>
+                        <th class="text-center">{{ __('Overtime') }}</th>
+                        <th class="text-center">{{ __('Leave/Time Off') }}</th>
+                        <th class="text-center">{{ __('Absent') }}</th>
+                        <th class="text-right">{{ __('% Attendance') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -173,23 +172,23 @@
                             <td class="font-bold">{{ $row['name'] }}</td>
                             <td>{{ $row['code_pegawai'] }}</td>
                             <td>{{ $row['branch_name'] }}</td>
-                            <td class="text-center">{{ $row['present_days'] + $row['late_days'] }} hr</td>
-                            <td class="text-center">{{ $row['present_days'] }} hr</td>
+                            <td class="text-center">{{ __(':days d', ['days' => $row['present_days'] + $row['late_days']]) }}</td>
+                            <td class="text-center">{{ __(':days d', ['days' => $row['present_days']]) }}</td>
                             <td class="text-center">
-                                {{ $row['late_days'] }} hr
+                                {{ __(':days d', ['days' => $row['late_days']]) }}
                                 @if ($row['late_minutes'] > 0)
                                     ({{ $row['late_minutes'] }}m)
                                 @endif
                             </td>
                             <td class="text-center">{{ $row['early_minutes'] > 0 ? $row['early_minutes'] . 'm' : '-' }}</td>
-                            <td class="text-center">{{ $row['overtime_minutes'] > 0 ? number_format($row['overtime_minutes'] / 60, 1) . ' jam' : '-' }}</td>
-                            <td class="text-center">{{ $row['leave_days'] > 0 ? $row['leave_days'] . ' hr' : '-' }}</td>
-                            <td class="text-center">{{ $row['absent_days'] > 0 ? $row['absent_days'] . ' hr' : '-' }}</td>
+                            <td class="text-center">{{ $row['overtime_minutes'] > 0 ? __(':hours hrs', ['hours' => number_format($row['overtime_minutes'] / 60, 1)]) : '-' }}</td>
+                            <td class="text-center">{{ $row['leave_days'] > 0 ? __(':days d', ['days' => $row['leave_days']]) : '-' }}</td>
+                            <td class="text-center">{{ $row['absent_days'] > 0 ? __(':days d', ['days' => $row['absent_days']]) : '-' }}</td>
                             <td class="text-right font-bold">{{ $row['attendance_rate'] }}%</td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="12" class="text-center">Tidak ada data presensi pada periode ini.</td>
+                            <td colspan="12" class="text-center">{{ __('No attendance data in this period.') }}</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -198,67 +197,67 @@
 
         {{-- TAB 2: TABEL CUTI & IZIN --}}
         @if ($tab === 'leave')
-            <h3 style="font-size: 12px; margin: 10px 0 6px;">Riwayat Pengajuan Cuti Periode Ini</h3>
+            <h3 style="font-size: 12px; margin: 10px 0 6px;">{{ __('Leave Request History for This Period') }}</h3>
             <table>
                 <thead>
                     <tr>
-                        <th class="text-center" style="width: 30px;">No</th>
-                        <th>Nama Karyawan</th>
-                        <th>Jenis Cuti</th>
-                        <th>Rentang Tanggal</th>
-                        <th class="text-center">Durasi</th>
-                        <th>Alasan</th>
-                        <th class="text-center">Status</th>
-                        <th>Disetujui/Ditolak</th>
+                        <th class="text-center" style="width: 30px;">{{ __('No.') }}</th>
+                        <th>{{ __('Employee Name') }}</th>
+                        <th>{{ __('Leave Type') }}</th>
+                        <th>{{ __('Date Range') }}</th>
+                        <th class="text-center">{{ __('Duration') }}</th>
+                        <th>{{ __('Reason') }}</th>
+                        <th class="text-center">{{ __('Status') }}</th>
+                        <th>{{ __('Approved/Rejected By') }}</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse ($reportData['requests'] ?? [] as $index => $req)
                         <tr>
                             <td class="text-center">{{ $index + 1 }}</td>
-                            <td class="font-bold">{{ $req->employee?->user?->name ?? 'Karyawan #' . $req->employee_id }}</td>
+                            <td class="font-bold">{{ $req->employee?->user?->name ?? __('Employee #:id', ['id' => $req->employee_id]) }}</td>
                             <td>{{ $req->leaveType?->name ?? '-' }}</td>
                             <td>{{ \Carbon\Carbon::parse($req->start_date)->format('d/m/Y') }} - {{ \Carbon\Carbon::parse($req->end_date)->format('d/m/Y') }}</td>
-                            <td class="text-center font-bold">{{ $req->total_days }} hari</td>
+                            <td class="text-center font-bold">{{ __(':days days', ['days' => $req->total_days]) }}</td>
                             <td>{{ $req->reason }}</td>
-                            <td class="text-center font-bold">{{ strtoupper($req->status) }}</td>
+                            <td class="text-center font-bold">{{ mb_strtoupper(__(ucfirst($req->status))) }}</td>
                             <td>{{ $req->approvedBy?->name ?? $req->rejectedBy?->name ?? '-' }}</td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="text-center">Tidak ada data cuti pada periode ini.</td>
+                            <td colspan="8" class="text-center">{{ __('No leave data in this period.') }}</td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
 
-            <h3 style="font-size: 12px; margin: 20px 0 6px;">Sisa Kuota Cuti Karyawan</h3>
+            <h3 style="font-size: 12px; margin: 20px 0 6px;">{{ __('Remaining Employee Leave Quota') }}</h3>
             <table>
                 <thead>
                     <tr>
-                        <th class="text-center" style="width: 30px;">No</th>
-                        <th>Nama Karyawan</th>
-                        <th>Jenis Cuti</th>
-                        <th class="text-center">Kuota Awal</th>
-                        <th class="text-center">Terpakai</th>
-                        <th class="text-center">Sisa Saldo</th>
-                        <th>Periode Kuota</th>
+                        <th class="text-center" style="width: 30px;">{{ __('No.') }}</th>
+                        <th>{{ __('Employee Name') }}</th>
+                        <th>{{ __('Leave Type') }}</th>
+                        <th class="text-center">{{ __('Initial Quota') }}</th>
+                        <th class="text-center">{{ __('Used') }}</th>
+                        <th class="text-center">{{ __('Remaining Quota') }}</th>
+                        <th>{{ __('Quota Period') }}</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse ($reportData['balances'] ?? [] as $index => $b)
                         <tr>
                             <td class="text-center">{{ $index + 1 }}</td>
-                            <td class="font-bold">{{ $b->employee?->user?->name ?? 'Karyawan #' . $b->employee_id }}</td>
+                            <td class="font-bold">{{ $b->employee?->user?->name ?? __('Employee #:id', ['id' => $b->employee_id]) }}</td>
                             <td>{{ $b->leaveType?->name ?? '-' }}</td>
-                            <td class="text-center">{{ $b->quota }} hari</td>
-                            <td class="text-center">{{ $b->used }} hari</td>
-                            <td class="text-center font-bold">{{ $b->remaining }} hari</td>
+                            <td class="text-center">{{ __(':days days', ['days' => $b->quota]) }}</td>
+                            <td class="text-center">{{ __(':days days', ['days' => $b->used]) }}</td>
+                            <td class="text-center font-bold">{{ __(':days days', ['days' => $b->remaining]) }}</td>
                             <td>{{ \Carbon\Carbon::parse($b->period_start)->format('d/m/Y') }} - {{ \Carbon\Carbon::parse($b->period_end)->format('d/m/Y') }}</td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center">Tidak ada catatan kuota cuti.</td>
+                            <td colspan="7" class="text-center">{{ __('No leave quota data recorded.') }}</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -270,16 +269,16 @@
             <table>
                 <thead>
                     <tr>
-                        <th class="text-center" style="width: 30px;">No</th>
-                        <th>Periode</th>
-                        <th>Nama Karyawan</th>
-                        <th>Cabang</th>
-                        <th class="text-right">Gaji Pokok</th>
-                        <th class="text-right">Tunjangan & Komisi</th>
-                        <th class="text-right">Potongan</th>
-                        <th class="text-right">Gaji Bersih</th>
-                        <th class="text-center">Metode Bayar</th>
-                        <th class="text-center">Status</th>
+                        <th class="text-center" style="width: 30px;">{{ __('No.') }}</th>
+                        <th>{{ __('Period') }}</th>
+                        <th>{{ __('Employee Name') }}</th>
+                        <th>{{ __('Branch') }}</th>
+                        <th class="text-right">{{ __('Basic Salary') }}</th>
+                        <th class="text-right">{{ __('Allowances & Commissions') }}</th>
+                        <th class="text-right">{{ __('Deductions') }}</th>
+                        <th class="text-right">{{ __('Net Salary') }}</th>
+                        <th class="text-center">{{ __('Payment Method') }}</th>
+                        <th class="text-center">{{ __('Status') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -287,18 +286,18 @@
                         <tr>
                             <td class="text-center">{{ $index + 1 }}</td>
                             <td class="text-center">{{ $p->period }}</td>
-                            <td class="font-bold">{{ $p->employee?->user?->name ?? 'Karyawan #' . $p->employee_id }}</td>
+                            <td class="font-bold">{{ $p->employee?->user?->name ?? __('Employee #:id', ['id' => $p->employee_id]) }}</td>
                             <td>{{ $p->branch?->name ?? '-' }}</td>
                             <td class="text-right">Rp {{ number_format($p->basic_salary, 0, ',', '.') }}</td>
                             <td class="text-right">Rp {{ number_format($p->total_allowance, 0, ',', '.') }}</td>
                             <td class="text-right">Rp {{ number_format($p->total_deduction, 0, ',', '.') }}</td>
                             <td class="text-right font-bold">Rp {{ number_format($p->net_salary, 0, ',', '.') }}</td>
                             <td class="text-center">{{ $p->paymentMethod?->name ?? '-' }}</td>
-                            <td class="text-center font-bold">{{ strtoupper($p->status) }}</td>
+                            <td class="text-center font-bold">{{ mb_strtoupper(__(ucfirst($p->status))) }}</td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="10" class="text-center">Tidak ada slip gaji pada periode ini.</td>
+                            <td colspan="10" class="text-center">{{ __('No payslip data in this period.') }}</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -307,13 +306,13 @@
 
         <div class="footer">
             <div class="signature">
-                Dibuat Oleh,<br>
-                (Bagian HR / Admin)
+                {{ __('Prepared By,') }}<br>
+                ({{ __('HR / Admin Department') }})
                 <div>{{ auth('tenant')->user()?->name ?? '..................................' }}</div>
             </div>
             <div class="signature">
-                Mengetahui & Menyetujui,<br>
-                (Pimpinan Cabang / Owner)
+                {{ __('Acknowledged & Approved By,') }}<br>
+                ({{ __('Branch Manager / Owner') }})
                 <div>..................................</div>
             </div>
         </div>

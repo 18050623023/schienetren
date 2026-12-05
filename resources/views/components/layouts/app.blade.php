@@ -13,7 +13,7 @@
     </script>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cek Status Reparasi — {{ $tenantBrandName }}</title>
+    <title>{{ __('Check Repair Status') }} — {{ $tenantBrandName }}</title>
     @if ($tenantLogoUrl)
         <link rel="icon" href="{{ $tenantLogoUrl }}">
     @endif

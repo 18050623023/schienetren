@@ -2,29 +2,41 @@
 
 namespace App\Livewire;
 
+use App\Http\Middleware\SetLocale;
 use App\Models\Tenant\Repair;
 use Filament\Actions\Action;
+use Filament\Actions\Concerns\InteractsWithActions;
+use Filament\Actions\Contracts\HasActions;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
-use Filament\Schemas\Schema;
-use Filament\Schemas\Components\Grid;
-use Filament\Schemas\Components\Section;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Infolists\Components\ViewEntry;
+use Filament\Infolists\Concerns\InteractsWithInfolists;
+use Filament\Infolists\Contracts\HasInfolists;
+use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
+use Filament\Support\Enums\FontWeight;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Vinkla\Hashids\Facades\Hashids;
 
 #[Layout('components.layouts.app')]
-class ClientRepairStatus extends Component implements HasForms, \Filament\Infolists\Contracts\HasInfolists, \Filament\Actions\Contracts\HasActions
+class ClientRepairStatus extends Component implements HasActions, HasForms, HasInfolists
 {
+    use InteractsWithActions;
     use InteractsWithForms;
-    use \Filament\Infolists\Concerns\InteractsWithInfolists;
-    use \Filament\Actions\Concerns\InteractsWithActions;
+    use InteractsWithInfolists;
 
     public ?array $data = [];
+
     public ?Repair $repair = null;
+
     public bool $searched = false;
+
     public bool $hasValidToken = false;
 
     public function mount(): void
@@ -34,30 +46,30 @@ class ClientRepairStatus extends Component implements HasForms, \Filament\Infoli
         $token = request()->query('token');
         if ($token) {
             try {
-                $decoded = \Vinkla\Hashids\Facades\Hashids::decode($token);
-                if (!empty($decoded)) {
+                $decoded = Hashids::decode($token);
+                if (! empty($decoded)) {
                     $repair = Repair::find($decoded[0]);
                     if ($repair) {
                         $this->data['code'] = $repair->code;
                         $this->hasValidToken = true;
                     } else {
-                        \Filament\Notifications\Notification::make()
-                            ->title('Data Tidak Ditemukan')
-                            ->body('Data reparasi tidak ditemukan atau sudah dihapus.')
+                        Notification::make()
+                            ->title(__('Data Not Found'))
+                            ->body(__('Repair record not found or has been deleted.'))
                             ->danger()
                             ->send();
                     }
                 } else {
-                    \Filament\Notifications\Notification::make()
-                        ->title('Token Tidak Valid')
-                        ->body('Link pelacakan yang Anda gunakan tidak valid.')
+                    Notification::make()
+                        ->title(__('Invalid Token'))
+                        ->body(__('The tracking link you used is invalid.'))
                         ->danger()
                         ->send();
                 }
             } catch (\Exception $e) {
-                \Filament\Notifications\Notification::make()
-                    ->title('Terjadi Kesalahan')
-                    ->body('Gagal memproses link pelacakan Anda.')
+                Notification::make()
+                    ->title(__('An Error Occurred'))
+                    ->body(__('Failed to process your tracking link.'))
                     ->danger()
                     ->send();
             }
@@ -72,11 +84,12 @@ class ClientRepairStatus extends Component implements HasForms, \Filament\Infoli
             ->columns(2)
             ->components([
                 TextInput::make('code')
-                    ->label('Kode Reparasi')
-                    ->required(fn () => !$this->hasValidToken)
-                    ->placeholder('Contoh: REP-12345')
+                    ->label(__('Repair Code'))
+                    ->required(fn () => ! $this->hasValidToken)
+                    ->placeholder(__('Example: REP-12345'))
                     ->hidden(fn () => $this->hasValidToken),
                 TextInput::make('phone')
+                    ->label(__('Phone'))
                     ->required()
                     ->tel()
                     ->placeholder('8xxxxxxxxxx')
@@ -93,7 +106,14 @@ class ClientRepairStatus extends Component implements HasForms, \Filament\Infoli
         $code = $this->hasValidToken ? $this->data['code'] : $data['code'];
         $phone = $data['phone'];
 
-        $this->repair = Repair::with(['client', 'repairDevices.deviceType', 'branch'])
+        $this->repair = Repair::with([
+            'client',
+            'branch',
+            'repairInvoice',
+            'repairDevices.deviceType',
+            'repairDevices.brand',
+            'repairDevices.repairPhotos',
+        ])
             ->whereRaw('LOWER(code) = ?', [strtolower($code)])
             ->whereHas('client', function ($query) use ($phone) {
                 $query->where('phone', $phone)
@@ -103,12 +123,30 @@ class ClientRepairStatus extends Component implements HasForms, \Filament\Infoli
 
         $this->searched = true;
     }
-    
+
     public function resetSearch(): void
     {
         $this->searched = false;
         $this->repair = null;
         $this->form->fill();
+    }
+
+    public function switchLocale(?string $locale = null): void
+    {
+        $target = SetLocale::normalizeLocale($locale)
+            ?? SetLocale::nextLocale();
+
+        if ($user = Auth::guard('tenant')->user()) {
+            try {
+                $user->forceFill(['locale' => $target])->save();
+            } catch (\Throwable) {
+                // Fall back to cookie sync if persistence fails.
+            }
+        }
+
+        SetLocale::syncCookie($target);
+        SetLocale::apply($target);
+        $this->cachedSchemas = [];
     }
 
     public function infolist(Schema $schema): Schema
@@ -118,90 +156,90 @@ class ClientRepairStatus extends Component implements HasForms, \Filament\Infoli
             ->components([
                 Grid::make(3)
                     ->schema([
-                        // Kolom Kiri
+                        // Left Column
                         Grid::make(1)
                             ->columnSpan(['lg' => 2])
                             ->schema([
-                                Section::make('Status Unit Saat Ini')
+                                Section::make(__('Current Unit Status'))
                                     ->schema([
                                         TextEntry::make('status')
-                                            ->label('Status Saat Ini')
+                                            ->label(__('Current Status'))
                                             ->badge(),
                                         TextEntry::make('updated_at')
-                                            ->label('Tanggal Update Terakhir')
+                                            ->label(__('Last Updated Date'))
                                             ->date('d F Y'),
                                     ])->columns(2),
-                                    
-                                Section::make('Riwayat Pengerjaan Unit')
+
+                                Section::make(__('Unit Service History'))
                                     ->icon('heroicon-o-clock')
                                     ->schema([
                                         ViewEntry::make('timeline')
-                                            ->view('livewire.client-repair-status.tracking-timeline')
-                                            ->hiddenLabel()
+                                            ->view('livewire.client-repair-status.partials.tracking-timeline')
+                                            ->hiddenLabel(),
                                     ]),
                             ]),
-                            
-                        // Kolom Kanan
+
+                        // Right Column
                         Grid::make(1)
                             ->columnSpan(['lg' => 1])
                             ->schema([
-                                Section::make('Data Pemilik & Unit')
+                                Section::make(__('Owner & Unit Information'))
                                     ->icon('heroicon-o-computer-desktop')
                                     ->headerActions([
                                         Action::make('detailSpek')
-                                            ->label('Spek')
+                                            ->label(__('Specs'))
                                             ->icon('heroicon-o-cog-6-tooth')
                                             ->color('primary')
-                                            ->modalHeading('Spesifikasi Perangkat')
-                                            ->modalContent(fn(Repair $record) => view('livewire.client-repair-status.modal-spek', ['repair' => $record]))
+                                            ->modalHeading(__('Device Specifications'))
+                                            ->modalContent(fn (Repair $record) => view('livewire.client-repair-status.partials.modal-spek', ['repair' => $record]))
                                             ->modalSubmitAction(false)
-                                            ->modalCancelActionLabel('Tutup'),
+                                            ->modalCancelActionLabel(__('Close')),
                                         Action::make('fotoFisik')
-                                            ->label('Foto')
+                                            ->label(__('Photo'))
                                             ->icon('heroicon-o-camera')
                                             ->color('warning')
-                                            ->modalHeading('Dokumen Foto Unit Masuk')
-                                            ->modalContent(fn(Repair $record) => view('livewire.client-repair-status.modal-foto', ['repair' => $record]))
+                                            ->modalHeading(__('Incoming Unit Photo Documentation'))
+                                            ->modalContent(fn (Repair $record) => view('livewire.client-repair-status.partials.modal-foto', ['repair' => $record]))
                                             ->modalSubmitAction(false)
-                                            ->modalCancelActionLabel('Tutup'),
+                                            ->modalCancelActionLabel(__('Close')),
                                     ])
                                     ->schema([
                                         TextEntry::make('client.name')
-                                            ->label('Nama Pelanggan')
+                                            ->label(__('Customer Name'))
                                             ->icon('heroicon-o-user')
-                                            ->weight(\Filament\Support\Enums\FontWeight::Bold)
+                                            ->weight(FontWeight::Bold)
                                             ->color('primary'),
-                                            
+
                                         TextEntry::make('device_info')
-                                            ->label('Unit Perangkat')
+                                            ->label(__('Device Unit'))
                                             ->getStateUsing(function (Repair $record) {
-                                                return $record->repairDevices->map(fn($d) => trim($d->brand?->name . ' ' . $d->model))->implode(', ');
+                                                return $record->repairDevices->map(fn ($d) => trim($d->brand?->name.' '.$d->model))->implode(', ');
                                             }),
-                                            
+
                                         TextEntry::make('notes')
-                                            ->label('Keluhan Kerusakan Awal')
+                                            ->label(__('Initial Damage Complaint'))
                                             ->color('danger')
-                                            ->weight(\Filament\Support\Enums\FontWeight::Bold),
-                                            
+                                            ->weight(FontWeight::Bold),
+
                                         TextEntry::make('created_at')
-                                            ->label('Tanggal Masuk')
+                                            ->label(__('Check-in Date'))
                                             ->dateTime('d F Y H:i:s'),
                                     ]),
-                                    
-                                Section::make('Struk Rincian Biaya')
+
+                                Section::make(__('Cost Breakdown Receipt'))
                                     ->icon('heroicon-o-document-text')
                                     ->schema([
                                         ViewEntry::make('invoice')
-                                            ->view('livewire.client-repair-status.cost-rincian')
-                                            ->hiddenLabel()
+                                            ->view('livewire.client-repair-status.partials.cost-rincian')
+                                            ->hiddenLabel(),
                                     ]),
-                            ])
-                    ])
+                            ]),
+                    ]),
             ]);
     }
 
     public function render()
     {
-        return view('livewire.client-repair-status');
+        return view('livewire.client-repair-status.index');
     }
 }

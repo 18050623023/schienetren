@@ -15,14 +15,14 @@ use Illuminate\Support\Facades\Storage;
 class TenantLandingPageService
 {
     private const WARRANTY_UNIT_LABELS = [
-        'day' => 'Hari',
-        'days' => 'Hari',
-        'week' => 'Minggu',
-        'weeks' => 'Minggu',
-        'month' => 'Bulan',
-        'months' => 'Bulan',
-        'year' => 'Tahun',
-        'years' => 'Tahun',
+        'day' => 'Day',
+        'days' => 'Day',
+        'week' => 'Week',
+        'weeks' => 'Week',
+        'month' => 'Month',
+        'months' => 'Month',
+        'year' => 'Year',
+        'years' => 'Year',
     ];
 
     /**
@@ -81,21 +81,21 @@ class TenantLandingPageService
         $primaryWhatsapp ??= $this->resolvePrimaryWhatsapp();
 
         $brandName = trim((string) settingTenant('brand_name', ucfirst((string) tenant('id'))))
-            ?: ($isRetail ? 'Toko' : 'Service Center');
+            ?: ($isRetail ? __('Store') : __('Service Center'));
 
         $tagline = trim((string) settingTenant('store_tagline', ''))
             ?: ($isRetail
-                ? 'Produk Pilihan, Harga Terbaik & Pelayanan Cepat'
-                : 'Solusi Servis Profesional & Sparepart Terpercaya');
+                ? __('Curated Products, Best Prices & Fast Service')
+                : __('Professional Repair Solutions & Trusted Spare Parts'));
 
         $description = trim((string) settingTenant('store_description', ''))
             ?: ($isRetail
-                ? 'Belanja kebutuhan Anda lebih praktis dengan stok terupdate, harga transparan, dan pemesanan cepat langsung melalui WhatsApp atau cabang terdekat.'
-                : 'Layanan perbaikan perangkat cepat, transparan, dan bergaransi resmi. Pantau progres servis Anda secara real-time kapan saja.');
+                ? __('Shop more conveniently with up-to-date stock, transparent pricing, and fast ordering directly via WhatsApp or your nearest branch.')
+                : __('Fast, transparent, and officially warranted device repair services. Track your repair progress in real time anytime.'));
 
         $waMessage = $isRetail
-            ? "Halo {$brandName}, saya ingin memesan / menanyakan informasi produk."
-            : "Halo {$brandName}, saya ingin menanyakan informasi layanan servis / produk.";
+            ? __('Hello :brand, I would like to order / inquire about product information.', ['brand' => $brandName])
+            : __('Hello :brand, I would like to inquire about repair services / products.', ['brand' => $brandName]);
 
         return [
             'mode' => $isRetail ? 'retail' : 'service',
@@ -130,16 +130,17 @@ class TenantLandingPageService
             $categoryName = $product->categories->first()?->name;
             $totalStock = (int) $product->stocks->sum('stock');
 
-            $unitText = $product->warranty_unit
-                ? (self::WARRANTY_UNIT_LABELS[strtolower($product->warranty_unit)] ?? $product->warranty_unit)
-                : '';
+            $unitKey = $product->warranty_unit
+                ? (self::WARRANTY_UNIT_LABELS[strtolower($product->warranty_unit)] ?? null)
+                : null;
+            $unitText = $unitKey !== null ? __($unitKey) : (string) ($product->warranty_unit ?? '');
 
             $waMessage = $isRetail
-                ? "Halo {$brandName}, saya ingin pesan {$product->name}. Apakah stok tersedia?"
-                : "Halo {$brandName}, saya tertarik dengan {$product->name}. Apakah tersedia?";
+                ? __('Hello :brand, I would like to order :product. Is it in stock?', ['brand' => $brandName, 'product' => $product->name])
+                : __('Hello :brand, I am interested in :product. Is it available?', ['brand' => $brandName, 'product' => $product->name]);
 
             $filterTags = $isRetail
-                ? $product->categories->pluck('id')->map(fn ($id) => 'cat-' . $id)->implode(' ')
+                ? $product->categories->pluck('id')->map(fn ($id) => 'cat-'.$id)->implode(' ')
                 : ($isService ? 'service' : 'product');
 
             return [
@@ -148,22 +149,24 @@ class TenantLandingPageService
                 'is_service' => $isService,
                 'image_url' => $this->resolveProductImageUrl($product->image),
                 'badge_label' => $isRetail
-                    ? ($categoryName ?: 'Produk')
-                    : ($isService ? 'Jasa Servis' : 'Produk / Part'),
+                    ? ($categoryName ?: __('Product'))
+                    : ($isService ? __('Repair Service') : __('Product / Part')),
                 'show_stock' => ! $isService,
                 'in_stock' => $totalStock > 0,
-                'stock_label' => $totalStock > 0 ? "Stok: {$totalStock}" : 'Cek Stok',
+                'stock_label' => $totalStock > 0 ? __('Stock: :count', ['count' => $totalStock]) : __('Check Stock'),
                 'meta_label' => collect([$product->brand?->name, $categoryName])->filter()->implode(' • '),
                 'warranty_label' => ($product->warranty_value && $product->warranty_value > 0)
-                    ? trim("Garansi {$product->warranty_value} {$unitText}")
+                    ? ($unitText !== ''
+                        ? __(':value :unit Warranty', ['value' => $product->warranty_value, 'unit' => $unitText])
+                        : __('Warranty :value', ['value' => $product->warranty_value]))
                     : null,
                 'price_label' => $minPrice
-                    ? ($product->variants->count() > 1 && $maxPrice > $minPrice ? 'Mulai dari' : 'Harga')
+                    ? ($product->variants->count() > 1 && $maxPrice > $minPrice ? __('Starting from') : __('Price'))
                     : null,
-                'price_formatted' => $minPrice ? 'Rp' . number_format((float) $minPrice, 0, ',', '.') : null,
+                'price_formatted' => $minPrice ? 'Rp'.number_format((float) $minPrice, 0, ',', '.') : null,
                 'filter_tags' => $filterTags,
                 'whatsapp_url' => $this->buildWhatsappUrl($primaryWhatsapp, $waMessage),
-                'cta_label' => $isRetail ? 'Pesan' : 'Tanya',
+                'cta_label' => $isRetail ? __('Order') : __('Inquire'),
             ];
         })->all();
 
@@ -176,9 +179,9 @@ class TenantLandingPageService
                 ->values();
 
             if ($catalogCategories->count() > 1) {
-                $filters[] = ['key' => 'all', 'label' => 'Semua (' . count($items) . ')'];
+                $filters[] = ['key' => 'all', 'label' => __('All (:count)', ['count' => count($items)])];
                 foreach ($catalogCategories as $category) {
-                    $filters[] = ['key' => 'cat-' . $category->id, 'label' => $category->name];
+                    $filters[] = ['key' => 'cat-'.$category->id, 'label' => $category->name];
                 }
             }
         } else {
@@ -187,20 +190,20 @@ class TenantLandingPageService
 
             if ($serviceCount > 0 && $productCount > 0) {
                 $filters = [
-                    ['key' => 'all', 'label' => 'Semua (' . count($items) . ')'],
-                    ['key' => 'service', 'label' => "Jasa Servis ({$serviceCount})"],
-                    ['key' => 'product', 'label' => "Produk ({$productCount})"],
+                    ['key' => 'all', 'label' => __('All (:count)', ['count' => count($items)])],
+                    ['key' => 'service', 'label' => __('Repair Services (:count)', ['count' => $serviceCount])],
+                    ['key' => 'product', 'label' => __('Products (:count)', ['count' => $productCount])],
                 ];
             }
         }
 
         return [
-            'badge' => $isRetail ? 'Katalog Produk' : 'Layanan & Katalog',
-            'title' => $isRetail ? 'Produk Pilihan Kami' : 'Jasa Servis, Produk & Sparepart Pilihan',
+            'badge' => $isRetail ? __('Product Catalog') : __('Services & Catalog'),
+            'title' => $isRetail ? __('Our Featured Products') : __('Featured Repair Services, Products & Spare Parts'),
             'subtitle' => $isRetail
-                ? 'Cek daftar produk terbaru, harga, dan ketersediaan stok langsung dari katalog toko kami.'
-                : 'Estimasi harga layanan serta ketersediaan sparepart langsung dari katalog toko kami.',
-            'filter_aria_label' => $isRetail ? 'Filter Kategori Produk' : 'Filter Katalog',
+                ? __('Browse the latest products, prices, and stock availability directly from our store catalog.')
+                : __('Service price estimates and spare part availability directly from our store catalog.'),
+            'filter_aria_label' => $isRetail ? __('Filter Product Categories') : __('Filter Catalog'),
             'total_count' => $totalCount,
             'filters' => $filters,
             'items' => $items,
@@ -215,8 +218,8 @@ class TenantLandingPageService
         $items = $branches->map(function (Branch $branch) use ($brandName, $operatingHours, $isRetail): array {
             $waNumber = $this->normalizeWhatsapp($branch->phone);
             $waMessage = $isRetail
-                ? "Halo {$brandName} ({$branch->name}), saya ingin menanyakan / memesan produk."
-                : "Halo {$brandName} ({$branch->name}), saya ingin konsultasi servis/produk.";
+                ? __('Hello :brand (:branch), I would like to inquire / order a product.', ['brand' => $brandName, 'branch' => $branch->name])
+                : __('Hello :brand (:branch), I would like to consult about repair services / products.', ['brand' => $brandName, 'branch' => $branch->name]);
 
             $mapsUrl = (! empty($branch->latitude) && ! empty($branch->longitude))
                 ? "https://www.google.com/maps/search/?api=1&query={$branch->latitude},{$branch->longitude}"
@@ -241,8 +244,8 @@ class TenantLandingPageService
 
         return [
             'subtitle' => $isRetail
-                ? 'Kunjungi cabang terdekat atau hubungi admin cabang via WhatsApp untuk pemesanan cepat.'
-                : 'Datang langsung ke cabang terdekat atau hubungi admin cabang via WhatsApp untuk konsultasi cepat.',
+                ? __('Visit our nearest branch or contact our branch admin via WhatsApp for fast ordering.')
+                : __('Visit our nearest branch or contact our branch admin via WhatsApp for quick consultation.'),
             'grid_class' => $gridClass,
             'items' => $items,
         ];
@@ -257,10 +260,14 @@ class TenantLandingPageService
             return [];
         }
 
-        $rawTerms = (string) settingTenant(
-            'repair_terms_and_conditions',
-            "1. Nota ini adalah bukti sah pengambilan perangkat. Harap dibawa saat mengambil perangkat.\n2. Garansi berlaku sesuai dengan kesepakatan jenis perbaikan dan tidak berlaku untuk kerusakan akibat kelalaian pengguna (jatuh, kena air, dll).\n3. Perangkat yang tidak diambil lebih dari 30 hari sejak pemberitahuan selesai, di luar tanggung jawab kami.\n4. Segel garansi yang rusak atau robek akan membatalkan garansi."
-        );
+        $defaultTerms = implode("\n", [
+            __('This receipt is valid proof for device pickup. Please bring it when collecting your device.'),
+            __('Warranty applies according to the agreed repair type and does not cover damage caused by user negligence (drops, liquid damage, etc.).'),
+            __('Devices left uncollected for more than 30 days after completion notice are outside our responsibility.'),
+            __('Broken or torn warranty seals will void the warranty.'),
+        ]);
+
+        $rawTerms = (string) settingTenant('repair_terms_and_conditions', $defaultTerms);
 
         return collect(preg_split('/\r\n|\r|\n/', $rawTerms))
             ->map(fn ($line) => trim((string) preg_replace('/^\d+[\.\)]\s*/', '', trim((string) $line))))
@@ -276,10 +283,10 @@ class TenantLandingPageService
             return null;
         }
         if (str_starts_with($digits, '0')) {
-            return '62' . substr($digits, 1);
+            return '62'.substr($digits, 1);
         }
         if (str_starts_with($digits, '8')) {
-            return '62' . $digits;
+            return '62'.$digits;
         }
 
         return $digits;
@@ -288,50 +295,50 @@ class TenantLandingPageService
     private function getNavigationData(bool $isRetail, ?string $waUrl, bool $hasCatalog, bool $hasBranches, bool $hasWarranty): array
     {
         $links = [
-            ['label' => $isRetail ? 'Keunggulan' : 'Layanan', 'href' => '#layanan'],
+            ['label' => $isRetail ? __('Highlights') : __('Services'), 'href' => '#layanan'],
         ];
         if ($hasCatalog) {
-            $links[] = ['label' => 'Katalog', 'href' => '#katalog'];
+            $links[] = ['label' => __('Catalog'), 'href' => '#katalog'];
         }
         if ($hasBranches) {
-            $links[] = ['label' => 'Lokasi Cabang', 'href' => '#cabang'];
+            $links[] = ['label' => __('Branch Locations'), 'href' => '#cabang'];
         }
         if ($hasWarranty) {
-            $links[] = ['label' => 'Garansi', 'href' => '#garansi'];
+            $links[] = ['label' => __('Warranty'), 'href' => '#garansi'];
         }
 
         $footerLinks = [
-            ['label' => $isRetail ? 'Keunggulan' : 'Layanan', 'href' => '#layanan'],
+            ['label' => $isRetail ? __('Highlights') : __('Services'), 'href' => '#layanan'],
         ];
         if ($hasCatalog) {
-            $footerLinks[] = ['label' => 'Katalog', 'href' => '#katalog'];
+            $footerLinks[] = ['label' => __('Catalog'), 'href' => '#katalog'];
         }
         if ($hasBranches) {
-            $footerLinks[] = ['label' => 'Cabang', 'href' => '#cabang'];
+            $footerLinks[] = ['label' => __('Branches'), 'href' => '#cabang'];
         }
         if (! $isRetail) {
-            $footerLinks[] = ['label' => 'Cek Status', 'href' => route('client.repair.status')];
+            $footerLinks[] = ['label' => __('Check Status'), 'href' => route('client.repair.status')];
         }
-        $footerLinks[] = ['label' => 'Login Staf', 'href' => url('/admin')];
+        $footerLinks[] = ['label' => __('Staff Login'), 'href' => url('/admin')];
 
         $primaryCta = null;
         if (! $isRetail) {
             $primaryCta = [
-                'label' => 'Cek Status Servis',
+                'label' => __('Check Repair Status'),
                 'href' => route('client.repair.status'),
                 'external' => false,
                 'icon' => 'search',
             ];
         } elseif ($waUrl) {
             $primaryCta = [
-                'label' => 'Pesan via WhatsApp',
+                'label' => __('Order via WhatsApp'),
                 'href' => $waUrl,
                 'external' => true,
                 'icon' => null,
             ];
         } elseif ($hasCatalog) {
             $primaryCta = [
-                'label' => 'Lihat Katalog',
+                'label' => __('View Catalog'),
                 'href' => '#katalog',
                 'external' => false,
                 'icon' => null,
@@ -357,38 +364,38 @@ class TenantLandingPageService
     ): array {
         if ($isRetail) {
             $primaryCta = [
-                'label' => $hasCatalog ? 'Lihat Katalog Produk' : 'Lihat Lokasi Cabang',
+                'label' => $hasCatalog ? __('View Product Catalog') : __('View Branch Locations'),
                 'href' => $hasCatalog ? '#katalog' : '#cabang',
                 'external' => false,
                 'icon' => 'bag',
             ];
             $secondaryCta = $waUrl
-                ? ['label' => 'Pesan via WhatsApp', 'href' => $waUrl, 'external' => true, 'icon' => 'whatsapp']
-                : ($hasBranches && $hasCatalog ? ['label' => 'Lihat Lokasi Cabang', 'href' => '#cabang', 'external' => false, 'icon' => null] : null);
+                ? ['label' => __('Order via WhatsApp'), 'href' => $waUrl, 'external' => true, 'icon' => 'whatsapp']
+                : ($hasBranches && $hasCatalog ? ['label' => __('View Branch Locations'), 'href' => '#cabang', 'external' => false, 'icon' => null] : null);
 
             $stats = [
-                ['label' => 'Cabang Aktif', 'value' => (string) max(1, $branchCount), 'subtext' => 'Siap melayani', 'accent' => 'primary'],
-                ['label' => 'Produk Tersedia', 'value' => $totalProductsCount > 0 ? $totalProductsCount . '+' : 'Lengkap', 'subtext' => 'Katalog terupdate', 'accent' => 'neutral'],
-                ['label' => 'Kategori', 'value' => $categoryCount > 0 ? (string) $categoryCount : 'Beragam', 'subtext' => 'Pilihan produk', 'accent' => 'emerald'],
+                ['label' => __('Active Branches'), 'value' => (string) max(1, $branchCount), 'subtext' => __('Ready to serve'), 'accent' => 'primary'],
+                ['label' => __('Available Products'), 'value' => $totalProductsCount > 0 ? $totalProductsCount.'+' : __('Complete'), 'subtext' => __('Updated catalog'), 'accent' => 'neutral'],
+                ['label' => __('Categories'), 'value' => $categoryCount > 0 ? (string) $categoryCount : __('Diverse'), 'subtext' => __('Product choices'), 'accent' => 'emerald'],
             ];
 
             $guideCard = [
                 'icon' => 'bag',
-                'title' => 'Cara Pesan & Belanja',
-                'subtitle' => 'Belanja cepat langsung dari toko kami',
-                'badge' => 'Cepat',
+                'title' => __('How to Order & Shop'),
+                'subtitle' => __('Fast shopping directly from our store'),
+                'badge' => __('Fast'),
                 'steps' => [
-                    ['title' => 'Pilih Produk di Katalog', 'description' => 'Cek daftar produk terbaru, estimasi harga, dan status ketersediaan stok.'],
-                    ['title' => 'Hubungi Admin atau Kunjungi Cabang', 'description' => 'Konfirmasi pesanan dan varian pilihan melalui WhatsApp atau datang langsung.'],
-                    ['title' => 'Transaksi Cepat & Terjamin', 'description' => 'Pesanan diproses cepat dengan nota transaksi yang rapi dan transparan.'],
+                    ['title' => __('Pick Products from Catalog'), 'description' => __('Check the latest product list, price estimates, and stock availability.')],
+                    ['title' => __('Contact Admin or Visit a Branch'), 'description' => __('Confirm your order and preferred variant via WhatsApp or visit us in person.')],
+                    ['title' => __('Fast & Reliable Checkout'), 'description' => __('Orders are processed quickly with a clean and transparent transaction receipt.')],
                 ],
                 'cta' => $waUrl
-                    ? ['label' => 'Pesan Sekarang via WhatsApp', 'href' => $waUrl, 'external' => true]
-                    : ['label' => $hasBranches ? 'Lihat Lokasi Cabang' : 'Jelajahi Katalog Produk', 'href' => $hasBranches ? '#cabang' : '#katalog', 'external' => false],
+                    ? ['label' => __('Order Now via WhatsApp'), 'href' => $waUrl, 'external' => true]
+                    : ['label' => $hasBranches ? __('View Branch Locations') : __('Explore Product Catalog'), 'href' => $hasBranches ? '#cabang' : '#katalog', 'external' => false],
             ];
 
             return [
-                'badge' => 'Toko Resmi & Katalog Produk',
+                'badge' => __('Official Store & Product Catalog'),
                 'primary_cta' => $primaryCta,
                 'secondary_cta' => $secondaryCta,
                 'stats' => $stats,
@@ -397,35 +404,35 @@ class TenantLandingPageService
         }
 
         $secondaryCta = $waUrl
-            ? ['label' => 'Konsultasi WhatsApp', 'href' => $waUrl, 'external' => true, 'icon' => 'whatsapp']
-            : ($hasBranches ? ['label' => 'Lihat Lokasi Cabang', 'href' => '#cabang', 'external' => false, 'icon' => null] : null);
+            ? ['label' => __('WhatsApp Consultation'), 'href' => $waUrl, 'external' => true, 'icon' => 'whatsapp']
+            : ($hasBranches ? ['label' => __('View Branch Locations'), 'href' => '#cabang', 'external' => false, 'icon' => null] : null);
 
         return [
-            'badge' => 'Pusat Layanan Servis & Toko Resmi',
+            'badge' => __('Official Service Center & Store'),
             'primary_cta' => [
-                'label' => 'Lacak Status Servis',
+                'label' => __('Track Repair Status'),
                 'href' => route('client.repair.status'),
                 'external' => false,
                 'icon' => 'search',
             ],
             'secondary_cta' => $secondaryCta,
             'stats' => [
-                ['label' => 'Cabang Aktif', 'value' => (string) max(1, $branchCount), 'subtext' => 'Siap melayani', 'accent' => 'primary'],
-                ['label' => 'Merek Didukung', 'value' => $brandCount > 0 ? $brandCount . '+' : 'Multi', 'subtext' => 'Multi perangkat', 'accent' => 'neutral'],
-                ['label' => 'Transparansi', 'value' => '100%', 'subtext' => 'Tracking online', 'accent' => 'emerald'],
+                ['label' => __('Active Branches'), 'value' => (string) max(1, $branchCount), 'subtext' => __('Ready to serve'), 'accent' => 'primary'],
+                ['label' => __('Supported Brands'), 'value' => $brandCount > 0 ? $brandCount.'+' : __('Multi'), 'subtext' => __('Multi-device'), 'accent' => 'neutral'],
+                ['label' => __('Transparency'), 'value' => '100%', 'subtext' => __('Online tracking'), 'accent' => 'emerald'],
             ],
             'guide_card' => [
                 'icon' => 'shield',
-                'title' => 'Cek Status Perbaikan',
-                'subtitle' => 'Pantau unit Anda langsung dari rumah',
-                'badge' => 'Real-Time',
+                'title' => __('Check Repair Status'),
+                'subtitle' => __('Monitor your device right from home'),
+                'badge' => __('Real-Time'),
                 'steps' => [
-                    ['title' => 'Penerimaan & Dokumentasi Unit', 'description' => 'Perangkat dicatat lengkap dengan kondisi awal dan kode tiket resmi.'],
-                    ['title' => 'Diagnosa, Estimasi & Pengerjaan', 'description' => 'Rincian biaya dan progres teknisi diperbarui transparan pada tiket Anda.'],
-                    ['title' => 'Quality Control & Siap Diambil', 'description' => 'Unit dicek ulang sebelum diserahkan bersama nota garansi resmi.'],
+                    ['title' => __('Device Intake & Documentation'), 'description' => __('Devices are thoroughly logged with initial condition notes and an official ticket code.')],
+                    ['title' => __('Diagnosis, Estimate & Repair'), 'description' => __('Cost breakdowns and technician progress are updated transparently on your ticket.')],
+                    ['title' => __('Quality Control & Ready for Pickup'), 'description' => __('Units are double-checked before handover together with an official warranty receipt.')],
                 ],
                 'cta' => [
-                    'label' => 'Masukkan Kode Nota / No. HP',
+                    'label' => __('Enter Ticket Code / Phone No.'),
                     'href' => route('client.repair.status'),
                     'external' => false,
                 ],
@@ -439,35 +446,35 @@ class TenantLandingPageService
             ? [
                 [
                     'icon' => 'check-badge',
-                    'title' => 'Produk Terjamin & Berkualitas',
-                    'description' => 'Setiap produk dipilih dengan teliti dan selalu terjaga kualitasnya demi kepuasan pelanggan.',
+                    'title' => __('Guaranteed Quality Products'),
+                    'description' => __('Every product is carefully curated and maintained at high quality for customer satisfaction.'),
                 ],
                 [
                     'icon' => 'box',
-                    'title' => 'Stok & Harga Transparan',
-                    'description' => 'Informasi harga dan ketersediaan stok selalu diperbarui langsung dari katalog sistem toko kami.',
+                    'title' => __('Transparent Stock & Pricing'),
+                    'description' => __('Pricing and stock availability are continuously updated directly from our store catalog system.'),
                 ],
                 [
                     'icon' => 'clock',
-                    'title' => 'Respon & Pelayanan Cepat',
-                    'description' => 'Pemesanan mudah lewat WhatsApp atau langsung di cabang terdekat dengan pelayanan yang sigap.',
+                    'title' => __('Fast Response & Service'),
+                    'description' => __('Easy ordering via WhatsApp or directly at our nearest branch with prompt assistance.'),
                 ],
             ]
             : [
                 [
                     'icon' => 'wrench',
-                    'title' => 'Diagnosa Jujur & Transparan',
-                    'description' => 'Setiap pengecekan disertai informasi kendala dan rincian biaya yang jelas sebelum pengerjaan dilanjutkan.',
+                    'title' => __('Honest & Transparent Diagnosis'),
+                    'description' => __('Every inspection includes clear issue details and upfront cost breakdown before work proceeds.'),
                 ],
                 [
                     'icon' => 'clock',
-                    'title' => 'Tracking Progres Online',
-                    'description' => 'Tidak perlu bolak-balik bertanya — pantau status pengerjaan, foto dokumentasi, dan total tagihan langsung via web.',
+                    'title' => __('Online Progress Tracking'),
+                    'description' => __('No need to keep asking — track work status, photo documentation, and total bill directly on the web.'),
                 ],
                 [
                     'icon' => 'check-badge',
-                    'title' => 'Garansi Resmi & Tercatat',
-                    'description' => 'Setiap perbaikan dan penggantian sparepart dilengkapi garansi tercatat pada nota untuk ketenangan Anda.',
+                    'title' => __('Official Recorded Warranty'),
+                    'description' => __('Every repair and spare part replacement comes with a recorded warranty on your receipt for peace of mind.'),
                 ],
             ];
 
@@ -475,7 +482,7 @@ class TenantLandingPageService
         $primaryItems = ($isRetail ? $categories : $deviceTypes)->pluck('name')->all();
         if (! empty($primaryItems)) {
             $groups[] = [
-                'title' => $isRetail ? 'Kategori Produk Tersedia' : 'Jenis Perangkat yang Ditangani',
+                'title' => $isRetail ? __('Available Product Categories') : __('Device Types We Service'),
                 'style' => 'primary',
                 'icon' => $isRetail ? 'tag' : 'device',
                 'items' => $primaryItems,
@@ -485,7 +492,7 @@ class TenantLandingPageService
         $brandItems = $brands->pluck('name')->all();
         if (! empty($brandItems)) {
             $groups[] = [
-                'title' => $isRetail ? 'Merek & Brand Tersedia' : 'Merek yang Kami Tangani',
+                'title' => $isRetail ? __('Available Brands') : __('Brands We Service'),
                 'style' => 'neutral',
                 'icon' => null,
                 'items' => $brandItems,
@@ -493,11 +500,11 @@ class TenantLandingPageService
         }
 
         return [
-            'badge' => $isRetail ? 'Keunggulan Toko' : 'Keunggulan & Spesialisasi',
-            'title' => $isRetail ? 'Belanja Praktis, Cepat & Terpercaya' : 'Penanganan Cepat untuk Berbagai Perangkat',
+            'badge' => $isRetail ? __('Why Choose Us') : __('Highlights & Specializations'),
+            'title' => $isRetail ? __('Convenient, Fast & Trusted Shopping') : __('Fast Service for All Kinds of Devices'),
             'subtitle' => $isRetail
-                ? 'Menyediakan produk pilihan berkualitas dengan harga transparan, stok terupdate, dan pelayanan ramah.'
-                : 'Didukung teknisi berpengalaman, sparepart berkualitas, dan sistem pelacakan yang memudahkan Anda.',
+                ? __('Offering curated quality products with transparent pricing, up-to-date stock, and friendly service.')
+                : __('Backed by experienced technicians, quality spare parts, and a tracking system built for your convenience.'),
             'promises' => $promises,
             'groups' => $groups,
         ];
@@ -507,26 +514,26 @@ class TenantLandingPageService
     {
         if ($isRetail) {
             $primaryCta = $waUrl
-                ? ['label' => 'Pesan via WhatsApp', 'href' => $waUrl, 'external' => true]
-                : ($hasCatalog ? ['label' => 'Lihat Katalog Produk', 'href' => '#katalog', 'external' => false] : null);
+                ? ['label' => __('Order via WhatsApp'), 'href' => $waUrl, 'external' => true]
+                : ($hasCatalog ? ['label' => __('View Product Catalog'), 'href' => '#katalog', 'external' => false] : null);
 
             $secondaryCta = ($waUrl && $hasCatalog)
-                ? ['label' => 'Lihat Katalog Produk', 'href' => '#katalog', 'external' => false]
+                ? ['label' => __('View Product Catalog'), 'href' => '#katalog', 'external' => false]
                 : null;
 
             return [
-                'title' => "Ingin Pesan Produk dari {$brandName}?",
-                'description' => 'Hubungi admin kami melalui WhatsApp untuk cek stok terbaru dan pemesanan cepat, atau kunjungi cabang terdekat kami.',
+                'title' => __('Ready to Order from :brand?', ['brand' => $brandName]),
+                'description' => __('Contact our admin via WhatsApp to check the latest stock and place a quick order, or visit our nearest branch.'),
                 'primary_cta' => $primaryCta,
                 'secondary_cta' => $secondaryCta,
             ];
         }
 
         return [
-            'title' => "Sedang Menyervis Perangkat di {$brandName}?",
-            'description' => 'Cek status pengerjaan, dokumentasi foto, dan rincian biaya unit Anda secara langsung melalui halaman pelacakan resmi kami.',
-            'primary_cta' => ['label' => 'Cek Status Servis Sekarang', 'href' => route('client.repair.status'), 'external' => false],
-            'secondary_cta' => $waUrl ? ['label' => 'Hubungi Admin via WhatsApp', 'href' => $waUrl, 'external' => true] : null,
+            'title' => __('Have a Device in Repair at :brand?', ['brand' => $brandName]),
+            'description' => __('Check repair status, photo documentation, and your device cost breakdown directly through our official tracking page.'),
+            'primary_cta' => ['label' => __('Check Repair Status Now'), 'href' => route('client.repair.status'), 'external' => false],
+            'secondary_cta' => $waUrl ? ['label' => __('Contact Admin via WhatsApp'), 'href' => $waUrl, 'external' => true] : null,
         ];
     }
 
@@ -550,7 +557,7 @@ class TenantLandingPageService
             return null;
         }
 
-        return 'https://wa.me/' . $number . '?text=' . rawurlencode($message);
+        return 'https://wa.me/'.$number.'?text='.rawurlencode($message);
     }
 
     private function resolveProductImageUrl(?string $path): ?string

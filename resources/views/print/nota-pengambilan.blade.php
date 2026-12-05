@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nota Pengambilan - {{ $repair->code }}</title>
+    <title>{{ __('Pickup Note') }} - {{ $repair->code }}</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -90,49 +90,49 @@
 <body onload="window.print()">
     <div class="container">
         <div class="no-print" style="margin-bottom: 20px;">
-            <button onclick="window.print()" style="padding: 10px 20px; cursor: pointer; background: {{ $primaryColor }}; color: #fff; border: none; border-radius: 4px; font-weight: bold;">Cetak Nota</button>
+            <button onclick="window.print()" style="padding: 10px 20px; cursor: pointer; background: {{ $primaryColor }}; color: #fff; border: none; border-radius: 4px; font-weight: bold;">{{ __('Print Note') }}</button>
         </div>
 
         <div class="header">
             @if ($brandLogoUrl)
                 <img src="{{ $brandLogoUrl }}" alt="{{ settingTenant('brand_name', 'Logo') }}" style="max-height: 52px; max-width: 180px; object-fit: contain; margin-bottom: 6px;">
             @endif
-            <h1>NOTA PENGAMBILAN & GARANSI</h1>
+            <h1>{{ __('Pickup & Warranty Note') }}</h1>
             <p>{{ $repair->branch?->name ?? settingTenant('brand_name', 'Cabang Utama') }}</p>
         </div>
 
         <div class="row">
             <div class="col">
-                <strong>Data Klien:</strong><br>
-                Nama: {{ $repair->client?->name }}<br>
-                Telepon/WA: {{ $repair->client?->phone ?? $repair->client?->whatsapp }}<br>
-                Alamat: {{ $repair->client?->address ?? '-' }}
+                <strong>{{ __('Client Information') }}:</strong><br>
+                {{ __('Name') }}: {{ $repair->client?->name }}<br>
+                {{ __('Phone/WA') }}: {{ $repair->client?->phone ?? $repair->client?->whatsapp }}<br>
+                {{ __('Address') }}: {{ $repair->client?->address ?? '-' }}
             </div>
             <div class="col">
-                <strong>Data Reparasi:</strong><br>
-                Kode: <strong>{{ $repair->code }}</strong><br>
-                Tanggal Diterima: {{ $repair->created_at->format('d/m/Y H:i') }}<br>
-                Diterima Oleh: {{ $repair->receivedBy?->name ?? '-' }}<br>
-                Status: {{ $repair->status->getLabel() ?? $repair->status }}
+                <strong>{{ __('Repair Information') }}:</strong><br>
+                {{ __('Code') }}: <strong>{{ $repair->code }}</strong><br>
+                {{ __('Received Date') }}: {{ $repair->created_at->format('d/m/Y H:i') }}<br>
+                {{ __('Received By') }}: {{ $repair->receivedBy?->name ?? '-' }}<br>
+                {{ __('Status') }}: {{ $repair->status->getLabel() ?? $repair->status }}
             </div>
         </div>
 
-        <strong>Detail Perangkat:</strong>
+        <strong>{{ __('Device Details') }}:</strong>
         <table>
             <thead>
                 <tr>
-                    <th>No</th>
-                    <th>Perangkat</th>
-                    <th>Serial Number</th>
-                    <th>Kelengkapan</th>
-                    <th>Keluhan</th>
+                    <th>{{ __('No.') }}</th>
+                    <th>{{ __('Device') }}</th>
+                    <th>{{ __('Serial Number') }}</th>
+                    <th>{{ __('Accessories') }}</th>
+                    <th>{{ __('Complaint') }}</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach($repair->repairDevices as $index => $device)
                 <tr>
                     <td>{{ $index + 1 }}</td>
-                    <td>{{ $device->deviceType?->name ?? 'Perangkat' }}</td>
+                    <td>{{ $device->deviceType?->name ?? __('Device') }}</td>
                     <td>{{ $device->serial_number ?? '-' }}</td>
                     <td>{{ $device->accessories ?? '-' }}</td>
                     <td>{{ $device->complaint ?? '-' }}</td>
@@ -143,25 +143,25 @@
 
         @if($repair->notes)
         <div style="margin-bottom: 20px;">
-            <strong>Catatan Tambahan:</strong><br>
+            <strong>{{ __('Additional Notes') }}:</strong><br>
             {{ $repair->notes }}
         </div>
         @endif
 
         <div class="notes">
-            <strong>SYARAT DAN KETENTUAN (GARANSI & PENGAMBILAN):</strong>
+            <strong>{{ __('TERMS AND CONDITIONS (WARRANTY & PICKUP)') }}:</strong>
             <div style="margin-top: 5px; line-height: 1.4; white-space: pre-line;">{{ settingTenant('repair_terms_and_conditions', "1. Nota ini adalah bukti sah pengambilan perangkat. Harap dibawa saat mengambil perangkat.\n2. Garansi berlaku sesuai dengan kesepakatan jenis perbaikan dan tidak berlaku untuk kerusakan akibat kelalaian pengguna (jatuh, kena air, dll).\n3. Perangkat yang tidak diambil lebih dari " . settingTenant('repair_uncollected_days_limit', 30) . " hari sejak pemberitahuan selesai, di luar tanggung jawab kami.\n4. Segel garansi yang rusak atau robek akan membatalkan garansi.") }}</div>
         </div>
 
         <div class="footer">
             <div class="signature">
-                Hormat Kami,<br>
-                (Penerima/Teknisi)
+                {{ __('Sincerely,') }}<br>
+                ({{ __('Receiver / Technician') }})
                 <div>{{ $repair->receivedBy?->name ?? '.......................' }}</div>
             </div>
             <div class="signature">
-                Klien,<br>
-                (Pemilik Perangkat)
+                {{ __('Client,') }}<br>
+                ({{ __('Device Owner') }})
                 <div>{{ $repair->client?->name ?? '.......................' }}</div>
             </div>
         </div>
