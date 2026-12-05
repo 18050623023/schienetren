@@ -75,6 +75,8 @@ class TenantPanelProvider extends PanelProvider
             ->assets([
                 // Css::make('component', resource_path('/css/component.css')),
                 Js::make('geofence-map', resource_path('/js/geofence-map.js')),
+                Js::make('html5-qrcode', resource_path('/js/html5-qrcode.min.js')),
+                Js::make('qr-scanner', resource_path('/js/qr-scanner.js')),
             ])
             // ->viteTheme('resources/css/app.css')
             // ->viteTheme('resources/css/filament/tenant/theme.css')
@@ -87,6 +89,10 @@ class TenantPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::STYLES_AFTER,
                 fn (): string => Blade::render('@vite([\'resources/css/app.css\'])'),
+            )
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn (): string => Blade::render('<x-qr-scanner-modal />'),
             )
             ->discoverResources(in: app_path('Filament/Tenant/Resources'), for: 'App\Filament\Tenant\Resources')
             ->discoverPages(in: app_path('Filament/Tenant/Pages'), for: 'App\Filament\Tenant\Pages')

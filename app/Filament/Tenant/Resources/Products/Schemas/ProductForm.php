@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\Products\Schemas;
 
+use App\Filament\Actions\QrScannerAction;
 use App\Models\Tenant\Category;
 use App\Services\DatabaseService;
 use Closure;
@@ -28,6 +29,7 @@ class ProductForm
 
                     ->label('Product Code')
                     ->unique('products', 'code')
+                    ->suffixAction(QrScannerAction::make())
                     ->required(),
                 Select::make('type')
                     ->searchable()
@@ -198,6 +200,7 @@ class ProductForm
                                     ->hidden(fn (callable $get) => $get('../../has_variant') === false),
                                 TextInput::make('sku')
                                     ->label('SKU')
+                                    ->suffixAction(QrScannerAction::make())
                                     ->rule(function ($get) {
                                         return function (string $attribute, $value, Closure $fail) use ($get) {
 
