@@ -17,7 +17,7 @@ class DailyOperationsWidget extends BaseWidget
     public static function canView(): bool
     {
         $user = Auth::user();
-        if (!$user) {
+        if (! $user) {
             return false;
         }
 
@@ -55,24 +55,24 @@ class DailyOperationsWidget extends BaseWidget
         $sudahDiambilHariIni = (clone $repairQuery)->whereNotNull('delivered_at')->whereDate('delivered_at', Carbon::today())->count();
 
         return [
-            Stat::make('Total Barang Terjual', number_format($totalBarangTerjual, 0, ',', '.') . ' Item')
-                ->description('Hari ini: +' . number_format($barangTerjualHariIni, 0, ',', '.') . ' item')
+            Stat::make(__('Total Items Sold'), __(':count Items', ['count' => number_format($totalBarangTerjual, 0, ',', '.')]))
+                ->description(__('Today: +:count items', ['count' => number_format($barangTerjualHariIni, 0, ',', '.')]))
                 ->descriptionIcon('heroicon-m-shopping-bag')
                 ->color('success'),
-            Stat::make('Servis Masuk Hari Ini', $servisMasukHariIni)
-                ->description('Unit diterima hari ini')
+            Stat::make(__('Incoming Repairs Today'), $servisMasukHariIni)
+                ->description(__('Units received today'))
                 ->descriptionIcon('heroicon-m-inbox-arrow-down')
                 ->color('primary'),
-            Stat::make('Pengerjaan Hari Ini', $pengerjaanHariIni)
-                ->description('Unit dalam proses servis')
+            Stat::make(__('In Service Today'), $pengerjaanHariIni)
+                ->description(__('Units currently being repaired'))
                 ->descriptionIcon('heroicon-m-wrench')
                 ->color('warning'),
-            Stat::make('Bisa Diambil', $bisaDiambilHariIni)
-                ->description('Siap diserahkan ke pelanggan')
+            Stat::make(__('Ready for Pickup'), $bisaDiambilHariIni)
+                ->description(__('Ready to hand over to customer'))
                 ->descriptionIcon('heroicon-m-check-circle')
                 ->color('info'),
-            Stat::make('Sudah Diambil Hari Ini', $sudahDiambilHariIni)
-                ->description('Unit diserahkan hari ini')
+            Stat::make(__('Picked Up Today'), $sudahDiambilHariIni)
+                ->description(__('Units delivered today'))
                 ->descriptionIcon('heroicon-m-arrow-up-tray')
                 ->color('success'),
         ];

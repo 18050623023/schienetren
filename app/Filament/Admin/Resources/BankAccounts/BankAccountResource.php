@@ -20,10 +20,22 @@ class BankAccountResource extends Resource
     protected static ?string $model = BankAccount::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCreditCard;
+
     protected static string|UnitEnum|null $navigationGroup = 'Settings';
+
     protected static ?int $navigationSort = 4;
 
     protected static ?string $recordTitleAttribute = 'bank_name';
+
+    public static function getModelLabel(): string
+    {
+        return __('Bank Account');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Bank Accounts');
+    }
 
     public static function form(Schema $schema): Schema
     {

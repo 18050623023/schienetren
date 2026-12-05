@@ -25,6 +25,7 @@ class LeaveRequestForm
         return $schema
             ->components([
                 Select::make('employee_id')
+                    ->label('Employee')
                     ->relationship('employee', 'id')
                     ->getOptionLabelFromRecordUsing(fn ($record) => $record->user->name)
                     ->default(Auth::user()->employees?->id)
@@ -33,18 +34,20 @@ class LeaveRequestForm
                     ->dehydrated()
                     ->live(),
                 Textarea::make('notes')
-                    ->label('Reason Reject')
+                    ->label('Rejection Reason')
                     ->disabled(fn () => ! Auth::user()->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin']))),
-                Section::make('Informasi Cuti')
+                Section::make(__('Leave Information'))
                     ->columnSpan(2)
                     ->columns(2)
                     ->schema([
 
                         Select::make('leave_type_id')
+                            ->label('Leave Type')
                             ->relationship('leaveType', 'name')
                             ->required()
                             ->live(),
                         TextInput::make('total_days')
+                            ->label('Total Days')
                             ->numeric()
                             ->required()
                             ->minValue(0.5)
@@ -70,6 +73,7 @@ class LeaveRequestForm
                                 // }
                             }),
                         DatePicker::make('start_date')
+                            ->label('Start Date')
                             ->required()
                             ->live()
                             ->minDate(Carbon::today())
@@ -83,6 +87,7 @@ class LeaveRequestForm
                                 }
                             }),
                         DatePicker::make('end_date')
+                            ->label('End Date')
                             ->required()
                             ->live()
                             ->disabled(fn (Get $get) => blank($get('employee_id')) || blank($get('leave_type_id')))
@@ -93,7 +98,7 @@ class LeaveRequestForm
                                 $startDate = $get('start_date');
 
                                 // 1. Validasi awal (Early Return) jika input penting belum diisi
-                                if (!$leaveTypeId || !$startDate) {
+                                if (! $leaveTypeId || ! $startDate) {
                                     return null;
                                 }
 
@@ -101,7 +106,7 @@ class LeaveRequestForm
                                 $leaveType = LeaveType::find($leaveTypeId);
 
                                 // 3. Pastikan data ditemukan untuk mencegah error
-                                if (!$leaveType) {
+                                if (! $leaveType) {
                                     return null;
                                 }
 
@@ -122,11 +127,12 @@ class LeaveRequestForm
                                 }
                             }),
                         Textarea::make('reason')
+                            ->label('Reason')
                             ->required()
                             ->columnSpan(2),
                     ]),
                 FileUpload::make('attachments')
-                    ->label('File Bukti')
+                    ->label('Supporting Documents')
                     ->multiple()
                     ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'application/pdf'])
                     ->maxSize(5120)

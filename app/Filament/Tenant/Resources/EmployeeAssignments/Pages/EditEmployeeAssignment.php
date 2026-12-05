@@ -1,12 +1,12 @@
 <?php
 
 namespace App\Filament\Tenant\Resources\EmployeeAssignments\Pages;
-use Filament\Actions\RestoreAction;
-use Filament\Actions\ForceDeleteAction;
 
 use App\Filament\Tenant\Resources\EmployeeAssignments\EmployeeAssignmentResource;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
+use Filament\Actions\ForceDeleteAction;
+use Filament\Actions\RestoreAction;
 use Filament\Resources\Pages\EditRecord;
 
 class EditEmployeeAssignment extends EditRecord
@@ -17,7 +17,7 @@ class EditEmployeeAssignment extends EditRecord
     {
         return [
             Action::make('cancelEdit')
-                ->label('Cancel Edit')
+                ->label(__('Cancel Edit'))
                 ->color('gray')
                 ->icon('heroicon-o-x-circle')
                 ->action(fn () => redirect($this->getResource()::getUrl('view', ['record' => $this->record]))),

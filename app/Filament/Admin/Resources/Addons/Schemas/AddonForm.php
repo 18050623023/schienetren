@@ -16,17 +16,21 @@ class AddonForm
         return $schema
             ->components([
                 TextInput::make('name')
+                    ->label('Name')
                     ->required(),
                 TextInput::make('code')
+                    ->label('Code')
                     ->required(),
                 TextInput::make('price')
+                    ->label('Price')
                     ->required()
                     ->numeric()
                     ->default(0.0)
                     ->prefix('Rp'),
-                TimeConversionService::makeDurationGrid('duration_in_days', 'Durasi'),
-                TimeConversionService::makeDurationGrid('grace_period_days', 'Masa Tenggang'),
+                TimeConversionService::makeDurationGrid('duration_in_days', 'Duration'),
+                TimeConversionService::makeDurationGrid('grace_period_days', 'Grace Period'),
                 Toggle::make('is_active')
+                    ->label('Active')
                     ->required(),
                 Repeater::make('addonFeatures')
                     ->relationship()
@@ -39,7 +43,7 @@ class AddonForm
                             ->disableOptionsWhenSelectedInSiblingRepeaterItems(),
                         TextInput::make('value')
                             ->label('Value / Limit')
-                            ->placeholder('e.g. 10, unlimited')
+                            ->placeholder(__('e.g. 10, unlimited'))
                             ->required(),
                     ])
                     ->columns(2)

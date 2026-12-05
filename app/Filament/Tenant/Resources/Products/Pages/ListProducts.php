@@ -17,12 +17,12 @@ class ListProducts extends ListRecords
     {
         return [
             Action::make('categories')
-                ->label('Manage Categories')
+                ->label(__('Manage Categories'))
                 ->icon('heroicon-o-chart-bar')
                 ->url(CategoryResource::getUrl()),
 
             Action::make('units')
-                ->label('Manage Units')
+                ->label(__('Manage Units'))
                 ->icon('heroicon-o-chart-bar')
                 ->url(UnitResource::getUrl()),
             CreateAction::make(),

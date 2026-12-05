@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\Branches;
 
+use App\Enums\TenantFeature;
 use App\Filament\Tenant\Resources\Branches\Pages\CreateBranch;
 use App\Filament\Tenant\Resources\Branches\Pages\EditBranch;
 use App\Filament\Tenant\Resources\Branches\Pages\ListBranches;
@@ -9,12 +10,14 @@ use App\Filament\Tenant\Resources\Branches\Schemas\BranchForm;
 use App\Filament\Tenant\Resources\Branches\Tables\BranchesTable;
 use App\Models\Tenant\Branch;
 use BackedEnum;
-use UnitEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Facades\Auth;
+use UnitEnum;
 
 class BranchResource extends Resource
 {
@@ -23,7 +26,18 @@ class BranchResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     protected static ?string $recordTitleAttribute = 'Branch Management';
+
     protected static string|UnitEnum|null $navigationGroup = 'Master Data';
+
+    public static function getModelLabel(): string
+    {
+        return __('Branch');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Branches');
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -51,28 +65,25 @@ class BranchResource extends Resource
         ];
     }
 
-
-
     public static function canAccess(): bool
     {
         // return (bool) data_get(tenant()->features, 'client', false);
 
-
-
-        if (!tenant()->hasFeatureCode(\App\Enums\TenantFeature::MAX_BRANCH)) {
+        if (! tenant()->hasFeatureCode(TenantFeature::MAX_BRANCH)) {
             return false; // tenant tidak punya fitur → blokir resource
         }
+
         // Biarkan policy bekerja
         return Auth::user()?->can('viewAny:branch');
         // dd(tenant()->features);
         // return true;
     }
 
-    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
             ->withoutGlobalScopes([
-                \Illuminate\Database\Eloquent\SoftDeletingScope::class,
+                SoftDeletingScope::class,
             ]);
     }
 }

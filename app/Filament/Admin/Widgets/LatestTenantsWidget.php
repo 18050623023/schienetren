@@ -7,11 +7,15 @@ use Filament\Actions\Action;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget as BaseWidget;
-use Illuminate\Database\Eloquent\Builder;
 
 class LatestTenantsWidget extends BaseWidget
 {
     protected static ?int $sort = 4;
+
+    protected function getTableHeading(): ?string
+    {
+        return __('Latest Tenants');
+    }
 
     // protected int | string | array $columnSpan = 'full';
 
@@ -41,9 +45,9 @@ class LatestTenantsWidget extends BaseWidget
 
             ->headerActions([
                 Action::make('view_all')
-                    ->label('Lihat Semua')
-                    ->url(fn(): string => route('filament.admin.resources.tenants.index'))
-                    ->icon('heroicon-m-arrow-right')
+                    ->label(__('View All'))
+                    ->url(fn (): string => route('filament.admin.resources.tenants.index'))
+                    ->icon('heroicon-m-arrow-right'),
             ])
             ->paginated(false);
     }

@@ -2,15 +2,18 @@
 
 namespace App\Filament\Portal\Resources\Businesses\Tables;
 
+use App\Enums\TenantFeature;
 use App\Models\Tenant;
+use App\Models\User;
+use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
-use Filament\Tables\Table;
+use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
-use Filament\Actions\Action;
-use Filament\Actions\DeleteAction;
+use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
 
 class BusinessesTable
@@ -20,12 +23,12 @@ class BusinessesTable
         return $table
             ->columns([
                 TextColumn::make('business_name')
-                    ->label('Nama Bisnis')
+                    ->label('Business Name')
                     ->searchable(),
                 TextColumn::make('store_mode')
-                    ->label('Mode Toko')
+                    ->label('Store Mode')
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => $state === 'retail' ? 'Retail' : 'Service')
+                    ->formatStateUsing(fn (?string $state): string => $state === 'retail' ? __('Retail') : __('Service'))
                     ->color(fn (?string $state): string => $state === 'retail' ? 'info' : 'warning')
                     ->sortable(),
                 TextColumn::make('domain.domain')
@@ -35,27 +38,27 @@ class BusinessesTable
                     ->updateStateUsing(function ($record, $state) {
                         if ($state) {
                             $user = Auth::user();
-                            if (!\App\Models\User::isBypassSubscriptionUser($user)) {
+                            if (! User::isBypassSubscriptionUser($user)) {
                                 $activeSubscription = $user->getActiveSubscription();
 
-                                if (!$activeSubscription) {
-                                    \Filament\Notifications\Notification::make()
-                                        ->title('Gagal mengaktifkan')
-                                        ->body('Anda tidak memiliki langganan aktif.')
+                                if (! $activeSubscription) {
+                                    Notification::make()
+                                        ->title(__('Activation failed'))
+                                        ->body(__('You do not have an active subscription.'))
                                         ->danger()
                                         ->send();
 
                                     return $record->is_active;
                                 }
 
-                                $maxTenants = $activeSubscription->plan->getFeatureValue(\App\Enums\TenantFeature::TENANT) ?? 0;
+                                $maxTenants = $activeSubscription->plan->getFeatureValue(TenantFeature::TENANT) ?? 0;
 
                                 $activeCount = $user->tenants()->where('is_active', true)->count();
 
                                 if ($activeCount >= $maxTenants) {
-                                    \Filament\Notifications\Notification::make()
-                                        ->title('Batas Kuota Tercapai')
-                                        ->body('Anda telah mencapai batas maksimal bisnis yang dapat diaktifkan sesuai paket berlangganan.')
+                                    Notification::make()
+                                        ->title(__('Quota Limit Reached'))
+                                        ->body(__('You have reached the maximum number of active businesses allowed by your subscription plan.'))
                                         ->danger()
                                         ->send();
 
@@ -66,8 +69,8 @@ class BusinessesTable
 
                         $record->update(['is_active' => $state]);
 
-                        \Filament\Notifications\Notification::make()
-                            ->title('Status berhasil diubah')
+                        Notification::make()
+                            ->title(__('Status updated successfully'))
                             ->success()
                             ->send();
 
@@ -79,10 +82,10 @@ class BusinessesTable
             ])
             ->recordActions([
                 Action::make('login_to_business')
-                    ->label('Masuk ke Toko')
+                    ->label(__('Open Store'))
                     ->icon('heroicon-o-arrow-right-on-rectangle')
                     ->color('primary')
-                    ->url(fn(Tenant $record) => $record->domain?->domain ? (request()->getScheme() . '://' . $record->domain->domain . '/admin') : null)
+                    ->url(fn (Tenant $record) => $record->domain?->domain ? (request()->getScheme().'://'.$record->domain->domain.'/admin') : null)
                     ->openUrlInNewTab(),
                 EditAction::make(),
                 DeleteAction::make(),

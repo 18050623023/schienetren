@@ -12,8 +12,10 @@ class PermissionForm
         return $schema
             ->components([
                 TextInput::make('name')
+                    ->label('Permission Name')
                     ->required(),
                 TextInput::make('guard_name')
+                    ->label('Guard Name')
                     ->required(),
             ]);
     }

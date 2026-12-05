@@ -20,16 +20,16 @@ class CentralStatsOverview extends BaseWidget
             ->sum('total_amount');
 
         return [
-            Stat::make('Total Tenants', Tenant::count())
-                ->description('All registered tenants')
+            Stat::make(__('Total Tenants'), Tenant::count())
+                ->description(__('All registered tenants'))
                 ->descriptionIcon('heroicon-m-user-group')
                 ->color('success'),
-            Stat::make('Active Subscriptions', Subscription::where('status', 'active')->count())
-                ->description('Currently active plans')
+            Stat::make(__('Active Subscriptions'), Subscription::where('status', 'active')->count())
+                ->description(__('Currently active plans'))
                 ->descriptionIcon('heroicon-m-check-badge')
                 ->color('info'),
-            Stat::make('Monthly Revenue', 'Rp ' . number_format($currentMonthRevenue, 0, ',', '.'))
-                ->description('Paid invoices this month')
+            Stat::make(__('Monthly Revenue'), 'Rp '.number_format($currentMonthRevenue, 0, ',', '.'))
+                ->description(__('Paid invoices this month'))
                 ->descriptionIcon('heroicon-m-banknotes')
                 ->color('warning'),
         ];

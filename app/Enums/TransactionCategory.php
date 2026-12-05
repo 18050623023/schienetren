@@ -16,14 +16,14 @@ enum TransactionCategory: string
     public function getLabel(): string
     {
         return match ($this) {
-            self::TOPUP => 'Top Up',
-            self::SUBSCRIPTION_PURCHASE => 'Pembelian Berlangganan',
-            self::ADDON_PURCHASE => 'Pembelian Addon',
-            self::PAYMENT => 'Pembayaran Tagihan',
-            self::REFUND => 'Pengembalian Dana',
-            self::WITHDRAWAL => 'Penarikan Dana',
-            self::PROMO_BONUS => 'Bonus Promo',
-            self::ADMIN_ADJUSTMENT => 'Penyesuaian Admin',
+            self::TOPUP => __('Top Up'),
+            self::SUBSCRIPTION_PURCHASE => __('Subscription Purchase'),
+            self::ADDON_PURCHASE => __('Addon Purchase'),
+            self::PAYMENT => __('Invoice Payment'),
+            self::REFUND => __('Refund'),
+            self::WITHDRAWAL => __('Withdrawal'),
+            self::PROMO_BONUS => __('Promo Bonus'),
+            self::ADMIN_ADJUSTMENT => __('Admin Adjustment'),
         };
     }
 }

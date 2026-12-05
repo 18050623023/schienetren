@@ -2,23 +2,51 @@
 
 namespace App\Filament\Tenant\Resources\Repairs\Helpers;
 
+use App\Enums\RepairDeviceStatus;
+use App\Enums\RepairStatus;
+use App\Filament\Tenant\Resources\Repairs\Schemas\RepairFormDevice;
+use App\Models\Tenant\Branch;
+use App\Models\Tenant\ChecklistTemplate;
 use App\Models\Tenant\Repair;
+use App\Models\Tenant\RepairDevice;
+use App\Models\Tenant\RepairHandover;
+use App\Models\Tenant\RepairItem;
+use App\Services\DatabaseService;
+use App\Services\RepairService;
+use App\Services\Stock\StockMovementService;
 use Filament\Actions\Action;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Repeater\TableColumn;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\ToggleButtons;
 use Filament\Schemas\Components\Form;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use YousefAman\ModalRepeater\Column;
+use YousefAman\ModalRepeater\ModalRepeater;
 
 class RepairFormLogic
 {
     public static function mutateDataBeforeCreate(array $data): array
     {
-        $branch = \App\Models\Tenant\Branch::find($data['branch_id'] ?? null);
+        $branch = Branch::find($data['branch_id'] ?? null);
         if ($branch) {
-            $result = app(\App\Services\RepairService::class)->generateRepairCode($branch, true);
+            $result = app(RepairService::class)->generateRepairCode($branch, true);
             $data['sequence'] = $result['sequence'];
             $data['code'] = $result['code'];
         }
-        $data['created_by'] = \Illuminate\Support\Facades\Auth::id();
-        $data['status'] = \App\Enums\RepairStatus::cases()[0]->value;
+        $data['created_by'] = Auth::id();
+        $data['status'] = RepairStatus::cases()[0]->value;
 
         return $data;
     }
@@ -33,10 +61,10 @@ class RepairFormLogic
                 $p = $record->product;
                 // dd($itemArr);
                 $brand = $p?->brand?->name ? "{$p->brand->name} " : '';
-                $name = $brand . ($p?->name ?? '-') . ($record->name && $p?->has_variant ? " - {$record->name}" : '');
+                $name = $brand.($p?->name ?? '-').($record->name && $p?->has_variant ? " - {$record->name}" : '');
 
                 $unit = $p?->warranty_unit?->value ?? $p?->warranty_unit;
-                $warranty = $p?->warranty_value ? "{$p->warranty_value} {$unit}" : 'Tidak ada';
+                $warranty = $p?->warranty_value ? "{$p->warranty_value} {$unit}" : __('None');
 
                 $itemArr['name'] = $name;
                 $itemArr['warranty'] = $warranty;
@@ -53,115 +81,117 @@ class RepairFormLogic
                 }
             } else {
                 $itemArr['name'] = '-';
-                $itemArr['warranty'] = 'Tidak ada';
+                $itemArr['warranty'] = __('None');
                 $itemArr['has_sn'] = false;
                 $itemArr['sn'] = 'Non-SN';
             }
 
-            return [(string) \Illuminate\Support\Str::uuid() => $itemArr];
+            return [(string) Str::uuid() => $itemArr];
         })->toArray();
     }
 
-    public static function getDokumenGambarAction(?\Filament\Schemas\Components\Utilities\Get $parentGet = null)
+    public static function getDokumenGambarAction(?Get $parentGet = null)
     {
         return
-            \Filament\Actions\Action::make('dokumen_gambar')
-            ->label('Dokumentasi Foto')
-            ->icon('heroicon-o-photo')
+            Action::make('dokumen_gambar')
+                ->label(__('Photo Documentation'))
+                ->icon('heroicon-o-photo')
             // ->fillForm(fn(\Filament\Schemas\Components\Utilities\Get $get) => [
             //     'gallery' => $get('repair_photos') ?? [],
             // ])
+                ->modalSubmitAction(fn (Action $action, string $operation) => $action->hidden($operation == 'view'))
+                ->fillForm(function (Get $get, string $operation) {
+                    // Debugging di sini: akan muncul saat tombol action diklik dan modal akan terbuka
+                    // dd($get('repair_photos'));
 
-            ->modalSubmitAction(fn(Action $action, string $operation) => $action->hidden($operation == 'view'))
-            ->fillForm(function (\Filament\Schemas\Components\Utilities\Get $get, string $operation) {
-                // Debugging di sini: akan muncul saat tombol action diklik dan modal akan terbuka
-                // dd($get('repair_photos'));
+                    return [
+                        'gallery' => $get('repair_photos') ?? [],
+                        '_is_view' => $operation === 'view',
+                    ];
+                })
+                ->action(function (array $data, Set $set) {
+                    // dd($data['gallery']);
+                    $set('repair_photos', $data['gallery'] ?? []);
+                })
+                ->schema([
+                    Hidden::make('_is_view'),
+                    Repeater::make('gallery')
+                        ->label('Repair Photo Gallery')
+                        ->disabled(fn (Get $get) => (bool) $get('_is_view'))
+                        ->schema([
+                            Hidden::make('taken_by')
+                                ->default(fn () => Auth::id()),
+                            Select::make('type')
+                                ->label('Type')
+                                ->options(app(DatabaseService::class)->getEnumValues('repair_photos', 'type'))
+                                ->default('before')
+                                ->required(),
+                            FileUpload::make('path')
+                                ->image()
+                                ->label('Photo')
+                                ->multiple()
+                                ->openable()
+                                ->downloadable()
+                                ->required()
+                                ->directory(function (?Model $record) use ($parentGet) {
+                                    $code = null;
 
-                return [
-                    'gallery' => $get('repair_photos') ?? [],
-                    '_is_view' => $operation === 'view',
-                ];
-            })
-            ->action(function (array $data, \Filament\Schemas\Components\Utilities\Set $set) {
-                // dd($data['gallery']);
-                $set('repair_photos', $data['gallery'] ?? []);
-            })
-            ->schema([
-                \Filament\Forms\Components\Hidden::make('_is_view'),
-                \Filament\Forms\Components\Repeater::make('gallery')
-                    ->label('Galeri Foto Servis')
-                    ->disabled(fn(\Filament\Schemas\Components\Utilities\Get $get) => (bool) $get('_is_view'))
-                    ->schema([
-                        \Filament\Forms\Components\Hidden::make('taken_by')
-                            ->default(fn() => \Illuminate\Support\Facades\Auth::id()),
-                        \Filament\Forms\Components\Select::make('type')
-                            ->label('Tipe')
-                            ->options(app(\App\Services\DatabaseService::class)->getEnumValues('repair_photos', 'type'))
-                            ->default('before')
-                            ->required(),
-                        \Filament\Forms\Components\FileUpload::make('path')
-                            ->image()
-                            ->label('Foto')
-                            ->multiple()
-                            ->openable()
-                            ->downloadable()
-                            ->required()
-                            ->directory(function (?\Illuminate\Database\Eloquent\Model $record) use ($parentGet) {
-                                $code = null;
+                                    if ($record instanceof RepairDevice) {
+                                        $code = $record->repair?->code;
+                                    } elseif ($record instanceof Repair) {
+                                        $code = $record->code;
+                                    }
 
-                                if ($record instanceof \App\Models\Tenant\RepairDevice) {
-                                    $code = $record->repair?->code;
-                                } elseif ($record instanceof \App\Models\Tenant\Repair) {
-                                    $code = $record->code;
-                                }
+                                    if (empty($code) && $parentGet) {
+                                        $code = $parentGet('code');
+                                    }
 
-                                if (empty($code) && $parentGet) {
-                                    $code = $parentGet('code');
-                                }
+                                    if (empty($code)) {
+                                        return 'images/repair_photos/temp/';
+                                    }
 
-                                if (empty($code)) {
-                                    return 'images/repair_photos/temp/';
-                                }
-                                return 'images/repair_photos/' . $code . '/';
-                            })
-                            ->getUploadedFileNameForStorageUsing(
-                                fn(\Livewire\Features\SupportFileUploads\TemporaryUploadedFile $file, callable $get): string => $get('type') . '-' . now()->timestamp . '.' . $file->getClientOriginalExtension(),
-                            )
-                            ->extraInputAttributes([
-                                'capture' => 'environment',
-                            ]),
-                    ])
-                    ->grid(3)
-                    ->addActionLabel('Tambah Foto Baru')
-                    ->collapsible()
-            ])
-            ->modalHeading('Dokumentasi Perbaikan')
-            ->modalWidth('4xl');
+                                    return 'images/repair_photos/'.$code.'/';
+                                })
+                                ->getUploadedFileNameForStorageUsing(
+                                    fn (TemporaryUploadedFile $file, callable $get): string => $get('type').'-'.now()->timestamp.'.'.$file->getClientOriginalExtension(),
+                                )
+                                ->extraInputAttributes([
+                                    'capture' => 'environment',
+                                ]),
+                        ])
+                        ->grid(3)
+                        ->addActionLabel(__('Add New Photo'))
+                        ->collapsible(),
+                ])
+                ->modalHeading(__('Repair Documentation'))
+                ->modalWidth('4xl');
     }
 
     public static function getChecklistRepeater()
     {
-        return \YousefAman\ModalRepeater\ModalRepeater::make('checklist')
+        return ModalRepeater::make('checklist')
+            ->label('Checklist')
             ->live()
             ->modalColumns(7)
             ->modalWidth('3xl')
             ->editAction(
-                fn(Action $action) => $action
-                    ->label('Edit')
+                fn (Action $action) => $action
+                    ->label(__('Edit'))
                     ->icon('heroicon-o-pencil')
-                    ->disabled(fn(string $operation) => $operation === 'view')
+                    ->disabled(fn (string $operation) => $operation === 'view')
             )
-            ->default(function (\Filament\Schemas\Components\Utilities\Get $get, string $operation) {
+            ->default(function (Get $get, string $operation) {
                 if ($operation !== 'create') {
                     return [];
                 }
 
                 $deviceTypeId = $get('device_type_id') ?? 1;
-                return \App\Models\Tenant\ChecklistTemplate::query()
+
+                return ChecklistTemplate::query()
                     ->where('device_type_id', $deviceTypeId)
                     ->where('is_active', true)
                     ->get()
-                    ->map(fn($template) => [
+                    ->map(fn ($template) => [
                         'checklist_template_id' => $template->id,
                         'name' => $template->name,
                         'status' => null,
@@ -170,25 +200,25 @@ class RepairFormLogic
                     ->toArray();
             })
             ->tableColumns([
-                \YousefAman\ModalRepeater\Column::make('name'),
-                \YousefAman\ModalRepeater\Column::make('status'),
-                \YousefAman\ModalRepeater\Column::make('note'),
+                Column::make('name')->label(__('Item')),
+                Column::make('status')->label(__('Status')),
+                Column::make('note')->label(__('Notes')),
             ])
             ->schema([
-                \Filament\Forms\Components\Hidden::make('checklist_template_id'),
+                Hidden::make('checklist_template_id'),
 
-                \Filament\Forms\Components\TextInput::make('name')
+                TextInput::make('name')
                     ->label('Item')
                     ->columnSpan(2)
                     ->dehydrated(),
 
-                \Filament\Forms\Components\ToggleButtons::make('status')
+                ToggleButtons::make('status')
                     ->label('Status')
                     ->columnSpan(3)
                     ->options([
-                        'normal' => 'Normal',
-                        'damaged' => 'Rusak',
-                        'missing' => 'Tidak Ada',
+                        'normal' => __('Normal'),
+                        'damaged' => __('Damaged'),
+                        'missing' => __('Missing'),
                     ])
                     ->colors([
                         'normal' => 'success',
@@ -196,70 +226,73 @@ class RepairFormLogic
                         'missing' => 'warning',
                     ])
                     ->inline(),
-                \Filament\Forms\Components\TextInput::make('note')
-                    ->label('Catatan')
+                TextInput::make('note')
+                    ->label('Notes')
                     ->columnSpan(2),
             ]);
     }
 
-    public static function getTechniciansRepeater(?\Filament\Schemas\Components\Utilities\Get $parentGet = null, bool $isBoard = false)
+    public static function getTechniciansRepeater(?Get $parentGet = null, bool $isBoard = false)
     {
-        return \Filament\Forms\Components\Repeater::make('technicians')
-            ->when(!$isBoard, fn($repeater) => $repeater->relationship('technicians')->visible(fn(\Filament\Schemas\Components\Utilities\Get $get) => filled($get('id')) && !empty($get('technicians'))))
+        return Repeater::make('technicians')
+            ->label('Technicians')
+            ->when(! $isBoard, fn ($repeater) => $repeater->relationship('technicians')->visible(fn (Get $get) => filled($get('id')) && ! empty($get('technicians'))))
             ->table([
-                \Filament\Forms\Components\Repeater\TableColumn::make('Nama'),
-                \Filament\Forms\Components\Repeater\TableColumn::make('Peran'),
+                TableColumn::make(__('Name')),
+                TableColumn::make(__('Role')),
             ])
             ->compact()
             // ->columns($isBoard ? 2 : 1)
             // ->columnSpan($isBoard ? 2 : 7)
             ->defaultItems(0)
             ->deleteAction(
-                fn(\Filament\Actions\Action $action) => $action->hidden(
-                    function (array $arguments, \Filament\Forms\Components\Repeater $component): bool {
+                fn (Action $action) => $action->hidden(
+                    function (array $arguments, Repeater $component): bool {
                         if (empty($arguments['item'])) {
                             return false;
                         }
                         $state = $component->getState();
-                        if (!isset($state[$arguments['item']])) {
+                        if (! isset($state[$arguments['item']])) {
                             return false;
                         }
+
                         return ($state[$arguments['item']]['role'] ?? null) === 'primary';
                     }
                 )
             )
             ->dehydrated(true)
-            ->addActionLabel($isBoard ? 'Tambah Teknisi' : 'Tambah Teknisi (Asisten/QC)')
+            ->addActionLabel($isBoard ? __('Add Technician') : __('Add Technician (Assistant/QC)'))
             ->schema([
-                \Filament\Forms\Components\Select::make('employee_assignment_id')
-                    ->label('Teknisi')
-                    ->options(function (\Filament\Schemas\Components\Utilities\Get $get) use ($parentGet) {
-                        return \App\Filament\Tenant\Resources\Repairs\Schemas\RepairFormDevice::getActiveTechniciansOptions($get, $parentGet);
+                Select::make('employee_assignment_id')
+                    ->label('Technician')
+                    ->options(function (Get $get) use ($parentGet) {
+                        return RepairFormDevice::getActiveTechniciansOptions($get, $parentGet);
                     })
                     ->searchable()
                     ->live()
-                    ->disableOptionWhen(function (string $value, $state, \Filament\Schemas\Components\Utilities\Get $get) {
+                    ->disableOptionWhen(function (string $value, $state, Get $get) {
                         $selected = collect($get('../../technicians'))->pluck('employee_assignment_id')->filter()->toArray();
+
                         return in_array($value, $selected) && $value != $state;
                     })
-                    ->required(fn(\Filament\Schemas\Components\Utilities\Get $get): bool => $get('role') !== 'primary')
-                    ->disabled(fn(\Filament\Schemas\Components\Utilities\Get $get): bool => $get('role') === 'primary')
+                    ->required(fn (Get $get): bool => $get('role') !== 'primary')
+                    ->disabled(fn (Get $get): bool => $get('role') === 'primary')
                     ->dehydrated(),
-                \Filament\Forms\Components\Select::make('role')
-                    ->label('Peran')
-                    ->options(app(\App\Services\DatabaseService::class)->getEnumValues('repair_technicians', 'role'))
+                Select::make('role')
+                    ->label('Role')
+                    ->options(app(DatabaseService::class)->getEnumValues('repair_technicians', 'role'))
                     ->default('assistant')
                     ->live()
-                    ->disableOptionWhen(function (string $value, $state, \Filament\Schemas\Components\Utilities\Get $get) {
+                    ->disableOptionWhen(function (string $value, $state, Get $get) {
                         $selected = collect($get('../../technicians'))->pluck('role')->filter()->toArray();
+
                         return in_array($value, $selected) && $value != $state;
                     })
-                    ->required(fn(\Filament\Schemas\Components\Utilities\Get $get): bool => $get('role') !== 'primary')
-                    ->disabled(fn(\Filament\Schemas\Components\Utilities\Get $get): bool => $get('role') === 'primary')
+                    ->required(fn (Get $get): bool => $get('role') !== 'primary')
+                    ->disabled(fn (Get $get): bool => $get('role') === 'primary')
                     ->dehydrated(),
-            ])
-            // ->when($isBoard, fn($repeater) => $repeater->columns(2))
-        ;
+            ]);
+        // ->when($isBoard, fn($repeater) => $repeater->columns(2))
     }
 
     /**
@@ -288,15 +321,14 @@ class RepairFormLogic
         DB::transaction(function () use ($data, $record) {
             // $addItems = $data['add_items'] ?? false;
             $addItems = collect($data['repair_devices'] ?? [])
-                ->contains(fn($device) => !empty($device['repair_items']));
+                ->contains(fn ($device) => ! empty($device['repair_items']));
 
-            if (!$addItems) {
+            if (! $addItems) {
                 // Jika tidak addItems, hapus item (trigger model event untuk recalibrate ke 0 atau hapus invoice)
                 $record->repairDevices->each(function ($device) {
                     $device->repairItems()->get()->each->delete();
                 });
             }
-
 
             // Simpan repair_photos (selalu) dan repair_items secara manual
             $deviceModels = $record->repairDevices()->orderBy('id')->get();
@@ -310,7 +342,7 @@ class RepairFormLogic
             foreach ($devicesData as $deviceData) {
                 // dd($deviceData);
                 $deviceModel = null;
-                if (!empty($deviceData['id'])) {
+                if (! empty($deviceData['id'])) {
                     $deviceModel = $deviceModels->firstWhere('id', $deviceData['id']);
                 } else {
                     $deviceModel = $newDeviceModels[$newIndex] ?? null;
@@ -325,7 +357,7 @@ class RepairFormLogic
                     $deviceModel->repairPhotos()->whereNotIn('id', $existingPhotoIds)->delete();
 
                     foreach ($photos as $photo) {
-                        $photoData = \Illuminate\Support\Arr::except($photo, ['created_at', 'updated_at']);
+                        $photoData = Arr::except($photo, ['created_at', 'updated_at']);
 
                         // Hilangkan UUID keys bawaan Filament saat multiple upload,
                         // sehingga tersimpan sebagai JSON Array murni: ["images/1.png", "images/2.png"]
@@ -333,7 +365,7 @@ class RepairFormLogic
                             $photoData['path'] = array_values($photoData['path']);
                         }
 
-                        if (!empty($photo['id'])) {
+                        if (! empty($photo['id'])) {
                             // Menggunakan Eloquent update agar event/trait model (seperti HasDeletableFiles) berjalan
                             $deviceModel->repairPhotos()->find($photo['id'])?->update($photoData);
                         } else {
@@ -351,16 +383,16 @@ class RepairFormLogic
                     }
 
                     // Paksa status jadi Checking jika tiket di-assign teknisi langsung oleh CS dari awal
-                    if ($deviceModel->status === \App\Enums\RepairDeviceStatus::Todo) {
+                    if ($deviceModel->status === RepairDeviceStatus::Todo) {
                         if ($deviceModel->technicians()->exists()) {
-                            $deviceModel->update(['status' => \App\Enums\RepairDeviceStatus::Checking]);
+                            $deviceModel->update(['status' => RepairDeviceStatus::Checking]);
                         }
                     }
                 }
             }
 
             // Proses invoice_photo jika ada di form
-            if (!empty($data['invoice_photo'])) {
+            if (! empty($data['invoice_photo'])) {
                 if (is_array($data['invoice_photo'])) {
                     foreach ($data['invoice_photo'] as $photoPath) {
                         self::processInvoicePhoto($photoPath, $record, 'dropoff');
@@ -372,16 +404,16 @@ class RepairFormLogic
         });
     }
 
-    public static function syncRepairItems(\App\Models\Tenant\RepairDevice $deviceModel, array $items, $branchId, $repairCode = null): void
+    public static function syncRepairItems(RepairDevice $deviceModel, array $items, $branchId, $repairCode = null): void
     {
         $existingItemIds = collect($items)->pluck('id')->filter()->toArray();
         $deviceModel->repairItems()->whereNotIn('id', $existingItemIds)->get()->each->delete();
 
         foreach ($items as $item) {
-            $itemData = \Illuminate\Support\Arr::only($item, app(\App\Models\Tenant\RepairItem::class)->getFillable());
+            $itemData = Arr::only($item, app(RepairItem::class)->getFillable());
 
             $createdRepairItem = null;
-            if (!empty($item['id'])) {
+            if (! empty($item['id'])) {
                 $createdRepairItem = $deviceModel->repairItems()->find($item['id']);
                 if ($createdRepairItem) {
                     $createdRepairItem->update($itemData);
@@ -391,10 +423,10 @@ class RepairFormLogic
             }
 
             // Catat pergerakan stok jika ini adalah produk (sparepart) bukan sekadar jasa tanpa produk
-            if ($createdRepairItem && !empty($item['product_id']) && !empty($item['product_variant_id'])) {
-                $serialIds = !empty($item['product_serial_id']) ? [$item['product_serial_id']] : [];
+            if ($createdRepairItem && ! empty($item['product_id']) && ! empty($item['product_variant_id'])) {
+                $serialIds = ! empty($item['product_serial_id']) ? [$item['product_serial_id']] : [];
 
-                \App\Services\Stock\StockMovementService::updateOrCreate(
+                StockMovementService::updateOrCreate(
                     $createdRepairItem,
                     [
                         'branch_id' => $branchId,
@@ -402,31 +434,34 @@ class RepairFormLogic
                         'product_variant_id' => $item['product_variant_id'],
                         'direction' => 'out',
                         'quantity' => $item['qty'] ?? 1,
-                        'note' => 'Penggunaan sparepart untuk reparasi ' . ($repairCode ?? ''),
+                        'note' => 'Penggunaan sparepart untuk reparasi '.($repairCode ?? ''),
                     ],
                     $serialIds
                 );
             }
         }
     }
+
     public static function processInvoicePhoto(string $originalPath, Repair $record, string $type = 'pickup'): void
     {
-        if (empty($originalPath)) return;
+        if (empty($originalPath)) {
+            return;
+        }
 
         // Membuat nama kustom
         $extension = pathinfo($originalPath, PATHINFO_EXTENSION) ?: 'jpg';
-        $customFilename = 'handover-' . $type . '-' . now()->timestamp . '.' . $extension;
-        $newPath = 'images/repair_photos/' . $record->code . '/' . $customFilename;
+        $customFilename = 'handover-'.$type.'-'.now()->timestamp.'.'.$extension;
+        $newPath = 'images/repair_photos/'.$record->code.'/'.$customFilename;
 
         // Rename file fisik
-        if (\Illuminate\Support\Facades\Storage::exists($originalPath)) {
-            \Illuminate\Support\Facades\Storage::move($originalPath, $newPath);
+        if (Storage::exists($originalPath)) {
+            Storage::move($originalPath, $newPath);
         } else {
-            dd($originalPath, $newPath);
+            logger()->warning('Repair handover photo was not found while moving it.', ['repair_id' => $record->id, 'path' => $originalPath]);
             $newPath = $originalPath; // fallback jika gagal pindah
         }
 
-        \App\Models\Tenant\RepairHandover::updateOrCreate(
+        RepairHandover::updateOrCreate(
             [
                 'repair_id' => $record->id,
                 'type' => $type,

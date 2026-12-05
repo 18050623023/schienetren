@@ -1,16 +1,16 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>
-        Laporan Stok & Gudang - 
+        {{ __('Inventory & Warehouse Report') }} - 
         {{ match($tab) {
-            'movements' => 'Kartu Stok & Mutasi',
-            'opnames' => 'Selisih Stock Opname',
-            'transfers' => 'Transfer Antar Cabang',
-            'purchases' => 'Pengadaan Barang Supplier',
-            default => 'Valuasi & Persediaan Stok',
+            'movements' => __('Stock Card & Movements'),
+            'opnames' => __('Opname Discrepancies'),
+            'transfers' => __('Branch Transfers'),
+            'purchases' => __('PO Procurement'),
+            default => __('Stock Valuation'),
         } }}
     </title>
     <style>
@@ -112,9 +112,9 @@
     <div class="container">
         <div class="no-print" style="margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center;">
             <button onclick="window.print()" style="padding: 8px 16px; cursor: pointer; background: {{ $primaryColor }}; color: #fff; border: none; border-radius: 4px; font-weight: bold;">
-                Cetak Dokumen
+                {{ __('Print Document') }}
             </button>
-            <span style="color: #666; font-size: 11px;">Gunakan browser print (Ctrl+P) untuk menyimpan sebagai PDF</span>
+            <span style="color: #666; font-size: 11px;">{{ __('Use browser print (Ctrl+P) to save as PDF') }}</span>
         </div>
 
         <div class="header">
@@ -125,27 +125,26 @@
                 {{ settingTenant('brand_name', 'SCHIENETREN') }}
             </h1>
             <h2>
-                LAPORAN 
                 {{ match($tab) {
-                    'movements' => 'KARTU STOK & ARUS MUTASI BARANG',
-                    'opnames' => 'AUDIT SELISIH STOCK OPNAME',
-                    'transfers' => 'MUTASI TRANSFER BARANG ANTAR CABANG',
-                    'purchases' => 'PENGADAAN & PEMBELIAN SUPPLIER (PO)',
-                    default => 'VALUASI & NILAI ASET PERSEDIAAN GUDANG',
+                    'movements' => __('STOCK CARD & ITEM MOVEMENT REPORT'),
+                    'opnames' => __('STOCK OPNAME DISCREPANCY AUDIT REPORT'),
+                    'transfers' => __('INTER-BRANCH STOCK TRANSFER REPORT'),
+                    'purchases' => __('SUPPLIER PROCUREMENT & PURCHASE ORDER (PO) REPORT'),
+                    default => __('WAREHOUSE INVENTORY VALUATION & ASSET REPORT'),
                 } }}
             </h2>
         </div>
 
         <div class="meta-box">
             <div>
-                <strong>Cabang:</strong> {{ $branch?->name ?? 'Semua Cabang' }}<br>
-                <strong>Produk:</strong> {{ $product?->name ?? 'Semua Produk / Sparepart' }}
+                <strong>{{ __('Branch') }}:</strong> {{ $branch?->name ?? __('All Branches') }}<br>
+                <strong>{{ __('Product') }}:</strong> {{ $product?->name ?? __('All Products / Spare Parts') }}
             </div>
             <div style="text-align: right;">
                 @if ($tab !== 'valuation')
-                    <strong>Periode:</strong> {{ \Carbon\Carbon::parse($filters['date_from'] ?? now()->startOfMonth())->format('d/m/Y') }} s/d {{ \Carbon\Carbon::parse($filters['date_to'] ?? now()->endOfMonth())->format('d/m/Y') }}<br>
+                    <strong>{{ __('Period') }}:</strong> {{ \Carbon\Carbon::parse($filters['date_from'] ?? now()->startOfMonth())->format('d/m/Y') }} {{ __('to') }} {{ \Carbon\Carbon::parse($filters['date_to'] ?? now()->endOfMonth())->format('d/m/Y') }}<br>
                 @endif
-                <strong>Dicetak Pada:</strong> {{ now()->format('d/m/Y H:i') }}
+                <strong>{{ __('Printed At') }}:</strong> {{ now()->format('d/m/Y H:i') }}
             </div>
         </div>
 
@@ -154,15 +153,15 @@
             <table>
                 <thead>
                     <tr>
-                        <th class="text-center" style="width: 30px;">No</th>
-                        <th>SKU</th>
-                        <th>Nama Produk & Varian</th>
-                        <th>Kategori / Brand</th>
-                        <th>Cabang</th>
-                        <th class="text-center">Stok</th>
-                        <th class="text-right">Harga Modal (HPP)</th>
-                        <th class="text-right">Harga Jual</th>
-                        <th class="text-right">Total Nilai Modal</th>
+                        <th class="text-center" style="width: 30px;">{{ __('No.') }}</th>
+                        <th>{{ __('SKU') }}</th>
+                        <th>{{ __('Product & Variant') }}</th>
+                        <th>{{ __('Category / Brand') }}</th>
+                        <th>{{ __('Branch') }}</th>
+                        <th class="text-center">{{ __('Stock') }}</th>
+                        <th class="text-right">{{ __('Cost Price (COGS)') }}</th>
+                        <th class="text-right">{{ __('Sale Price') }}</th>
+                        <th class="text-right">{{ __('Total Cost Value') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -180,7 +179,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="text-center">Tidak ada data persediaan stok.</td>
+                            <td colspan="9" class="text-center">{{ __('No stock inventory data.') }}</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -192,14 +191,14 @@
             <table>
                 <thead>
                     <tr>
-                        <th class="text-center" style="width: 30px;">No</th>
-                        <th>Waktu Transaksi</th>
-                        <th>Produk & Varian</th>
-                        <th>Cabang</th>
-                        <th class="text-center">Arah</th>
-                        <th class="text-center">Jumlah</th>
-                        <th>Sumber</th>
-                        <th>Catatan</th>
+                        <th class="text-center" style="width: 30px;">{{ __('No.') }}</th>
+                        <th>{{ __('Transaction Time') }}</th>
+                        <th>{{ __('Product & Variant') }}</th>
+                        <th>{{ __('Branch') }}</th>
+                        <th class="text-center">{{ __('Direction') }}</th>
+                        <th class="text-center">{{ __('Quantity') }}</th>
+                        <th>{{ __('Source') }}</th>
+                        <th>{{ __('Notes') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -207,16 +206,16 @@
                         <tr>
                             <td class="text-center">{{ $index + 1 }}</td>
                             <td>{{ $m->created_at?->format('d/m/Y H:i') ?? '-' }}</td>
-                            <td class="font-bold">{{ $m->product?->name ?? 'Produk' }} {{ $m->productVariant?->name ?? '' }}</td>
+                            <td class="font-bold">{{ $m->product?->name ?? __('Product') }} {{ $m->productVariant?->name ?? '' }}</td>
                             <td>{{ $m->branch?->name ?? '-' }}</td>
-                            <td class="text-center font-bold">{{ strtoupper($m->direction) }}</td>
+                            <td class="text-center font-bold">{{ mb_strtoupper(__(ucfirst($m->direction))) }}</td>
                             <td class="text-center font-bold">{{ $m->direction === 'in' ? '+' : '-' }}{{ $m->quantity }}</td>
-                            <td>{{ class_basename($m->source_type ?? 'Manual') }}</td>
+                            <td>{{ class_basename($m->source_type ?? __('Manual')) }}</td>
                             <td>{{ $m->note ?? '-' }}</td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="text-center">Tidak ada mutasi barang pada periode ini.</td>
+                            <td colspan="8" class="text-center">{{ __('No stock movement history in this period.') }}</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -228,15 +227,15 @@
             <table>
                 <thead>
                     <tr>
-                        <th>Tanggal</th>
-                        <th>No. Referensi</th>
-                        <th>Cabang</th>
-                        <th>Produk</th>
-                        <th class="text-center">Sistem</th>
-                        <th class="text-center">Fisik</th>
-                        <th class="text-center">Selisih</th>
-                        <th class="text-right">Nilai Selisih</th>
-                        <th class="text-center">Status</th>
+                        <th>{{ __('Date') }}</th>
+                        <th>{{ __('Reference No.') }}</th>
+                        <th>{{ __('Branch') }}</th>
+                        <th>{{ __('Product') }}</th>
+                        <th class="text-center">{{ __('System Stock') }}</th>
+                        <th class="text-center">{{ __('Physical') }}</th>
+                        <th class="text-center">{{ __('Difference') }}</th>
+                        <th class="text-right">{{ __('Variance Value') }}</th>
+                        <th class="text-center">{{ __('Status') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -257,13 +256,13 @@
                                 <td class="text-center font-bold">{{ $item->actual_qty }}</td>
                                 <td class="text-center font-bold">{{ $diff > 0 ? '+' : '' }}{{ $diff }}</td>
                                 <td class="text-right font-bold">Rp {{ number_format(abs($diff * $cost), 0, ',', '.') }}</td>
-                                <td class="text-center">{{ strtoupper($op->status) }}</td>
+                                <td class="text-center">{{ mb_strtoupper(__(ucfirst($op->status))) }}</td>
                             </tr>
                         @endforeach
                     @endforeach
                     @if (!$hasOp)
                         <tr>
-                            <td colspan="9" class="text-center">Tidak ada audit stock opname pada periode ini.</td>
+                            <td colspan="9" class="text-center">{{ __('No stock opname discrepancy audit data in this period.') }}</td>
                         </tr>
                     @endif
                 </tbody>
@@ -275,13 +274,13 @@
             <table>
                 <thead>
                     <tr>
-                        <th class="text-center" style="width: 30px;">No</th>
-                        <th>Kode Mutasi</th>
-                        <th>Tanggal</th>
-                        <th>Cabang Pengirim</th>
-                        <th>Cabang Penerima</th>
-                        <th class="text-center">Total Unit</th>
-                        <th class="text-center">Status</th>
+                        <th class="text-center" style="width: 30px;">{{ __('No.') }}</th>
+                        <th>{{ __('Transfer Code') }}</th>
+                        <th>{{ __('Date') }}</th>
+                        <th>{{ __('Sender Branch') }}</th>
+                        <th>{{ __('Destination Branch') }}</th>
+                        <th class="text-center">{{ __('Total Units') }}</th>
+                        <th class="text-center">{{ __('Status') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -292,12 +291,12 @@
                             <td>{{ \Carbon\Carbon::parse($t->date)->format('d/m/Y') }}</td>
                             <td>{{ $t->fromBranch?->name ?? '-' }}</td>
                             <td class="font-bold">{{ $t->toBranch?->name ?? '-' }}</td>
-                            <td class="text-center font-bold">{{ $t->items->sum('quantity') }} Qty</td>
-                            <td class="text-center font-bold">{{ strtoupper($t->status) }}</td>
+                            <td class="text-center font-bold">{{ __(':count Qty', ['count' => $t->items->sum('quantity')]) }}</td>
+                            <td class="text-center font-bold">{{ mb_strtoupper(__(ucwords(str_replace('_', ' ', $t->status)))) }}</td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center">Tidak ada transfer barang antar cabang.</td>
+                            <td colspan="7" class="text-center">{{ __('No inter-branch stock transfers.') }}</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -309,15 +308,15 @@
             <table>
                 <thead>
                     <tr>
-                        <th class="text-center" style="width: 30px;">No</th>
-                        <th>Kode PO</th>
-                        <th>Tanggal</th>
-                        <th>Supplier</th>
-                        <th>Cabang</th>
-                        <th class="text-right">Total Belanja</th>
-                        <th class="text-right">Sudah Dibayar</th>
-                        <th class="text-right">Sisa Hutang</th>
-                        <th class="text-center">Status</th>
+                        <th class="text-center" style="width: 30px;">{{ __('No.') }}</th>
+                        <th>{{ __('PO Code') }}</th>
+                        <th>{{ __('Date') }}</th>
+                        <th>{{ __('Supplier') }}</th>
+                        <th>{{ __('Branch') }}</th>
+                        <th class="text-right">{{ __('Total Purchase') }}</th>
+                        <th class="text-right">{{ __('Paid Amount') }}</th>
+                        <th class="text-right">{{ __('Remaining Debt') }}</th>
+                        <th class="text-center">{{ __('Status') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -331,11 +330,11 @@
                             <td class="text-right font-bold">Rp {{ number_format($p->total, 0, ',', '.') }}</td>
                             <td class="text-right">Rp {{ number_format($p->paid_amount, 0, ',', '.') }}</td>
                             <td class="text-right">Rp {{ number_format($p->remaining_amount, 0, ',', '.') }}</td>
-                            <td class="text-center font-bold">{{ strtoupper($p->status) }}</td>
+                            <td class="text-center font-bold">{{ mb_strtoupper(__(ucwords(str_replace('_', ' ', $p->status)))) }}</td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="text-center">Tidak ada data pembelian supplier pada periode ini.</td>
+                            <td colspan="9" class="text-center">{{ __('No supplier purchase data in this period.') }}</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -344,12 +343,12 @@
 
         <div class="footer">
             <div class="signature">
-                Petugas Gudang / Logistik,
+                {{ __('Warehouse / Logistics Staff,') }}
                 <div>{{ auth('tenant')->user()?->name ?? '..................................' }}</div>
             </div>
             <div class="signature">
-                Mengetahui & Menyetujui,<br>
-                (Kepala Cabang / Owner)
+                {{ __('Acknowledged & Approved By,') }}<br>
+                ({{ __('Branch Manager / Owner') }})
                 <div>..................................</div>
             </div>
         </div>

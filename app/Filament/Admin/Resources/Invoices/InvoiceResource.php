@@ -22,6 +22,16 @@ class InvoiceResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'invoice_number';
 
+    public static function getModelLabel(): string
+    {
+        return __('Invoice');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Invoices');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return InvoiceForm::configure($schema);

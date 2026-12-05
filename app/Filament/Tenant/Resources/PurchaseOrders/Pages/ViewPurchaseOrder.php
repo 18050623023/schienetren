@@ -1,12 +1,18 @@
 <?php
 
 namespace App\Filament\Tenant\Resources\PurchaseOrders\Pages;
-use Filament\Actions\RestoreAction;
-use Filament\Actions\ForceDeleteAction;
 
+use App\Filament\Tenant\Resources\PurchaseOrders\Actions\PaySupplierDebtAction;
+use App\Filament\Tenant\Resources\PurchaseOrders\Actions\PurchaseOrderActionStatus;
+use App\Filament\Tenant\Resources\PurchaseOrders\Actions\UploadSupplierInvoiceAction;
 use App\Filament\Tenant\Resources\PurchaseOrders\PurchaseOrderResource;
+use App\Models\Tenant\PurchaseOrder;
+use Filament\Actions\Action;
 use Filament\Actions\EditAction;
+use Filament\Actions\ForceDeleteAction;
+use Filament\Actions\RestoreAction;
 use Filament\Resources\Pages\ViewRecord;
+use Vinkla\Hashids\Facades\Hashids;
 
 class ViewPurchaseOrder extends ViewRecord
 {
@@ -15,32 +21,32 @@ class ViewPurchaseOrder extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
-            \App\Filament\Tenant\Resources\PurchaseOrders\Actions\PaySupplierDebtAction::configure(
-                \Filament\Actions\Action::make('pay_debt')
+            PaySupplierDebtAction::configure(
+                Action::make('pay_debt')
             ),
 
-            \App\Filament\Tenant\Resources\PurchaseOrders\Actions\UploadSupplierInvoiceAction::configure(
-                \Filament\Actions\Action::make('upload_invoice')
+            UploadSupplierInvoiceAction::configure(
+                Action::make('upload_invoice')
             ),
 
-            \Filament\Actions\Action::make('receive')
-                ->label('Penerimaan Barang')
+            Action::make('receive')
+                ->label(__('Goods Receipt'))
                 ->icon('heroicon-o-truck')
                 ->color('warning')
-                ->visible(fn ($record) => in_array($record->status, ['confirmed','partially']))
+                ->visible(fn ($record) => in_array($record->status, ['confirmed', 'partially']))
                 ->url(fn ($record) => route('filament.tenant.resources.goods-receipts.create', [
-                    'poid' => \Vinkla\Hashids\Facades\Hashids::encode($record->id)
+                    'poid' => Hashids::encode($record->id),
                 ])),
 
-            \Filament\Actions\Action::make('Confirm')
+            Action::make('Confirm')
+                ->label(__('Confirm'))
                 ->icon('heroicon-s-arrow-up-on-square-stack')
                 ->color('success')
                 ->visible(fn ($record) => in_array($record->status, ['draft']))
                 ->requiresConfirmation()
-                ->modalHeading('Confirm Purchase Order')
-                ->modalDescription('Yakin Konfirmasi Purchase Order? Data tidak dapat diubah setelah dikonfirmasi.')
-                ->action(fn (\App\Models\Tenant\PurchaseOrder $record) =>
-                    \App\Filament\Tenant\Resources\PurchaseOrders\Actions\PurchaseOrderActionStatus::confirmAction($record)
+                ->modalHeading(__('Confirm Purchase Order'))
+                ->modalDescription(__('Are you sure you want to confirm this Purchase Order? Data cannot be modified after confirmation.'))
+                ->action(fn (PurchaseOrder $record) => PurchaseOrderActionStatus::confirmAction($record)
                 ),
 
             EditAction::make()
@@ -59,12 +65,9 @@ class ViewPurchaseOrder extends ViewRecord
     //     return $record;
     // }
 
-
-
     // public static function getRelationship(): string
     // {
     //     return 'goodsReceipts';
     // }
-
 
 }

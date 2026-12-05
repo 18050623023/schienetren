@@ -14,16 +14,16 @@ class DeviceTypeForm
         return $schema
             ->components([
                 TextInput::make('name')
+                    ->label('Name')
                     ->required(),
                 Actions::make([
                     Action::make('save')
                         ->submit('save')
-                        ->label('Save Changes'),
-                    ])
+                        ->label(__('Save Changes')),
+                ])
                     ->visibleOn(['edit'])
                     ->columnSpan(1)
-                    ->extraAttributes(['style' => 'flex:1;display:flex;justify-content:flex-end'])
-                    ,
+                    ->extraAttributes(['style' => 'flex:1;display:flex;justify-content:flex-end']),
             ]);
     }
 }

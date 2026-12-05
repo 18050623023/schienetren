@@ -3,12 +3,14 @@
 namespace App\Services;
 
 use App\Enums\TenantFeature;
+use App\Jobs\SetupTenant;
 use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 class TenantManagerService
 {
@@ -52,7 +54,7 @@ class TenantManagerService
 
         try {
             return $tenant->run(function () use ($defaults) {
-                if (!Schema::hasTable('tenant_feature_limits')) {
+                if (! Schema::hasTable('tenant_feature_limits')) {
                     return $defaults;
                 }
 
@@ -67,7 +69,7 @@ class TenantManagerService
                     $row = $rows->get($code);
 
                     if ($case->getType() === 'limit') {
-                        if (!$row) {
+                        if (! $row) {
                             $state[$code] = '0';
                         } elseif ($row->max_value === null || $row->max_value === '' || $row->max_value === '-1') {
                             $state[$code] = 'unlimited';
@@ -88,9 +90,7 @@ class TenantManagerService
 
     /**
      * Membuat tenant baru dan menjalankan job setup
-     * 
-     * @param array $data
-     * @return Tenant
+     *
      * @throws \Exception
      */
     public static function createTenant(array $data): Tenant
@@ -100,33 +100,33 @@ class TenantManagerService
 
         // 1. Generate ID jika kosong
         if (empty($data['id'])) {
-            $data['id'] = \Illuminate\Support\Str::slug($data['business_name']);
+            $data['id'] = Str::slug($data['business_name']);
         }
 
         // 1b. Normalisasi dan validasi mode toko (permanen sejak dibuat)
         $storeMode = $data['store_mode'] ?? 'service';
-        if (!in_array($storeMode, ['service', 'retail'], true)) {
-            throw new \InvalidArgumentException("Mode toko tidak valid: {$storeMode}.");
+        if (! in_array($storeMode, ['service', 'retail'], true)) {
+            throw new \InvalidArgumentException(__('Invalid store mode: :mode.', ['mode' => $storeMode]));
         }
         $data['store_mode'] = $storeMode;
 
         // 2. Cek apakah database sudah terdaftar
         if (function_exists('checkTenantDatabase') && checkTenantDatabase($data['id'])) {
-            throw new \Exception('Database Sudah terdaftar');
+            throw new \Exception(__('Database is already registered.'));
         }
 
         // 3. Set user_id jika kosong atau bukan role bypass
         $authUser = Auth::user();
         if (empty($data['user_id']) && $authUser) {
             $data['user_id'] = Auth::id();
-        } elseif ($authUser && !User::isBypassSubscriptionUser($authUser)) {
+        } elseif ($authUser && ! User::isBypassSubscriptionUser($authUser)) {
             $data['user_id'] = Auth::id();
         }
 
         // 4. Pastikan akun selain central_bypass_roles wajib memiliki subscription aktif
-        $owner = !empty($data['user_id']) ? User::find($data['user_id']) : null;
-        if (empty($data['subscription_id']) && !$owner?->canBypassSubscription()) {
-            throw new \Exception('Akun pemilik tenant wajib memiliki langganan (subscription) aktif.');
+        $owner = ! empty($data['user_id']) ? User::find($data['user_id']) : null;
+        if (empty($data['subscription_id']) && ! $owner?->canBypassSubscription()) {
+            throw new \Exception(__('The tenant owner account must have an active subscription.'));
         }
 
         // 5. Buat record Tenant
@@ -137,7 +137,7 @@ class TenantManagerService
         $isSynced = self::syncTenantFeaturesIfReady($tenant, $manualFeatures);
 
         // 7. Dispatch job setup tenant hanya jika migrasi/setup belum berjalan secara sinkron
-        if (!$isSynced) {
+        if (! $isSynced) {
             self::setupNewTenant($tenant, $manualFeatures);
         }
 
@@ -156,7 +156,7 @@ class TenantManagerService
             return false;
         }
 
-        if (!$hasTable) {
+        if (! $hasTable) {
             return false;
         }
 
@@ -180,14 +180,13 @@ class TenantManagerService
      */
     public static function setupNewTenant(Tenant $tenant, ?array $customFeatures = null)
     {
-        \App\Jobs\SetupTenant::dispatch($tenant, $customFeatures);
+        SetupTenant::dispatch($tenant, $customFeatures);
     }
 
     /**
      * Sinkronkan fitur manual (tanpa subscription) untuk tenant milik role bypass ke tenant_feature_limits.
      *
-     * @param Tenant $tenant
-     * @param array<string, mixed> $customFeatures
+     * @param  array<string, mixed>  $customFeatures
      */
     public static function syncCustomFeatures(Tenant $tenant, array $customFeatures): void
     {
@@ -224,8 +223,7 @@ class TenantManagerService
     /**
      * Tulis ulang tabel tenant_feature_limits di database tenant.
      *
-     * @param Tenant $tenant
-     * @param array<string, array{type: string, value: mixed}> $mergedFeatures
+     * @param  array<string, array{type: string, value: mixed}>  $mergedFeatures
      */
     protected static function writeFeatureLimits(Tenant $tenant, array $mergedFeatures): void
     {
@@ -274,7 +272,7 @@ class TenantManagerService
                     ];
                 }
 
-                if (!empty($insertData)) {
+                if (! empty($insertData)) {
                     DB::table('tenant_feature_limits')->insert($insertData);
                 }
             });
@@ -282,10 +280,9 @@ class TenantManagerService
 
         Tenant::flushFeatureCache();
     }
+
     /**
      * Sinkronkan fitur dari Subscription dan Addon ke tabel tenant_feature_limits
-     * 
-     * @param Subscription $subscription
      */
     public static function syncSubscriptionFeatures(Subscription $subscription)
     {
@@ -299,7 +296,7 @@ class TenantManagerService
         // 2. Kumpulkan Fitur Paket Dasar
         // Base features are shared across all tenants of this subscription
         $planFeatures = $subscription->plan->planFeatures()->with('feature')->get();
-        
+
         $baseFeatures = [];
         foreach ($planFeatures as $pf) {
             if ($pf->feature) {
@@ -310,9 +307,9 @@ class TenantManagerService
             }
         }
         // 2b. Ensure all enum features are present with default values
-        foreach (\App\Enums\TenantFeature::cases() as $enumCase) {
+        foreach (TenantFeature::cases() as $enumCase) {
             $code = $enumCase->value;
-            if (!isset($baseFeatures[$code])) {
+            if (! isset($baseFeatures[$code])) {
                 $baseFeatures[$code] = [
                     'type' => $enumCase->getType(),
                     'value' => $enumCase->getDefaultValue(),
@@ -333,18 +330,22 @@ class TenantManagerService
                 ->get();
 
             foreach ($addons as $addonItem) {
-                if (!$addonItem->addon) continue;
-                
+                if (! $addonItem->addon) {
+                    continue;
+                }
+
                 $qty = $addonItem->qty;
-                
+
                 foreach ($addonItem->addon->addonFeatures as $addonFeature) {
-                    if (!$addonFeature->feature) continue;
-                    
+                    if (! $addonFeature->feature) {
+                        continue;
+                    }
+
                     $code = $addonFeature->feature->code;
                     $type = $addonFeature->feature->type;
                     $value = $addonFeature->value;
 
-                    if (!isset($mergedFeatures[$code])) {
+                    if (! isset($mergedFeatures[$code])) {
                         $mergedFeatures[$code] = [
                             'type' => $type,
                             'value' => $type === 'limit' ? 0 : false,

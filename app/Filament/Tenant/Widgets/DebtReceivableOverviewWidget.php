@@ -8,6 +8,7 @@ use App\Models\Tenant\RepairInvoice;
 use App\Models\Tenant\RepairPayment;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
+use Illuminate\Support\Facades\Auth;
 
 class DebtReceivableOverviewWidget extends StatsOverviewWidget
 {
@@ -15,7 +16,7 @@ class DebtReceivableOverviewWidget extends StatsOverviewWidget
 
     public static function canView(): bool
     {
-        $user = \Illuminate\Support\Facades\Auth::user();
+        $user = Auth::user();
         if (! $user) {
             return false;
         }
@@ -61,7 +62,7 @@ class DebtReceivableOverviewWidget extends StatsOverviewWidget
         // $totalCashIn = (float) RepairPayment::where(fn ($q) => $q->whereNull('type')->orWhere('type', '!=', 'refund'))->sum('amount');
         // $totalRefund = (float) RepairPayment::where('type', 'refund')->sum('amount');
         // $totalExpense = (float) FinanceExpense::sum('amount');
-        
+
         $paymentQuery = RepairPayment::query();
         if ($branchId) {
             $paymentQuery->whereHas('repairInvoice.repair', fn ($q) => $q->where('branch_id', $branchId));
@@ -78,26 +79,26 @@ class DebtReceivableOverviewWidget extends StatsOverviewWidget
         $netOperatingCash = max(0, ($totalCashIn - $totalRefund) - $totalExpense);
 
         return [
-            Stat::make('Total Piutang Pelanggan', 'Rp ' . number_format($totalReceivable, 0, ',', '.'))
-                ->description($unpaidInvoiceCount . ' invoice belum dilunasi')
+            Stat::make(__('Total Customer Receivables'), 'Rp '.number_format($totalReceivable, 0, ',', '.'))
+                ->description(__(':count unpaid invoices', ['count' => $unpaidInvoiceCount]))
                 ->descriptionIcon('heroicon-m-arrow-trending-up')
                 ->color('danger')
                 ->icon('heroicon-o-document-currency-dollar'),
 
-            Stat::make('Piutang Jatuh Tempo', 'Rp ' . number_format($overdueReceivable, 0, ',', '.'))
-                ->description($overdueCount . ' invoice melewati jatuh tempo')
+            Stat::make(__('Overdue Receivables'), 'Rp '.number_format($overdueReceivable, 0, ',', '.'))
+                ->description(__(':count overdue invoices', ['count' => $overdueCount]))
                 ->descriptionIcon('heroicon-m-exclamation-triangle')
                 ->color($overdueCount > 0 ? 'danger' : 'gray')
                 ->icon('heroicon-o-clock'),
 
-            Stat::make('Total Hutang ke Supplier', 'Rp ' . number_format($totalSupplierDebt, 0, ',', '.'))
-                ->description($unpaidPoCount . ' PO pembelian tempo')
+            Stat::make(__('Total Supplier Debt'), 'Rp '.number_format($totalSupplierDebt, 0, ',', '.'))
+                ->description(__(':count unpaid purchase orders', ['count' => $unpaidPoCount]))
                 ->descriptionIcon('heroicon-m-truck')
                 ->color('warning')
                 ->icon('heroicon-o-credit-card'),
 
-            Stat::make('Kas Bersih Toko (Est.)', 'Rp ' . number_format($netOperatingCash, 0, ',', '.'))
-                ->description('Pemasukan riil servis - Beban kas')
+            Stat::make(__('Estimated Net Operating Cash'), 'Rp '.number_format($netOperatingCash, 0, ',', '.'))
+                ->description(__('Actual service inflows minus cash expenses'))
                 ->descriptionIcon('heroicon-m-banknotes')
                 ->color('success')
                 ->icon('heroicon-o-wallet'),

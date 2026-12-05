@@ -2,15 +2,19 @@
 
 namespace App\Filament\Portal\Pages\Checkout;
 
+use App\Enums\TransactionCategory;
+use App\Models\Addon;
+use App\Models\BankAccount;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\PaymentConfirmation;
-use App\Models\WalletTransaction;
-use App\Models\Promo;
 use App\Models\Plan;
-use Illuminate\Support\Facades\DB;
+use App\Models\Promo;
+use App\Models\Wallet;
+use App\Models\WalletTransaction;
 use App\Services\BillingService;
 use Exception;
+use Illuminate\Support\Facades\DB;
 
 class SubmitCheckout
 {
@@ -24,7 +28,7 @@ class SubmitCheckout
         }
 
         $paymentMethod = $data['payment_method'] ?? 'bank_transfer';
-        
+
         $price = 0;
         $paymentType = 'subscription';
         $itemType = null;
@@ -42,7 +46,7 @@ class SubmitCheckout
             $itemType = 'topup';
             $itemId = null;
         } elseif (($intent['type'] ?? '') === 'addon') {
-            $addon = \App\Models\Addon::findOrFail($intent['addon_id']);
+            $addon = Addon::findOrFail($intent['addon_id']);
             $price = $addon->price;
             $paymentType = 'addon';
             $itemType = 'addon';
@@ -63,12 +67,12 @@ class SubmitCheckout
 
         $totalAmount = $price - $discountAmount + $adminFee;
 
-        DB::transaction(function () use ($price, $paymentType, $itemType, $itemId, $adminFee, $discountAmount, $promoId, $totalAmount, $user, $tenant, $data, $paymentMethod) {
-            
+        DB::transaction(function () use ($price, $itemType, $itemId, $adminFee, $discountAmount, $promoId, $totalAmount, $user, $tenant, $data, $paymentMethod) {
+
             $invoiceStatus = $paymentMethod === 'wallet' ? 'paid' : 'waiting_approval';
-            
+
             $invoice = Invoice::create([
-                'invoice_number' => 'INV-' . strtoupper(uniqid()),
+                'invoice_number' => 'INV-'.strtoupper(uniqid()),
                 'user_id' => $user->id,
                 'subtotal' => $price,
                 'admin_fee' => $adminFee,
@@ -92,7 +96,7 @@ class SubmitCheckout
 
             if ($paymentMethod === 'bank_transfer') {
                 $this->processBankTransfer($invoice, $data, $totalAmount);
-            } else if ($paymentMethod === 'wallet') {
+            } elseif ($paymentMethod === 'wallet') {
                 $this->processWalletPayment($invoice, $totalAmount, $user);
             }
 
@@ -107,8 +111,8 @@ class SubmitCheckout
 
     private function processBankTransfer(Invoice $invoice, array $data, $totalAmount)
     {
-        $bankAccount = \App\Models\BankAccount::find($data['bank_account_id'] ?? null);
-        
+        $bankAccount = BankAccount::find($data['bank_account_id'] ?? null);
+
         $receiptPath = $data['receipt_path'] ?? null;
         if (is_array($receiptPath)) {
             $receiptPath = array_values($receiptPath)[0] ?? null;
@@ -131,7 +135,7 @@ class SubmitCheckout
     {
         $wallet = $user->wallet()->firstOrCreate([]);
         // Pessimistic lock row wallet untuk mencegah race condition overdraft
-        $wallet = \App\Models\Wallet::where('id', $wallet->id)->lockForUpdate()->first();
+        $wallet = Wallet::where('id', $wallet->id)->lockForUpdate()->first();
 
         // Idempotent: cegah pemotongan saldo berulang jika mutasi invoice ini sudah ada
         $existingTx = WalletTransaction::where('wallet_id', $wallet->id)
@@ -141,13 +145,14 @@ class SubmitCheckout
 
         if ($existingTx) {
             BillingService::payInvoice($invoice);
+
             return;
         }
 
         $balanceBefore = $wallet->balance ?? 0;
-        
+
         if ($balanceBefore < $totalAmount) {
-            throw new Exception("Saldo Wallet tidak mencukupi.");
+            throw new Exception(__('Insufficient Wallet balance.'));
         }
 
         $balanceAfter = $balanceBefore - $totalAmount;
@@ -156,13 +161,13 @@ class SubmitCheckout
         WalletTransaction::create([
             'wallet_id' => $wallet->id,
             'type' => 'out',
-            'category' => \App\Enums\TransactionCategory::PAYMENT,
+            'category' => TransactionCategory::PAYMENT,
             'amount' => $totalAmount,
             'balance_before' => $balanceBefore,
             'balance_after' => $balanceAfter,
             'reference_id' => $invoice->id,
             'reference_type' => Invoice::class,
-            'description' => 'Pembayaran Tagihan #' . $invoice->invoice_number,
+            'description' => __('Invoice Payment #:number', ['number' => $invoice->invoice_number]),
         ]);
 
         // Aktifkan langsung menggunakan BillingService

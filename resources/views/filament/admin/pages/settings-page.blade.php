@@ -4,7 +4,7 @@
 
         <div class="mt-4">
             <x-filament::button type="submit">
-                Simpan Pengaturan
+                {{ __('Save Settings') }}
             </x-filament::button>
         </div>
     </form>

@@ -13,7 +13,6 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use App\Filament\Tenant\Resources\StockMovements\RelationManagers;
 use UnitEnum;
 
 class StockMovementResource extends Resource
@@ -23,14 +22,36 @@ class StockMovementResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArrowsRightLeft;
 
     protected static ?string $recordTitleAttribute = 'Stock Movement';
-    protected static ?string $navigationLabel = 'Kartu Stok (Mutasi)';    
+
+    protected static ?string $navigationLabel = 'Stock Card (Movements)';
+
     protected static string|UnitEnum|null $navigationGroup = 'Stock';
 
+    public static function getModelLabel(): string
+    {
+        return __('Stock Movement');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Stock Card (Movements)');
+    }
 
     // MATIKAN SEMUA AKSES MANIPULASI DATA
-    public static function canCreate(): bool { return false; }
-    public static function canEdit($record): bool { return false; }
-    public static function canDelete($record): bool { return false; }
+    public static function canCreate(): bool
+    {
+        return false;
+    }
+
+    public static function canEdit($record): bool
+    {
+        return false;
+    }
+
+    public static function canDelete($record): bool
+    {
+        return false;
+    }
 
     public static function infolist(Schema $schema): Schema
     {

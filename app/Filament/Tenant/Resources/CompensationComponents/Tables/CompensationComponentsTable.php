@@ -19,9 +19,12 @@ class CompensationComponentsTable
         return $table
             ->columns([
                 TextColumn::make('name')
+                    ->label('Name')
                     ->searchable(),
-                TextColumn::make('type'),
-                ToggleColumn::make('is_active'),
+                TextColumn::make('type')
+                    ->label('Type'),
+                ToggleColumn::make('is_active')
+                    ->label('Active'),
             ])
             ->filters([
                 TrashedFilter::make(),

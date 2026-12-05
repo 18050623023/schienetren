@@ -2,21 +2,29 @@
 
 namespace App\Filament\Tenant\Resources\StockTransfers\Tables;
 
-use Filament\Actions\RestoreAction;
-use Filament\Actions\ForceDeleteAction;
+use App\Filament\Tenant\Resources\StockTransfers\Actions\StockTransferActionStatus;
+use App\Models\Tenant\StockTransferItem;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\ForceDeleteBulkAction;
+use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Actions\ViewAction;
+use Filament\Forms\Components\CheckboxList;
+use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
 class StockTransfersTable
 {
@@ -28,30 +36,38 @@ class StockTransfersTable
                 if ($currentBranchId) {
                     $query->where(function ($q) use ($currentBranchId) {
                         $q->where('from_branch_id', $currentBranchId)
-                          ->orWhere('to_branch_id', $currentBranchId);
+                            ->orWhere('to_branch_id', $currentBranchId);
                     });
                 }
             })
             ->columns([
                 TextColumn::make('code')
-                    ->label('Nomor Mutasi')
+                    ->label('Transfer Number')
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('date')
-                    ->label('Tanggal')
+                    ->label('Date')
                     ->date('d M Y')
                     ->sortable(),
                 TextColumn::make('fromBranch.name')
-                    ->label('Asal')
+                    ->label('Origin')
                     ->searchable(),
                 TextColumn::make('toBranch.name')
-                    ->label('Tujuan')
+                    ->label('Destination')
                     ->searchable(),
                 TextColumn::make('items_count')
-                    ->label('Total Item')
+                    ->label('Total Items')
                     ->counts('items'),
                 TextColumn::make('status')
                     ->badge()
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        'draft' => __('Draft'),
+                        'in_transit' => __('In Transit'),
+                        'partial_received' => __('Partially Received'),
+                        'received' => __('Received'),
+                        'canceled' => __('Canceled'),
+                        default => ucfirst($state),
+                    })
                     ->color(fn (string $state): string => match ($state) {
                         'draft' => 'gray',
                         'in_transit' => 'info',
@@ -63,34 +79,34 @@ class StockTransfersTable
             ->filters([
                 SelectFilter::make('status')
                     ->options([
-                        'draft' => 'Draft',
-                        'in_transit' => 'In Transit',
-                        'received' => 'Received',
-                        'canceled' => 'Canceled',
+                        'draft' => __('Draft'),
+                        'in_transit' => __('In Transit'),
+                        'received' => __('Received'),
+                        'canceled' => __('Canceled'),
                     ]),
                 TrashedFilter::make(),
             ])
             ->recordActions([
-                \Filament\Actions\ActionGroup::make([
+                ActionGroup::make([
                     RestoreAction::make(),
                     ForceDeleteAction::make(),
                     ViewAction::make(),
                     EditAction::make()
                         ->visible(fn ($record) => $record->status === 'draft'),
-                    
+
                     // Custom Lifecycle Actions
                     Action::make('ship')
-                        ->label('Kirim Barang')
+                        ->label(__('Ship Items'))
                         ->icon('heroicon-m-truck')
                         ->color('info')
                         ->requiresConfirmation()
                         ->visible(fn ($record) => $record->status === 'draft' && ($record->from_branch_id == session('current_branch_id') || Auth::user()?->hasRole(['admin', 'owner', 'super_admin'])))
                         ->action(function ($record) {
-                            \App\Filament\Tenant\Resources\StockTransfers\Actions\StockTransferActionStatus::shipAction($record);
+                            StockTransferActionStatus::shipAction($record);
                         }),
-                        
+
                     Action::make('receive')
-                        ->label('Terima Barang')
+                        ->label(__('Receive Items'))
                         ->icon('heroicon-m-check-circle')
                         ->color('success')
                         ->visible(fn ($record) => in_array($record->status, ['in_transit', 'partial_received']) && ($record->to_branch_id == session('current_branch_id') || Auth::user()?->hasRole(['admin', 'owner', 'super_admin'])))
@@ -98,60 +114,66 @@ class StockTransfersTable
                             $items = [];
                             foreach ($record->items as $item) {
                                 $sisa = $item->qty_sent - $item->qty_received;
-                                if ($sisa <= 0) continue;
+                                if ($sisa <= 0) {
+                                    continue;
+                                }
 
                                 $serials = [];
                                 if ($item->itemSerials->isNotEmpty()) {
                                     $serials = $item->itemSerials->filter(function ($serialRecord) {
                                         return $serialRecord->productSerial && $serialRecord->productSerial->status === 'transfered';
-                                    })->pluck('product_serial_id')->map(fn($id) => (string) $id)->toArray();
+                                    })->pluck('product_serial_id')->map(fn ($id) => (string) $id)->toArray();
                                 }
                                 $items[] = [
                                     'item_id' => $item->id,
-                                    'product_name' => trim(($item->productVariant?->product?->brand?->name ?? '') . ' ' . ($item->productVariant?->product?->name ?? '') . ' ' . ($item->productVariant?->name ?? '')),
+                                    'product_name' => trim(($item->productVariant?->product?->brand?->name ?? '').' '.($item->productVariant?->product?->name ?? '').' '.($item->productVariant?->name ?? '')),
                                     'qty_sent' => $item->qty_sent,
                                     'qty_already_received' => $item->qty_received,
-                                    'qty_received' => $sisa, 
+                                    'qty_received' => $sisa,
                                     'has_sn' => (bool) $item->product?->has_sn,
                                     'received_serials' => $serials,
                                 ];
                             }
+
                             return ['received_items' => $items];
                         })
                         ->schema([
-                            \Filament\Forms\Components\Repeater::make('received_items')
-                                ->label('Verifikasi Barang Diterima')
+                            Repeater::make('received_items')
+                                ->label('Verify Received Items')
                                 ->addable(false)
                                 ->deletable(false)
                                 ->columns(5)
                                 ->schema([
-                                    \Filament\Forms\Components\Hidden::make('item_id'),
-                                    \Filament\Forms\Components\Hidden::make('has_sn'),
-                                    \Filament\Forms\Components\TextInput::make('product_name')
-                                        ->label('Produk')
+                                    Hidden::make('item_id'),
+                                    Hidden::make('has_sn'),
+                                    TextInput::make('product_name')
+                                        ->label('Product')
                                         ->disabled()
                                         ->columnSpan(2),
-                                    \Filament\Forms\Components\TextInput::make('qty_sent')
-                                        ->label('Total Dikirim')
+                                    TextInput::make('qty_sent')
+                                        ->label('Total Sent')
                                         ->disabled()
                                         ->columnSpan(1),
-                                    \Filament\Forms\Components\TextInput::make('qty_already_received')
-                                        ->label('Sdh Diterima')
+                                    TextInput::make('qty_already_received')
+                                        ->label('Already Received')
                                         ->disabled()
                                         ->columnSpan(1),
-                                    \Filament\Forms\Components\TextInput::make('qty_received')
-                                        ->label('Terima Saat Ini')
+                                    TextInput::make('qty_received')
+                                        ->label('Receive Now')
                                         ->numeric()
                                         ->required()
                                         ->readOnly(fn ($get) => filter_var($get('has_sn'), FILTER_VALIDATE_BOOLEAN))
                                         ->maxValue(fn ($get) => $get('qty_sent') - $get('qty_already_received'))
                                         ->minValue(0)
                                         ->columnSpan(1),
-                                    \Filament\Forms\Components\CheckboxList::make('received_serials')
-                                        ->label('Pilih Serial Number yang Baru Sampai')
+                                    CheckboxList::make('received_serials')
+                                        ->label('Select Newly Arrived Serial Numbers')
                                         ->options(function ($get) {
-                                            $item = \App\Models\Tenant\StockTransferItem::with('itemSerials.productSerial')->find($get('item_id'));
-                                            if (!$item || !$item->itemSerials) return [];
+                                            $item = StockTransferItem::with('itemSerials.productSerial')->find($get('item_id'));
+                                            if (! $item || ! $item->itemSerials) {
+                                                return [];
+                                            }
+
                                             return $item->itemSerials->filter(function ($serialRecord) {
                                                 return $serialRecord->productSerial && $serialRecord->productSerial->status === 'transfered';
                                             })->mapWithKeys(function ($serialRecord) {
@@ -165,15 +187,15 @@ class StockTransfersTable
                                         })
                                         ->columnSpanFull()
                                         ->columns(3),
-                                ])
+                                ]),
                         ])
                         ->action(function (array $data, $record) {
-                            \Illuminate\Support\Facades\Log::info('Receive Action Data: ', $data);
-                            \App\Filament\Tenant\Resources\StockTransfers\Actions\StockTransferActionStatus::receiveAction($record, $data['received_items']);
+                            Log::info('Receive Action Data: ', $data);
+                            StockTransferActionStatus::receiveAction($record, $data['received_items']);
                         }),
 
                     Action::make('cancel')
-                        ->label('Batalkan')
+                        ->label(__('Cancel'))
                         ->icon('heroicon-m-x-circle')
                         ->color('danger')
                         ->requiresConfirmation()

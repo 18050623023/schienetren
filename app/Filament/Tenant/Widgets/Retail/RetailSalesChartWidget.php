@@ -11,7 +11,10 @@ class RetailSalesChartWidget extends ChartWidget
 {
     public ?string $filter = 'year';
 
-    protected ?string $heading = 'Tren Pendapatan Penjualan (POS)';
+    public function getHeading(): ?string
+    {
+        return __('Sales Revenue Trend (POS)');
+    }
 
     protected static ?int $sort = 2;
 
@@ -22,12 +25,12 @@ class RetailSalesChartWidget extends ChartWidget
 
     public static function canView(): bool
     {
-        if (!tenant_is_retail()) {
+        if (! tenant_is_retail()) {
             return false;
         }
 
         $user = Auth::user();
-        if (!$user) {
+        if (! $user) {
             return false;
         }
 
@@ -42,9 +45,9 @@ class RetailSalesChartWidget extends ChartWidget
     protected function getFilters(): ?array
     {
         return [
-            'week' => '7 Hari Terakhir',
-            'month' => '30 Hari Terakhir',
-            'year' => '12 Bulan Terakhir',
+            'week' => __('Last 7 Days'),
+            'month' => __('Last 30 Days'),
+            'year' => __('Last 12 Months'),
         ];
     }
 
@@ -83,7 +86,7 @@ class RetailSalesChartWidget extends ChartWidget
         return [
             'datasets' => [
                 [
-                    'label' => 'Pendapatan POS (Rp)',
+                    'label' => __('POS Revenue (Rp)'),
                     'data' => $data,
                     'fill' => 'start',
                     'borderColor' => '#10b981',

@@ -11,11 +11,13 @@ use App\Filament\Tenant\Resources\Attendances\Schemas\AttendanceForm;
 use App\Filament\Tenant\Resources\Attendances\Tables\AttendancesTable;
 use App\Models\Tenant\Attendance;
 use BackedEnum;
-use UnitEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Auth\Access\Response;
+use Illuminate\Database\Eloquent\Model;
+use UnitEnum;
 
 class AttendanceResource extends Resource
 {
@@ -24,7 +26,18 @@ class AttendanceResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     protected static ?string $recordTitleAttribute = 'Attendance';
+
     protected static string|UnitEnum|null $navigationGroup = 'Attendance';
+
+    public static function getModelLabel(): string
+    {
+        return __('Attendance');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Attendances');
+    }
 
     public static function canViewAny(): bool
     {
@@ -35,10 +48,10 @@ class AttendanceResource extends Resource
         return parent::canViewAny();
     }
 
-    public static function getAuthorizationResponse(string|\UnitEnum $action, ?\Illuminate\Database\Eloquent\Model $record = null): \Illuminate\Auth\Access\Response
+    public static function getAuthorizationResponse(string|UnitEnum $action, ?Model $record = null): Response
     {
         if (! tenant()->hasFeatureCode(TenantFeature::ATTENDANCE)) {
-            return \Illuminate\Auth\Access\Response::deny('Fitur Absensi tidak aktif pada tenant ini.');
+            return Response::deny(__('Attendance feature is not active on this tenant.'));
         }
 
         return parent::getAuthorizationResponse($action, $record);

@@ -29,10 +29,13 @@ class OwnerRecentRepairsWidget extends BaseWidget
     protected static ?int $sort = 5;
 
     // Lebar kolom penuh layar
-    protected int | string | array $columnSpan = 'full';
+    protected int|string|array $columnSpan = 'full';
 
     // Judul kartu tabel
-    protected static ?string $heading = 'Servis Masuk Terbaru';
+    protected function getTableHeading(): ?string
+    {
+        return __('Recent Incoming Repairs');
+    }
 
     /**
      * Hak Akses:
@@ -41,7 +44,7 @@ class OwnerRecentRepairsWidget extends BaseWidget
     public static function canView(): bool
     {
         $user = Auth::user();
-        if (!$user) {
+        if (! $user) {
             return false;
         }
 
@@ -80,26 +83,28 @@ class OwnerRecentRepairsWidget extends BaseWidget
             ->columns([
                 // Kolom 1: Nomor Servis (Teks tebal)
                 TextColumn::make('code')
-                    ->label('No. Servis')
+                    ->label('Service No.')
                     ->weight('bold')
                     ->searchable(),
 
                 // Kolom 2: Nama Pelanggan & Nomor Telepon
                 TextColumn::make('client.name')
-                    ->label('Pelanggan')
+                    ->label('Customer')
                     ->description(fn (Repair $record): ?string => $record->client?->phone ?? '-'),
 
                 // Kolom 3: Ringkasan Perangkat / Kerusakan
                 TextColumn::make('devices_summary')
-                    ->label('Perangkat / Kerusakan')
+                    ->label('Device / Issue')
                     ->state(function (Repair $record): string {
                         $devices = $record->repairDevices;
                         if ($devices->isEmpty()) {
                             return '-';
                         }
+
                         return $devices->map(function ($dev) {
                             $brandName = $dev->brand?->name ?? '';
                             $model = $dev->model ?? '';
+
                             return trim("{$brandName} {$model}");
                         })->filter()->implode(', ');
                     }),
@@ -111,19 +116,19 @@ class OwnerRecentRepairsWidget extends BaseWidget
 
                 // Kolom 5: Total Tagihan Biaya Servis
                 TextColumn::make('repairInvoice.grand_total')
-                    ->label('Total Tagihan')
-                    ->formatStateUsing(fn ($state) => $state !== null ? 'Rp ' . number_format($state, 0, ',', '.') : '-')
+                    ->label('Total Bill')
+                    ->formatStateUsing(fn ($state) => $state !== null ? 'Rp '.number_format($state, 0, ',', '.') : '-')
                     ->alignEnd(),
 
                 // Kolom 6: Status Pembayaran Invoice (Lunas / Sebagian / Belum Bayar)
                 TextColumn::make('repairInvoice.status')
-                    ->label('Status Bayar')
+                    ->label('Payment Status')
                     ->badge()
                     ->formatStateUsing(fn ($state) => match ($state) {
-                        'paid' => 'Lunas',
-                        'partially_paid' => 'Sebagian',
-                        'unpaid' => 'Belum Bayar',
-                        default => 'Belum Ada Invoice',
+                        'paid' => __('Paid'),
+                        'partially_paid' => __('Partially Paid'),
+                        'unpaid' => __('Unpaid'),
+                        default => __('No Invoice Yet'),
                     })
                     ->color(fn ($state) => match ($state) {
                         'paid' => 'success',
@@ -134,7 +139,7 @@ class OwnerRecentRepairsWidget extends BaseWidget
 
                 // Kolom 7: Waktu Masuk (Format relatif, misal: '1 day ago')
                 TextColumn::make('created_at')
-                    ->label('Waktu Masuk')
+                    ->label('Received At')
                     ->since()
                     ->sortable(),
             ])
@@ -143,7 +148,7 @@ class OwnerRecentRepairsWidget extends BaseWidget
             // -----------------------------------------------------------------
             ->headerActions([
                 Action::make('view_all')
-                    ->label('Lihat Semua Servis')
+                    ->label(fn (): string => __('View All Repairs'))
                     ->url(fn (): string => RepairResource::getUrl('index'))
                     ->icon('heroicon-m-arrow-right'),
             ])

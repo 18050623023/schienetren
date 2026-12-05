@@ -2,7 +2,6 @@
 
 namespace App\Filament\Tenant\Resources\Taxes\Schemas;
 
-use App\Services\DatabaseService;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -16,16 +15,26 @@ class TaxForm
         return $schema
             ->components([
                 TextInput::make('code')
+                    ->label('Code')
                     ->required(),
                 TextInput::make('name')
+                    ->label('Name')
                     ->required(),
                 TextInput::make('rate')
+                    ->label('Rate')
                     ->numeric()
                     ->required(),
                 Select::make('type')
-                    ->options(app(DatabaseService::class)->getEnumValues('taxes', 'type')),
-                Toggle::make('is_active')->default(true),
+                    ->label('Type')
+                    ->options([
+                        'percentage' => __('Percentage'),
+                        'fixed' => __('Fixed Amount'),
+                    ]),
+                Toggle::make('is_active')
+                    ->label('Active')
+                    ->default(true),
                 Textarea::make('description')
+                    ->label('Description'),
             ]);
     }
 }

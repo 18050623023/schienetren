@@ -11,8 +11,8 @@ use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Table;
 use Filament\Tables\Filters\TrashedFilter;
+use Filament\Tables\Table;
 
 class CategoriesTable
 {
@@ -21,8 +21,15 @@ class CategoriesTable
         return $table
             ->columns([
                 TextColumn::make('name')
+                    ->label('Name')
                     ->searchable(),
                 TextColumn::make('type')
+                    ->label('Type')
+                    ->formatStateUsing(fn (?string $state): string => match ($state) {
+                        'product' => __('Product'),
+                        'service' => __('Service'),
+                        default => (string) $state,
+                    })
                     ->searchable(),
             ])
             ->filters([

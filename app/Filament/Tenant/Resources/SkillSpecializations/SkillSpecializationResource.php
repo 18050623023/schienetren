@@ -10,11 +10,14 @@ use App\Filament\Tenant\Resources\SkillSpecializations\Schemas\SkillSpecializati
 use App\Filament\Tenant\Resources\SkillSpecializations\Tables\SkillSpecializationsTable;
 use App\Models\Tenant\SkillSpecialization;
 use BackedEnum;
-use UnitEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Auth\Access\Response;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
+use UnitEnum;
 
 class SkillSpecializationResource extends Resource
 {
@@ -26,19 +29,29 @@ class SkillSpecializationResource extends Resource
 
     protected static bool $shouldRegisterNavigation = false;
 
+    public static function getModelLabel(): string
+    {
+        return __('Skill Specialization');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Skill Specializations');
+    }
+
     public static function canViewAny(): bool
     {
-        if (!tenant_has_service_module() || !tenant()->hasFeatureCode(TenantFeature::SKILL_MANAGEMENT)) {
+        if (! tenant_has_service_module() || ! tenant()->hasFeatureCode(TenantFeature::SKILL_MANAGEMENT)) {
             return false;
         }
 
-        return \Illuminate\Support\Facades\Auth::user()?->can('viewAny:skill_specialization') ?? true;
+        return Auth::user()?->can('viewAny:skill_specialization') ?? true;
     }
 
-    public static function getAuthorizationResponse(string|\UnitEnum $action, ?\Illuminate\Database\Eloquent\Model $record = null): \Illuminate\Auth\Access\Response
+    public static function getAuthorizationResponse(string|UnitEnum $action, ?Model $record = null): Response
     {
-        if (!tenant_has_service_module() || !tenant()->hasFeatureCode(TenantFeature::SKILL_MANAGEMENT)) {
-            return \Illuminate\Auth\Access\Response::deny('Modul manajemen skill tidak aktif.');
+        if (! tenant_has_service_module() || ! tenant()->hasFeatureCode(TenantFeature::SKILL_MANAGEMENT)) {
+            return Response::deny(__('Skill management module is not active.'));
         }
 
         return parent::getAuthorizationResponse($action, $record);

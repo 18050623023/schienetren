@@ -12,7 +12,10 @@ class RetailPaymentMethodChartWidget extends ChartWidget
 {
     public ?string $filter = 'month';
 
-    protected ?string $heading = 'Metode Pembayaran POS';
+    public function getHeading(): ?string
+    {
+        return __('POS Payment Methods');
+    }
 
     protected static ?int $sort = 3;
 
@@ -23,12 +26,12 @@ class RetailPaymentMethodChartWidget extends ChartWidget
 
     public static function canView(): bool
     {
-        if (!tenant_is_retail()) {
+        if (! tenant_is_retail()) {
             return false;
         }
 
         $user = Auth::user();
-        if (!$user) {
+        if (! $user) {
             return false;
         }
 
@@ -43,9 +46,9 @@ class RetailPaymentMethodChartWidget extends ChartWidget
     protected function getFilters(): ?array
     {
         return [
-            'today' => 'Hari Ini',
-            'month' => 'Bulan Ini',
-            'all' => 'Semua Waktu',
+            'today' => __('Today'),
+            'month' => __('This Month'),
+            'all' => __('All Time'),
         ];
     }
 
@@ -72,13 +75,13 @@ class RetailPaymentMethodChartWidget extends ChartWidget
         $values = [];
         foreach ($rows as $row) {
             $labels[] = $row->payment_method_id
-                ? ($methodNames[$row->payment_method_id] ?? 'Metode #' . $row->payment_method_id)
-                : 'Tunai';
+                ? ($methodNames[$row->payment_method_id] ?? __('Method #:id', ['id' => $row->payment_method_id]))
+                : __('Cash');
             $values[] = (float) $row->total_amount;
         }
 
         if (empty($values)) {
-            $labels = ['Belum ada transaksi'];
+            $labels = [__('No transactions yet')];
             $values = [0];
         }
 
@@ -91,7 +94,7 @@ class RetailPaymentMethodChartWidget extends ChartWidget
         return [
             'datasets' => [
                 [
-                    'label' => 'Total (Rp)',
+                    'label' => __('Total (Rp)'),
                     'data' => $values,
                     'backgroundColor' => $colors,
                 ],

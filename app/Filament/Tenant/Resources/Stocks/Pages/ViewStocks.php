@@ -15,20 +15,22 @@ class ViewStocks extends ViewRecord
     protected function getInfolistSchema(): array
     {
         return [
-            Section::make('Product Information')
+            Section::make(__('Product Information'))
                 ->schema([
                     TextEntry::make('name'),
-                    TextEntry::make('sku'),
+                    TextEntry::make('sku')
+                        ->label('SKU'),
                     TextEntry::make('product.has_sn')
                         ->label('Has Serial Number')
                         ->badge()
                         ->color(fn ($state) => $state ? 'success' : 'gray'),
                 ]),
 
-            Section::make('Serial Numbers')
+            Section::make(__('Serial Numbers'))
                 ->visible(fn ($record) => $record->product->has_sn)
                 ->schema([
                     TextEntry::make('serials.serial_number')
+                        ->label('Serial Number')
                         ->listWithLineBreaks(),
                 ]),
         ];

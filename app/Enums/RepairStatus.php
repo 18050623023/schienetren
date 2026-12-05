@@ -5,7 +5,7 @@ namespace App\Enums;
 use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasLabel;
 
-enum RepairStatus: string implements HasLabel, HasColor
+enum RepairStatus: string implements HasColor, HasLabel
 {
     case Incoming = 'incoming';
     case Checking = 'checking';
@@ -24,19 +24,19 @@ enum RepairStatus: string implements HasLabel, HasColor
     public function label(): string
     {
         return match ($this) {
-            self::Incoming => 'Servis Masuk',
-            self::Checking => 'Pemeriksaan / Diagnosa',
-            self::WaitingConfirmation => 'Menunggu Konfirmasi/Acc',
-            self::WaitingSparepart => 'Menunggu Sparepart',
-            self::SparepartArrived => 'Sparepart Datang',
-            self::InService => 'Proses Servis',
-            self::RunningTest => 'Running Test / QC',
-            self::PartialyDone => 'Selesai Sebagian',
-            self::ReadyToPickup => 'Bisa Diambil',
-            self::Delivered => 'Sudah Diambil',
-            self::TransferTechnician => 'Oper Teknisi Lain',
-            self::NotPossible => 'Tidak Bisa',
-            self::Cancel => 'Cancel',
+            self::Incoming => __('Incoming Service'),
+            self::Checking => __('Checking / Diagnosis'),
+            self::WaitingConfirmation => __('Waiting Confirmation'),
+            self::WaitingSparepart => __('Waiting Sparepart'),
+            self::SparepartArrived => __('Sparepart Arrived'),
+            self::InService => __('In Service'),
+            self::RunningTest => __('Running Test / QC'),
+            self::PartialyDone => __('Partially Done'),
+            self::ReadyToPickup => __('Ready for Pickup'),
+            self::Delivered => __('Delivered'),
+            self::TransferTechnician => __('Transfer Technician'),
+            self::NotPossible => __('Not Possible'),
+            self::Cancel => __('Canceled'),
         };
     }
 
@@ -64,7 +64,7 @@ enum RepairStatus: string implements HasLabel, HasColor
         return $this->label();
     }
 
-    public function getColor(): string | array | null
+    public function getColor(): string|array|null
     {
         return $this->colors();
     }

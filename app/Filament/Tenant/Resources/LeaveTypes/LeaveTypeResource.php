@@ -14,6 +14,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\Auth;
 use UnitEnum;
 
 class LeaveTypeResource extends Resource
@@ -24,15 +25,25 @@ class LeaveTypeResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'Leave Type';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Cuti dan Izin';
+    protected static string|UnitEnum|null $navigationGroup = 'Leave & Time Off';
+
+    public static function getModelLabel(): string
+    {
+        return __('Leave Type');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Leave Types');
+    }
 
     public static function canViewAny(): bool
     {
-        if (!tenant()->hasFeatureCode(TenantFeature::LEAVE)) {
+        if (! tenant()->hasFeatureCode(TenantFeature::LEAVE)) {
             return false;
         }
 
-        return \Illuminate\Support\Facades\Auth::user()?->can('viewAny:leave_type') ?? true;
+        return Auth::user()?->can('viewAny:leave_type') ?? true;
     }
 
     public static function form(Schema $schema): Schema

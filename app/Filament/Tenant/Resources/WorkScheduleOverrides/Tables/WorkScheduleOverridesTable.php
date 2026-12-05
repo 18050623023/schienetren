@@ -20,21 +20,32 @@ class WorkScheduleOverridesTable
         return $table
             ->columns([
                 TextColumn::make('employeeAssignment.employee.user.name')
+                    ->label('Employee')
                     ->sortable()
                     ->searchable(),
                 TextColumn::make('employeeAssignment.branch.name')
+                    ->label('Branch')
                     ->sortable()
                     ->searchable(),
                 TextColumn::make('workShift.name')
+                    ->label('Work Shift')
                     ->sortable()
                     ->searchable(),
                 TextColumn::make('date')
+                    ->label('Date')
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('approval_status')
+                    ->label('Approval Status')
                     ->badge()
                     ->sortable()
                     ->searchable()
+                    ->formatStateUsing(fn (?string $state): string => match ($state) {
+                        'approved' => __('Approved'),
+                        'rejected' => __('Rejected'),
+                        'pending' => __('Pending'),
+                        default => (string) $state,
+                    })
                     ->color(fn (string $state): string => match ($state) {
                         // 'draft' => 'gray',
                         'approved' => 'success',
@@ -47,7 +58,7 @@ class WorkScheduleOverridesTable
             ])
             ->recordActions([
                 Action::make('approve')
-                    ->label('Approve')
+                    ->label(__('Approve'))
                     ->icon('heroicon-o-check-circle')
                     ->color('success')
                     ->requiresConfirmation()
@@ -60,13 +71,13 @@ class WorkScheduleOverridesTable
                         ]);
 
                         Notification::make()
-                            ->title('Schedule approved')
+                            ->title(__('Schedule approved'))
                             ->success()
                             ->send();
                     }),
 
                 Action::make('reject')
-                    ->label('Reject')
+                    ->label(__('Reject'))
                     ->icon('heroicon-o-x-circle')
                     ->color('danger')
                     ->requiresConfirmation()
@@ -79,7 +90,7 @@ class WorkScheduleOverridesTable
                         ]);
 
                         Notification::make()
-                            ->title('Schedule rejected')
+                            ->title(__('Schedule rejected'))
                             ->danger()
                             ->send();
                     }),

@@ -53,7 +53,7 @@
             <span
                 x-text="
                     webcamActive
-                        ? 'Tutup Kamera'
+                        ? @js(__('Close Camera'))
                         : @js($field->getConfig('placeholder'))
                 "
             ></span>
@@ -77,7 +77,7 @@
                 {{-- MARK: Camera dropdown selector (desktop only) --}}
                 <div x-show="{{ $getShowCameraSelector() ? 'true' : 'false' }}&& !isMobile && !showingPreview && webcamActive" class="mb-4">
                     <label class="mb-2 block text-sm font-medium text-gray-900 dark:text-white">
-                        Select Camera
+                        {{ __('Select Camera') }}
                     </label>
 
                     <select x-model="selectedCameraId" @change="changeCamera($event.target.value)"
@@ -95,13 +95,13 @@
                         <template x-for="(camera, index) in availableCameras" :key="camera.deviceId">
                             <option :value="camera.deviceId"
                                 class="bg-white text-gray-950 dark:bg-gray-900 dark:text-white"
-                                x-text="camera.label ? camera.label : `Camera ${index + 1}`"></option>
+                                x-text="camera.label ? camera.label : `${@js(__('Camera'))} ${index + 1}`"></option>
                         </template>
                     </select>
 
                     <p x-show="availableCameras.length <= 1"
                         class="mt-2 text-xs text-gray-500 dark:text-gray-300">
-                        Only one camera detected.
+                        {{ __('Only one camera detected.') }}
                     </p>
                 </div>
 
@@ -113,7 +113,7 @@
                             class="">
                             <button type="button" @click="flipCamera()"
                                 class="w-10 h-10 rounded-full bg-gray-900/70 text-white flex items-center justify-center hover:bg-gray-900/90 transition-colors"
-                                title="Switch Camera">
+                                title="{{ __('Switch Camera') }}">
                                 <x-filament::icon icon="heroicon-o-arrow-path" class="h-5 w-5" />
                             </button>
                         </div>
@@ -124,8 +124,8 @@
                             <span class="px-2 py-1 rounded-full bg-gray-900/70 text-white text-xs">
                                 <span
                                     x-text="isBackCamera
-                                        ? 'Back Camera'
-                                        : 'Front Camera'"></span>
+                                        ? @js(__('Back Camera'))
+                                        : @js(__('Front Camera'))"></span>
                             </span>
                         </div>
 
@@ -149,8 +149,8 @@
                                 class="w-10 h-10 rounded-full bg-gray-900/70 text-white flex items-center justify-center hover:bg-gray-900/90 transition-colors"
                                 :class="{ 'ring-2 ring-primary-500': mirroredView }"
                                 :title="mirroredView
-                                    ? 'Disable Miror'
-                                    : 'Enable Miror'">
+                                    ? @js(__('Disable Mirror'))
+                                    : @js(__('Enable Mirror'))">
                                 <x-filament::icon icon="heroicon-o-arrows-right-left" class="h-5 w-5" />
                             </button>
                         </div>
@@ -175,16 +175,16 @@
                     {{-- Thumbnail (Ukurannya diperbesar sedikit agar proporsional secara vertikal) --}}
                     <div class="relative flex-shrink-0 w-60 h-60 rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-800 ring-1 ring-gray-950/5 dark:ring-white/10">
                         <img :src="photoData ? getImageUrl(photoData) : ''" class="w-full h-full object-cover"
-                            alt="Captured photo">
+                            alt="{{ __('Captured photo') }}">
                     </div>
 
                     {{-- Info --}}
                     <div class="w-full min-w-0">
                         <p class="text-sm font-medium text-gray-700 dark:text-gray-200 truncate">
-                            Captured photo
+                            {{ __('Captured photo') }}
                         </p>
                         <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                            <span x-text="isBase64Image() ? 'New photo' : 'Saved photo'"></span>
+                            <span x-text="isBase64Image() ? @js(__('New photo')) : @js(__('Saved photo'))"></span>
                         </p>
                     </div>
 
@@ -192,13 +192,13 @@
                     <div class="flex items-center gap-2 mt-1">
                         <button type="button" @click.stop="handleSinglePreviewClick()"
                             class="flex items-center justify-center w-9 h-9 rounded-lg text-gray-400 hover:text-gray-500 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors ring-1 ring-gray-950/5 dark:ring-white/5"
-                            title="View full photo">
+                            title="{{ __('View full photo') }}">
                             <x-filament::icon icon="heroicon-m-eye" class="h-5 w-5" />
                         </button>
 
                         <button x-show="!isDisabled" type="button" @click.stop="clearPhoto()"
                             class="flex items-center justify-center w-9 h-9 rounded-lg text-gray-400 hover:text-danger-500 hover:bg-danger-50 dark:hover:bg-danger-500/10 transition-colors ring-1 ring-gray-950/5 dark:ring-white/5"
-                            title="Remove photo">
+                            title="{{ __('Remove photo') }}">
                             <x-filament::icon icon="heroicon-m-trash" class="h-5 w-5" />
                         </button>
                     </div>
@@ -405,7 +405,7 @@
                     return this.availableCameras;
                 } catch (error) {
                     console.error('Error getting camera devices:', error);
-                    this.webcamError = 'Unable to detect available cameras';
+                    this.webcamError = @js(__('Unable to detect available cameras'));
                     return [];
                 }
             },

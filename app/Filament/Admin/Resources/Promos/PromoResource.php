@@ -20,9 +20,20 @@ class PromoResource extends Resource
     protected static ?string $model = Promo::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+
     protected static string|UnitEnum|null $navigationGroup = 'Master Data';
 
     protected static ?string $recordTitleAttribute = 'name';
+
+    public static function getModelLabel(): string
+    {
+        return __('Promo');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Promos');
+    }
 
     public static function form(Schema $schema): Schema
     {

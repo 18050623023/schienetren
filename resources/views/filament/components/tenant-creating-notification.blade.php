@@ -23,11 +23,11 @@
             <div class="fi-no-notification-main">
                 <div class="fi-no-notification-text">
                     <h3 class="fi-no-notification-title">
-                        {{ $title ?? 'Sedang memproses pembuatan tenant...' }}
+                        {{ $title ?? __('Processing tenant creation...') }}
                     </h3>
 
                     <div class="fi-no-notification-body">
-                        {{ $body ?? 'Database, migrasi, dan data awal sedang disiapkan. Mohon tunggu sebentar dan jangan tutup halaman ini.' }}
+                        {{ $body ?? __('Database, migrations, and initial data are being prepared. Please wait a moment and do not close this page.') }}
                     </div>
                 </div>
             </div>

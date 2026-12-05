@@ -27,13 +27,11 @@
 
         {{-- Modal content --}}
         <x-slot name="heading">
-            Hari ini bukan hari kerja
+            {{ __('Today is not a working day') }}
         </x-slot>
 
         <x-slot name="description">
-            Hari ini merupakan <b>hari libur</b>.
-            Attendance akan dianggap <b>lembur</b> dan
-            memerlukan <b>persetujuan</b>.
+            {!! __('Today is a <b>non-working day</b>. Attendance will be recorded as <b>overtime</b> and requires <b>approval</b>.') !!}
             {{-- Anda berada diluar radius absensi <br> --}}
             {{-- Sejauh <b>{{ (/100) ?? '-' }} meter</b> --}}
             {{-- Sejauh <b> meter</b> --}}
@@ -72,15 +70,20 @@
 
             {{-- Modal content --}}
             <x-slot name="heading">
-                Attendance Tanggal {{ $this->selectedAttendance->date }}
+                {{ __('Attendance on :date', ['date' => $this->selectedAttendance->date]) }}
             </x-slot>
 
             <x-slot name="description">
                 @if ($attendance?->requires_schedule_review)
-                    Attendance ini memerlukan persetujuan. Status Persetujuan:
+                    {{ __('This attendance requires approval. Approval Status:') }}
 
                     <x-filament::badge color="{{ $color }}">
-                        {{ $attendance->review_status }}
+                        {{ match ($attendance->review_status) {
+                            'approved' => __('Approved'),
+                            'rejected' => __('Rejected'),
+                            'pending' => __('Pending'),
+                            default => $attendance->review_status,
+                        } }}
                     </x-filament::badge>
                 @endif
 

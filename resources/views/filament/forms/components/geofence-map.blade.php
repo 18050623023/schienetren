@@ -4,13 +4,13 @@
 >
     {{-- Modal content --}}
     <x-slot name="heading">
-        Outside attendance radius
+        {{ __('Outside attendance radius') }}
     </x-slot>
 
     <x-slot name="description">
-        Anda berada diluar radius absensi <br>
+        {{ __('You are outside the attendance radius') }} <br>
         {{-- Sejauh <b>{{ (/100) ?? '-' }} meter</b> --}}
-        Sejauh <b>{{ $formatDistance(data_get($getState(), 'distance'))}} meter</b>
+        {!! __('Distance: :distance meters', ['distance' => '<b>' . e($formatDistance(data_get($getState(), 'distance'))) . '</b>']) !!}
     </x-slot>
 </x-filament::modal>
 

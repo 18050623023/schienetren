@@ -2,11 +2,17 @@
 
 namespace App\Filament\Portal\Resources\Businesses\Pages;
 
+use App\Enums\TenantFeature;
+use App\Filament\Portal\Pages\Billing;
 use App\Filament\Portal\Resources\Businesses\BusinessResource;
+use App\Models\User;
+use App\Services\TenantManagerService;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
+use Filament\Support\Exceptions\Halt;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 
 class CreateBusiness extends CreateRecord
@@ -19,13 +25,12 @@ class CreateBusiness extends CreateRecord
             ->components([
                 View::make('filament.components.tenant-creating-notification')
                     ->viewData([
-                        'title' => 'Sedang memproses pembuatan toko...',
-                        'body' => 'Database, migrasi, dan data awal toko sedang disiapkan. Mohon tunggu sebentar dan jangan tutup halaman ini.',
+                        'title' => __('Processing store creation...'),
+                        'body' => __('Database, migrations, and initial store data are being prepared. Please wait a moment and do not close this page.'),
                     ]),
                 $this->getFormContentComponent(),
             ]);
     }
-
 
     protected function getRedirectUrl(): string
     {
@@ -36,8 +41,8 @@ class CreateBusiness extends CreateRecord
     {
         parent::mount();
 
-        $user = \Illuminate\Support\Facades\Auth::user();
-        if (\App\Models\User::isBypassSubscriptionUser($user)) {
+        $user = Auth::user();
+        if (User::isBypassSubscriptionUser($user)) {
             return;
         }
 
@@ -45,56 +50,58 @@ class CreateBusiness extends CreateRecord
 
         // dd($activeSubscription);
 
-        if (!$activeSubscription) {
-            \Filament\Notifications\Notification::make()
+        if (! $activeSubscription) {
+            Notification::make()
                 ->warning()
-                ->title('Langganan Diperlukan')
-                ->body('Silakan pilih paket langganan untuk dapat membuat bisnis baru.')
+                ->title(__('Subscription Required'))
+                ->body(__('Please choose a subscription plan to create a new business.'))
                 ->send();
 
-            redirect(\App\Filament\Portal\Pages\Billing::getUrl());
+            redirect(Billing::getUrl());
+
             return;
         }
 
-        $maxTenants = $activeSubscription->plan->getFeatureValue(\App\Enums\TenantFeature::TENANT) ?? 0;
+        $maxTenants = $activeSubscription->plan->getFeatureValue(TenantFeature::TENANT) ?? 0;
         // dd($activeSubscription->plan);
         if ($user->tenants()->count() >= $maxTenants) {
             Notification::make()
                 ->warning()
-                ->title('Kuota Maksimal')
-                ->body('Kuota toko Anda sudah penuh. Silakan upgrade paket langganan Anda.')
+                ->title(__('Quota Limit Reached'))
+                ->body(__('Your store quota is full. Please upgrade your subscription plan.'))
                 ->send();
 
-            redirect(\App\Filament\Portal\Pages\Billing::getUrl());
+            redirect(Billing::getUrl());
+
             return;
         }
     }
 
-    protected function handleRecordCreation(array $data): \Illuminate\Database\Eloquent\Model
+    protected function handleRecordCreation(array $data): Model
     {
         try {
             // 1. Ambil user yang sedang login
             $user = Auth::user();
             // 2. Cari subscription aktif milik user ini
             $activeSubscription = $user->getActiveSubscription();
-            if (!$activeSubscription && !\App\Models\User::isBypassSubscriptionUser($user)) {
+            if (! $activeSubscription && ! User::isBypassSubscriptionUser($user)) {
                 // Jika Anda ingin mencegah user membuat bisnis tanpa langganan aktif:
-                throw new \Exception("Anda harus memiliki langganan aktif sebelum membuat Bisnis/Tenant.");
+                throw new \Exception(__('You must have an active subscription before creating a Business/Tenant.'));
             }
             // Sisipkan ID subscription ke data tenant yang akan dibuat (jika ada)
             if ($activeSubscription) {
                 $data['subscription_id'] = $activeSubscription->id;
             }
 
-            return \App\Services\TenantManagerService::createTenant($data);
+            return TenantManagerService::createTenant($data);
         } catch (\Exception $e) {
-            \Filament\Notifications\Notification::make()
-                ->title('Gagal menyimpan')
+            Notification::make()
+                ->title(__('Failed to save'))
                 ->body($e->getMessage())
                 ->danger()
                 ->send();
 
-            throw new \Filament\Support\Exceptions\Halt();
+            throw new Halt;
         }
     }
 
@@ -116,7 +123,7 @@ class CreateBusiness extends CreateRecord
 
         return Notification::make()
             ->success()
-            ->title('Toko berhasil dibuat')
-            ->body("Toko {$tenant->business_name} beserta database dan data awalnya sudah siap digunakan.");
+            ->title(__('Store created successfully'))
+            ->body(__('Store :name along with its database and initial data is ready to use.', ['name' => $tenant->business_name]));
     }
 }

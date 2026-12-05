@@ -2,16 +2,15 @@
 
 namespace App\Filament\Tenant\Resources\EmployeeAssignments\RelationManagers;
 
+use App\Enums\TenantFeature;
 use App\Filament\Tenant\Resources\Compensation\CompensationResource;
 use App\Filament\Tenant\Resources\EmployeeAssignments\Pages\EditEmployeeAssignment;
 use App\Models\Tenant\CompensationPackage;
-use App\Models\Tenant\EmployeeAssignment;
 use Filament\Actions\Action;
 use Filament\Actions\AttachAction;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DetachAction;
 use Filament\Actions\EditAction;
-use App\Enums\TenantFeature;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Resources\RelationManagers\RelationManager;
@@ -24,6 +23,11 @@ class CompensationPackagesRelationManager extends RelationManager
     protected static string $relationship = 'compensationPackages';
 
     protected static ?string $relatedResource = CompensationResource::class;
+
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Compensation Packages');
+    }
 
     public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
     {
@@ -46,10 +50,12 @@ class CompensationPackagesRelationManager extends RelationManager
                 ),
 
             DatePicker::make('start_date')
+                ->label('Start Date')
                 ->required(),
 
             DatePicker::make('end_date')
-                ->helperText('Kosongkan jika karyawan tetap.'),
+                ->label('End Date')
+                ->helperText(__('Leave blank if permanent employee.')),
         ];
     }
 
@@ -58,16 +64,18 @@ class CompensationPackagesRelationManager extends RelationManager
         return $table
             ->columns([
                 TextColumn::make('name')
+                    ->label('Name')
                     ->searchable(),
                 TextColumn::make('compensationComponents.name')
                     ->searchable()
                     ->badge()
-                    ->label('Components')
-                    ,
-                TextColumn::make('start_date'),
+                    ->label('Components'),
+                TextColumn::make('start_date')
+                    ->label('Start Date'),
                 TextColumn::make('end_date')
-                    ->placeholder('Masih Aktif')
-                    ->color(fn($state) => $state ? 'gray' : 'success'),
+                    ->label('End Date')
+                    ->placeholder(__('Still Active'))
+                    ->color(fn ($state) => $state ? 'gray' : 'success'),
             ])
             ->headerActions([
                 // CreateAction::make(),
@@ -82,12 +90,13 @@ class CompensationPackagesRelationManager extends RelationManager
                             })
                             ->exists();
                         // dd();
-                    })
+                    }),
             ])
             ->recordActions([
                 // EditAction::make()
                 //     ->schema($this->formPackageAssignments()),
                 Action::make('editAttachment')
+                    ->label(__('Edit'))
                     ->icon('heroicon-o-pencil')
                     ->visible(fn () => $this->pageClass === EditEmployeeAssignment::class)
                     ->schema($this->formPackageAssignments())
@@ -96,7 +105,7 @@ class CompensationPackagesRelationManager extends RelationManager
                         return [
                             'recordId' => $record->id,
                             'start_date' => $record->start_date,
-                            'end_date' => $record->end_date
+                            'end_date' => $record->end_date,
                         ];
                     })
                     ->action(function (array $data, CompensationPackage $record) {
@@ -106,8 +115,7 @@ class CompensationPackagesRelationManager extends RelationManager
                                 'end_date' => $data['end_date'],
                             ]);
                         }
-                    })
-                    ,
+                    }),
                 DetachAction::make(),
                 // DeleteAction::make(),
             ]);

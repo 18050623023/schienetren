@@ -22,20 +22,20 @@ enum Color: string
     public function label(): string
     {
         return match ($this) {
-            self::Black => 'Black',
-            self::White => 'White',
-            self::Silver => 'Silver',
-            self::Grey => 'Grey',
-            self::Green => 'Green',
-            self::Blue => 'Blue',
-            self::Red => 'Red',
-            self::Purple => 'Purple',
-            self::Orange => 'Orange',
-            self::Yellow => 'Yellow',
-            self::Graphite => 'Graphite',
-            self::SpaceGray => 'Space Gray',
-            self::Midnight => 'Midnight',
-            self::Custom => 'Custom',
+            self::Black => __('Black'),
+            self::White => __('White'),
+            self::Silver => __('Silver'),
+            self::Grey => __('Grey'),
+            self::Green => __('Green'),
+            self::Blue => __('Blue'),
+            self::Red => __('Red'),
+            self::Purple => __('Purple'),
+            self::Orange => __('Orange'),
+            self::Yellow => __('Yellow'),
+            self::Graphite => __('Graphite'),
+            self::SpaceGray => __('Space Gray'),
+            self::Midnight => __('Midnight'),
+            self::Custom => __('Custom'),
         };
     }
 }

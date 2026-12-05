@@ -3,34 +3,42 @@
 namespace App\Filament\Tenant\Resources\Repairs\Tables;
 
 use App\Enums\RepairDeviceStatus;
-use Filament\Actions\RestoreBulkAction;
-use Filament\Actions\ForceDeleteBulkAction;
-use Filament\Actions\RestoreAction;
-use Filament\Actions\ForceDeleteAction;
-
 use App\Enums\RepairStatus;
-use App\Enums\TenantFeature;
+use App\Filament\Tenant\Resources\Clients\Actions\ClientHistoryAction;
 use App\Filament\Tenant\Resources\Repairs\Actions\MakePayment;
 use App\Filament\Tenant\Resources\Repairs\Helpers\RepairFormLogic;
 use App\Models\Tenant\Repair;
-use emmanpbarrameda\FilamentTakePictureField\FilamentTakePictureField;
+use App\Models\Tenant\RepairHandover;
+use App\Models\Tenant\RepairItemWarranty;
+use App\Models\Tenant\RepairTechnicianCommission;
+use App\Models\Tenant\RepairWarrantyClaim;
+use Carbon\Carbon;
 use emmanpbarrameda\FilamentTakePictureField\Forms\Components\TakePicture;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\ForceDeleteAction;
+use Filament\Actions\ForceDeleteBulkAction;
+use Filament\Actions\RestoreAction;
+use Filament\Actions\RestoreBulkAction;
 use Filament\Actions\ViewAction;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Table;
-use Filament\Tables\Filters\TrashedFilter;
-use Filament\Support\Exceptions\Halt;
+use Filament\Infolists\Components\RepeatableEntry;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Actions;
+use Filament\Support\Exceptions\Halt;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TrashedFilter;
+use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
 use Saade\FilamentAutograph\Forms\Components\Enums\DownloadableFormat;
 use Saade\FilamentAutograph\Forms\Components\SignaturePad;
+use Vinkla\Hashids\Facades\Hashids;
 
 class RepairsTable
 {
@@ -38,64 +46,86 @@ class RepairsTable
     {
         return $table
             ->columns([
-                TextColumn::make('code'),
+                TextColumn::make('code')
+                    ->label('Code'),
                 TextColumn::make('branch.name')
+                    ->label('Branch')
                     ->visible(Auth::user()->hasRole(settingTenant('tenant_bypass_roles', []))),
                 TextColumn::make('client.name')
-                    ->action(\App\Filament\Tenant\Resources\Clients\Actions\ClientHistoryAction::make(Action::class, 'client_history_modal')),
+                    ->label('Client')
+                    ->action(ClientHistoryAction::make(Action::class, 'client_history_modal')),
                 TextColumn::make('devices')
-                    ->label('Perangkat')
+                    ->label('Devices')
                     ->state(function (Repair $record): array {
-                        return $record->repairDevices->map(fn($device) => trim($device->brand?->name . ' ' . $device->model))->filter()->toArray();
+                        return $record->repairDevices->map(fn ($device) => trim($device->brand?->name.' '.$device->model))->filter()->toArray();
                     })
                     ->badge()
                     ->color(function (string $state): string {
                         $colors = ['primary', 'success', 'warning', 'danger', 'info', 'gray'];
+
                         return $colors[crc32($state) % count($colors)];
                     }),
                 TextColumn::make('technicians')
-                    ->label('Teknisi')
+                    ->label('Technicians')
                     ->state(function (Repair $record): array {
                         $techs = [];
                         foreach ($record->repairDevices as $device) {
                             foreach ($device->technicians as $tech) {
-                                $name = $tech->employeeAssignment?->employee?->name ?? 'Unknown';
-                                $firstName = explode(' ', trim($name ?: 'Unknown'))[0];
+                                $name = $tech->employeeAssignment?->employee?->name ?? __('Unknown');
+                                $firstName = explode(' ', trim($name ?: __('Unknown')))[0];
                                 $role = ucfirst($tech->role);
                                 $techs[] = "{$firstName} - {$role}";
                             }
                         }
+
                         return array_unique($techs);
                     }),
-                TextColumn::make('receivedBy.name')->label('Diterima Oleh'),
+                TextColumn::make('receivedBy.name')->label('Received By'),
                 TextColumn::make('status')
+                    ->label('Status')
                     ->badge(),
                 TextColumn::make('payment_status')
-                    ->label('Pembayaran')
+                    ->label('Payment')
                     ->state(function (Repair $record): string {
                         $invoice = $record->repairInvoice;
-                        if (! $invoice || $invoice->grand_total == 0) return 'Belum Dihitung';
-                        if ($invoice->status === 'refunded') return 'Refunded';
-                        if ((float)$invoice->remaining_amount <= 0 && $invoice->grand_total > 0) return 'Lunas';
-                        if ((float)$invoice->paid_amount > 0) {
-                            return 'Kurang Rp ' . number_format($invoice->remaining_amount, 0, ',', '.');
+                        if (! $invoice || $invoice->grand_total == 0) {
+                            return __('Not Calculated');
                         }
-                        return 'Belum Bayar (Rp ' . number_format($invoice->remaining_amount, 0, ',', '.') . ')';
+                        if ($invoice->status === 'refunded') {
+                            return __('Refunded');
+                        }
+                        if ((float) $invoice->remaining_amount <= 0 && $invoice->grand_total > 0) {
+                            return __('Paid');
+                        }
+                        if ((float) $invoice->paid_amount > 0) {
+                            return __('Remaining Rp :amount', ['amount' => number_format($invoice->remaining_amount, 0, ',', '.')]);
+                        }
+
+                        return __('Unpaid (Rp :amount)', ['amount' => number_format($invoice->remaining_amount, 0, ',', '.')]);
                     })
                     ->badge()
                     ->color(function (Repair $record): string {
                         $invoice = $record->repairInvoice;
-                        if (! $invoice || $invoice->grand_total == 0) return 'gray';
-                        if ($invoice->status === 'refunded') return 'danger';
-                        if ((float)$invoice->remaining_amount <= 0 && $invoice->grand_total > 0) return 'success';
-                        if ((float)$invoice->paid_amount > 0) return 'warning';
+                        if (! $invoice || $invoice->grand_total == 0) {
+                            return 'gray';
+                        }
+                        if ($invoice->status === 'refunded') {
+                            return 'danger';
+                        }
+                        if ((float) $invoice->remaining_amount <= 0 && $invoice->grand_total > 0) {
+                            return 'success';
+                        }
+                        if ((float) $invoice->paid_amount > 0) {
+                            return 'warning';
+                        }
+
                         return 'danger';
                     }),
             ])
             ->filters([
                 TrashedFilter::make(),
-                \Filament\Tables\Filters\SelectFilter::make('status')
-                    ->options(\App\Enums\RepairStatus::class)
+                SelectFilter::make('status')
+                    ->options(RepairStatus::class)
                     ->label('Status'),
                 // \Filament\Tables\Filters\SelectFilter::make('client_id')
                 //     ->relationship('client', 'name')
@@ -110,18 +140,15 @@ class RepairsTable
                         ->slideOver()
                         ->modalWidth('7xl')
                         ->mutateRecordDataUsing(function (array $data, Repair $record): array {
-                            return \App\Filament\Tenant\Resources\Repairs\Helpers\RepairFormLogic::mutateDataBeforeFill($data, $record);
+                            return RepairFormLogic::mutateDataBeforeFill($data, $record);
                         }),
                     EditAction::make()->slideOver()
                         ->modalWidth('7xl')
 
-
-
-
                         // DEBUGGING
-                        ->hidden(fn(Repair $record) => $record->status === RepairStatus::Delivered || $record->status === RepairStatus::Cancel)
+                        ->hidden(fn (Repair $record) => $record->status === RepairStatus::Delivered || $record->status === RepairStatus::Cancel)
                         ->mutateRecordDataUsing(function (array $data, Repair $record): array {
-                            return \App\Filament\Tenant\Resources\Repairs\Helpers\RepairFormLogic::mutateDataBeforeFill($data, $record);
+                            return RepairFormLogic::mutateDataBeforeFill($data, $record);
                         })
                         // ->before(function (array $data, Repair $record) {
                         //     dd('before edit',$data);
@@ -134,18 +161,18 @@ class RepairsTable
                         }),
 
                     Action::make('viewCommissions')
-                        ->label('Lihat Komisi')
+                        ->label(__('View Commissions'))
                         ->icon('heroicon-o-banknotes')
                         ->color('success')
-                        ->modalHeading('Komisi Teknisi')
+                        ->modalHeading(__('Technician Commissions'))
                         ->modalSubmitAction(false)
-                        ->modalCancelActionLabel('Tutup')
-                        ->visible(fn() => Auth::user()->hasRole(settingTenant('tenant_bypass_roles', ['owner'])))
+                        ->modalCancelActionLabel(__('Close'))
+                        ->visible(fn () => Auth::user()->hasRole(settingTenant('tenant_bypass_roles', ['owner'])))
                         ->schema([
-                            \Filament\Infolists\Components\RepeatableEntry::make('commissions')
+                            RepeatableEntry::make('commissions')
                                 ->label('')
                                 ->getStateUsing(function (Repair $record) {
-                                    $data = \App\Models\Tenant\RepairTechnicianCommission::whereHas('repairTechnician.repairDevice', function ($q) use ($record) {
+                                    $data = RepairTechnicianCommission::whereHas('repairTechnician.repairDevice', function ($q) use ($record) {
                                         $q->where('repair_id', $record->id);
                                     })->with(['repairTechnician.employeeAssignment.employee.user', 'compensationComponent'])->get();
 
@@ -153,55 +180,61 @@ class RepairsTable
                                     return $data;
                                 })
                                 ->schema([
-                                    \Filament\Infolists\Components\TextEntry::make('repairTechnician.employeeAssignment.employee.user.name')
-                                        ->label('Teknisi'),
-                                    \Filament\Infolists\Components\TextEntry::make('compensationComponent.name')
-                                        ->label('Jenis Komisi'),
-                                    \Filament\Infolists\Components\TextEntry::make('notes')
-                                        ->label('Keterangan'),
-                                    \Filament\Infolists\Components\TextEntry::make('amount')
-                                        ->label('Nominal')
+                                    TextEntry::make('repairTechnician.employeeAssignment.employee.user.name')
+                                        ->label('Technician'),
+                                    TextEntry::make('compensationComponent.name')
+                                        ->label('Commission Type'),
+                                    TextEntry::make('notes')
+                                        ->label('Notes'),
+                                    TextEntry::make('amount')
+                                        ->label('Amount')
                                         ->money('IDR'),
                                 ])
-                                ->columns(4)
+                                ->columns(4),
                         ]),
 
                     Action::make('viewWarranties')
-                        ->label('Lihat Garansi')
+                        ->label(__('View Warranties'))
                         ->icon('heroicon-o-shield-check')
                         ->color('info')
-                        ->modalHeading('Garansi Item / Servis')
+                        ->modalHeading(__('Item / Service Warranties'))
                         ->modalSubmitAction(false)
-                        ->modalCancelActionLabel('Tutup')
+                        ->modalCancelActionLabel(__('Close'))
                         ->schema([
-                            \Filament\Infolists\Components\RepeatableEntry::make('warranties')
+                            RepeatableEntry::make('warranties')
                                 ->label('')
                                 ->getStateUsing(function (Repair $record) {
-                                    return \App\Models\Tenant\RepairItemWarranty::whereHas('repairItem.repairDevice', function ($q) use ($record) {
+                                    return RepairItemWarranty::whereHas('repairItem.repairDevice', function ($q) use ($record) {
                                         $q->where('repair_id', $record->id);
                                     })->with(['repairItem.productVariant.product'])->get();
                                 })
                                 ->schema([
-                                    \Filament\Infolists\Components\TextEntry::make('repairItem.productVariant.product.name')
-                                        ->label('Produk/Servis'),
-                                    \Filament\Infolists\Components\TextEntry::make('repairItem.productVariant.name')
-                                        ->label('Varian'),
-                                    \Filament\Infolists\Components\TextEntry::make('start_date')
-                                        ->label('Mulai')
+                                    TextEntry::make('repairItem.productVariant.product.name')
+                                        ->label('Product / Service'),
+                                    TextEntry::make('repairItem.productVariant.name')
+                                        ->label('Variant'),
+                                    TextEntry::make('start_date')
+                                        ->label('Start')
                                         ->date(),
-                                    \Filament\Infolists\Components\TextEntry::make('end_date')
-                                        ->label('Berakhir')
+                                    TextEntry::make('end_date')
+                                        ->label('Expires')
                                         ->date(),
-                                    \Filament\Infolists\Components\TextEntry::make('end_date_cooldown')
-                                        ->label('Sisa Waktu')
-                                        ->state(fn($record) => $record->end_date)
+                                    TextEntry::make('end_date_cooldown')
+                                        ->label('Remaining Time')
+                                        ->state(fn ($record) => $record->end_date)
                                         ->since()
                                         ->badge()
-                                        ->color(fn($record) => $record->end_date && \Carbon\Carbon::parse($record->end_date)->isPast() ? 'danger' : 'success'),
-                                    \Filament\Infolists\Components\TextEntry::make('status')
+                                        ->color(fn ($record) => $record->end_date && Carbon::parse($record->end_date)->isPast() ? 'danger' : 'success'),
+                                    TextEntry::make('status')
                                         ->label('Status')
                                         ->badge()
-                                        ->color(fn(string $state): string => match ($state) {
+                                        ->formatStateUsing(fn (string $state): string => match ($state) {
+                                            'active' => __('Active'),
+                                            'expired' => __('Expired'),
+                                            'void' => __('Void'),
+                                            default => ucfirst($state),
+                                        })
+                                        ->color(fn (string $state): string => match ($state) {
                                             'active' => 'success',
                                             'expired' => 'danger',
                                             'void' => 'danger',
@@ -209,26 +242,26 @@ class RepairsTable
                                         }),
                                     Actions::make([
                                         Action::make('claimWarranty')
-                                            ->label('Klaim')
+                                            ->label(__('Claim'))
                                             ->icon('heroicon-o-wrench-screwdriver')
                                             ->color('warning')
-                                            ->modalHeading('Form Klaim Garansi')
+                                            ->modalHeading(__('Warranty Claim Form'))
                                             ->schema([
-                                                \Filament\Forms\Components\Textarea::make('problems')
-                                                    ->label('Keluhan / Masalah')
+                                                Textarea::make('problems')
+                                                    ->label('Complaint / Issue')
                                                     ->required(),
                                             ])
-                                            ->visible(function (\App\Models\Tenant\RepairItemWarranty $record) {
+                                            ->visible(function (RepairItemWarranty $record) {
                                                 return $record->status === 'active'
                                                     && $record->end_date
-                                                    && \Carbon\Carbon::parse($record->end_date)->isFuture()
-                                                    && !$record->repairWarrantyClaims()->whereIn('status', ['pending', 'in_progress'])->exists();
+                                                    && Carbon::parse($record->end_date)->isFuture()
+                                                    && ! $record->repairWarrantyClaims()->whereIn('status', ['pending', 'in_progress'])->exists();
                                             })
-                                            ->action(function (array $data, \App\Models\Tenant\RepairItemWarranty $record) {
+                                            ->action(function (array $data, RepairItemWarranty $record) {
                                                 $warranty = $record->load('repairItem.repairDevice.technicians.employeeAssignment.employee');
                                                 $originalUserId = $warranty->repairItem?->repairDevice?->technicians?->first()?->employeeAssignment?->employee?->user_id ?? Auth::id();
 
-                                                \App\Models\Tenant\RepairWarrantyClaim::updateOrCreate([
+                                                RepairWarrantyClaim::updateOrCreate([
                                                     'repair_item_warranty_id' => $record->id,
                                                     'status' => 'pending',
                                                 ], [
@@ -237,26 +270,26 @@ class RepairsTable
                                                     'handled_by' => $originalUserId,
                                                 ]);
 
-                                                \Filament\Notifications\Notification::make()
-                                                    ->title('Klaim Garansi Berhasil Diajukan')
+                                                Notification::make()
+                                                    ->title(__('Warranty Claim Submitted Successfully'))
                                                     ->success()
                                                     ->send();
                                             }),
                                     ]),
                                 ])
-                                ->columns(7)
+                                ->columns(7),
                         ])
                         ->visible(function (Repair $record) {
-                            return \App\Models\Tenant\RepairItemWarranty::whereHas('repairItem.repairDevice', function ($q) use ($record) {
+                            return RepairItemWarranty::whereHas('repairItem.repairDevice', function ($q) use ($record) {
                                 $q->where('repair_id', $record->id);
                             })->exists();
                         }),
 
                     Action::make('whatsapp')
-                        ->label('Kirim WA')
+                        ->label(__('Send WhatsApp'))
                         ->icon('heroicon-o-chat-bubble-left-ellipsis')
                         ->color('success')
-                        ->visible(fn (Repair $record): bool => !empty($record->client?->whatsapp ?? $record->client?->phone))
+                        ->visible(fn (Repair $record): bool => ! empty($record->client?->whatsapp ?? $record->client?->phone))
                         ->url(function (Repair $record) {
                             // Ambil nomor WA atau Phone
                             $phone = $record->client->whatsapp ?? $record->client->phone;
@@ -266,66 +299,73 @@ class RepairsTable
 
                             // Ubah awalan 0 menjadi 62
                             if (str_starts_with($phone, '0')) {
-                                $phone = '62' . substr($phone, 1);
+                                $phone = '62'.substr($phone, 1);
                             }
 
-                            $token = \Vinkla\Hashids\Facades\Hashids::encode($record->id);
+                            $token = Hashids::encode($record->id);
                             $url = route('client.repair.status', ['token' => $token]);
-                            $deviceNames = $record->repairDevices->map(fn($d) => trim($d->brand?->name . ' ' . $d->model))->implode(', ');
-                            $deviceNames = $deviceNames ?: 'Perangkat'; // Fallback jika tidak ada device
+                            $deviceNames = $record->repairDevices->map(fn ($d) => trim($d->brand?->name.' '.$d->model))->implode(', ');
+                            $deviceNames = $deviceNames ?: __('Device'); // Fallback jika tidak ada device
+
+                            $params = [
+                                'name' => $record->client->name,
+                                'devices' => $deviceNames,
+                                'code' => $record->code,
+                                'url' => $url,
+                            ];
 
                             // Template Pesan berdasarkan Status
                             $message = match ($record->status?->value) {
-                                'pending' => "Halo {$record->client->name},\n\nPerangkat *{$deviceNames}* Anda telah kami terima dengan nomor tiket *{$record->code}*.\n\nAnda dapat memantau status perbaikan melalui link berikut:\n{$url}\n\n_(Gunakan nomor tiket dan nomor HP ini untuk login)_",
+                                'pending' => __("Hello :name,\n\nYour device *:devices* has been received with ticket number *:code*.\n\nYou can track the repair status via the following link:\n:url\n\n_(Use this ticket number and phone number to log in)_", $params),
 
-                                'in_progress' => "Halo {$record->client->name},\n\nPerangkat *{$deviceNames}* Anda (Tiket: *{$record->code}*) saat ini sedang dalam proses pengerjaan oleh teknisi kami.\n\nPantau progresnya di:\n{$url}",
+                                'in_progress' => __("Hello :name,\n\nYour device *:devices* (Ticket: *:code*) is currently being worked on by our technicians.\n\nTrack the progress at:\n:url", $params),
 
-                                'completed' => "Halo {$record->client->name},\n\nKabar gembira! Perangkat *{$deviceNames}* Anda (Tiket: *{$record->code}*) sudah selesai diperbaiki dan siap untuk diambil.\n\nCek rincian nota dan detailnya di:\n{$url}",
+                                'completed' => __("Hello :name,\n\nGood news! Your device *:devices* (Ticket: *:code*) has been repaired and is ready for pickup.\n\nCheck the receipt and details at:\n:url", $params),
 
-                                default => "Halo {$record->client->name},\n\nBerikut adalah update untuk perbaikan perangkat *{$deviceNames}* Anda (Tiket: *{$record->code}*).\n\nCek detail statusnya di:\n{$url}"
+                                default => __("Hello :name,\n\nHere is an update on the repair of your device *:devices* (Ticket: *:code*).\n\nCheck the status details at:\n:url", $params),
                             };
 
-                            return "https://wa.me/{$phone}?text=" . urlencode($message);
+                            return "https://wa.me/{$phone}?text=".urlencode($message);
                         })
                         ->openUrlInNewTab(),
 
                     Action::make('print')
-                        ->label('Cetak Nota')
+                        ->label(__('Print Receipt'))
                         ->icon('heroicon-o-printer')
                         ->color('info')
-                        ->url(fn(Repair $record) => route('tenant.repairs.print', $record))
+                        ->url(fn (Repair $record) => route('tenant.repairs.print', $record))
                         ->openUrlInNewTab(),
 
                     MakePayment::configure(Action::make('payment')),
 
                     Action::make('mark_as_delivered')
-                        ->label('Serahkan Unit')
+                        ->label(__('Hand Over Device'))
                         ->icon('heroicon-o-check-circle')
                         ->color('success')
-                        ->modalHeading('Serahkan Perangkat ke Pelanggan')
-                        ->modalDescription('Pastikan perangkat telah diserahkan dan diterima dengan baik oleh pelanggan. Anda dapat menambahkan foto bukti pengambilan (opsional).')
-                        ->visible(fn(Repair $record) => $record->status === \App\Enums\RepairStatus::ReadyToPickup)
+                        ->modalHeading(__('Hand Over Device to Customer'))
+                        ->modalDescription(__('Make sure the device has been handed over and received in good condition by the customer. You may add a pickup proof photo (optional).'))
+                        ->visible(fn (Repair $record) => $record->status === RepairStatus::ReadyToPickup)
                         ->mountUsing(function ($form, Repair $record) {
                             $invoice = $record->repairInvoice;
                             if ($invoice && $invoice->remaining_amount > 0) {
                                 Notification::make()
-                                    ->title('Gagal Diserahkan (Belum Lunas)')
-                                    ->body('Pelanggan masih memiliki sisa tagihan sebesar Rp ' . number_format($invoice->remaining_amount, 0, ',', '.'))
+                                    ->title(__('Cannot Hand Over (Unpaid)'))
+                                    ->body(__('The customer still has a remaining balance of Rp :amount', ['amount' => number_format($invoice->remaining_amount, 0, ',', '.')]))
                                     ->danger()
                                     ->send();
-                                throw new Halt();
+                                throw new Halt;
                             }
                             $form->fill();
                         })
                         ->schema([
                             TextInput::make('recipient_name')
-                                ->label('Nama Penerima')
+                                ->label('Recipient Name')
                                 ->required()
                                 // ->datalist(fn() => \App\Models\Tenant\Client::pluck('name')->filter()->unique()->values()->toArray())
-                                ->datalist(fn(Repair $record) => [$record->client->name]),
+                                ->datalist(fn (Repair $record) => [$record->client->name]),
 
                             TakePicture::make('invoice_photo')
-                                ->label('Foto Bukti Serah Terima / Pengambilan')
+                                ->label('Handover / Pickup Proof Photo')
                                 // ->multiple([
                                 //     ['key' => 'main', 'label' => 'Main Picture'],
                                 //     ['key' => 'front', 'label' => 'Front Picture'],
@@ -338,7 +378,7 @@ class RepairsTable
                                 ->directory('images/repair_photos/temp'),
 
                             SignaturePad::make('signature')
-                                ->label(__('Sign here'))
+                                ->label('Sign here')
                                 ->dotSize(2.0)
                                 ->filename('autograph')             // Filename of the downloaded file (defaults to 'signature')
                                 ->downloadable()                    // Allow download of the signature (defaults to false)
@@ -348,8 +388,7 @@ class RepairsTable
                                     DownloadableFormat::SVG,
                                 ])
                                 ->downloadActionDropdownPlacement('center-end')     // Dropdown placement of the download action (defaults to 'bottom-end')
-                                ->confirmable()
-
+                                ->confirmable(),
 
                             // ->lineMinWidth(0.5)
                             // ->lineMaxWidth(2.5)
@@ -359,12 +398,12 @@ class RepairsTable
                         ])
                         ->action(function (array $data, Repair $record) {
                             // dd($data);
-                            if (!empty($data['invoice_photo'])) {
-                                \App\Filament\Tenant\Resources\Repairs\Helpers\RepairFormLogic::processInvoicePhoto($data['invoice_photo'], $record, 'pickup');
+                            if (! empty($data['invoice_photo'])) {
+                                RepairFormLogic::processInvoicePhoto($data['invoice_photo'], $record, 'pickup');
                             }
 
-                            if (!empty($data['signature'])) {
-                                \App\Models\Tenant\RepairHandover::updateOrCreate(
+                            if (! empty($data['signature'])) {
+                                RepairHandover::updateOrCreate(
                                     [
                                         'repair_id' => $record->id,
                                         'type' => 'pickup',
@@ -381,17 +420,16 @@ class RepairsTable
                             ]);
 
                             $record->update([
-                                'status' => \App\Enums\RepairStatus::Delivered,
+                                'status' => RepairStatus::Delivered,
                                 'delivered_at' => now(),
                             ]);
 
                             Notification::make()
-                                ->title('Berhasil')
-                                ->body('Status perbaikan telah diubah menjadi Delivered (Diserahkan).')
+                                ->title(__('Success'))
+                                ->body(__('Repair status has been updated to Delivered.'))
                                 ->success()
                                 ->send();
                         }),
-
 
                 ]),
             ])

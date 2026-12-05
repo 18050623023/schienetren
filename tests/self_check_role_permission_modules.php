@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-require __DIR__ . '/../vendor/autoload.php';
+require __DIR__.'/../vendor/autoload.php';
 
-$app = require_once __DIR__ . '/../bootstrap/app.php';
-$app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$app = require_once __DIR__.'/../bootstrap/app.php';
+$app->make(Kernel::class)->bootstrap();
 
 use App\Enums\TenantFeature;
 use App\Filament\Tenant\Resources\Permissions\PermissionResource;
@@ -14,17 +14,16 @@ use App\Models\Tenant\FeatureToggle;
 use App\Models\Tenant\Permission;
 use App\Models\Tenant\Role;
 use App\Services\PermissionService;
-use Database\Seeders\TenantRetailRolesSeeder;
 use Filament\Schemas\Components\Section;
+use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
 
 function assertCheck(bool $condition, string $message): void
 {
     if (! $condition) {
-        fwrite(STDERR, "FAIL: {$message}" . PHP_EOL);
-        exit(1);
+        throw new RuntimeException("FAIL: {$message}");
     }
-    echo "PASS: {$message}" . PHP_EOL;
+    echo "PASS: {$message}".PHP_EOL;
 }
 
 $service = app(PermissionService::class);
@@ -32,7 +31,7 @@ $groups = $service->getTenantPermissionGroups();
 $slugMap = $service->getTenantSlugModuleMap();
 
 // 1. Central Admin panel schema builds cleanly without tenant context
-$centralSections = $service->getDynamicPermissionSchema('admin', \Spatie\Permission\Models\Permission::class);
+$centralSections = $service->getDynamicPermissionSchema('admin', Spatie\Permission\Models\Permission::class);
 assertCheck(is_array($centralSections), 'Central Admin getDynamicPermissionSchema() builds cleanly outside tenancy');
 
 $tenant = Tenant::find('schienetren') ?? Tenant::first();
@@ -83,10 +82,10 @@ try {
     $moduleSections = $service->getDynamicPermissionSchema('tenant', Permission::class);
     $renderedGroupLabels = array_map(fn (Section $s) => $s->getHeading(), $moduleSections);
 
-    assertCheck(! in_array('Operasional Servis (Repair)', $renderedGroupLabels, true), 'Retail Minimalist: Repair module group hidden in RoleForm');
-    assertCheck(! in_array('Keuangan (Finance)', $renderedGroupLabels, true), 'Retail Minimalist: Finance module group hidden in RoleForm');
+    assertCheck(! in_array('Service Operations (Repair)', $renderedGroupLabels, true), 'Retail Minimalist: Repair module group hidden in RoleForm');
+    assertCheck(! in_array('Finance', $renderedGroupLabels, true), 'Retail Minimalist: Finance module group hidden in RoleForm');
     assertCheck(! in_array('HR Lifecycle', $renderedGroupLabels, true), 'Retail Minimalist: HR Lifecycle module group hidden in RoleForm');
-    assertCheck(in_array('Penjualan Ritel & Inventori', $renderedGroupLabels, true), 'Retail Minimalist: Retail & Inventory group visible in RoleForm');
+    assertCheck(in_array('Retail Sales & Inventory', $renderedGroupLabels, true), 'Retail Minimalist: Retail & Inventory group visible in RoleForm');
     assertCheck(in_array('Master Data Umum', $renderedGroupLabels, true), 'Retail Minimalist: Master Data group visible in RoleForm');
     assertCheck(in_array('Hak Akses & Keamanan', $renderedGroupLabels, true), 'Retail Minimalist: Access Control group visible in RoleForm');
 
@@ -100,7 +99,7 @@ try {
     }
 
     // 4. Non-destructive save: hidden module permissions are preserved when role is edited while module is OFF
-    $tempRole = Role::create(['name' => '__self_check_role_' . uniqid(), 'guard_name' => 'tenant']);
+    $tempRole = Role::create(['name' => '__self_check_role_'.uniqid(), 'guard_name' => 'tenant']);
     $tempRoleId = $tempRole->id;
     $tempRole->syncPermissions(['viewAny:employee', 'viewAny:attendance', 'viewAny:sale']);
 
@@ -118,7 +117,7 @@ try {
 
     // Module labels for role only reflect currently enabled modules
     $roleLabelsWhileHrOff = $service->getModuleLabelsForPermissions($afterSavePerms);
-    assertCheck($roleLabelsWhileHrOff === ['Penjualan Ritel & Inventori'], 'RolesTable module badge excludes inactive HR permissions');
+    assertCheck($roleLabelsWhileHrOff === ['Retail Sales & Inventory'], 'RolesTable module badge excludes inactive HR permissions');
 
     // Turn EMPLOYEE & ATTENDANCE back ON -> preserved HR permissions immediately appear again
     FeatureToggle::updateOrCreate(['feature_code' => TenantFeature::EMPLOYEE->value], ['is_enabled' => true]);
@@ -131,7 +130,7 @@ try {
     // 5. Verify existing retail tenant (if present) has retail roles & zero service roles
     $retailTenant = Tenant::where('store_mode', 'retail')->first();
     if ($retailTenant) {
-        $retailTenant->run(function () use ($service) {
+        $retailTenant->run(function () {
             assertCheck(! Role::withTrashed()->whereIn('name', ['teknisi', 'customer_service'])->exists(), 'Retail tenant has zero teknisi/customer_service roles');
             foreach (['owner', 'kasir', 'gudang'] as $expectedRole) {
                 $r = Role::where('name', $expectedRole)->first();
@@ -142,7 +141,7 @@ try {
         });
     }
 
-    echo "ALL ROLE & PERMISSION MODULE SELF-CHECKS PASSED!" . PHP_EOL;
+    echo 'ALL ROLE & PERMISSION MODULE SELF-CHECKS PASSED!'.PHP_EOL;
 } finally {
     if ($tempRoleId !== null && tenancy()->initialized) {
         Role::withTrashed()->where('id', $tempRoleId)->forceDelete();

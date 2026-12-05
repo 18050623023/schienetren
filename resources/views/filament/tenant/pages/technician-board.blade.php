@@ -1,12 +1,12 @@
 <x-filament-panels::page>
     <div class="border-b border-gray-200 dark:border-gray-800 pb-2 mb-4">
-        <x-filament::tabs label="Mode Tampilan">
+        <x-filament::tabs :label="__('View Mode')">
             <x-filament::tabs.item
                 :active="$activeTab === 'board'"
                 wire:click="$set('activeTab', 'board')"
                 icon="heroicon-o-view-columns"
             >
-                Papan Kerja Aktif (Kanban)
+                {{ __('Active Work Board (Kanban)') }}
             </x-filament::tabs.item>
 
             <x-filament::tabs.item
@@ -14,7 +14,7 @@
                 wire:click="$set('activeTab', 'history')"
                 icon="heroicon-o-archive-box"
             >
-                Riwayat Selesai & Batal (Tabel)
+                {{ __('Completed & Canceled History (Table)') }}
             </x-filament::tabs.item>
         </x-filament::tabs>
     </div>

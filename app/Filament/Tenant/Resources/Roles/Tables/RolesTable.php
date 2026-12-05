@@ -23,15 +23,16 @@ class RolesTable
         return $table
             ->columns([
                 TextColumn::make('deleted_at')
+                    ->label('Deleted at')
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('name')
-                    ->label('Nama Role')
+                    ->label('Role Name')
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('module_scope')
-                    ->label('Cakupan Modul')
+                    ->label('Module Scope')
                     ->badge()
                     ->separator(',')
                     ->getStateUsing(function ($record): array {
@@ -39,22 +40,25 @@ class RolesTable
                             $record->permissions->pluck('name')
                         );
                     })
-                    ->placeholder('Belum ada permission'),
+                    ->placeholder(__('No permissions assigned')),
                 TextColumn::make('guard_name')
+                    ->label('Guard Name')
                     ->searchable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('created_at')
+                    ->label('Created at')
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('updated_at')
+                    ->label('Updated at')
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 SelectFilter::make('module_group')
-                    ->label('Kategori Modul')
+                    ->label('Module Category')
                     ->options(fn (): array => app(PermissionService::class)->getActiveModuleGroupOptionsForTenant())
                     ->query(function (Builder $query, array $data): Builder {
                         $groupKey = $data['value'] ?? null;

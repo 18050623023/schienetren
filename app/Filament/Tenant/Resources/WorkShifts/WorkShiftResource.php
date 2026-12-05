@@ -10,11 +10,12 @@ use App\Filament\Tenant\Resources\WorkShifts\Schemas\WorkShiftForm;
 use App\Filament\Tenant\Resources\WorkShifts\Tables\WorkShiftsTable;
 use App\Models\Tenant\WorkShift;
 use BackedEnum;
-use UnitEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\Auth;
+use UnitEnum;
 
 class WorkShiftResource extends Resource
 {
@@ -23,15 +24,26 @@ class WorkShiftResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     protected static ?string $recordTitleAttribute = 'Work Shift';
+
     protected static string|UnitEnum|null $navigationGroup = 'Schedules';
+
+    public static function getModelLabel(): string
+    {
+        return __('Work Shift');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Work Shifts');
+    }
 
     public static function canViewAny(): bool
     {
-        if (!tenant()->hasFeatureCode(TenantFeature::SHIFT_MANAGEMENT)) {
+        if (! tenant()->hasFeatureCode(TenantFeature::SHIFT_MANAGEMENT)) {
             return false;
         }
 
-        return \Illuminate\Support\Facades\Auth::user()?->can('viewAny:work_shift') ?? true;
+        return Auth::user()?->can('viewAny:work_shift') ?? true;
     }
 
     public static function form(Schema $schema): Schema

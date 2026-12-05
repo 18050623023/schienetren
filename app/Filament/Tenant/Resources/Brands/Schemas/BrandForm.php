@@ -2,12 +2,10 @@
 
 namespace App\Filament\Tenant\Resources\Brands\Schemas;
 
-use App\Services\DatabaseService;
 use Filament\Forms\Components\Select;
-use Filament\Schemas\Schema;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
-
+use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Schema;
 
 class BrandForm
 {
@@ -16,10 +14,17 @@ class BrandForm
         return $schema
             ->components([
                 TextInput::make('name')
+                    ->label('Name')
                     ->required(),
                 Select::make('type')
-                    ->options(app(DatabaseService::class)->getEnumValues('brands', 'type')),
-                Textarea::make('description'),
+                    ->label('Type')
+                    ->options([
+                        'product' => __('Product'),
+                        'device' => __('Device'),
+                        'both' => __('Both'),
+                    ]),
+                Textarea::make('description')
+                    ->label('Description'),
             ]);
     }
 }

@@ -2,7 +2,6 @@
 
 namespace App\Filament\Tenant\Resources\Holidays\Tables;
 
-use Carbon\Carbon;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -17,33 +16,49 @@ class HolidaysTable
         return $table
             ->columns([
                 TextColumn::make('name')
+                    ->label('Name')
                     ->sortable()
                     ->searchable(),
                 TextColumn::make('scope')
                     ->label('Type')
+                    ->formatStateUsing(fn (?string $state): string => match ($state) {
+                        'branch' => __('Branch'),
+                        'company' => __('Company'),
+                        'national' => __('National'),
+                        default => (string) $state,
+                    })
                     ->sortable()
                     ->searchable(),
                 TextColumn::make('recurrence_type')
                     ->label('Repeat Type')
+                    ->formatStateUsing(fn (?string $state): string => match ($state) {
+                        'yearly' => __('Yearly'),
+                        'monthly' => __('Monthly'),
+                        'one_time' => __('One Time'),
+                        default => (string) $state,
+                    })
                     ->sortable()
                     ->searchable(),
                 TextColumn::make('branches')
-                    ->label('Cabang')
+                    ->label('Branch')
                     ->badge()
                     ->state(function ($record) {
                         // dd($record);
                         if ($record->scope === 'branch') {
-                            return $record->branches->pluck('name')->all();//->join(', ');
+                            return $record->branches->pluck('name')->all(); // ->join(', ');
                         }
-                        return 'Semua Cabang';
+
+                        return __('All Branches');
 
                     }),
 
                 TextColumn::make('display_date')
+                    ->label('Date')
                     ->searchable()
                     ->sortable(),
 
-                ToggleColumn::make('is_active'),
+                ToggleColumn::make('is_active')
+                    ->label('Active'),
 
             ])
             ->filters([

@@ -10,11 +10,15 @@ use App\Filament\Tenant\Resources\DeviceTypes\Schemas\DeviceTypeForm;
 use App\Filament\Tenant\Resources\DeviceTypes\Tables\DeviceTypesTable;
 use App\Models\Tenant\DeviceType;
 use BackedEnum;
-use UnitEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Auth\Access\Response;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
+use UnitEnum;
 
 class DeviceTypeResource extends Resource
 {
@@ -23,21 +27,32 @@ class DeviceTypeResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     protected static ?string $recordTitleAttribute = 'Device Manajement';
+
     protected static string|UnitEnum|null $navigationGroup = 'Master Data';
+
+    public static function getModelLabel(): string
+    {
+        return __('Device Type');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Device Types');
+    }
 
     public static function canViewAny(): bool
     {
-        if (!tenant_has_service_module()) {
+        if (! tenant_has_service_module()) {
             return false;
         }
 
         return parent::canViewAny();
     }
 
-    public static function getAuthorizationResponse(string|\UnitEnum $action, ?\Illuminate\Database\Eloquent\Model $record = null): \Illuminate\Auth\Access\Response
+    public static function getAuthorizationResponse(string|UnitEnum $action, ?Model $record = null): Response
     {
-        if (!tenant_has_service_module()) {
-            return \Illuminate\Auth\Access\Response::deny('Modul servis & reparasi tidak aktif pada mode toko ritel.');
+        if (! tenant_has_service_module()) {
+            return Response::deny(__('The repair & service module is disabled in retail store mode.'));
         }
 
         return parent::getAuthorizationResponse($action, $record);
@@ -69,11 +84,11 @@ class DeviceTypeResource extends Resource
         ];
     }
 
-    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
             ->withoutGlobalScopes([
-                \Illuminate\Database\Eloquent\SoftDeletingScope::class,
+                SoftDeletingScope::class,
             ]);
     }
 }

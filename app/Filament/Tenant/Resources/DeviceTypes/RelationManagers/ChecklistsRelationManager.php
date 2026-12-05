@@ -15,20 +15,31 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
-use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class ChecklistsRelationManager extends RelationManager
 {
     protected static string $relationship = 'checklists';
+
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Checklists');
+    }
+
+    protected static function getModelLabel(): ?string
+    {
+        return __('Checklist');
+    }
 
     public function form(Schema $schema): Schema
     {
         return $schema
             ->components([
                 TextInput::make('name')
+                    ->label('Name')
                     ->required()
                     ->maxLength(255)
                     ->live()
@@ -40,7 +51,7 @@ class ChecklistsRelationManager extends RelationManager
 
                         if ($exists) {
                             Notification::make()
-                                ->title('Nama sudah digunakan')
+                                ->title(__('Name is already in use'))
                                 ->danger()
                                 ->send();
 
@@ -49,6 +60,7 @@ class ChecklistsRelationManager extends RelationManager
                         }
                     }),
                 Textarea::make('description')
+                    ->label('Description'),
             ]);
     }
 
@@ -58,8 +70,10 @@ class ChecklistsRelationManager extends RelationManager
             ->recordTitleAttribute('name')
             ->columns([
                 TextColumn::make('name')
+                    ->label('Name')
                     ->searchable(),
                 TextColumn::make('description')
+                    ->label('Description'),
             ])
             ->filters([
                 //

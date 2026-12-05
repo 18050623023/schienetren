@@ -44,14 +44,14 @@ class EditTenant extends EditRecord
         $ownerId = $data['user_id'] ?? $this->record->user_id;
         $owner = $ownerId ? User::find($ownerId) : null;
 
-        if (empty($data['subscription_id']) && !$owner?->canBypassSubscription()) {
+        if (empty($data['subscription_id']) && ! $owner?->canBypassSubscription()) {
             Notification::make()
-                ->title('Langganan Wajib Dipilih')
-                ->body('Akun pemilik tenant tidak termasuk role pengecualian (central_bypass_roles), sehingga wajib memiliki subscription.')
+                ->title(__('Subscription Required'))
+                ->body(__('The tenant owner account is not in the bypass roles (central_bypass_roles), so an active subscription is required.'))
                 ->danger()
                 ->send();
 
-            throw new Halt();
+            throw new Halt;
         }
 
         return $data;

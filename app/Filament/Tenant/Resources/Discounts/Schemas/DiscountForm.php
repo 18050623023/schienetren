@@ -2,7 +2,6 @@
 
 namespace App\Filament\Tenant\Resources\Discounts\Schemas;
 
-use App\Services\DatabaseService;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -16,25 +15,38 @@ class DiscountForm
         return $schema
             ->components([
                 TextInput::make('code')
+                    ->label('Code')
                     ->required(),
                 TextInput::make('name')
+                    ->label('Name')
                     ->required(),
                 Select::make('type')
+                    ->label('Type')
                     ->required()
-                    ->options(app(DatabaseService::class)->getEnumValues('discounts', 'type')),
+                    ->options([
+                        'percentage' => __('Percentage'),
+                        'fixed' => __('Fixed Amount'),
+                    ]),
                 TextInput::make('value')
+                    ->label('Value')
                     ->numeric()
                     ->required(),
                 TextInput::make('min_transaction')
+                    ->label('Minimum Transaction')
                     ->numeric()
                     ->required(),
                 TextInput::make('max_discount')
+                    ->label('Maximum Discount')
                     ->numeric()
                     ->required(),
                 DatePicker::make('start_date')
+                    ->label('Start date')
                     ->required(),
-                DatePicker::make('end_date'),
-                Toggle::make('is_active')->default(true),
+                DatePicker::make('end_date')
+                    ->label('End date'),
+                Toggle::make('is_active')
+                    ->label('Active')
+                    ->default(true),
             ]);
     }
 }

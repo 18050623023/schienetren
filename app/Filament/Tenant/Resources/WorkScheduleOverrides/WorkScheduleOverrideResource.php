@@ -14,6 +14,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\Auth;
 use UnitEnum;
 
 class WorkScheduleOverrideResource extends Resource
@@ -26,13 +27,23 @@ class WorkScheduleOverrideResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Schedules';
 
+    public static function getModelLabel(): string
+    {
+        return __('Work Schedule Override');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Work Schedule Overrides');
+    }
+
     public static function canViewAny(): bool
     {
-        if (!tenant()->hasFeatureCode(TenantFeature::SHIFT_MANAGEMENT)) {
+        if (! tenant()->hasFeatureCode(TenantFeature::SHIFT_MANAGEMENT)) {
             return false;
         }
 
-        return \Illuminate\Support\Facades\Auth::user()?->can('viewAny:work_schedule_override') ?? true;
+        return Auth::user()?->can('viewAny:work_schedule_override') ?? true;
     }
 
     public static function form(Schema $schema): Schema

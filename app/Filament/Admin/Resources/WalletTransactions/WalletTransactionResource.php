@@ -22,6 +22,16 @@ class WalletTransactionResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'id';
 
+    public static function getModelLabel(): string
+    {
+        return __('Wallet Transaction');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Wallet Transactions');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return WalletTransactionForm::configure($schema);

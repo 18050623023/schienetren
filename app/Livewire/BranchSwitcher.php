@@ -2,6 +2,8 @@
 
 namespace App\Livewire;
 
+use App\Enums\TenantFeature;
+use App\Models\Tenant\Branch;
 use App\Models\Tenant\StockOpname;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Auth;
@@ -38,8 +40,8 @@ class BranchSwitcher extends Component
             session(['current_branch_id' => filled($this->setCurrentBranchId) ? (int) $this->setCurrentBranchId : null]);
 
             Notification::make()
-                ->title('Berhasil')
-                ->body('Berhasil ganti cabang')
+                ->title(__('Success'))
+                ->body(__('Branch switched successfully'))
                 ->success()
                 ->send();
 
@@ -49,7 +51,7 @@ class BranchSwitcher extends Component
 
     public function render()
     {
-        $branches = \App\Models\Tenant\Branch::all();
+        $branches = Branch::all();
         $user = Auth::user();
         // $this->setCurrentBranchId = ($user->hasRole('owner')) ? Session::get('current_branch_id') : $user->branch_id;
         $this->setCurrentBranchId = Session::get('current_branch_id');
@@ -57,7 +59,7 @@ class BranchSwitcher extends Component
         // dd($currentBranchId);
 
         $hasBypassRole = $user->hasRole(settingTenant('tenant_bypass_roles', ['owner']));
-        $canSwitchBranch = $hasBypassRole || ! ($tenant?->hasFeatureCode(\App\Enums\TenantFeature::EMPLOYEE) ?? true);
+        $canSwitchBranch = $hasBypassRole || ! ($tenant?->hasFeatureCode(TenantFeature::EMPLOYEE) ?? true);
 
         return view('livewire.branch-switcher', [
             'branches' => $branches,

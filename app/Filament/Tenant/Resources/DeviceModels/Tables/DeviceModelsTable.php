@@ -20,14 +20,17 @@ class DeviceModelsTable
         return $table
             ->columns([
                 TextColumn::make('name')
+                    ->label('Model Name')
                     ->searchable()
                     ->sortable(),
-                
+
                 TextColumn::make('deviceType.name')
+                    ->label('Device Type')
                     ->searchable()
                     ->sortable(),
-                
+
                 TextColumn::make('brand.name')
+                    ->label('Brand')
                     ->searchable()
                     ->sortable(),
             ])

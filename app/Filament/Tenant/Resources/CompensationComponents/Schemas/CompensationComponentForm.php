@@ -17,6 +17,7 @@ class CompensationComponentForm
         return $schema
             ->components([
                 TextInput::make('name')
+                    ->label('Name')
                     ->live()
                     ->required()
                     ->unique(
@@ -27,7 +28,7 @@ class CompensationComponentForm
 
                         if ($exists) {
                             Notification::make()
-                                ->title('Nama sudah digunakan')
+                                ->title(__('Name is already in use.'))
                                 ->danger()
                                 ->send();
 
@@ -36,8 +37,11 @@ class CompensationComponentForm
                         }
                     }),
                 Select::make('type')
+                    ->label('Type')
                     ->options(app(DatabaseService::class)->getEnumValues('compensation_components', 'type')),
-                Toggle::make('is_active')->default(true),
+                Toggle::make('is_active')
+                    ->label('Active')
+                    ->default(true),
             ]);
     }
 }

@@ -1,11 +1,13 @@
 <?php
 
 namespace App\Filament\Tenant\Resources\Products\Tables;
+
 // use Filament\Tables\Actions\RestoreBulkAction;
 // use Filament\Tables\Actions\ForceDeleteBulkAction;
 // use Filament\Tables\Actions\RestoreAction;
 // use Filament\Tables\Actions\ForceDeleteAction;
 
+use App\Models\Tenant\ProductSerial;
 use Filament\Actions\Action;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
@@ -17,18 +19,19 @@ class ProductStockDetail
     public static function make(): array
     {
         return [
-            Section::make('Product Information')
+            Section::make(__('Product Information'))
                 ->schema([
                     Grid::make(3)->schema([
                         TextEntry::make('code')->label('Code'),
                         TextEntry::make('name')->label('Name'),
                         TextEntry::make('has_sn')
+                            ->label('Has Serial Number')
                             ->badge()
-                            ->formatStateUsing(fn ($state) => $state ? 'Yes' : 'No'),
+                            ->formatStateUsing(fn ($state) => $state ? __('Yes') : __('No')),
                     ]),
                 ]),
 
-            Section::make('Stock per Variant & Branch')
+            Section::make(__('Stock per Variant & Branch'))
                 ->schema([
                     RepeatableEntry::make('variants')
                         ->label('')
@@ -47,14 +50,14 @@ class ProductStockDetail
                                     Grid::make(3)->schema([
 
                                         TextEntry::make('branch.name')
-                                            ->label('Cabang'),
+                                            ->label('Branch'),
 
                                         TextEntry::make('stock')
                                             ->label('Stock')
                                             ->state(fn ($record) => $record->stock.' '.$record->product->unit->name),
 
                                         TextEntry::make('updated_at')
-                                            ->label('Update')
+                                            ->label('Updated')
                                             ->since(),
 
                                         TextEntry::make('serial_summary')
@@ -62,20 +65,21 @@ class ProductStockDetail
                                             ->visible(fn ($record) => $record->product->has_sn)
                                             ->columnSpan(3)
                                             ->state(function ($record) {
-                                                $count = \App\Models\Tenant\ProductSerial::query()->where('product_variant_id', $record->product_variant_id)
+                                                $count = ProductSerial::query()->where('product_variant_id', $record->product_variant_id)
                                                     ->where('branch_id', $record->branch_id)
                                                     ->count('id');
-                                                return $count . ' Item(s)';
+
+                                                return __(':count Item(s)', ['count' => $count]);
                                             })
                                             ->suffixAction(
                                                 Action::make('view_all_serials')
-                                                    ->label('Lihat Detail')
+                                                    ->label(__('View Details'))
                                                     ->icon('heroicon-m-eye')
-                                                    ->modalHeading('Daftar Serial Number')
+                                                    ->modalHeading(__('Serial Number List'))
                                                     ->modalSubmitAction(false)
-                                                    ->modalCancelActionLabel('Tutup')
+                                                    ->modalCancelActionLabel(__('Close'))
                                                     ->modalContent(fn ($record) => view('filament.tenant.components.serial-modal', ['stockId' => $record->id]))
-                                            )
+                                            ),
                                     ]),
                                 ]),
                         ]),
@@ -83,4 +87,3 @@ class ProductStockDetail
         ];
     }
 }
-?>

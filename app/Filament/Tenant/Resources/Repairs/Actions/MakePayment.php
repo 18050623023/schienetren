@@ -4,6 +4,7 @@ namespace App\Filament\Tenant\Resources\Repairs\Actions;
 
 use App\Models\Tenant\PaymentMethod;
 use App\Models\Tenant\Repair;
+use App\Models\Tenant\RepairInvoice;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Repeater\TableColumn;
@@ -15,7 +16,9 @@ use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Exceptions\Halt;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 
 class MakePayment
@@ -23,7 +26,7 @@ class MakePayment
     /**
      * Create the configured action. Pass the action instance (Table Action or Page Action) to this method.
      *
-     * @param mixed $action The action to configure (e.g., \Filament\Tables\Actions\Action or \Filament\Actions\Action)
+     * @param  mixed  $action  The action to configure (e.g., \Filament\Tables\Actions\Action or \Filament\Actions\Action)
      * @return mixed
      */
     public static function configure($action)
@@ -34,46 +37,58 @@ class MakePayment
             // ->color('success')
             // ->modalHeading('Pembayaran Servis')
             ->label(function (?Repair $record = null): string {
-                if (! $record) return 'Pembayaran';
+                if (! $record) {
+                    return __('Payment');
+                }
                 $invoice = $record->repairInvoice;
-                if ($invoice && (float)$invoice->remaining_amount > 0) {
-                    return 'Pembayaran (Sisa: Rp ' . number_format($invoice->remaining_amount, 0, ',', '.') . ')';
+                if ($invoice && (float) $invoice->remaining_amount > 0) {
+                    return __('Payment (Remaining: Rp :amount)', ['amount' => number_format($invoice->remaining_amount, 0, ',', '.')]);
                 }
-                if ($invoice && $invoice->grand_total > 0 && (float)$invoice->remaining_amount <= 0) {
-                    return 'Lihat Pembayaran (Lunas)';
+                if ($invoice && $invoice->grand_total > 0 && (float) $invoice->remaining_amount <= 0) {
+                    return __('View Payment (Paid)');
                 }
-                return 'Pembayaran';
+
+                return __('Payment');
             })
             ->badge(function (?Repair $record = null): ?string {
-                if (! $record) return null;
+                if (! $record) {
+                    return null;
+                }
                 $invoice = $record->repairInvoice;
-                if ($invoice && (float)$invoice->remaining_amount > 0) {
-                    return 'Sisa Rp ' . number_format($invoice->remaining_amount, 0, ',', '.');
+                if ($invoice && (float) $invoice->remaining_amount > 0) {
+                    return __('Remaining Rp :amount', ['amount' => number_format($invoice->remaining_amount, 0, ',', '.')]);
                 }
-                if ($invoice && $invoice->grand_total > 0 && (float)$invoice->remaining_amount <= 0) {
-                    return 'Lunas';
+                if ($invoice && $invoice->grand_total > 0 && (float) $invoice->remaining_amount <= 0) {
+                    return __('Paid');
                 }
+
                 return null;
             })
             ->badgeColor(function (?Repair $record = null): string {
                 $invoice = $record?->repairInvoice;
-                return ($invoice && (float)$invoice->remaining_amount > 0) ? 'danger' : 'success';
+
+                return ($invoice && (float) $invoice->remaining_amount > 0) ? 'danger' : 'success';
             })
             ->icon(function (?Repair $record = null): string {
                 $invoice = $record?->repairInvoice;
-                return ($invoice && (float)$invoice->remaining_amount > 0) ? 'heroicon-o-credit-card' : 'heroicon-o-banknotes';
+
+                return ($invoice && (float) $invoice->remaining_amount > 0) ? 'heroicon-o-credit-card' : 'heroicon-o-banknotes';
             })
             ->color(function (?Repair $record = null): string {
                 $invoice = $record?->repairInvoice;
-                return ($invoice && (float)$invoice->remaining_amount > 0) ? 'warning' : 'success';
+
+                return ($invoice && (float) $invoice->remaining_amount > 0) ? 'warning' : 'success';
             })
             ->modalHeading(function (?Repair $record = null): string {
-                if (! $record) return 'Pembayaran Servis';
-                $invoice = $record->repairInvoice;
-                if ($invoice && (float)$invoice->remaining_amount > 0) {
-                    return 'Pembayaran / Pelunasan Piutang Servis';
+                if (! $record) {
+                    return __('Repair Payment');
                 }
-                return 'Rincian Pembayaran Servis';
+                $invoice = $record->repairInvoice;
+                if ($invoice && (float) $invoice->remaining_amount > 0) {
+                    return __('Repair Payment / Receivable Settlement');
+                }
+
+                return __('Repair Payment Details');
             })
             ->modalWidth('4xl')
             ->visible(function (Repair $record) {
@@ -85,6 +100,7 @@ class MakePayment
                 // Jika tiket dibatalkan (cancel) dan tidak pernah ada uang masuk, sembunyikan
                 if ($status === 'cancel') {
                     $invoice = $record->repairInvoice;
+
                     return $invoice && (float) $invoice->paid_amount > 0;
                 }
 
@@ -92,11 +108,16 @@ class MakePayment
                 // agar kasir bisa melunasi sisa piutang tempo atau melihat riwayat pembayaran
                 return true;
             })
-            ->modalSubmitAction(fn($action, ?Repair $record = null) => $action->visible(function () use ($record) {
-                if (! $record) return true;
+            ->modalSubmitAction(fn ($action, ?Repair $record = null) => $action->visible(function () use ($record) {
+                if (! $record) {
+                    return true;
+                }
 
                 $invoice = $record->repairInvoice;
-                if (!$invoice) return true;
+                if (! $invoice) {
+                    return true;
+                }
+
                 return $invoice->remaining_amount > 0 || $invoice->grand_total == 0;
             }))
             ->fillForm(function (Repair $record): array {
@@ -106,9 +127,10 @@ class MakePayment
                 if ($record->repairInvoice) {
                     $existingPayments = $record->repairInvoice->repairPayments->map(function ($p) {
                         $isRefund = $p->type === 'refund';
+
                         return [
                             'payment_date' => $p->payment_date,
-                            'type' => $isRefund ? '🔴 OUT (Refund)' : '🟢 IN (Masuk)',
+                            'type' => $isRefund ? __('🔴 OUT (Refund)') : __('🟢 IN (Payment)'),
                             'payment_method' => $p->paymentMethod->name ?? '-',
                             'reference_number' => $p->reference_number,
                             'amount' => $p->amount,
@@ -122,11 +144,11 @@ class MakePayment
                         [
                             'payment_method_id' => null,
                             'amount' => $remaining > 0 ? $remaining : null,
-                            'reference_number' => rtrim(settingTenant('pay_repair_prefix', 'PAY'), '-') . '-' . strtoupper(Str::random(6)),
+                            'reference_number' => rtrim(settingTenant('pay_repair_prefix', 'PAY'), '-').'-'.strtoupper(Str::random(6)),
                             'payment_date' => now()->format('Y-m-d H:i:s'),
                             'notes' => null,
-                        ]
-                    ]
+                        ],
+                    ],
                 ];
             })
             ->schema(function (Repair $record) {
@@ -140,43 +162,43 @@ class MakePayment
                     Grid::make(4)
                         ->schema([
                             TextEntry::make('grand_total')
-                                ->label('Total Tagihan')
-                                ->state('Rp ' . number_format($grandTotal, 0, ',', '.')),
+                                ->label('Total Bill')
+                                ->state('Rp '.number_format($grandTotal, 0, ',', '.')),
                             TextEntry::make('paid_amount')
-                                ->label('Sudah Dibayar (DP)')
-                                ->state('Rp ' . number_format($paidAmount, 0, ',', '.')),
+                                ->label('Paid Amount (DP)')
+                                ->state('Rp '.number_format($paidAmount, 0, ',', '.')),
                             TextEntry::make('current_remaining')
-                                ->label('Sisa Tagihan')
-                                ->state('Rp ' . number_format($remainingAmount, 0, ',', '.')),
+                                ->label('Remaining Balance')
+                                ->state('Rp '.number_format($remainingAmount, 0, ',', '.')),
                             TextEntry::make('remaining_amount')
-                                ->label('Sisa Setelah Input')
+                                ->label('Remaining After Input')
                                 ->state(function (Get $get) use ($remainingAmount) {
                                     $totalInput = collect($get('payments'))->sum('amount');
                                     $currentRemaining = $remainingAmount - $totalInput;
                                     $color = $currentRemaining < 0 ? 'text-danger-600' : 'text-primary-600';
 
-                                    $prefix = $currentRemaining < 0 ? 'Lebih/Kembalian: ' : '';
+                                    $prefix = $currentRemaining < 0 ? __('Overpayment / Change: ') : '';
                                     $displayAmount = abs($currentRemaining);
 
-                                    return new \Illuminate\Support\HtmlString(
-                                        "<div class='font-bold {$color}'>{$prefix}Rp " . number_format($displayAmount, 0, ',', '.') . "</div>" .
-                                            "<div class='text-xs text-graypad-500 font-normal mt-1 leading-tight'>*Dihitung otomatis berdasarkan nominal pembayaran yang diketik di bawah.</div>"
+                                    return new HtmlString(
+                                        "<div class='font-bold {$color}'>{$prefix}Rp ".number_format($displayAmount, 0, ',', '.').'</div>'.
+                                            "<div class='text-xs text-graypad-500 font-normal mt-1 leading-tight'>".e(__('*Calculated automatically based on the payment amount entered below.')).'</div>'
                                     );
                                 }),
                         ]),
 
                     Repeater::make('existing_payments')
-                        ->label('Riwayat Pembayaran & Pengembalian Dana (Refund)')
+                        ->label('Payment & Refund History')
                         ->columns(5)
                         ->addable(false)
                         ->deletable(false)
                         ->reorderable(false)
                         ->table([
-                            TableColumn::make('Tanggal'),
-                            TableColumn::make('Tipe (In / Out)'),
-                            TableColumn::make('Metode'),
-                            TableColumn::make('No. Referensi'),
-                            TableColumn::make('Nominal'),
+                            TableColumn::make(__('Date')),
+                            TableColumn::make(__('Type (In / Out)')),
+                            TableColumn::make(__('Method')),
+                            TableColumn::make(__('Reference No.')),
+                            TableColumn::make(__('Amount')),
                         ])
                         ->compact()
                         ->schema([
@@ -193,48 +215,51 @@ class MakePayment
                                 ->numeric()
                                 ->readOnly(),
                         ])
-                        ->visible(fn(Get $get) => count($get('existing_payments') ?? []) > 0)
+                        ->visible(fn (Get $get) => count($get('existing_payments') ?? []) > 0)
                         ->columnSpanFull(),
 
                     Repeater::make('payments')
-                        ->label('Metode Pembayaran')
+                        ->label('Payment Method')
                         ->visible(function (Repair $record) {
                             $invoice = $record->repairInvoice;
-                            if (!$invoice) return true;
+                            if (! $invoice) {
+                                return true;
+                            }
+
                             return $invoice->remaining_amount > 0 || $invoice->grand_total == 0;
                         })
                         ->schema([
                             Select::make('payment_method_id')
-                                ->label('Metode')
+                                ->label('Method')
                                 ->options(PaymentMethod::where('is_active', true)->pluck('name', 'id'))
                                 ->required()
                                 ->searchable()
                                 ->columnSpan(2),
                             TextInput::make('amount')
-                                ->label('Nominal')
+                                ->label('Amount')
                                 ->numeric()
                                 ->required()
                                 ->prefix('Rp')
                                 ->live(debounce: 500)
                                 ->columnSpan(2),
                             TextInput::make('reference_number')
-                                ->label('No. Referensi')
+                                ->label('Reference No.')
                                 ->required()
                                 ->columnSpan(2)
-                                ->default(fn() => 'PAY-' . strtoupper(Str::random(6))),
+                                ->default(fn () => 'PAY-'.strtoupper(Str::random(6))),
                             DateTimePicker::make('payment_date')
-                                ->label('Waktu Pembayaran')
+                                ->label('Payment Time')
                                 ->required()
                                 ->columnSpan(2)
                                 ->default(now()),
                             Textarea::make('notes')
-                                ->label('Catatan')
+                                ->label('Notes')
                                 ->columnSpanFull(),
                         ])
                         ->columns(4)
                         ->defaultItems(1)
-                        ->addActionLabel('Tambah Split Pembayaran')
-                        ->live()
+                        ->addActionLabel(__('Add Split Payment'))
+                        ->live(),
                 ];
             })
             ->action(function (array $data, Repair $record) {
@@ -244,14 +269,14 @@ class MakePayment
                 $totalInput = collect($payments)->sum('amount');
 
                 if ($totalInput <= 0) {
-                    Notification::make()->title('Nominal pembayaran tidak valid!')->danger()->send();
-                    throw new Halt();
+                    Notification::make()->title(__('Invalid payment amount!'))->danger()->send();
+                    throw new Halt;
                 }
 
                 DB::transaction(function () use ($payments, $record, $totalInput) {
-                    $invoice = \App\Models\Tenant\RepairInvoice::findOrCreateForRepair($record);
+                    $invoice = RepairInvoice::findOrCreateForRepair($record);
                     // Pessimistic lock pada invoice untuk konsistensi perhitungan saldo
-                    $invoice = \App\Models\Tenant\RepairInvoice::where('id', $invoice->id)->lockForUpdate()->first();
+                    $invoice = RepairInvoice::where('id', $invoice->id)->lockForUpdate()->first();
 
                     // Hitung nominal pembayaran baru (abaikan yang sudah pernah tercatat jika ini adalah retry request)
                     $existingRefSum = $invoice->repairPayments()
@@ -261,12 +286,12 @@ class MakePayment
 
                     if ($invoice->grand_total > 0 && $newAmount > $invoice->remaining_amount) {
                         Notification::make()
-                            ->title('Gagal')
-                            ->body('Total pembayaran (Rp ' . number_format($totalInput, 0, ',', '.') . ') melebihi sisa tagihan.')
+                            ->title(__('Failed'))
+                            ->body(__('Total payment (Rp :amount) exceeds the remaining balance.', ['amount' => number_format($totalInput, 0, ',', '.')]))
                             ->danger()
                             ->send();
 
-                        throw new Halt();
+                        throw new Halt;
                     }
 
                     // Create repair payments secara idempotent
@@ -278,7 +303,7 @@ class MakePayment
                                 'amount' => $payment['amount'],
                                 'payment_date' => $payment['payment_date'],
                                 'notes' => $payment['notes'] ?? null,
-                                'created_by' => \Illuminate\Support\Facades\Auth::id(),
+                                'created_by' => Auth::id(),
                             ]
                         );
                     }
@@ -288,8 +313,8 @@ class MakePayment
                 });
 
                 Notification::make()
-                    ->title('Pembayaran Berhasil')
-                    ->body('Pembayaran sebesar Rp ' . number_format($totalInput, 0, ',', '.') . ' telah dicatat.')
+                    ->title(__('Payment Successful'))
+                    ->body(__('Payment of Rp :amount has been recorded.', ['amount' => number_format($totalInput, 0, ',', '.')]))
                     ->success()
                     ->send();
             });

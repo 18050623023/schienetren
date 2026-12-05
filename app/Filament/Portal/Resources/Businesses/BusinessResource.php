@@ -24,8 +24,21 @@ class BusinessResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingStorefront;
 
     protected static ?string $recordTitleAttribute = 'business_name';
-    protected static ?string $modelLabel = 'Bisnis Saya';
-    protected static ?string $pluralModelLabel = 'Bisnis Saya';
+
+    public static function getModelLabel(): string
+    {
+        return __('My Business');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('My Businesses');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('My Businesses');
+    }
 
     public static function canViewAny(): bool
     {
@@ -62,7 +75,6 @@ class BusinessResource extends Resource
             // 'edit' => EditBusiness::route('/{record}/edit'),
         ];
     }
-
 
     public static function canView(Model $record): bool
     {

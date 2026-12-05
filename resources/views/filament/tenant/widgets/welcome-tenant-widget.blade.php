@@ -3,7 +3,7 @@
         {{-- Widget content --}}
 
     <div class="">
-        Selamat Datang
+        {{ __('Welcome') }}
     </div>
 
 

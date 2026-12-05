@@ -6,7 +6,6 @@ use App\Enums\TenantFeature;
 use App\Filament\Tenant\Widgets\LeaveBalanceStatWidget;
 use App\Models\Tenant\Employee;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Pages\Page;
@@ -15,10 +14,16 @@ use Illuminate\Support\Facades\Auth;
 
 class LeaveBalancePage extends Page implements HasForms
 {
-
     use InteractsWithForms;
 
     protected string $view = 'filament.tenant.pages.leave-balance-page';
+
+    protected static ?string $navigationLabel = 'Leave Balance';
+
+    public function getTitle(): string
+    {
+        return __('Leave Balance');
+    }
 
     // public ?int $employeeId = null;
     public ?array $data = [];
@@ -27,12 +32,12 @@ class LeaveBalancePage extends Page implements HasForms
     public static function canAccess(): bool
     {
         return tenant()->hasFeatureCode(TenantFeature::LEAVE)
-            && !Auth::user()->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin']));
+            && ! Auth::user()->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin']));
     }
 
     public function mount(): void
     {
-        if( ! Auth::user()->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin']))) {
+        if (! Auth::user()->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin']))) {
 
             $this->form->fill([
                 'employee_id' => Auth::user()->employees()->first()?->id,
@@ -51,12 +56,12 @@ class LeaveBalancePage extends Page implements HasForms
                     // ->default(Auth::user()->employees?->id)
                     ->live()
                     ->disabled(fn () => ! Auth::user()->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin'])))
-                    // ->afterStateUpdated(function ($state) {
-                    //     // $this->dispatch('employee-selected', employeeId: $state);
-                    //     dd(Auth::user()->employees);
+                // ->afterStateUpdated(function ($state) {
+                //     // $this->dispatch('employee-selected', employeeId: $state);
+                //     dd(Auth::user()->employees);
 
-                    // })
-                    ,
+                // })
+                ,
             ])
             ->statePath('data');
     }
@@ -69,6 +74,5 @@ class LeaveBalancePage extends Page implements HasForms
     //         // WelcomeTenantWidget::class,
     //     ];
     // }
-
 
 }

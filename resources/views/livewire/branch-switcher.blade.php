@@ -6,7 +6,7 @@
                 wire:model.live="setCurrentBranchId" 
                 :disabled="!$canSwitchBranch"
             >
-                <option value="" >Not Selected</option>
+                <option value="">{{ __('Not Selected') }}</option>
 
                 @foreach($branches as $branch)
                     <option value="{{ $branch['id'] }}" >

@@ -15,9 +15,18 @@ class PaymentMethodsTable
     {
         return $table
             ->columns([
-                TextColumn::make('name'),
-                TextColumn::make('type'),
-                ToggleColumn::make('is_active'),
+                TextColumn::make('name')
+                    ->label('Name'),
+                TextColumn::make('type')
+                    ->label('Type')
+                    ->formatStateUsing(fn (?string $state): string => match ($state) {
+                        'cash' => __('Cash'),
+                        'transfer' => __('Transfer'),
+                        'ewallet' => __('E-Wallet'),
+                        default => (string) $state,
+                    }),
+                ToggleColumn::make('is_active')
+                    ->label('Active'),
             ])
             ->filters([
                 //

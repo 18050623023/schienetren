@@ -17,9 +17,23 @@ class SaleResource extends Resource
     protected static ?string $model = Sale::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedReceiptPercent;
+
     protected static ?string $recordTitleAttribute = 'invoice_number';
-    protected static ?string $navigationLabel = 'Riwayat Penjualan';
-    protected static string|UnitEnum|null $navigationGroup = 'Penjualan';
+
+    protected static ?string $navigationLabel = 'Sales History';
+
+    protected static string|UnitEnum|null $navigationGroup = 'Sales';
+
+    public static function getModelLabel(): string
+    {
+        return __('Sale');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Sales History');
+    }
+
     protected static ?int $navigationSort = 2;
 
     public static function canViewAny(): bool

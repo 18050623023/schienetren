@@ -34,8 +34,8 @@ class FeatureModuleForm
 
         $groupMeta = TenantFeature::moduleGroups();
         $groupMeta['other'] = [
-            'label' => 'Fitur Lainnya',
-            'description' => 'Fitur tambahan lain dari paket langganan Anda.',
+            'label' => __('Other Features'),
+            'description' => __('Additional features included in your subscription plan.'),
             'icon' => 'heroicon-o-puzzle-piece',
         ];
 
@@ -45,24 +45,24 @@ class FeatureModuleForm
                 ->columnSpanFull()
                 ->visible(function (Get $get) use ($availableFeatureCodes): bool {
                     if (tenant_is_retail() && in_array(TenantFeature::POS->value, $availableFeatureCodes, true)) {
-                        return ! filter_var($get('feature_toggle_' . TenantFeature::POS->value), FILTER_VALIDATE_BOOLEAN);
+                        return ! filter_var($get('feature_toggle_'.TenantFeature::POS->value), FILTER_VALIDATE_BOOLEAN);
                     }
 
                     if (tenant_has_service_module() && in_array(TenantFeature::MAX_MONTHLY_REPAIR->value, $availableFeatureCodes, true)) {
-                        return ! filter_var($get('feature_toggle_' . TenantFeature::MAX_MONTHLY_REPAIR->value), FILTER_VALIDATE_BOOLEAN);
+                        return ! filter_var($get('feature_toggle_'.TenantFeature::MAX_MONTHLY_REPAIR->value), FILTER_VALIDATE_BOOLEAN);
                     }
 
                     return false;
                 })
                 ->state(function (): HtmlString {
                     $message = tenant_is_retail()
-                        ? 'Peringatan: Anda menonaktifkan fitur <strong>Kasir Penjualan Ritel (POS)</strong>. POS adalah modul inti untuk Toko Ritel — tanpa POS, menu kasir penjualan tidak akan tersedia.'
-                        : 'Peringatan: Anda menonaktifkan <strong>Maksimal Servis per Bulan</strong>. Menonaktifkan fitur ini akan menghentikan pembuatan tiket servis baru.';
+                        ? __('Warning: You are disabling <strong>Retail POS Cashier</strong>. POS is the core module for Retail Stores — without POS, the cashier menu will not be available.')
+                        : __('Warning: You are disabling <strong>Max Monthly Repairs</strong>. Disabling this feature will stop new repair ticket creation.');
 
                     return new HtmlString(
                         '<div class="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-600/50 dark:bg-amber-950/40 dark:text-amber-200">'
-                        . $message
-                        . '</div>'
+                        .$message
+                        .'</div>'
                     );
                 }),
         ];
@@ -81,11 +81,11 @@ class FeatureModuleForm
                 $groupComponents[] = TextEntry::make('hr_employee_disabled_warning')
                     ->hiddenLabel()
                     ->columnSpanFull()
-                    ->visible(fn (Get $get): bool => ! filter_var($get('feature_toggle_' . TenantFeature::EMPLOYEE->value), FILTER_VALIDATE_BOOLEAN))
+                    ->visible(fn (Get $get): bool => ! filter_var($get('feature_toggle_'.TenantFeature::EMPLOYEE->value), FILTER_VALIDATE_BOOLEAN))
                     ->state(fn (): HtmlString => new HtmlString(
                         '<div class="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-600/50 dark:bg-amber-950/40 dark:text-amber-200">'
-                        . 'Perhatian: Menonaktifkan <strong>Data Karyawan</strong> akan otomatis menonaktifkan seluruh fitur HR Lifecycle (Absensi, Geofencing, Shift, Hari Libur, Cuti, dan Payroll) serta penugasan staf/teknisi berbasis karyawan.'
-                        . '</div>'
+                        .__('Notice: Disabling <strong>Employee Data</strong> will automatically disable all HR Lifecycle features (Attendance, Geofencing, Shifts, Holidays, Leave, and Payroll) as well as employee-based staff/technician assignments.')
+                        .'</div>'
                     ));
             }
 
@@ -98,7 +98,7 @@ class FeatureModuleForm
                     $label .= " (Max: {$displayMax})";
                 }
 
-                $toggle = Toggle::make('feature_toggle_' . $limit->feature_code)
+                $toggle = Toggle::make('feature_toggle_'.$limit->feature_code)
                     ->label($label)
                     ->dehydrated(true);
 
@@ -124,7 +124,7 @@ class FeatureModuleForm
                         $toggle->afterStateUpdated(function ($state, Set $set) use ($dependentCodes): void {
                             if (! filter_var($state, FILTER_VALIDATE_BOOLEAN)) {
                                 foreach ($dependentCodes as $depCode) {
-                                    $set('feature_toggle_' . $depCode, false);
+                                    $set('feature_toggle_'.$depCode, false);
                                 }
                             }
                         });
@@ -144,7 +144,7 @@ class FeatureModuleForm
 
                     $toggle->disabled(function (Get $get) use ($ancestorCodes): bool {
                         foreach ($ancestorCodes as $ancestorCode) {
-                            if (! filter_var($get('feature_toggle_' . $ancestorCode), FILTER_VALIDATE_BOOLEAN)) {
+                            if (! filter_var($get('feature_toggle_'.$ancestorCode), FILTER_VALIDATE_BOOLEAN)) {
                                 return true;
                             }
                         }
@@ -156,14 +156,14 @@ class FeatureModuleForm
                 $groupComponents[] = $toggle;
             }
 
-            $sections[] = Section::make($meta['label'])
-                ->description($meta['description'])
+            $sections[] = Section::make(__($meta['label']))
+                ->description(__($meta['description']))
                 ->icon($meta['icon'])
                 ->columnSpanFull()
                 ->compact()
                 ->headerActions([
-                    Action::make('enableGroup_' . $groupKey)
-                        ->label('Aktifkan Modul')
+                    Action::make('enableGroup_'.$groupKey)
+                        ->label(fn (): string => __('Enable Module'))
                         ->icon('heroicon-o-check-circle')
                         ->size('xs')
                         ->action(function (Set $set) use ($groupCodes, $availableFeatureCodes): void {
@@ -172,25 +172,25 @@ class FeatureModuleForm
                                 $cursor = $enum?->parentFeature();
                                 while ($cursor !== null) {
                                     if (in_array($cursor->value, $availableFeatureCodes, true)) {
-                                        $set('feature_toggle_' . $cursor->value, true);
+                                        $set('feature_toggle_'.$cursor->value, true);
                                     }
                                     $cursor = $cursor->parentFeature();
                                 }
-                                $set('feature_toggle_' . $code, true);
+                                $set('feature_toggle_'.$code, true);
                             }
                         }),
-                    Action::make('disableGroup_' . $groupKey)
-                        ->label('Nonaktifkan Modul')
+                    Action::make('disableGroup_'.$groupKey)
+                        ->label(fn (): string => __('Disable Module'))
                         ->icon('heroicon-o-x-circle')
                         ->color('danger')
                         ->size('xs')
                         ->action(function (Set $set) use ($groupCodes, $availableFeatureCodes): void {
                             foreach ($groupCodes as $code) {
-                                $set('feature_toggle_' . $code, false);
+                                $set('feature_toggle_'.$code, false);
                                 $enum = TenantFeature::tryFrom($code);
                                 foreach ($enum?->dependentFeatures() ?? [] as $dep) {
                                     if (in_array($dep->value, $availableFeatureCodes, true)) {
-                                        $set('feature_toggle_' . $dep->value, false);
+                                        $set('feature_toggle_'.$dep->value, false);
                                     }
                                 }
                             }
@@ -200,27 +200,27 @@ class FeatureModuleForm
                 ->schema($groupComponents);
         }
 
-        return Tab::make('Fitur & Modul')
+        return Tab::make(__('Features & Modules'))
             ->icon(Heroicon::OutlinedPuzzlePiece)
             ->schema([
-                Section::make('Feature Configuration')
-                    ->description('Aktifkan atau nonaktifkan modul/fitur yang tersedia dari paket Anda untuk tenant ini.')
+                Section::make(__('Feature Configuration'))
+                    ->description(__('Enable or disable modules/features available from your plan for this tenant.'))
                     ->headerActions([
                         Action::make('selectAllFeatures')
-                            ->label('Select All')
+                            ->label(fn (): string => __('Select All'))
                             ->icon('heroicon-o-check-circle')
                             ->action(function (Set $set) use ($availableFeatureCodes) {
                                 foreach ($availableFeatureCodes as $code) {
-                                    $set('feature_toggle_' . $code, true);
+                                    $set('feature_toggle_'.$code, true);
                                 }
                             }),
                         Action::make('deselectAllFeatures')
-                            ->label('Deselect All')
+                            ->label(fn (): string => __('Deselect All'))
                             ->icon('heroicon-o-x-circle')
                             ->color('danger')
                             ->action(function (Set $set) use ($availableFeatureCodes) {
                                 foreach ($availableFeatureCodes as $code) {
-                                    $set('feature_toggle_' . $code, false);
+                                    $set('feature_toggle_'.$code, false);
                                 }
                             }),
                     ])

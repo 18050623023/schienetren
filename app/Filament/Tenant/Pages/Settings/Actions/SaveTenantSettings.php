@@ -36,9 +36,10 @@ class SaveTenantSettings
         }
 
         settingTenant('brand_logo', null, true);
+        settingTenant('default_locale', null, true);
 
         if (tenancy()->initialized && tenancy()->tenant) {
-            app(CacheRepository::class)->forget('settings_tenant_' . tenancy()->tenant->id);
+            app(CacheRepository::class)->forget('settings_tenant_'.tenancy()->tenant->id);
         }
     }
 }

@@ -4,6 +4,8 @@ namespace App\Livewire\Tenant;
 
 use App\Models\Tenant\ProductSerial;
 use App\Models\Tenant\Stock;
+use Filament\Actions\Concerns\InteractsWithActions;
+use Filament\Actions\Contracts\HasActions;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Tables\Columns\TextColumn;
@@ -11,14 +13,12 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Livewire\Component;
-use Filament\Actions\Contracts\HasActions;
-use Filament\Actions\Concerns\InteractsWithActions;
 
-class ProductSerialTable extends Component implements HasForms, HasTable, HasActions
+class ProductSerialTable extends Component implements HasActions, HasForms, HasTable
 {
     use InteractsWithActions;
-    use InteractsWithTable;
     use InteractsWithForms;
+    use InteractsWithTable;
 
     public $stockId;
 
@@ -47,7 +47,7 @@ class ProductSerialTable extends Component implements HasForms, HasTable, HasAct
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('updated_at')
-                    ->label('Updated At')
+                    ->label('Updated at')
                     ->since()
                     ->sortable(),
             ])

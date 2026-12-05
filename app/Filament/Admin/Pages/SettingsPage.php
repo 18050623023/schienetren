@@ -2,34 +2,46 @@
 
 namespace App\Filament\Admin\Pages;
 
-use Filament\Pages\Page;
-use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\ColorPicker;
+use App\Filament\Search\Contracts\HasSearchableConfigurationSchema;
+use App\Http\Middleware\SetLocale;
 use App\Models\Setting;
-use Spatie\Permission\Models\Role;
-use Filament\Notifications\Notification;
-use Filament\Schemas\Schema;
-use Filament\Support\Icons\Heroicon;
 use BackedEnum;
+use Filament\Forms\Components\ColorPicker;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
-use Filament\Schemas\Components\Grid;
-use Filament\Schemas\Components\Section;
+use Filament\Notifications\Notification;
+use Filament\Pages\Page;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Auth;
-use App\Filament\Forms\Components\GeofenceMap;
+use Spatie\Permission\Models\Role;
 use UnitEnum;
 
-class SettingsPage extends Page implements HasForms
+class SettingsPage extends Page implements HasForms, HasSearchableConfigurationSchema
 {
     use InteractsWithForms;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCog6Tooth;
-    protected static string|null $navigationLabel = 'Pengaturan Umum';
+
+    protected static ?string $navigationLabel = 'General Settings';
+
     protected static string|UnitEnum|null $navigationGroup = 'Settings';
+
     protected static ?int $navigationSort = 4;
 
     protected string $view = 'filament.admin.pages.settings-page';
+
+    public static function getNavigationLabel(): string
+    {
+        return __('General Settings');
+    }
+
+    public function getTitle(): string
+    {
+        return __('General Settings');
+    }
 
     public ?array $data = [];
 
@@ -40,6 +52,7 @@ class SettingsPage extends Page implements HasForms
             'central_technical_roles' => settingCentral('central_technical_roles', ['technician']),
             'color_primary' => settingCentral('color_primary', '#007bff'),
             'brand_name' => settingCentral('brand_name', 'Schienetren Central'),
+            'default_locale' => settingCentral('default_locale', config('app.locale', 'en')),
             'global_admin_fee' => settingCentral('global_admin_fee', '0'),
         ]);
     }
@@ -54,20 +67,29 @@ class SettingsPage extends Page implements HasForms
                     ->placeholder('Schienetren Central'),
 
                 ColorPicker::make('color_primary')
-                    ->label('Warna Utama Website')
+                    ->label('Primary Website Color')
                     ->nullable(),
 
+                Select::make('default_locale')
+                    ->label('Default Language')
+                    ->options(fn (): array => SetLocale::supportedLocales())
+                    ->default(config('app.locale', 'en'))
+                    ->required()
+                    ->in(fn (): array => array_keys(SetLocale::supportedLocales()))
+                    ->helperText(fn (): string => __('Default language for central panels (Admin & Portal).')),
+
                 TextInput::make('global_admin_fee')
+                    ->label('Global Admin Fee')
                     ->required()
                     ->numeric()
                     ->default(0.0)
                     ->prefix('Rp'),
 
                 Select::make('central_bypass_roles')
-                    ->label('Role Pengecualian (Unlimited Access)')
+                    ->label('Bypass Roles (Unlimited Access)')
                     ->multiple()
                     ->options(Role::pluck('name', 'name'))
-                    ->helperText('Role yang memiliki akses penuh untuk admin sentral dan diizinkan membuat/mengelola tenant tanpa subscription.'),
+                    ->helperText(fn (): string => __('Roles with full central admin access that can create and manage tenants without a subscription.')),
             ])
             ->statePath('data');
     }
@@ -83,8 +105,10 @@ class SettingsPage extends Page implements HasForms
             );
         }
 
+        settingCentral('default_locale', null, true);
+
         Notification::make()
-            ->title('Pengaturan berhasil disimpan')
+            ->title(__('Settings saved successfully'))
             ->success()
             ->send();
 

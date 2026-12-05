@@ -8,18 +8,17 @@ use Carbon\Carbon;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Support\Exceptions\Halt;
-use Illuminate\Database\Eloquent\Model;
 
 class CreateWorkScheduleOverride extends CreateRecord
 {
     protected static string $resource = WorkScheduleOverrideResource::class;
+
     protected static bool $canCreateAnother = false;
 
     protected function getRedirectUrl(): string
     {
         return $this->getResource()::getUrl('index');
     }
-
 
     protected function mutateFormDataBeforeCreate(array $data): array
     {
@@ -30,10 +29,10 @@ class CreateWorkScheduleOverride extends CreateRecord
         if ($exists) {
             Notification::make()
                 ->danger()
-                ->title('Override sudah ada')
+                ->title(__('Override already exists'))
                 ->send();
 
-            throw new Halt();
+            throw new Halt;
         }
 
         $date = Carbon::parse($data['date']);
@@ -41,18 +40,18 @@ class CreateWorkScheduleOverride extends CreateRecord
 
         $assignmentWorkingDay = $assignment->isWorkingDay($date);
 
-        if (!$assignmentWorkingDay && !$data['is_working_days']) {
+        if (! $assignmentWorkingDay && ! $data['is_working_days']) {
             Notification::make()
                 ->danger()
-                ->title('Tanggal tersebut juga bukan hari kerja')
+                ->title(__('That date is already a non-working day'))
                 ->send();
 
-            throw new Halt();
+            throw new Halt;
         }
 
         $data['type'] = match (true) {
-            $assignmentWorkingDay && !$data['is_working_days'] => 'force_off_day',
-            !$assignmentWorkingDay && $data['is_working_days'] => 'force_working_day',
+            $assignmentWorkingDay && ! $data['is_working_days'] => 'force_off_day',
+            ! $assignmentWorkingDay && $data['is_working_days'] => 'force_working_day',
             $assignmentWorkingDay && $data['is_working_days'] => 'custom_shift',
             default => null, // sesuaikan jika kombinasi false/false memang valid
         };

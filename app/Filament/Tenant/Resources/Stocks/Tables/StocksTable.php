@@ -5,11 +5,9 @@ namespace App\Filament\Tenant\Resources\Stocks\Tables;
 use App\Filament\Tenant\Resources\Stocks\Actions\AdjustStockAction;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
-use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Infolists\Components\ViewEntry;
 use Filament\Notifications\Notification;
-use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\TextColumn;
@@ -51,17 +49,20 @@ class StocksTable
                         ->searchable()
                         ->state(fn ($record) =>
                                 // dd($record)
-                                $record->product->brand->name.' ' .
+                                $record->product->brand->name.' '.
                                 $record->product->name.' '.
                                 $record->productVariant->name
-                            ),
+                        ),
                     // TextColumn::make('productVariant.name'),
                     TextColumn::make('stock')
-                    ->state(fn ($record) =>
+                        ->state(fn ($record) =>
                             // dd($record)
-                            'Stock: '.$record->stock.' '.$record->product->unit->name
+                            __('Stock: :stock :unit', [
+                                'stock' => $record->stock,
+                                'unit' => $record->product->unit->name,
+                            ])
                         ),
-                ])
+                ]),
             ])
             ->filters([
                 //
@@ -70,83 +71,84 @@ class StocksTable
                 AdjustStockAction::make(),
 
                 ViewAction::make('viewSerials')
-                    ->label('View Serials')
+                    ->label(__('View Serials'))
                     ->mountUsing(function ($record) {
-                            if ($record->product->has_sn && $record->productVariant->productSerial->isEmpty()) {
-                                Notification::make()
-                                    ->title('Serial kosong')
-                                    ->body('Tidak ada serial numbers, Harap isi serial numbers terlebih dahulu di Stock Opname (Audit)')
-                                    ->danger()
-                                    ->actions([
-                                            Action::make('audit')
-                                                ->label('Audit')
-                                                ->url(route('filament.tenant.resources.stock-opnames.audit'))
-                                                ->button(),
-                                        ])
-                                    ->send();
-                            }
-                        })
+                        if ($record->product->has_sn && $record->productVariant->productSerial->isEmpty()) {
+                            Notification::make()
+                                ->title(__('Serials Empty'))
+                                ->body(__('No serial numbers found. Please enter serial numbers first in Stock Opname (Audit).'))
+                                ->danger()
+                                ->actions([
+                                    Action::make('audit')
+                                        ->label(__('Audit'))
+                                        ->url(route('filament.tenant.resources.stock-opnames.audit'))
+                                        ->button(),
+                                ])
+                                ->send();
+                        }
+                    })
 
                     // ->modalHeading('Product Serial Numbers')
-                    ->modalHeading(fn ($record) =>
-                            $record->productVariant->productSerial->isEmpty()
-                                ? '⚠️ Product Serial Numbers (Kosong)'
-                                : 'Product Serial Numbers'
-                        )
+                    ->modalHeading(fn ($record) => $record->productVariant->productSerial->isEmpty()
+                            ? __('⚠️ Product Serial Numbers (Empty)')
+                            : __('Product Serial Numbers')
+                    )
 
                     ->modalWidth('4xl')
                     ->visible(fn ($record) => $record->product->has_sn == true)
                     ->infolist([
-                        Section::make('Product Info')
-                            ->columns(3)
-                            ->schema([
-                                // dd($record),
-                                TextEntry::make('product.code'),
-                                TextEntry::make('product.name')
-                                    ->label('Product')
-                                    ->state(fn ($record) =>
-                                        // dd($record)
-                                        $record->product->brand->name.' ' .
-                                        $record->product->name.' '.
-                                        $record->productVariant->name
-                                    ),
-                                TextEntry::make('branch.name')
-                                // TextEntry::make('product.has_sn')
-                                //     ->label('Has SN')
-                                //     ->badge()
-                                //     // ->visible(fn ($record) => dd($record))
-                                //     ->color(fn ($state) => $state ? 'success' : 'gray'),
-                            ]),
+                    Section::make(__('Product Info'))
+                        ->columns(3)
+                        ->schema([
+                            // dd($record),
+                            TextEntry::make('product.code')
+                                ->label('Product Code'),
+                            TextEntry::make('product.name')
+                                ->label('Product')
+                                ->state(fn ($record) =>
+                                    // dd($record)
+                                    $record->product->brand->name.' '.
+                                    $record->product->name.' '.
+                                    $record->productVariant->name
+                                ),
+                            TextEntry::make('branch.name')
+                                ->label('Branch'),
+                            // TextEntry::make('product.has_sn')
+                            //     ->label('Has SN')
+                            //     ->badge()
+                            //     // ->visible(fn ($record) => dd($record))
+                            //     ->color(fn ($state) => $state ? 'success' : 'gray'),
+                        ]),
 
-                        ViewEntry::make('serials')
-                            ->view('filament.tenant.components.serial-modal')
-                            ->visible(fn ($record) => $record->product->has_sn)
-                        // Section::make('Serial Numbers')
-                        //     ->visible(fn ($record) => $record->product->has_sn)
-                        //     ->schema([
-                        //         // Repeater::make('productVariant.productSerials')
-                        //         //     ->relationship()
-                        //         //     ->schema([
-                        //         //         TextEntry::make('serial_number'),
-                        //         //     ])
-                        //         //     ->columns(2),
+                    ViewEntry::make('serials')
+                        ->view('filament.tenant.components.serial-modal')
+                        ->visible(fn ($record) => $record->product->has_sn),
+                    // Section::make('Serial Numbers')
+                    //     ->visible(fn ($record) => $record->product->has_sn)
+                    //     ->schema([
+                    //         // Repeater::make('productVariant.productSerials')
+                    //         //     ->relationship()
+                    //         //     ->schema([
+                    //         //         TextEntry::make('serial_number'),
+                    //         //     ])
+                    //         //     ->columns(2),
 
-                        //         TextEntry::make('serials')
-                        //             ->label('Serial Numbers')
-                        //             ->state(fn ($record) =>
-                        //                 // dd($record->productVariant->productSerial),
-                        //                 $record->productVariant
-                        //                     ->productSerial
-                        //                     ->map(fn ($serial) =>
-                        //                         "{$serial->serial_number} ({$serial->status})"
-                        //                     )
-                        //                     ->toArray()
-                        //             )
-                        //             ->listWithLineBreaks()
-                        //         // TextEntry::make('productVariant.productSerials.serial_number')
-                        //         //     ->listWithLineBreaks()
-                        //         //     ->label('Serial Numbers'),
-                        //     ]),
+                    //         TextEntry::make('serials')
+                    //             ->label('Serial Numbers')
+                    //             ->state(fn ($record) =>
+                    //                 // dd($record->productVariant->productSerial),
+                    //                 $record->productVariant
+                    //                     ->productSerial
+                    //                     ->map(fn ($serial) =>
+                    //                         "{$serial->serial_number} ({$serial->status})"
+                    //                     )
+                    //                     ->toArray()
+                    //             )
+                    //             ->listWithLineBreaks()
+                    //         // TextEntry::make('productVariant.productSerials.serial_number')
+                    //         //     ->listWithLineBreaks()
+                    //         //     ->label('Serial Numbers'),
+                    //     ]),
                     ]),
             ])
             ->toolbarActions([
