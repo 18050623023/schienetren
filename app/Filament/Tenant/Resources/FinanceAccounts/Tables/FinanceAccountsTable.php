@@ -7,9 +7,9 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreBulkAction;
-use Filament\Tables\Filters\TrashedFilter;
-use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 
 class FinanceAccountsTable
@@ -20,15 +20,15 @@ class FinanceAccountsTable
             ->defaultSort('finance_account_category_id', 'asc')
             ->columns([
                 TextColumn::make('category.name')
-                    ->label('Kategori')
+                    ->label('Category')
                     ->sortable()
                     ->searchable(),
                 TextColumn::make('code')
-                    ->label('Kode')
+                    ->label('Code')
                     ->sortable()
                     ->searchable(),
                 TextColumn::make('name')
-                    ->label('Nama Akun')
+                    ->label('Account Name')
                     ->sortable()
                     ->searchable(),
                 IconColumn::make('is_active')

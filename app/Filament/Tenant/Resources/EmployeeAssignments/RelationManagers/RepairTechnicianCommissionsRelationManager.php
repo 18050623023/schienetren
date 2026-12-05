@@ -2,11 +2,6 @@
 
 namespace App\Filament\Tenant\Resources\EmployeeAssignments\RelationManagers;
 
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\CreateAction;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\DeleteBulkAction;
-use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
@@ -14,16 +9,23 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class RepairTechnicianCommissionsRelationManager extends RelationManager
 {
     protected static string $relationship = 'repairTechnicianCommissions';
+
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Repair Technician Commissions');
+    }
 
     public function form(Schema $schema): Schema
     {
         return $schema
             ->components([
                 TextInput::make('amount')
+                    ->label('Amount')
                     ->required()
                     ->maxLength(255),
             ]);
@@ -33,7 +35,8 @@ class RepairTechnicianCommissionsRelationManager extends RelationManager
     {
         return $schema
             ->components([
-                TextEntry::make('amount'),
+                TextEntry::make('amount')
+                    ->label('Amount'),
             ]);
     }
 
@@ -43,19 +46,19 @@ class RepairTechnicianCommissionsRelationManager extends RelationManager
             ->recordTitleAttribute('notes')
             ->columns([
                 TextColumn::make('created_at')
-                    ->label('Tanggal')
+                    ->label('Date')
                     ->dateTime('d M Y H:i')
                     ->sortable(),
                 TextColumn::make('compensationComponent.name')
-                    ->label('Jenis Komisi')
+                    ->label('Commission Type')
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('notes')
-                    ->label('Keterangan')
+                    ->label('Notes')
                     ->searchable()
                     ->limit(50),
                 TextColumn::make('amount')
-                    ->label('Nominal')
+                    ->label('Amount')
                     ->money('IDR')
                     ->sortable(),
             ])

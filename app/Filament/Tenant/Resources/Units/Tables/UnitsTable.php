@@ -16,8 +16,10 @@ class UnitsTable
         return $table
             ->columns([
                 TextColumn::make('name')
+                    ->label('Name')
                     ->searchable(),
                 TextColumn::make('created_at')
+                    ->label('Created at')
                     ->dateTime(),
             ])
             ->filters([

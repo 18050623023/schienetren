@@ -10,11 +10,13 @@ use App\Filament\Tenant\Resources\AttendanceCorrections\Schemas\AttendanceCorrec
 use App\Filament\Tenant\Resources\AttendanceCorrections\Tables\AttendanceCorrectionsTable;
 use App\Models\Tenant\AttendanceCorrection;
 use BackedEnum;
-use UnitEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Auth\Access\Response;
+use Illuminate\Database\Eloquent\Model;
+use UnitEnum;
 
 class AttendanceCorrectionResource extends Resource
 {
@@ -24,7 +26,18 @@ class AttendanceCorrectionResource extends Resource
 
     // protected static ?string $recordTitleAttribute = 'Attendance Correction';
     protected static ?string $recordTitleAttribute = 'date';
+
     protected static string|UnitEnum|null $navigationGroup = 'Attendance';
+
+    public static function getModelLabel(): string
+    {
+        return __('Attendance Correction');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Attendance Corrections');
+    }
 
     public static function canViewAny(): bool
     {
@@ -35,10 +48,10 @@ class AttendanceCorrectionResource extends Resource
         return parent::canViewAny();
     }
 
-    public static function getAuthorizationResponse(string|\UnitEnum $action, ?\Illuminate\Database\Eloquent\Model $record = null): \Illuminate\Auth\Access\Response
+    public static function getAuthorizationResponse(string|UnitEnum $action, ?Model $record = null): Response
     {
         if (! tenant()->hasFeatureCode(TenantFeature::ATTENDANCE)) {
-            return \Illuminate\Auth\Access\Response::deny('Fitur Absensi & Koreksi Absensi tidak aktif pada tenant ini.');
+            return Response::deny(__('Attendance & Attendance Correction feature is not active on this tenant.'));
         }
 
         return parent::getAuthorizationResponse($action, $record);

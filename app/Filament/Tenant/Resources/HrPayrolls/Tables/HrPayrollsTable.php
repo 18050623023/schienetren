@@ -11,12 +11,10 @@ use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
-use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\BadgeColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -31,37 +29,37 @@ class HrPayrollsTable
             ->defaultSort('period', 'desc')
             ->columns([
                 TextColumn::make('period')
-                    ->label('Periode')
+                    ->label('Period')
                     ->sortable()
                     ->searchable(),
 
                 TextColumn::make('employee.user.name')
-                    ->label('Karyawan')
+                    ->label('Employee')
                     ->sortable()
                     ->searchable(),
 
                 TextColumn::make('branch.name')
-                    ->label('Cabang')
+                    ->label('Branch')
                     ->sortable()
                     ->searchable(),
 
                 TextColumn::make('basic_salary')
-                    ->label('Gaji Pokok')
+                    ->label('Basic Salary')
                     ->money('IDR')
                     ->sortable(),
 
                 TextColumn::make('total_allowance')
-                    ->label('Tunjangan & Komisi')
+                    ->label('Allowances & Commissions')
                     ->money('IDR')
                     ->sortable(),
 
                 TextColumn::make('total_deduction')
-                    ->label('Potongan')
+                    ->label('Deductions')
                     ->money('IDR')
                     ->sortable(),
 
                 TextColumn::make('net_salary')
-                    ->label('Gaji Bersih')
+                    ->label('Net Salary')
                     ->money('IDR')
                     ->weight('bold')
                     ->sortable(),
@@ -75,22 +73,22 @@ class HrPayrollsTable
                         default => 'gray',
                     })
                     ->formatStateUsing(fn (string $state): string => match ($state) {
-                        'paid' => 'Lunas / Paid',
-                        'draft' => 'Draft',
+                        'paid' => __('Paid'),
+                        'draft' => __('Draft'),
                         default => $state,
                     })
                     ->sortable(),
             ])
             ->filters([
                 SelectFilter::make('branch_id')
-                    ->label('Cabang')
+                    ->label('Branch')
                     ->relationship('branch', 'name'),
 
                 SelectFilter::make('status')
                     ->label('Status')
                     ->options([
-                        'draft' => 'Draft',
-                        'paid' => 'Lunas / Paid',
+                        'draft' => __('Draft'),
+                        'paid' => __('Paid'),
                     ]),
             ])
             ->recordActions([
@@ -98,14 +96,14 @@ class HrPayrollsTable
                     ViewAction::make(),
 
                     Action::make('pay')
-                        ->label('Bayar Gaji')
+                        ->label(__('Pay Salary'))
                         ->icon(Heroicon::OutlinedBanknotes)
                         ->color('success')
-                        ->modalHeading('Konfirmasi Pembayaran Gaji')
+                        ->modalHeading(__('Confirm Salary Payment'))
                         ->visible(fn (HrPayroll $record) => $record->status === 'draft')
                         ->schema([
                             Select::make('payment_method_id')
-                                ->label('Metode Pembayaran Kas/Bank')
+                                ->label('Cash/Bank Payment Method')
                                 ->options(PaymentMethod::pluck('name', 'id'))
                                 ->required()
                                 ->searchable()
@@ -114,7 +112,7 @@ class HrPayrollsTable
                         ->action(function (HrPayroll $record, array $data) {
                             DB::transaction(function () use ($record, $data) {
                                 $locked = HrPayroll::where('id', $record->id)->lockForUpdate()->first();
-                                if (!$locked || $locked->status !== 'draft') {
+                                if (! $locked || $locked->status !== 'draft') {
                                     return;
                                 }
 
@@ -125,14 +123,14 @@ class HrPayrollsTable
                             });
 
                             Notification::make()
-                                ->title('Gaji Berhasil Dibayarkan')
-                                ->body('Status slip gaji diperbarui menjadi Paid dan pengeluaran kas telah dicatat.')
+                                ->title(__('Salary Paid Successfully'))
+                                ->body(__('Payslip status has been updated to Paid and cash expense has been recorded.'))
                                 ->success()
                                 ->send();
                         }),
 
                     Action::make('recalculate')
-                        ->label('Hitung Ulang')
+                        ->label(__('Recalculate'))
                         ->icon(Heroicon::OutlinedArrowPath)
                         ->color('gray')
                         ->visible(fn (HrPayroll $record) => $record->status === 'draft')
@@ -145,8 +143,8 @@ class HrPayrollsTable
                             );
 
                             Notification::make()
-                                ->title('Kalkulasi Gaji Diperbarui')
-                                ->body('Data komponen dan komisi servis telah dihitung ulang dari data terbaru.')
+                                ->title(__('Payroll Calculation Updated'))
+                                ->body(__('Component data and service commissions have been recalculated from the latest records.'))
                                 ->success()
                                 ->send();
                         }),
@@ -158,13 +156,13 @@ class HrPayrollsTable
             ->toolbarActions([
                 BulkActionGroup::make([
                     BulkAction::make('bulkPay')
-                        ->label('Bayar Slip Gaji Terpilih')
+                        ->label(__('Pay Selected Payslips'))
                         ->icon(Heroicon::OutlinedBanknotes)
                         ->color('success')
                         ->requiresConfirmation()
                         ->schema([
                             Select::make('payment_method_id')
-                                ->label('Metode Pembayaran Kas/Bank')
+                                ->label('Cash/Bank Payment Method')
                                 ->options(PaymentMethod::pluck('name', 'id'))
                                 ->required()
                                 ->searchable()
@@ -183,12 +181,13 @@ class HrPayrollsTable
                                         $c++;
                                     }
                                 }
+
                                 return $c;
                             });
 
                             Notification::make()
-                                ->title('Gaji Berhasil Dibayarkan')
-                                ->body("Sebanyak {$count} slip gaji berhasil dibayarkan dan dicatat ke Finance.")
+                                ->title(__('Salary Paid Successfully'))
+                                ->body(__('Successfully paid :count payslip(s) and recorded to Finance.', ['count' => $count]))
                                 ->success()
                                 ->send();
                         })

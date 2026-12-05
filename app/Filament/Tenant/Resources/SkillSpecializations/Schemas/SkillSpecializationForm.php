@@ -2,9 +2,8 @@
 
 namespace App\Filament\Tenant\Resources\SkillSpecializations\Schemas;
 
-use Dom\Text;
-use Filament\Schemas\Schema;
 use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Schema;
 
 class SkillSpecializationForm
 {
@@ -13,6 +12,7 @@ class SkillSpecializationForm
         return $schema
             ->components([
                 TextInput::make('name')
+                    ->label('Name')
                     ->required(),
             ]);
     }

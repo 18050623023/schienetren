@@ -8,7 +8,6 @@ use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Illuminate\View\View;
 
 class WorkShiftsTable
 {
@@ -17,16 +16,21 @@ class WorkShiftsTable
         return $table
             ->columns([
                 TextColumn::make('name')
+                    ->label('Name')
                     ->searchable(),
                 TextColumn::make('start_time')
+                    ->label('Start Time')
                     ->searchable(),
                 TextColumn::make('end_time')
+                    ->label('End Time')
                     ->searchable(),
                 TextColumn::make('break_minutes')
+                    ->label('Break Minutes')
                     ->searchable(),
-                TextColumn::make('late_tolerance'),
-                TextColumn::make('overtime_tolerance'),
-
+                TextColumn::make('late_tolerance')
+                    ->label('Late Tolerance'),
+                TextColumn::make('overtime_tolerance')
+                    ->label('Overtime Tolerance'),
 
             ])
             ->filters([

@@ -16,12 +16,11 @@ class ListCompensation extends ListRecords
     {
         return [
             Action::make('compensationComponents')
-                ->label('Manage Compensation Components')
+                ->label(__('Manage Compensation Components'))
                 ->icon('heroicon-o-chart-bar')
                 ->url(CompensationComponentResource::getUrl()),
 
             CreateAction::make(),
         ];
     }
-
 }

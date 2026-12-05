@@ -1,6 +1,8 @@
 <?php
 
 namespace App\Filament\Tenant\Resources\Branches\Tables;
+
+use App\Models\Tenant\Branch;
 use EduardoRibeiroDev\FilamentLeaflet\Layers\Marker;
 use EduardoRibeiroDev\FilamentLeaflet\Tables\MapColumn;
 use Filament\Actions\BulkActionGroup;
@@ -10,10 +12,11 @@ use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
+use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
-use Filament\Tables\Table;
 use Filament\Tables\Filters\TrashedFilter;
+use Filament\Tables\Table;
 
 class BranchesTable
 {
@@ -22,15 +25,20 @@ class BranchesTable
         return $table
             ->columns([
                 TextColumn::make('name')
+                    ->label('Name')
                     ->searchable(),
                 TextColumn::make('code')
+                    ->label('Branch Code')
                     ->searchable(),
                 TextColumn::make('phone')
+                    ->label('Phone')
                     ->searchable(),
                 TextColumn::make('address')
+                    ->label('Address')
                     ->searchable(),
 
                 MapColumn::make('location')
+                    ->label('Location')
                     ->height(100)
                     ->zoom(14)
                     ->state(function ($record) {
@@ -43,20 +51,21 @@ class BranchesTable
                             'lng' => $record->longitude,
                         ];
                     })
-                    ->pickMarker(fn(Marker $marker) => $marker->black())
+                    ->pickMarker(fn (Marker $marker) => $marker->black())
                     ->static(),    // Disable interactions in table preview
 
                 ToggleColumn::make('is_active')
+                    ->label('Active')
                     ->updateStateUsing(function ($record, $state) {
                         if ($state) {
-                            $check = \App\Models\Tenant\Branch::checkActiveLimit($record);
+                            $check = Branch::checkActiveLimit($record);
 
                             if (! $check->passed) {
-                                \Filament\Notifications\Notification::make()
+                                Notification::make()
                                     ->danger()
                                     ->title($check->message)
                                     ->send();
-                                    
+
                                 return ['error' => $check->message];
                             }
                         }
@@ -67,10 +76,12 @@ class BranchesTable
                         return $state;
                     }),
                 TextColumn::make('created_at')
+                    ->label('Created at')
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('updated_at')
+                    ->label('Updated at')
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),

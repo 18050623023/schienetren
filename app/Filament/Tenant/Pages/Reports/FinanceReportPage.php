@@ -25,13 +25,20 @@ class FinanceReportPage extends Page implements HasForms
     use InteractsWithForms;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBanknotes;
-    protected static string|UnitEnum|null $navigationGroup = 'Laporan';
-    protected static ?string $navigationLabel = 'Laporan Keuangan';
-    protected static ?string $title = 'Laporan Keuangan & Kas Toko';
+
+    protected static string|UnitEnum|null $navigationGroup = 'Reports';
+
+    protected static ?string $navigationLabel = 'Financial Report';
+
+    public function getTitle(): string
+    {
+        return __('Financial & Store Cash Report');
+    }
 
     protected string $view = 'filament.tenant.pages.reports.finance-report-page';
 
     public ?array $data = [];
+
     public string $activeTab = 'cashflow'; // 'cashflow', 'profit_loss', 'receivables', 'payables', 'expenses'
 
     /**
@@ -39,12 +46,12 @@ class FinanceReportPage extends Page implements HasForms
      */
     public static function canAccess(): bool
     {
-        if (!tenant()->hasFeatureCode(TenantFeature::ADVANCED_REPORTS)) {
+        if (! tenant()->hasFeatureCode(TenantFeature::ADVANCED_REPORTS)) {
             return false;
         }
 
         $user = Auth::user();
-        if (!$user) {
+        if (! $user) {
             return false;
         }
 
@@ -70,8 +77,8 @@ class FinanceReportPage extends Page implements HasForms
     {
         return $schema
             ->components([
-                Section::make('Filter Periode & Keuangan')
-                    ->description('Saring transaksi keuangan menurut cabang, rentang tanggal, atau metode pembayaran kas/bank.')
+                Section::make(__('Period & Financial Filters'))
+                    ->description(__('Filter financial transactions by branch, date range, or cash/bank payment method.'))
                     ->schema([
                         Grid::make([
                             'default' => 1,
@@ -79,26 +86,26 @@ class FinanceReportPage extends Page implements HasForms
                             'lg' => 4,
                         ])->schema([
                             Select::make('branch_id')
-                                ->label('Cabang Toko')
-                                ->placeholder('Semua Cabang')
+                                ->label('Store Branch')
+                                ->placeholder(__('All Branches'))
                                 ->options(Branch::pluck('name', 'id'))
                                 ->searchable()
                                 ->preload()
                                 ->live(),
 
                             DatePicker::make('date_from')
-                                ->label('Dari Tanggal')
+                                ->label('From Date')
                                 ->default(Carbon::now()->startOfMonth())
                                 ->live(),
 
                             DatePicker::make('date_to')
-                                ->label('Sampai Tanggal')
+                                ->label('To Date')
                                 ->default(Carbon::now()->endOfMonth())
                                 ->live(),
 
                             Select::make('payment_method_id')
-                                ->label('Metode Pembayaran')
-                                ->placeholder('Semua Metode Kas/Bank')
+                                ->label('Payment Method')
+                                ->placeholder(__('All Cash/Bank Methods'))
                                 ->options(PaymentMethod::pluck('name', 'id'))
                                 ->searchable()
                                 ->preload()

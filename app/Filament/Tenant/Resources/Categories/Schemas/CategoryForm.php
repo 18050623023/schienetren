@@ -2,7 +2,6 @@
 
 namespace App\Filament\Tenant\Resources\Categories\Schemas;
 
-use App\Services\DatabaseService;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -15,11 +14,16 @@ class CategoryForm
         return $schema
             ->components([
                 TextInput::make('name')
-                    ->label('Name Category')
+                    ->label('Category Name')
                     ->required(),
                 Select::make('type')
-                    ->options(app(DatabaseService::class)->getEnumValues('categories', 'type')),
-                Textarea::make('description'),
+                    ->label('Type')
+                    ->options([
+                        'product' => __('Product'),
+                        'service' => __('Service'),
+                    ]),
+                Textarea::make('description')
+                    ->label('Description'),
 
             ]);
     }

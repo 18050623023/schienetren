@@ -10,8 +10,8 @@ use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Table;
 use Filament\Tables\Filters\TrashedFilter;
+use Filament\Tables\Table;
 
 class DeviceTypesTable
 {
@@ -20,10 +20,12 @@ class DeviceTypesTable
         return $table
             ->columns([
                 TextColumn::make('name')
+                    ->label('Name')
                     ->searchable(),
                 TextColumn::make('checklists.name')
+                    ->label('Checklist')
                     ->searchable()
-                    ->badge()
+                    ->badge(),
 
             ])
             ->filters([

@@ -10,11 +10,14 @@ use App\Filament\Tenant\Resources\SkillLevels\Schemas\SkillLevelForm;
 use App\Filament\Tenant\Resources\SkillLevels\Tables\SkillLevelsTable;
 use App\Models\Tenant\SkillLevel;
 use BackedEnum;
-use UnitEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Auth\Access\Response;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
+use UnitEnum;
 
 class SkillLevelResource extends Resource
 {
@@ -23,22 +26,33 @@ class SkillLevelResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     protected static ?string $recordTitleAttribute = 'Skill Level';
+
     // protected static string|UnitEnum|null $navigationGroup = 'Skills';
     protected static bool $shouldRegisterNavigation = false;
 
+    public static function getModelLabel(): string
+    {
+        return __('Skill Level');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Skill Levels');
+    }
+
     public static function canViewAny(): bool
     {
-        if (!tenant_has_service_module() || !tenant()->hasFeatureCode(TenantFeature::SKILL_MANAGEMENT)) {
+        if (! tenant_has_service_module() || ! tenant()->hasFeatureCode(TenantFeature::SKILL_MANAGEMENT)) {
             return false;
         }
 
-        return \Illuminate\Support\Facades\Auth::user()?->can('viewAny:skill_level') ?? true;
+        return Auth::user()?->can('viewAny:skill_level') ?? true;
     }
 
-    public static function getAuthorizationResponse(string|\UnitEnum $action, ?\Illuminate\Database\Eloquent\Model $record = null): \Illuminate\Auth\Access\Response
+    public static function getAuthorizationResponse(string|UnitEnum $action, ?Model $record = null): Response
     {
-        if (!tenant_has_service_module() || !tenant()->hasFeatureCode(TenantFeature::SKILL_MANAGEMENT)) {
-            return \Illuminate\Auth\Access\Response::deny('Modul manajemen skill tidak aktif.');
+        if (! tenant_has_service_module() || ! tenant()->hasFeatureCode(TenantFeature::SKILL_MANAGEMENT)) {
+            return Response::deny(__('Skill management module is not active.'));
         }
 
         return parent::getAuthorizationResponse($action, $record);

@@ -12,7 +12,6 @@ class CreateAttendanceCorrection extends CreateRecord
 {
     protected static string $resource = AttendanceCorrectionResource::class;
 
-
     protected function mutateFormDataBeforeCreate(array $data): array
     {
         $exists = $this->getModel()::where('date', $data['date'])->where('attendance_id', $data['attendance_id'])->exists();
@@ -20,10 +19,10 @@ class CreateAttendanceCorrection extends CreateRecord
         if ($exists) {
             Notification::make()
                 ->danger()
-                ->title('Correction sudah ada')
+                ->title(__('Correction already exists'))
                 ->send();
 
-            throw new Halt();
+            throw new Halt;
         }
 
         // 1. Set nilai default jika status kosong/null

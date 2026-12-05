@@ -7,16 +7,20 @@ use App\Filament\Tenant\Resources\EmployeeAssignments\Pages\CreateEmployeeAssign
 use App\Filament\Tenant\Resources\EmployeeAssignments\Pages\EditEmployeeAssignment;
 use App\Filament\Tenant\Resources\EmployeeAssignments\Pages\ListEmployeeAssignments;
 use App\Filament\Tenant\Resources\EmployeeAssignments\Pages\ViewEmployeeAssignment;
-use App\Filament\Tenant\Resources\EmployeeAssignments\Schemas\EmployeeAssignmentForm;
-use App\Filament\Tenant\Resources\EmployeeAssignments\Tables\EmployeeAssignmentsTable;
 use App\Filament\Tenant\Resources\EmployeeAssignments\RelationManagers\CompensationPackagesRelationManager;
 use App\Filament\Tenant\Resources\EmployeeAssignments\RelationManagers\RepairTechnicianCommissionsRelationManager;
+use App\Filament\Tenant\Resources\EmployeeAssignments\Schemas\EmployeeAssignmentForm;
+use App\Filament\Tenant\Resources\EmployeeAssignments\Tables\EmployeeAssignmentsTable;
 use App\Models\Tenant\EmployeeAssignment;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Auth\Access\Response;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Facades\Auth;
 use UnitEnum;
 
@@ -30,6 +34,16 @@ class EmployeeAssignmentResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Employees';
 
+    public static function getModelLabel(): string
+    {
+        return __('Employee Assignment');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Employee Assignments');
+    }
+
     public static function canViewAny(): bool
     {
         if (! tenant()->hasFeatureCode(TenantFeature::EMPLOYEE)) {
@@ -39,10 +53,10 @@ class EmployeeAssignmentResource extends Resource
         return parent::canViewAny();
     }
 
-    public static function getAuthorizationResponse(string|\UnitEnum $action, ?\Illuminate\Database\Eloquent\Model $record = null): \Illuminate\Auth\Access\Response
+    public static function getAuthorizationResponse(string|UnitEnum $action, ?Model $record = null): Response
     {
         if (! tenant()->hasFeatureCode(TenantFeature::EMPLOYEE)) {
-            return \Illuminate\Auth\Access\Response::deny('Fitur Data Karyawan & Penempatan tidak aktif pada tenant ini.');
+            return Response::deny(__('Employee & Assignment feature is not active on this tenant.'));
         }
 
         return parent::getAuthorizationResponse($action, $record);
@@ -52,7 +66,7 @@ class EmployeeAssignmentResource extends Resource
     {
         $user = Auth::user();
 
-        if ($user && !$user->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin']))) {
+        if ($user && ! $user->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin']))) {
             $assignment = EmployeeAssignment::whereHas('employee', function ($q) use ($user) {
                 $q->where('user_id', $user->id);
             })->first();
@@ -93,19 +107,19 @@ class EmployeeAssignmentResource extends Resource
         ];
     }
 
-    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    public static function getEloquentQuery(): Builder
     {
         $query = parent::getEloquentQuery();
 
         $user = Auth::user();
 
-        if ($user && !$user->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin']))) {
+        if ($user && ! $user->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin']))) {
             $query->whereHas('employee', function ($q) use ($user) {
                 $q->where('user_id', $user->id);
             });
         }
 
-        $query->withoutGlobalScopes([\Illuminate\Database\Eloquent\SoftDeletingScope::class])
+        $query->withoutGlobalScopes([SoftDeletingScope::class])
             ->orderByRaw('CASE WHEN end_date IS NULL OR end_date >= CURRENT_DATE THEN 1 ELSE 0 END DESC')
             ->orderBy('start_date', 'desc');
 

@@ -10,7 +10,6 @@ use App\Filament\Tenant\Resources\Clients\Schemas\ClientForm;
 use App\Filament\Tenant\Resources\Clients\Tables\ClientsTable;
 use App\Models\Tenant\Client;
 use BackedEnum;
-use UnitEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -18,6 +17,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Facades\Auth;
+use UnitEnum;
 
 class ClientResource extends Resource
 {
@@ -26,7 +26,18 @@ class ClientResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     protected static ?string $recordTitleAttribute = 'Client Management';
+
     protected static string|UnitEnum|null $navigationGroup = 'Master Data';
+
+    public static function getModelLabel(): string
+    {
+        return __('Client');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Clients');
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -71,12 +82,11 @@ class ClientResource extends Resource
         return Auth::user()?->can('viewAny:client') ?? false;
     }
 
-
-    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
             ->withoutGlobalScopes([
-                \Illuminate\Database\Eloquent\SoftDeletingScope::class,
+                SoftDeletingScope::class,
             ]);
     }
 }

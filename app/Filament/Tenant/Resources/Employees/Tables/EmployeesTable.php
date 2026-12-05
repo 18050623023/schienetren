@@ -18,20 +18,23 @@ class EmployeesTable
         return $table
             ->columns([
                 TextColumn::make('code_pegawai')
+                    ->label('Employee Code')
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('user.name')
-                    ->label('Nama')
+                    ->label('Name')
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('whatsapp')
+                    ->label('WhatsApp')
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('user.email')
                     ->label('Email')
                     ->searchable()
                     ->sortable(),
-                ToggleColumn::make('is_active'),
+                ToggleColumn::make('is_active')
+                    ->label('Active'),
             ])
             ->filters([
                 //

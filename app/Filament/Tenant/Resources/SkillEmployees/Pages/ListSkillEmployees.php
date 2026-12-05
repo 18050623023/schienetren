@@ -17,12 +17,12 @@ class ListSkillEmployees extends ListRecords
     {
         return [
             Action::make('specializations')
-                ->label('Manage Specializations')
+                ->label(__('Manage Specializations'))
                 ->icon('heroicon-o-wrench-screwdriver')
                 ->url(SkillSpecializationResource::getUrl()),
 
             Action::make('levels')
-                ->label('Manage Levels')
+                ->label(__('Manage Levels'))
                 ->icon('heroicon-o-chart-bar')
                 ->url(SkillLevelResource::getUrl()),
             CreateAction::make(),

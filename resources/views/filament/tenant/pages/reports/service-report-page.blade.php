@@ -15,7 +15,7 @@
             >
                 <div class="flex items-center gap-1.5">
                     <x-filament::icon icon="heroicon-o-wrench-screwdriver" class="w-4 h-4" />
-                    <span>Operasional Servis</span>
+                    <span>{{ __('Service Operations') }}</span>
                 </div>
             </button>
 
@@ -26,7 +26,7 @@
             >
                 <div class="flex items-center gap-1.5">
                     <x-filament::icon icon="heroicon-o-user-group" class="w-4 h-4" />
-                    <span>Kinerja & Komisi Teknisi</span>
+                    <span>{{ __('Technician Performance & Commissions') }}</span>
                 </div>
             </button>
 
@@ -37,7 +37,7 @@
             >
                 <div class="flex items-center gap-1.5">
                     <x-filament::icon icon="heroicon-o-chart-bar" class="w-4 h-4" />
-                    <span>Tren Kerusakan & Perangkat</span>
+                    <span>{{ __('Fault & Device Trends') }}</span>
                 </div>
             </button>
 
@@ -48,7 +48,7 @@
             >
                 <div class="flex items-center gap-1.5">
                     <x-filament::icon icon="heroicon-o-users" class="w-4 h-4" />
-                    <span>Analitik Pelanggan & CRM</span>
+                    <span>{{ __('Customer Analytics & CRM') }}</span>
                 </div>
             </button>
 
@@ -59,7 +59,7 @@
             >
                 <div class="flex items-center gap-1.5">
                     <x-filament::icon icon="heroicon-o-shield-check" class="w-4 h-4" />
-                    <span>Klaim Garansi & RMA</span>
+                    <span>{{ __('Warranty Claims & RMA') }}</span>
                 </div>
             </button>
         </div>
@@ -72,7 +72,7 @@
                 icon="heroicon-o-arrow-down-tray"
                 size="sm"
             >
-                Unduh CSV
+                {{ __('Download CSV') }}
             </x-filament::button>
 
             <x-filament::button
@@ -81,7 +81,7 @@
                 icon="heroicon-o-printer"
                 size="sm"
             >
-                Cetak / Simpan PDF
+                {{ __('Print / Save PDF') }}
             </x-filament::button>
         </div>
     </div>
@@ -97,49 +97,49 @@
             {{-- Summary Cards --}}
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
-                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">Total Tiket Masuk</div>
+                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">{{ __('Total Incoming Tickets') }}</div>
                     <div class="text-2xl font-bold text-gray-900 dark:text-white mt-1">{{ number_format($summary['total_tickets'] ?? 0) }}</div>
-                    <div class="text-xs text-gray-500 mt-0.5">{{ number_format($summary['total_devices'] ?? 0) }} total perangkat</div>
+                    <div class="text-xs text-gray-500 mt-0.5">{{ __(':count total devices', ['count' => number_format($summary['total_devices'] ?? 0)]) }}</div>
                 </div>
 
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
-                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">Sudah Diambil (Delivered)</div>
+                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">{{ __('Delivered') }}</div>
                     <div class="text-2xl font-bold text-success-600 dark:text-success-400 mt-1">{{ number_format($summary['delivered_count'] ?? 0) }}</div>
-                    <div class="text-xs text-success-600 mt-0.5">{{ $summary['completion_rate'] ?? 0 }}% tingkat penyelesaian</div>
+                    <div class="text-xs text-success-600 mt-0.5">{{ __(':rate% completion rate', ['rate' => $summary['completion_rate'] ?? 0]) }}</div>
                 </div>
 
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
-                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">Rata-rata Durasi Selesai (TAT)</div>
-                    <div class="text-2xl font-bold text-primary-600 dark:text-primary-400 mt-1">{{ $summary['avg_tat_days'] ?? 0 }} <span class="text-sm font-normal text-gray-500">Hari</span></div>
-                    <div class="text-xs text-gray-500 mt-0.5">{{ $summary['in_service_count'] ?? 0 }} tiket sedang diproses</div>
+                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">{{ __('Average Turnaround Time (TAT)') }}</div>
+                    <div class="text-2xl font-bold text-primary-600 dark:text-primary-400 mt-1">{{ $summary['avg_tat_days'] ?? 0 }} <span class="text-sm font-normal text-gray-500">{{ __('Days') }}</span></div>
+                    <div class="text-xs text-gray-500 mt-0.5">{{ __(':count tickets in progress', ['count' => $summary['in_service_count'] ?? 0]) }}</div>
                 </div>
 
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
-                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">Total Omset Servis</div>
+                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">{{ __('Total Service Revenue') }}</div>
                     <div class="text-2xl font-bold text-gray-900 dark:text-white mt-1">Rp {{ number_format($summary['total_revenue'] ?? 0, 0, ',', '.') }}</div>
-                    <div class="text-xs text-gray-500 mt-0.5">Terbayar: Rp {{ number_format($summary['total_paid'] ?? 0, 0, ',', '.') }}</div>
+                    <div class="text-xs text-gray-500 mt-0.5">{{ __('Paid: Rp :amount', ['amount' => number_format($summary['total_paid'] ?? 0, 0, ',', '.')]) }}</div>
                 </div>
             </div>
 
             {{-- Table --}}
             <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden shadow-sm">
                 <div class="px-4 py-3 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
-                    <h3 class="text-sm font-semibold text-gray-900 dark:text-white">Rincian Tiket Servis</h3>
-                    <span class="text-xs text-gray-500">{{ count($reportData['rows'] ?? []) }} Tiket Ditemukan</span>
+                    <h3 class="text-sm font-semibold text-gray-900 dark:text-white">{{ __('Service Ticket Details') }}</h3>
+                    <span class="text-xs text-gray-500">{{ __(':count Tickets Found', ['count' => count($reportData['rows'] ?? [])]) }}</span>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-xs text-left">
                         <thead class="bg-gray-50 dark:bg-gray-800/50 text-gray-600 dark:text-gray-400 uppercase font-semibold">
                             <tr>
-                                <th class="px-4 py-3">No Tiket</th>
-                                <th class="px-4 py-3">Tgl Masuk</th>
-                                <th class="px-4 py-3">Pelanggan</th>
-                                <th class="px-4 py-3">Cabang</th>
-                                <th class="px-4 py-3">Rincian Perangkat</th>
-                                <th class="px-4 py-3">Teknisi</th>
-                                <th class="px-4 py-3">Status</th>
-                                <th class="px-4 py-3 text-right">Biaya (Rp)</th>
-                                <th class="px-4 py-3 text-center">Durasi</th>
+                                <th class="px-4 py-3">{{ __('Ticket No.') }}</th>
+                                <th class="px-4 py-3">{{ __('Entry Date') }}</th>
+                                <th class="px-4 py-3">{{ __('Customer') }}</th>
+                                <th class="px-4 py-3">{{ __('Branch') }}</th>
+                                <th class="px-4 py-3">{{ __('Device Details') }}</th>
+                                <th class="px-4 py-3">{{ __('Technician') }}</th>
+                                <th class="px-4 py-3">{{ __('Status') }}</th>
+                                <th class="px-4 py-3 text-right">{{ __('Cost (Rp)') }}</th>
+                                <th class="px-4 py-3 text-center">{{ __('Duration') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
@@ -165,13 +165,13 @@
                                         Rp {{ number_format($row['grand_total'], 0, ',', '.') }}
                                     </td>
                                     <td class="px-4 py-3 text-center text-gray-500">
-                                        {{ $row['tat_days'] !== null ? $row['tat_days'] . ' hari' : '-' }}
+                                        {{ $row['tat_days'] !== null ? __(':days days', ['days' => $row['tat_days']]) : '-' }}
                                     </td>
                                 </tr>
                             @empty
                                 <tr>
                                     <td colspan="9" class="px-4 py-8 text-center text-gray-500">
-                                        Tidak ada tiket servis yang sesuai dengan filter.
+                                        {{ __('No service tickets match the selected filter.') }}
                                     </td>
                                 </tr>
                             @endforelse
@@ -188,49 +188,49 @@
             {{-- Summary Cards --}}
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
-                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">Total Teknisi Aktif</div>
+                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">{{ __('Total Active Technicians') }}</div>
                     <div class="text-2xl font-bold text-gray-900 dark:text-white mt-1">{{ number_format($summary['total_technicians'] ?? 0) }}</div>
-                    <div class="text-xs text-gray-500 mt-0.5">Penugasan dalam periode ini</div>
+                    <div class="text-xs text-gray-500 mt-0.5">{{ __('Assignments in this period') }}</div>
                 </div>
 
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
-                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">Total Unit Ditangani</div>
+                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">{{ __('Total Units Handled') }}</div>
                     <div class="text-2xl font-bold text-primary-600 dark:text-primary-400 mt-1">{{ number_format($summary['total_jobs_assigned'] ?? 0) }}</div>
-                    <div class="text-xs text-gray-500 mt-0.5">{{ number_format($summary['total_completed'] ?? 0) }} unit berhasil selesai</div>
+                    <div class="text-xs text-gray-500 mt-0.5">{{ __(':count units completed successfully', ['count' => number_format($summary['total_completed'] ?? 0)]) }}</div>
                 </div>
 
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
-                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">Tingkat Keberhasilan (Success Rate)</div>
+                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">{{ __('Success Rate') }}</div>
                     <div class="text-2xl font-bold text-success-600 dark:text-success-400 mt-1">{{ $summary['overall_success_rate'] ?? 0 }}%</div>
-                    <div class="text-xs text-success-600 mt-0.5">Rasio pengerjaan sukses</div>
+                    <div class="text-xs text-success-600 mt-0.5">{{ __('Successful completion ratio') }}</div>
                 </div>
 
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
-                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">Total Komisi Teknisi</div>
+                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">{{ __('Total Technician Commissions') }}</div>
                     <div class="text-2xl font-bold text-gray-900 dark:text-white mt-1">Rp {{ number_format($summary['total_commission_paid'] ?? 0, 0, ',', '.') }}</div>
-                    <div class="text-xs text-gray-500 mt-0.5">Akumulasi komisi periode ini</div>
+                    <div class="text-xs text-gray-500 mt-0.5">{{ __('Accumulated commissions this period') }}</div>
                 </div>
             </div>
 
             {{-- Table --}}
             <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden shadow-sm">
                 <div class="px-4 py-3 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
-                    <h3 class="text-sm font-semibold text-gray-900 dark:text-white">Daftar Produktivitas & Komisi Teknisi</h3>
-                    <span class="text-xs text-gray-500">{{ count($reportData['rows'] ?? []) }} Teknisi</span>
+                    <h3 class="text-sm font-semibold text-gray-900 dark:text-white">{{ __('Technician Productivity & Commission List') }}</h3>
+                    <span class="text-xs text-gray-500">{{ __(':count Technicians', ['count' => count($reportData['rows'] ?? [])]) }}</span>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-xs text-left">
                         <thead class="bg-gray-50 dark:bg-gray-800/50 text-gray-600 dark:text-gray-400 uppercase font-semibold">
                             <tr>
-                                <th class="px-4 py-3">Nama Teknisi</th>
-                                <th class="px-4 py-3">Cabang</th>
-                                <th class="px-4 py-3 text-center">Ditugaskan</th>
-                                <th class="px-4 py-3 text-center">Selesai</th>
-                                <th class="px-4 py-3 text-center">Dalam Proses</th>
-                                <th class="px-4 py-3 text-center">Batal / Gagal</th>
-                                <th class="px-4 py-3 text-center">Success Rate</th>
-                                <th class="px-4 py-3 text-center">Rata-rata Durasi</th>
-                                <th class="px-4 py-3 text-right">Total Komisi</th>
+                                <th class="px-4 py-3">{{ __('Technician Name') }}</th>
+                                <th class="px-4 py-3">{{ __('Branch') }}</th>
+                                <th class="px-4 py-3 text-center">{{ __('Assigned') }}</th>
+                                <th class="px-4 py-3 text-center">{{ __('Completed') }}</th>
+                                <th class="px-4 py-3 text-center">{{ __('In Progress') }}</th>
+                                <th class="px-4 py-3 text-center">{{ __('Canceled / Failed') }}</th>
+                                <th class="px-4 py-3 text-center">{{ __('Success Rate') }}</th>
+                                <th class="px-4 py-3 text-center">{{ __('Avg. Duration') }}</th>
+                                <th class="px-4 py-3 text-right">{{ __('Total Commission') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
@@ -247,7 +247,7 @@
                                             {{ $row['success_rate'] }}%
                                         </x-filament::badge>
                                     </td>
-                                    <td class="px-4 py-3 text-center text-gray-500">{{ $row['avg_tat_days'] }} hari</td>
+                                    <td class="px-4 py-3 text-center text-gray-500">{{ __(':days days', ['days' => $row['avg_tat_days']]) }}</td>
                                     <td class="px-4 py-3 text-right font-bold text-gray-900 dark:text-white">
                                         Rp {{ number_format($row['total_commission'], 0, ',', '.') }}
                                     </td>
@@ -255,7 +255,7 @@
                             @empty
                                 <tr>
                                     <td colspan="9" class="px-4 py-8 text-center text-gray-500">
-                                        Tidak ada data pengerjaan teknisi pada periode ini.
+                                        {{ __('No technician performance data in this period.') }}
                                     </td>
                                 </tr>
                             @endforelse
@@ -272,29 +272,29 @@
             {{-- Summary Cards --}}
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
-                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">Total Unit Dianalisis</div>
+                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">{{ __('Total Units Analyzed') }}</div>
                     <div class="text-2xl font-bold text-gray-900 dark:text-white mt-1">{{ number_format($summary['total_devices'] ?? 0) }}</div>
-                    <div class="text-xs text-gray-500 mt-0.5">{{ $summary['total_brands'] ?? 0 }} merek berbeda</div>
+                    <div class="text-xs text-gray-500 mt-0.5">{{ __(':count different brands', ['count' => $summary['total_brands'] ?? 0]) }}</div>
                 </div>
 
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
-                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">Merek Paling Sering (Top Brand)</div>
+                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">{{ __('Top Brand') }}</div>
                     <div class="text-2xl font-bold text-primary-600 dark:text-primary-400 mt-1">{{ $summary['top_brand'] ?? '-' }}</div>
-                    <div class="text-xs text-gray-500 mt-0.5">{{ $summary['top_brand_pct'] ?? 0 }}% dari total unit</div>
+                    <div class="text-xs text-gray-500 mt-0.5">{{ __(':pct% of total units', ['pct' => $summary['top_brand_pct'] ?? 0]) }}</div>
                 </div>
 
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
-                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">Tipe Perangkat Terbanyak</div>
+                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">{{ __('Top Device Type') }}</div>
                     <div class="text-2xl font-bold text-success-600 dark:text-success-400 mt-1">{{ $summary['top_device_type'] ?? '-' }}</div>
-                    <div class="text-xs text-gray-500 mt-0.5">Kategori perangkat dominan</div>
+                    <div class="text-xs text-gray-500 mt-0.5">{{ __('Dominant device category') }}</div>
                 </div>
 
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
-                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">Model Terbanyak (Top Model)</div>
+                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">{{ __('Top Model') }}</div>
                     <div class="text-lg font-bold text-gray-900 dark:text-white mt-1 truncate" title="{{ $summary['top_model'] ?? '-' }}">
                         {{ $summary['top_model'] ?? '-' }}
                     </div>
-                    <div class="text-xs text-gray-500 mt-0.5">Paling sering diservis</div>
+                    <div class="text-xs text-gray-500 mt-0.5">{{ __('Most frequently serviced') }}</div>
                 </div>
             </div>
 
@@ -303,22 +303,22 @@
                 {{-- Distribusi Brand --}}
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm space-y-3">
                     <h3 class="text-sm font-semibold text-gray-900 dark:text-white flex items-center justify-between">
-                        <span>Distribusi Menurut Brand (Merek)</span>
-                        <span class="text-xs text-gray-500">{{ count($reportData['brands'] ?? []) }} Brand</span>
+                        <span>{{ __('Distribution by Brand') }}</span>
+                        <span class="text-xs text-gray-500">{{ __(':count Brands', ['count' => count($reportData['brands'] ?? [])]) }}</span>
                     </h3>
                     <div class="space-y-2 pt-1">
                         @forelse (array_slice($reportData['brands'] ?? [], 0, 7) as $b)
                             <div>
                                 <div class="flex justify-between text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
                                     <span>{{ $b['name'] }}</span>
-                                    <span>{{ $b['count'] }} Unit ({{ $b['percentage'] }}%)</span>
+                                    <span>{{ __(':count Units (:pct%)', ['count' => $b['count'], 'pct' => $b['percentage']]) }}</span>
                                 </div>
                                 <div class="w-full bg-gray-100 dark:bg-gray-800 rounded-full h-2">
                                     <div class="bg-primary-500 h-2 rounded-full" style="width: {{ $b['percentage'] }}%"></div>
                                 </div>
                             </div>
                         @empty
-                            <p class="text-xs text-gray-500 py-4 text-center">Belum ada data brand.</p>
+                            <p class="text-xs text-gray-500 py-4 text-center">{{ __('No brand data available yet.') }}</p>
                         @endforelse
                     </div>
                 </div>
@@ -326,22 +326,22 @@
                 {{-- Distribusi Tipe Perangkat --}}
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm space-y-3">
                     <h3 class="text-sm font-semibold text-gray-900 dark:text-white flex items-center justify-between">
-                        <span>Distribusi Menurut Tipe Perangkat</span>
-                        <span class="text-xs text-gray-500">{{ count($reportData['types'] ?? []) }} Tipe</span>
+                        <span>{{ __('Distribution by Device Type') }}</span>
+                        <span class="text-xs text-gray-500">{{ __(':count Types', ['count' => count($reportData['types'] ?? [])]) }}</span>
                     </h3>
                     <div class="space-y-2 pt-1">
                         @forelse ($reportData['types'] ?? [] as $t)
                             <div>
                                 <div class="flex justify-between text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
                                     <span>{{ $t['name'] }}</span>
-                                    <span>{{ $t['count'] }} Unit ({{ $t['percentage'] }}%)</span>
+                                    <span>{{ __(':count Units (:pct%)', ['count' => $t['count'], 'pct' => $t['percentage']]) }}</span>
                                 </div>
                                 <div class="w-full bg-gray-100 dark:bg-gray-800 rounded-full h-2">
                                     <div class="bg-success-500 h-2 rounded-full" style="width: {{ $t['percentage'] }}%"></div>
                                 </div>
                             </div>
                         @empty
-                            <p class="text-xs text-gray-500 py-4 text-center">Belum ada data tipe perangkat.</p>
+                            <p class="text-xs text-gray-500 py-4 text-center">{{ __('No device type data available yet.') }}</p>
                         @endforelse
                     </div>
                 </div>
@@ -350,18 +350,18 @@
             {{-- Table: Top Models --}}
             <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden shadow-sm">
                 <div class="px-4 py-3 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
-                    <h3 class="text-sm font-semibold text-gray-900 dark:text-white">Top 15 Model Perangkat Paling Sering Diservis</h3>
-                    <span class="text-xs text-gray-500">Peringkat Frekuensi Kerusakan</span>
+                    <h3 class="text-sm font-semibold text-gray-900 dark:text-white">{{ __('Top 15 Most Frequently Serviced Device Models') }}</h3>
+                    <span class="text-xs text-gray-500">{{ __('Fault Frequency Ranking') }}</span>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-xs text-left">
                         <thead class="bg-gray-50 dark:bg-gray-800/50 text-gray-600 dark:text-gray-400 uppercase font-semibold">
                             <tr>
                                 <th class="px-4 py-3">#</th>
-                                <th class="px-4 py-3">Model / Seri Perangkat</th>
-                                <th class="px-4 py-3 text-center">Jumlah Kasus</th>
-                                <th class="px-4 py-3 text-center">Persentase</th>
-                                <th class="px-4 py-3">Sampel Masalah / Keluhan Umum</th>
+                                <th class="px-4 py-3">{{ __('Device Model / Series') }}</th>
+                                <th class="px-4 py-3 text-center">{{ __('Case Count') }}</th>
+                                <th class="px-4 py-3 text-center">{{ __('Percentage') }}</th>
+                                <th class="px-4 py-3">{{ __('Sample Issues / Common Complaints') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
@@ -378,7 +378,7 @@
                             @empty
                                 <tr>
                                     <td colspan="5" class="px-4 py-8 text-center text-gray-500">
-                                        Tidak ada data unit perangkat untuk dianalisis.
+                                        {{ __('No device unit data available for analysis.') }}
                                     </td>
                                 </tr>
                             @endforelse
@@ -395,49 +395,49 @@
             {{-- Summary Cards --}}
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
-                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">Total Pelanggan Unik</div>
+                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">{{ __('Total Unique Customers') }}</div>
                     <div class="text-2xl font-bold text-gray-900 dark:text-white mt-1">{{ number_format($summary['total_unique_clients'] ?? 0) }}</div>
-                    <div class="text-xs text-gray-500 mt-0.5">Pelanggan terlayani periode ini</div>
+                    <div class="text-xs text-gray-500 mt-0.5">{{ __('Customers served this period') }}</div>
                 </div>
 
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
-                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">Pelanggan Berulang (Repeat)</div>
+                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">{{ __('Repeat Customers') }}</div>
                     <div class="text-2xl font-bold text-success-600 dark:text-success-400 mt-1">{{ number_format($summary['repeat_clients_count'] ?? 0) }}</div>
-                    <div class="text-xs text-success-600 mt-0.5">{{ $summary['repeat_rate'] ?? 0 }}% Repeat Rate (Loyalitas)</div>
+                    <div class="text-xs text-success-600 mt-0.5">{{ __(':rate% Repeat Rate (Loyalty)', ['rate' => $summary['repeat_rate'] ?? 0]) }}</div>
                 </div>
 
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
-                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">Rata-rata Belanja / Pelanggan</div>
+                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">{{ __('Avg. Spend / Customer') }}</div>
                     <div class="text-2xl font-bold text-primary-600 dark:text-primary-400 mt-1">Rp {{ number_format($summary['avg_spend_per_client'] ?? 0, 0, ',', '.') }}</div>
-                    <div class="text-xs text-gray-500 mt-0.5">Average Customer LTV</div>
+                    <div class="text-xs text-gray-500 mt-0.5">{{ __('Average Customer LTV') }}</div>
                 </div>
 
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
-                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">Total Omset Servis CRM</div>
+                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">{{ __('Total CRM Service Revenue') }}</div>
                     <div class="text-2xl font-bold text-gray-900 dark:text-white mt-1">Rp {{ number_format($summary['total_revenue'] ?? 0, 0, ',', '.') }}</div>
-                    <div class="text-xs text-gray-500 mt-0.5">Kontribusi nilai transaksi</div>
+                    <div class="text-xs text-gray-500 mt-0.5">{{ __('Transaction value contribution') }}</div>
                 </div>
             </div>
 
             {{-- Table --}}
             <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden shadow-sm">
                 <div class="px-4 py-3 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
-                    <h3 class="text-sm font-semibold text-gray-900 dark:text-white">Daftar Pelanggan & Analitik Retensi (CRM)</h3>
-                    <span class="text-xs text-gray-500">Diurutkan Menurut Nilai Belanja Tertinggi</span>
+                    <h3 class="text-sm font-semibold text-gray-900 dark:text-white">{{ __('Customer List & Retention Analytics (CRM)') }}</h3>
+                    <span class="text-xs text-gray-500">{{ __('Sorted by Highest Spend') }}</span>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-xs text-left">
                         <thead class="bg-gray-50 dark:bg-gray-800/50 text-gray-600 dark:text-gray-400 uppercase font-semibold">
                             <tr>
-                                <th class="px-4 py-3">Nama Pelanggan</th>
-                                <th class="px-4 py-3">Kontak WhatsApp</th>
-                                <th class="px-4 py-3">Alamat</th>
-                                <th class="px-4 py-3 text-center">Jml Tiket</th>
-                                <th class="px-4 py-3 text-center">Jml Unit</th>
-                                <th class="px-4 py-3 text-right">Total Belanja (LTV)</th>
-                                <th class="px-4 py-3 text-center">Kunjungan Pertama</th>
-                                <th class="px-4 py-3 text-center">Kunjungan Terakhir</th>
-                                <th class="px-4 py-3 text-center">Status</th>
+                                <th class="px-4 py-3">{{ __('Customer Name') }}</th>
+                                <th class="px-4 py-3">{{ __('WhatsApp Contact') }}</th>
+                                <th class="px-4 py-3">{{ __('Address') }}</th>
+                                <th class="px-4 py-3 text-center">{{ __('Total Tickets') }}</th>
+                                <th class="px-4 py-3 text-center">{{ __('Total Units') }}</th>
+                                <th class="px-4 py-3 text-right">{{ __('Total Spend (LTV)') }}</th>
+                                <th class="px-4 py-3 text-center">{{ __('First Visit') }}</th>
+                                <th class="px-4 py-3 text-center">{{ __('Last Visit') }}</th>
+                                <th class="px-4 py-3 text-center">{{ __('Status') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
@@ -448,7 +448,7 @@
                                         <div class="flex items-center gap-1.5">
                                             <span class="text-gray-600 dark:text-gray-300">{{ $client['whatsapp'] !== '-' ? $client['whatsapp'] : $client['phone'] }}</span>
                                             @if ($client['wa_link'])
-                                                <a href="{{ $client['wa_link'] }}" target="_blank" class="text-success-600 hover:text-success-700 font-medium" title="Kirim Pesan WhatsApp">
+                                                <a href="{{ $client['wa_link'] }}" target="_blank" class="text-success-600 hover:text-success-700 font-medium" title="{{ __('Send WhatsApp Message') }}">
                                                     <x-filament::icon icon="heroicon-m-chat-bubble-left-ellipsis" class="w-4 h-4 inline" />
                                                 </a>
                                             @endif
@@ -466,16 +466,16 @@
                                     <td class="px-4 py-3 text-center text-gray-500">{{ $client['last_visit'] }}</td>
                                     <td class="px-4 py-3 text-center">
                                         @if ($client['is_repeat'])
-                                            <x-filament::badge color="success">Pelanggan Setia</x-filament::badge>
+                                            <x-filament::badge color="success">{{ __('Loyal Customer') }}</x-filament::badge>
                                         @else
-                                            <x-filament::badge color="gray">Pelanggan Baru</x-filament::badge>
+                                            <x-filament::badge color="gray">{{ __('New Customer') }}</x-filament::badge>
                                         @endif
                                     </td>
                                 </tr>
                             @empty
                                 <tr>
                                     <td colspan="9" class="px-4 py-8 text-center text-gray-500">
-                                        Tidak ada data pelanggan yang sesuai dengan filter.
+                                        {{ __('No customer data matches the selected filter.') }}
                                     </td>
                                 </tr>
                             @endforelse
@@ -492,51 +492,51 @@
             {{-- Summary Cards --}}
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
-                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">Total Klaim Garansi Masuk</div>
+                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">{{ __('Total Incoming Warranty Claims') }}</div>
                     <div class="text-2xl font-bold text-gray-900 dark:text-white mt-1">{{ number_format($summary['total_claims'] ?? 0) }}</div>
-                    <div class="text-xs text-gray-500 mt-0.5">Pengajuan garansi periode ini</div>
+                    <div class="text-xs text-gray-500 mt-0.5">{{ __('Warranty claims submitted this period') }}</div>
                 </div>
 
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
-                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">Tingkat Retur Servis (RMA Rate)</div>
+                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">{{ __('Service Return Rate (RMA Rate)') }}</div>
                     <div class="text-2xl font-bold text-warning-600 dark:text-warning-400 mt-1">{{ $summary['rma_rate'] ?? 0 }}%</div>
-                    <div class="text-xs text-gray-500 mt-0.5">Dari {{ number_format($summary['delivered_repairs_count'] ?? 0) }} servis selesai</div>
+                    <div class="text-xs text-gray-500 mt-0.5">{{ __('From :count completed repairs', ['count' => number_format($summary['delivered_repairs_count'] ?? 0)]) }}</div>
                 </div>
 
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
-                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">Klaim Selesai vs Ditolak</div>
+                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">{{ __('Completed vs Rejected Claims') }}</div>
                     <div class="text-2xl font-bold text-gray-900 dark:text-white mt-1">
                         <span class="text-success-600">{{ $summary['completed_count'] ?? 0 }}</span> / <span class="text-danger-600">{{ $summary['rejected_count'] ?? 0 }}</span>
                     </div>
-                    <div class="text-xs text-gray-500 mt-0.5">{{ $summary['pending_count'] ?? 0 }} masih dalam proses</div>
+                    <div class="text-xs text-gray-500 mt-0.5">{{ __(':count still in progress', ['count' => $summary['pending_count'] ?? 0]) }}</div>
                 </div>
 
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
-                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">Total Pengembalian Dana (Refund)</div>
+                    <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">{{ __('Total Refunds') }}</div>
                     <div class="text-2xl font-bold text-danger-600 dark:text-danger-400 mt-1">Rp {{ number_format($summary['total_refund'] ?? 0, 0, ',', '.') }}</div>
-                    <div class="text-xs text-gray-500 mt-0.5">Kompensasi refund garansi</div>
+                    <div class="text-xs text-gray-500 mt-0.5">{{ __('Warranty refund compensation') }}</div>
                 </div>
             </div>
 
             {{-- Table --}}
             <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden shadow-sm">
                 <div class="px-4 py-3 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
-                    <h3 class="text-sm font-semibold text-gray-900 dark:text-white">Daftar Pengajuan Klaim Garansi & Retur (RMA)</h3>
-                    <span class="text-xs text-gray-500">{{ count($reportData['rows'] ?? []) }} Klaim</span>
+                    <h3 class="text-sm font-semibold text-gray-900 dark:text-white">{{ __('Warranty Claims & Return (RMA) List') }}</h3>
+                    <span class="text-xs text-gray-500">{{ __(':count Claims', ['count' => count($reportData['rows'] ?? [])]) }}</span>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-xs text-left">
                         <thead class="bg-gray-50 dark:bg-gray-800/50 text-gray-600 dark:text-gray-400 uppercase font-semibold">
                             <tr>
-                                <th class="px-4 py-3">Tgl Klaim</th>
-                                <th class="px-4 py-3">Tiket Asal</th>
-                                <th class="px-4 py-3">Tiket Baru RMA</th>
-                                <th class="px-4 py-3">Pelanggan</th>
-                                <th class="px-4 py-3">Komponen / Jasa</th>
-                                <th class="px-4 py-3">Keluhan Masalah</th>
-                                <th class="px-4 py-3">Status</th>
-                                <th class="px-4 py-3 text-right">Refund</th>
-                                <th class="px-4 py-3">Petugas</th>
+                                <th class="px-4 py-3">{{ __('Claim Date') }}</th>
+                                <th class="px-4 py-3">{{ __('Original Ticket') }}</th>
+                                <th class="px-4 py-3">{{ __('New RMA Ticket') }}</th>
+                                <th class="px-4 py-3">{{ __('Customer') }}</th>
+                                <th class="px-4 py-3">{{ __('Part / Service') }}</th>
+                                <th class="px-4 py-3">{{ __('Complaint / Issue') }}</th>
+                                <th class="px-4 py-3">{{ __('Status') }}</th>
+                                <th class="px-4 py-3 text-right">{{ __('Refund') }}</th>
+                                <th class="px-4 py-3">{{ __('Handler') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
@@ -563,7 +563,7 @@
                             @empty
                                 <tr>
                                     <td colspan="9" class="px-4 py-8 text-center text-gray-500">
-                                        Tidak ada klaim garansi yang diajukan pada periode ini.
+                                        {{ __('No warranty claims submitted in this period.') }}
                                     </td>
                                 </tr>
                             @endforelse

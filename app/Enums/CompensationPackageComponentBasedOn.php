@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-enum CompensationPackageComponentBasedOn : string
+enum CompensationPackageComponentBasedOn: string
 {
     case Fixed = 'fixed';
     case BasicSalary = 'basic_salary';
@@ -16,14 +16,14 @@ enum CompensationPackageComponentBasedOn : string
     public function label(): string
     {
         return match ($this) {
-            self::Fixed => 'Fixed',
-            self::BasicSalary => 'Basic Salary',
-            self::RepairService => 'Repair Service',
-            self::RepairItem => 'Repair Item',
-            self::Sales => 'Sales',
-            self::Attendance => 'Attendance',
-            self::Overtime => 'Overtime',
-            self::Custom => 'Custom',
+            self::Fixed => __('Fixed'),
+            self::BasicSalary => __('Basic Salary'),
+            self::RepairService => __('Repair Service'),
+            self::RepairItem => __('Repair Item'),
+            self::Sales => __('Sales'),
+            self::Attendance => __('Attendance'),
+            self::Overtime => __('Overtime'),
+            self::Custom => __('Custom'),
         };
     }
 

@@ -2,7 +2,6 @@
 
 namespace App\Filament\Tenant\Pages\Reports;
 
-use App\Enums\RepairStatus;
 use App\Enums\TenantFeature;
 use App\Models\Tenant\Branch;
 use App\Models\Tenant\Brand;
@@ -28,13 +27,20 @@ class ServiceReportPage extends Page implements HasForms
     use InteractsWithForms;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedWrenchScrewdriver;
-    protected static string|UnitEnum|null $navigationGroup = 'Laporan';
-    protected static ?string $navigationLabel = 'Laporan Servis & Analitik';
-    protected static ?string $title = 'Laporan Terpadu Operasional & Analitik Servis';
+
+    protected static string|UnitEnum|null $navigationGroup = 'Reports';
+
+    protected static ?string $navigationLabel = 'Service & Analytics Report';
+
+    public function getTitle(): string
+    {
+        return __('Integrated Service Operations & Analytics Report');
+    }
 
     protected string $view = 'filament.tenant.pages.reports.service-report-page';
 
     public ?array $data = [];
+
     public string $activeTab = 'operations'; // 'operations', 'technicians', 'fault_trends', 'crm', 'warranty'
 
     /**
@@ -42,12 +48,12 @@ class ServiceReportPage extends Page implements HasForms
      */
     public static function canAccess(): bool
     {
-        if (!tenant_has_service_module() || !tenant()->hasFeatureCode(TenantFeature::ADVANCED_REPORTS)) {
+        if (! tenant_has_service_module() || ! tenant()->hasFeatureCode(TenantFeature::ADVANCED_REPORTS)) {
             return false;
         }
 
         $user = Auth::user();
-        if (!$user) {
+        if (! $user) {
             return false;
         }
 
@@ -78,8 +84,8 @@ class ServiceReportPage extends Page implements HasForms
     {
         return $schema
             ->components([
-                Section::make('Filter Laporan Servis & Periode')
-                    ->description('Saring data menurut cabang, rentang tanggal masuk/klaim, teknisi penanggung jawab, tipe unit, atau merek.')
+                Section::make(__('Service Report & Period Filters'))
+                    ->description(__('Filter data by branch, entry/claim date range, assigned technician, device type, or brand.'))
                     ->schema([
                         Grid::make([
                             'default' => 1,
@@ -88,31 +94,32 @@ class ServiceReportPage extends Page implements HasForms
                             'xl' => 6,
                         ])->schema([
                             Select::make('branch_id')
-                                ->label('Cabang')
-                                ->placeholder('Semua Cabang')
+                                ->label('Branch')
+                                ->placeholder(__('All Branches'))
                                 ->options(Branch::pluck('name', 'id'))
                                 ->searchable()
                                 ->preload()
                                 ->live(),
 
                             DatePicker::make('date_from')
-                                ->label('Dari Tanggal')
+                                ->label('From Date')
                                 ->default(Carbon::now()->startOfMonth())
                                 ->live(),
 
                             DatePicker::make('date_to')
-                                ->label('Sampai Tanggal')
+                                ->label('To Date')
                                 ->default(Carbon::now()->endOfMonth())
                                 ->live(),
 
                             Select::make('technician_id')
-                                ->label('Teknisi')
-                                ->placeholder('Semua Teknisi')
+                                ->label('Technician')
+                                ->placeholder(__('All Technicians'))
                                 ->options(function () {
                                     return EmployeeAssignment::with('employee.user')
                                         ->get()
                                         ->mapWithKeys(function ($assignment) {
-                                            $name = $assignment->employee?->name ?? 'Pegawai #' . $assignment->id;
+                                            $name = $assignment->employee?->name ?? __('Employee #:id', ['id' => $assignment->id]);
+
                                             return [$assignment->id => $name];
                                         });
                                 })
@@ -122,15 +129,15 @@ class ServiceReportPage extends Page implements HasForms
 
                             Select::make('brand_id')
                                 ->label('Brand')
-                                ->placeholder('Semua Merek')
+                                ->placeholder(__('All Brands'))
                                 ->options(Brand::pluck('name', 'id'))
                                 ->searchable()
                                 ->preload()
                                 ->live(),
 
                             Select::make('device_type_id')
-                                ->label('Tipe Perangkat')
-                                ->placeholder('Semua Tipe')
+                                ->label('Device Type')
+                                ->placeholder(__('All Types'))
                                 ->options(DeviceType::pluck('name', 'id'))
                                 ->searchable()
                                 ->preload()

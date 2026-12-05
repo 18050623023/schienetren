@@ -9,7 +9,9 @@ use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
 class CustomerReceivableResource extends Resource
@@ -22,11 +24,17 @@ class CustomerReceivableResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Finance';
 
-    protected static ?string $navigationLabel = 'Piutang Pelanggan';
+    protected static ?string $navigationLabel = 'Customer Receivables';
 
-    protected static ?string $modelLabel = 'Piutang Pelanggan';
+    public static function getModelLabel(): string
+    {
+        return __('Customer Receivable');
+    }
 
-    protected static ?string $pluralModelLabel = 'Piutang Pelanggan';
+    public static function getPluralModelLabel(): string
+    {
+        return __('Customer Receivables');
+    }
 
     protected static ?string $slug = 'customer-receivables';
 
@@ -34,17 +42,17 @@ class CustomerReceivableResource extends Resource
 
     public static function canViewAny(): bool
     {
-        if (!tenant_has_service_module()) {
+        if (! tenant_has_service_module()) {
             return false;
         }
 
         return parent::canViewAny();
     }
 
-    public static function getAuthorizationResponse(string|\UnitEnum $action, ?\Illuminate\Database\Eloquent\Model $record = null): \Illuminate\Auth\Access\Response
+    public static function getAuthorizationResponse(string|UnitEnum $action, ?Model $record = null): Response
     {
-        if (!tenant_has_service_module()) {
-            return \Illuminate\Auth\Access\Response::deny('Modul servis & reparasi tidak aktif pada mode toko ritel.');
+        if (! tenant_has_service_module()) {
+            return Response::deny('Modul servis & reparasi tidak aktif pada mode toko ritel.');
         }
 
         return parent::getAuthorizationResponse($action, $record);
@@ -56,8 +64,8 @@ class CustomerReceivableResource extends Resource
             ->where('status', '!=', 'refunded');
 
         // $count = RepairInvoice::where('remaining_amount', '>', 0)
-            // ->where('status', '!=', 'refunded')
-            // ->count();
+        // ->where('status', '!=', 'refunded')
+        // ->count();
         if ($branchId = session('current_branch_id')) {
             $query->whereHas('repair', fn ($q) => $q->where('branch_id', $branchId));
         }

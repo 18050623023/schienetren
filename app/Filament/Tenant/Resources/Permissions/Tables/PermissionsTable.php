@@ -22,28 +22,32 @@ class PermissionsTable
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('module_label')
-                    ->label('Modul')
+                    ->label('Module')
                     ->badge()
                     ->getStateUsing(function ($record): string {
                         $service = app(PermissionService::class);
                         $slug = $service->extractSlugFromPermissionName((string) $record->name);
+
                         return $service->getModuleLabelForPermissionSlug($slug);
                     }),
                 TextColumn::make('guard_name')
+                    ->label('Guard Name')
                     ->searchable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('created_at')
+                    ->label('Created at')
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('updated_at')
+                    ->label('Updated at')
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 SelectFilter::make('module_group')
-                    ->label('Kategori Modul')
+                    ->label('Module Category')
                     ->options(fn (): array => app(PermissionService::class)->getActiveModuleGroupOptionsForTenant())
                     ->query(function (Builder $query, array $data): Builder {
                         $groupKey = $data['value'] ?? null;

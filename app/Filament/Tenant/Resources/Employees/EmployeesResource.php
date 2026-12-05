@@ -15,6 +15,9 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Auth\Access\Response;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use UnitEnum;
 
@@ -28,6 +31,16 @@ class EmployeesResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Employees';
 
+    public static function getModelLabel(): string
+    {
+        return __('Employee');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Employees');
+    }
+
     public static function canViewAny(): bool
     {
         if (! tenant()->hasFeatureCode(TenantFeature::EMPLOYEE)) {
@@ -37,10 +50,10 @@ class EmployeesResource extends Resource
         return parent::canViewAny();
     }
 
-    public static function getAuthorizationResponse(string|\UnitEnum $action, ?\Illuminate\Database\Eloquent\Model $record = null): \Illuminate\Auth\Access\Response
+    public static function getAuthorizationResponse(string|UnitEnum $action, ?Model $record = null): Response
     {
         if (! tenant()->hasFeatureCode(TenantFeature::EMPLOYEE)) {
-            return \Illuminate\Auth\Access\Response::deny('Fitur Data Karyawan & Penempatan tidak aktif pada tenant ini.');
+            return Response::deny(__('Employee & Assignment feature is not active on this tenant.'));
         }
 
         return parent::getAuthorizationResponse($action, $record);
@@ -73,14 +86,14 @@ class EmployeesResource extends Resource
         ];
     }
 
-    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    public static function getEloquentQuery(): Builder
     {
         $query = parent::getEloquentQuery();
 
         $user = Auth::user();
 
-        if ($user && !$user->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin']))) {
-            $query->where('user_id', $user->id);  
+        if ($user && ! $user->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin']))) {
+            $query->where('user_id', $user->id);
         }
 
         return $query;

@@ -16,6 +16,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Support\Facades\Auth;
 
 class CompensationComponentResource extends Resource
 {
@@ -24,17 +25,27 @@ class CompensationComponentResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     protected static bool $shouldRegisterNavigation = false;
+
     protected static ?string $recordTitleAttribute = 'Compensation Component';
+
+    public static function getModelLabel(): string
+    {
+        return __('Compensation Component');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Compensation Components');
+    }
 
     public static function canViewAny(): bool
     {
-        if (!tenant()->hasFeatureCode(TenantFeature::PAYROLL)) {
+        if (! tenant()->hasFeatureCode(TenantFeature::PAYROLL)) {
             return false;
         }
 
-        return \Illuminate\Support\Facades\Auth::user()?->can('viewAny:compensation_component') ?? true;
+        return Auth::user()?->can('viewAny:compensation_component') ?? true;
     }
-
 
     public static function form(Schema $schema): Schema
     {

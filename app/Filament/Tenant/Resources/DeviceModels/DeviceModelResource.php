@@ -12,6 +12,8 @@ use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
+use Illuminate\Auth\Access\Response;
+use Illuminate\Database\Eloquent\Model;
 
 class DeviceModelResource extends Resource
 {
@@ -28,19 +30,29 @@ class DeviceModelResource extends Resource
         return 'Master Data';
     }
 
+    public static function getModelLabel(): string
+    {
+        return __('Device Model');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Device Models');
+    }
+
     public static function canViewAny(): bool
     {
-        if (!tenant_has_service_module()) {
+        if (! tenant_has_service_module()) {
             return false;
         }
 
         return parent::canViewAny();
     }
 
-    public static function getAuthorizationResponse(string|\UnitEnum $action, ?\Illuminate\Database\Eloquent\Model $record = null): \Illuminate\Auth\Access\Response
+    public static function getAuthorizationResponse(string|\UnitEnum $action, ?Model $record = null): Response
     {
-        if (!tenant_has_service_module()) {
-            return \Illuminate\Auth\Access\Response::deny('Modul servis & reparasi tidak aktif pada mode toko ritel.');
+        if (! tenant_has_service_module()) {
+            return Response::deny(__('The repair & service module is disabled in retail store mode.'));
         }
 
         return parent::getAuthorizationResponse($action, $record);

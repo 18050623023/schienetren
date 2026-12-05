@@ -7,10 +7,9 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreBulkAction;
+use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
-
-use Filament\Tables\Columns\TextColumn;
 
 class FinanceExpensesTable
 {
@@ -20,32 +19,32 @@ class FinanceExpensesTable
             ->defaultSort('date', 'desc')
             ->columns([
                 TextColumn::make('date')
-                    ->label('Tanggal')
+                    ->label('Date')
                     ->date()
                     ->sortable()
                     ->searchable(),
-                    
+
                 TextColumn::make('branch.name')
-                    ->label('Cabang')
+                    ->label('Branch')
                     ->sortable()
                     ->searchable(),
-                    
+
                 TextColumn::make('account.name')
-                    ->label('Akun')
+                    ->label('Account')
                     ->sortable()
                     ->searchable(),
-                    
+
                 TextColumn::make('reference_number')
-                    ->label('No. Ref')
+                    ->label('Reference No.')
                     ->searchable(),
-                    
+
                 TextColumn::make('amount')
-                    ->label('Nominal')
+                    ->label('Amount')
                     ->money('IDR')
                     ->sortable(),
-                    
+
                 TextColumn::make('description')
-                    ->label('Deskripsi')
+                    ->label('Description')
                     ->limit(30)
                     ->searchable(),
             ])

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Pages;
 
+use App\Enums\TenantFeature;
 use App\Filament\Tenant\Pages\Attendance\AttendanceForm;
 use App\Filament\Tenant\Pages\Attendance\AttendanceTable;
 use App\Filament\Tenant\Pages\Attendance\HandlesAttendance;
@@ -9,6 +10,7 @@ use App\Models\Tenant\Attendance;
 use App\Models\Tenant\AttendanceLog;
 use App\Models\Tenant\Holiday;
 use App\Models\Tenant\LeaveRequest;
+use App\Models\Tenant\WorkScheduleOverride;
 use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
@@ -17,7 +19,6 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\ViewField;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
-use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Schema;
 use Filament\Tables\Concerns\InteractsWithTable;
@@ -27,19 +28,26 @@ use Illuminate\Support\Facades\Auth;
 
 class AttendancePage extends Page implements HasForms, HasTable
 {
-    use InteractsWithForms;
     use HandlesAttendance;
+    use InteractsWithForms;
     use InteractsWithTable;
 
     protected string $view = 'filament.tenant.pages.attendance-page';
 
+    protected static ?string $navigationLabel = 'Attendance Page';
+
+    public function getTitle(): string
+    {
+        return __('Attendance Page');
+    }
+
     public ?array $data = [];
 
-
-    public ?Carbon $loggedAt ;
+    public ?Carbon $loggedAt;
 
     // variable for modal view
     public ?Attendance $selectedAttendance = null;
+
     public ?array $dataSelectedAttendance = [];
     // public function getHeading(): string
     // {
@@ -64,7 +72,6 @@ class AttendancePage extends Page implements HasForms, HasTable
         $this->resetCurrentAssignmentAndAttendance();
     }
 
-
     public function mount(): void
     {
         $this->fillAttendanceForm();
@@ -77,10 +84,10 @@ class AttendancePage extends Page implements HasForms, HasTable
         $assignment = $this->getCurrentAssignment();
         $attendance = $this->getCurrentAttendance();
         // dd($assignment);
-        $attendance_in =   $attendance?->logs?->where('type', 'in')->first();
-        $attendance_out =   $attendance?->logs?->where('type', 'out')->first();
+        $attendance_in = $attendance?->logs?->where('type', 'in')->first();
+        $attendance_out = $attendance?->logs?->where('type', 'out')->first();
 
-        $hasShiftManagement = tenant()->hasFeatureCode(\App\Enums\TenantFeature::SHIFT_MANAGEMENT);
+        $hasShiftManagement = tenant()->hasFeatureCode(TenantFeature::SHIFT_MANAGEMENT);
 
         // $isWorkingDay = $assignment->isWorkingDay($this->loggedAt);
         $isWorkingDay = $hasShiftManagement
@@ -91,21 +98,21 @@ class AttendancePage extends Page implements HasForms, HasTable
 
         // $isWorkScheduleOverride = \App\Models\Tenant\WorkScheduleOverride::approvedForAssignmentAndDate($assignment->id, $this->loggedAt)->exists();
         // $overrideIsWorkingDay = \App\Models\Tenant\WorkScheduleOverride::approvedForAssignmentAndDate($assignment->id, $this->loggedAt)->value('is_working_days') ?? false;
-        
+
         $isWorkScheduleOverride = $hasShiftManagement
-            && \App\Models\Tenant\WorkScheduleOverride::approvedForAssignmentAndDate($assignment->id, $this->loggedAt)->exists();
+            && WorkScheduleOverride::approvedForAssignmentAndDate($assignment->id, $this->loggedAt)->exists();
         $overrideIsWorkingDay = $isWorkScheduleOverride
-            ? (\App\Models\Tenant\WorkScheduleOverride::approvedForAssignmentAndDate($assignment->id, $this->loggedAt)->value('is_working_days') ?? false)
+            ? (WorkScheduleOverride::approvedForAssignmentAndDate($assignment->id, $this->loggedAt)->value('is_working_days') ?? false)
             : false;
 
         // Tentukan status hari kerja berdasarkan kondisi override
         // 1. Tentukan status akhir apakah hari ini dianggap sebagai hari kerja
         $currentWorkingDay = $isWorkScheduleOverride
             ? $overrideIsWorkingDay
-            : ($isWorkingDay && !$isHoliday);
+            : ($isWorkingDay && ! $isHoliday);
 
         // 2. Jika status akhirnya adalah BUKAN hari kerja, buka modal
-        if (!$currentWorkingDay) {
+        if (! $currentWorkingDay) {
             $this->dispatch('open-modal', id: 'not-workingDay');
         }
 
@@ -113,17 +120,17 @@ class AttendancePage extends Page implements HasForms, HasTable
 
         $type = null;
 
-        if($attendance_in === null && $attendance_out === null) {
+        if ($attendance_in === null && $attendance_out === null) {
             $type = 'in';
         }
 
-        if($attendance_in !== null && $attendance_out === null) {
+        if ($attendance_in !== null && $attendance_out === null) {
             $type = 'out';
         }
 
         $leave = LeaveRequest::query()
             ->where('employee_id', $assignment->employee_id)
-            ->where('status', "approved")
+            ->where('status', 'approved')
             ->whereDate('start_date', '<=', $this->loggedAt)
             ->whereDate('end_date', '>=', $this->loggedAt)
             ->exists();
@@ -140,7 +147,7 @@ class AttendancePage extends Page implements HasForms, HasTable
             'latitude' => $assignment?->branch?->latitude,
             'longitude' => $assignment?->branch?->longitude,
             'attendance_radius' => $assignment?->branch?->attendance_radius,
-            'status'    => $attendance?->status,
+            'status' => $attendance?->status,
 
             // 'time_in'   => Carbon::parse($attendance_in?->logged_at)->format('H:i:s'),
             // 'accuracy_in' => $attendance_in?->accuracy,
@@ -153,7 +160,6 @@ class AttendancePage extends Page implements HasForms, HasTable
             'time_out' => $attendance_out?->logged_at,
         ]);
     }
-
 
     // public function submit()
     // {
@@ -176,6 +182,7 @@ class AttendancePage extends Page implements HasForms, HasTable
                 Hidden::make('employee_assignment_id'),
                 Hidden::make('attendance_radius'),
                 TextInput::make('assignment')
+                    ->label('Assignment')
                     // ->columnSpan(2)
                     ->disabled()
                     ->dehydrated(false),
@@ -184,11 +191,13 @@ class AttendancePage extends Page implements HasForms, HasTable
                 //     ->color('warning')
                 //     ->badge(),
                 ViewField::make('status')
+                    ->label('Status')
                     // ->columnSpan(2)
                     ->default('absent')
                     ->dehydrated(false)
                     ->view('filament.forms.components.attendance-status'),
                 DatePicker::make('date')
+                    ->label('Date')
                     // ->columnSpan(2)
                     ->disabled()
                     ->dehydrated(true),
@@ -197,42 +206,41 @@ class AttendancePage extends Page implements HasForms, HasTable
             ]);
     }
 
-
     public function table(Table $table): Table
     {
         // dd($this->getAttendanceQuery()->get());
         return $table
             ->query(
-                    Attendance::query()
-                        ->whereHas('employeeAssignment.employee', function ($query) {
-                            $query->whereKey(Auth::user()->employees?->id);
-                        })
-                        ->with([
-                            'employeeAssignment' => function ($query) {
-                                $query->with('employee');
-                            },
-                            'logs'
-                        ])
-                        ->orderBy('date', 'desc')
-                )
+                Attendance::query()
+                    ->whereHas('employeeAssignment.employee', function ($query) {
+                        $query->whereKey(Auth::user()->employees?->id);
+                    })
+                    ->with([
+                        'employeeAssignment' => function ($query) {
+                            $query->with('employee');
+                        },
+                        'logs',
+                    ])
+                    ->orderBy('date', 'desc')
+            )
             ->columns(AttendanceTable::tableColumns())
             ->searchDebounce('750ms')
             ->searchOnBlur()
             ->recordActions([
-                Action::make('detail')
-                    ->action(function (Attendance $record) {
-                        $this->openPhotoModal($record);
-                        // $record->is_featured = true;
-                        // $record->save();
-                    }),
-                // Action::make('unfeature')
-                //     ->action(function (Post $record) {
-                //         $record->is_featured = false;
-                //         $record->save();
-                //     })
-                //     ->visible(fn (Post $record): bool => $record->is_featured),
-            ])
-            ;
+            Action::make('detail')
+                ->label(__('Detail'))
+                ->action(function (Attendance $record) {
+                    $this->openPhotoModal($record);
+                    // $record->is_featured = true;
+                    // $record->save();
+                }),
+            // Action::make('unfeature')
+            //     ->action(function (Post $record) {
+            //         $record->is_featured = false;
+            //         $record->save();
+            //     })
+            //     ->visible(fn (Post $record): bool => $record->is_featured),
+            ]);
     }
 
     // function for modal view
@@ -327,6 +335,7 @@ class AttendancePage extends Page implements HasForms, HasTable
             ->components([
                 // AttendanceForm::information(),
                 TextInput::make('name')
+                    ->label('Name')
                     // ->hidden(function (Get $get, $record) {
                     //     dd($record);
                     // })
@@ -338,15 +347,17 @@ class AttendancePage extends Page implements HasForms, HasTable
                 //     ->color('warning')
                 //     ->badge(),
                 ViewField::make('status')
+                    ->label('Status')
                     ->columnSpan(2)
                     ->default('absent')
                     ->view('filament.forms.components.attendance-status'),
 
                 DatePicker::make('date')
+                    ->label('Date')
                     ->columnSpan(2)
                     ->disabled()
-                    // ->dehydrated(true)
-                    ,
+                // ->dehydrated(true)
+                ,
                 AttendanceForm::informationSection('in'),
                 AttendanceForm::informationSection('out'),
                 // Section::make()
@@ -359,17 +370,15 @@ class AttendancePage extends Page implements HasForms, HasTable
                 //     //     })
                 //     ->schema([
                 //     ])
-            ])
-            ;
+            ]);
     }
 
     public static function canAccess(): bool
     {
-        if (! (tenant()?->hasFeatureCode(\App\Enums\TenantFeature::ATTENDANCE) ?? false)) {
+        if (! (tenant()?->hasFeatureCode(TenantFeature::ATTENDANCE) ?? false)) {
             return false;
         }
 
-        return !Auth::user()?->hasRole('owner');
+        return ! Auth::user()?->hasRole('owner');
     }
-
 }

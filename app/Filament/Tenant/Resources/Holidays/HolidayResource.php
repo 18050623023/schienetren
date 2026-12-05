@@ -10,11 +10,12 @@ use App\Filament\Tenant\Resources\Holidays\Schemas\HolidayForm;
 use App\Filament\Tenant\Resources\Holidays\Tables\HolidaysTable;
 use App\Models\Tenant\Holiday;
 use BackedEnum;
-use UnitEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\Auth;
+use UnitEnum;
 
 class HolidayResource extends Resource
 {
@@ -23,15 +24,26 @@ class HolidayResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     protected static ?string $recordTitleAttribute = 'Holiday';
+
     protected static string|UnitEnum|null $navigationGroup = 'Schedules';
+
+    public static function getModelLabel(): string
+    {
+        return __('Holiday');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Holidays');
+    }
 
     public static function canViewAny(): bool
     {
-        if (!tenant()->hasFeatureCode(TenantFeature::HOLIDAY)) {
+        if (! tenant()->hasFeatureCode(TenantFeature::HOLIDAY)) {
             return false;
         }
 
-        return \Illuminate\Support\Facades\Auth::user()?->can('viewAny:holiday') ?? true;
+        return Auth::user()?->can('viewAny:holiday') ?? true;
     }
 
     public static function form(Schema $schema): Schema

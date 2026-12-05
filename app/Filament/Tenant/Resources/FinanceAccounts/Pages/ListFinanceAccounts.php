@@ -2,16 +2,11 @@
 
 namespace App\Filament\Tenant\Resources\FinanceAccounts\Pages;
 
+use App\Filament\Tenant\Resources\FinanceAccountCategories\FinanceAccountCategoryResource;
 use App\Filament\Tenant\Resources\FinanceAccounts\FinanceAccountResource;
-use App\Models\Tenant\FinanceAccountCategory;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
-use Filament\Forms\Components\Repeater;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
-use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
-use Illuminate\Support\Facades\DB;
 
 class ListFinanceAccounts extends ListRecords
 {
@@ -21,10 +16,10 @@ class ListFinanceAccounts extends ListRecords
     {
         return [
             Action::make('manageCategories')
-                ->label('Kelola Kategori')
+                ->label(fn (): string => __('Manage Categories'))
                 ->icon('heroicon-o-tag')
                 ->color('gray')
-                ->url(fn () => \App\Filament\Tenant\Resources\FinanceAccountCategories\FinanceAccountCategoryResource::getUrl('index')),
+                ->url(fn () => FinanceAccountCategoryResource::getUrl('index')),
             CreateAction::make(),
         ];
     }

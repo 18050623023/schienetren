@@ -15,22 +15,26 @@ class DeviceModelForm
             ->columns(2)
             ->components([
                 Select::make('brand_id')
+                    ->label('Brand')
                     ->relationship('brand', 'name')
                     ->required()
                     ->searchable()
                     ->preload(),
-                
+
                 TextInput::make('name')
+                    ->label('Model Name')
                     ->required()
                     ->maxLength(255),
-                
+
                 Select::make('device_type_id')
+                    ->label('Device Type')
                     ->relationship('deviceType', 'name')
                     ->required()
                     ->searchable()
                     ->preload(),
-                
+
                 Textarea::make('description')
+                    ->label('Description')
                     ->columnSpanFull(),
             ]);
     }
