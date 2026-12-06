@@ -13,6 +13,9 @@ use Filament\Resources\Pages\EditRecord;
 use Filament\Schemas\Concerns\InteractsWithSchemas;
 use Filament\Schemas\Contracts\HasSchemas;
 use Filament\Schemas\Schema;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 use Tests\TestCase;
 
@@ -51,5 +54,94 @@ class ProductCatalogLifecycleTest extends TestCase
         $this->assertCount(1, $livewire->data['variants']);
         $this->assertSame(CreateRecord::class, (new \ReflectionMethod(CreateProduct::class, 'handleRecordCreation'))->getDeclaringClass()->getName());
         $this->assertSame(EditRecord::class, (new \ReflectionMethod(EditProduct::class, 'handleRecordUpdate'))->getDeclaringClass()->getName());
+    }
+
+    public function test_unique_constraints_reject_duplicate_product_code_and_variant_sku_including_soft_deleted(): void
+    {
+        foreach ([
+            '2025_12_10_043540_create_units_table',
+            '2025_12_10_080126_create_brands_table',
+            '2025_12_10_091521_create_products_table',
+            '2025_12_10_125944_create_product_variants_table',
+            '2026_12_05_000000_add_unique_code_to_products_table',
+        ] as $migration) {
+            (require database_path("migrations/tenant/{$migration}.php"))->up();
+        }
+
+        $productId = DB::table('products')->insertGetId([
+            'code' => 'PRD-001', 'name' => 'Cable', 'type' => 'product', 'deleted_at' => now(),
+        ]);
+        DB::table('product_variants')->insert([
+            'product_id' => $productId, 'name' => null, 'sku' => 'SKU-001',
+            'purchase_price' => 1000, 'sale_price' => 2000, 'deleted_at' => now(),
+        ]);
+
+        $codeRejected = false;
+        try {
+            DB::table('products')->insert(['code' => 'PRD-001', 'name' => 'Duplicate', 'type' => 'product']);
+        } catch (QueryException) {
+            $codeRejected = true;
+        }
+        $this->assertTrue($codeRejected, 'Expected products.code unique index to reject soft-deleted duplicate.');
+
+        $secondProductId = DB::table('products')->insertGetId([
+            'code' => 'PRD-002', 'name' => 'Adapter', 'type' => 'product',
+        ]);
+
+        $skuRejected = false;
+        try {
+            DB::table('product_variants')->insert([
+                'product_id' => $secondProductId, 'name' => null, 'sku' => 'SKU-001',
+                'purchase_price' => 1000, 'sale_price' => 2000,
+            ]);
+        } catch (QueryException) {
+            $skuRejected = true;
+        }
+        $this->assertTrue($skuRejected, 'Expected product_variants.sku unique index to reject soft-deleted duplicate.');
+    }
+
+    public function test_audit_duplicates_command_reports_duplicates_and_validates_schema(): void
+    {
+        (require database_path('migrations/0001_01_01_000000_create_users_table.php'))->up();
+        require_once database_path('migrations/2019_09_15_000010_create_tenants_table.php');
+        (new \CreateTenantsTable)->up();
+        DB::table('users')->insert(['id' => 1, 'name' => 'Owner', 'email' => 'owner@example.test', 'password' => 'unused']);
+
+        $file = tempnam(database_path(), 'audit-test-');
+        try {
+            DB::table('tenants')->insert([
+                'id' => 'audit-a', 'user_id' => 1,
+                'data' => json_encode(['tenancy_db_name' => basename($file)]),
+            ]);
+            tenancy()->initialize('audit-a');
+            foreach ([
+                '2025_12_10_043540_create_units_table',
+                '2025_12_10_080126_create_brands_table',
+                '2025_12_10_091521_create_products_table',
+            ] as $migration) {
+                (require database_path("migrations/tenant/{$migration}.php"))->up();
+            }
+            DB::table('products')->insert([
+                ['code' => 'DUP-1', 'name' => 'Active', 'type' => 'product', 'deleted_at' => null],
+                ['code' => 'DUP-1', 'name' => 'Trashed', 'type' => 'product', 'deleted_at' => now()],
+            ]);
+            tenancy()->end();
+
+            $this->assertSame(1, Artisan::call('tenants:audit-duplicates', ['table' => 'products', 'columns' => ['code']]));
+            $output = Artisan::output();
+            $this->assertStringContainsString('DUP-1', $output);
+            $this->assertStringContainsString('1 active, 1 soft-deleted', $output);
+
+            $this->assertSame(1, Artisan::call('tenants:audit-duplicates', ['table' => 'nonexistent_table', 'columns' => ['code']]));
+
+            tenancy()->initialize('audit-a');
+            DB::table('products')->whereNotNull('deleted_at')->update(['code' => 'DUP-1-OLD']);
+            tenancy()->end();
+
+            $this->assertSame(0, Artisan::call('tenants:audit-duplicates', ['table' => 'products', 'columns' => ['code']]));
+        } finally {
+            tenancy()->end();
+            @unlink($file);
+        }
     }
 }

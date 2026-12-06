@@ -28,7 +28,7 @@ class ProductForm
                 TextInput::make('code')
 
                     ->label('Product Code')
-                    ->unique('products', 'code')
+                    ->unique('products', 'code', ignoreRecord: true)
                     ->suffixAction(QrScannerAction::make())
                     ->required(),
                 Select::make('type')
@@ -200,6 +200,7 @@ class ProductForm
                                     ->hidden(fn (callable $get) => $get('../../has_variant') === false),
                                 TextInput::make('sku')
                                     ->label('SKU')
+                                    ->unique('product_variants', 'sku', ignoreRecord: true)
                                     ->suffixAction(QrScannerAction::make())
                                     ->rule(function ($get) {
                                         return function (string $attribute, $value, Closure $fail) use ($get) {
