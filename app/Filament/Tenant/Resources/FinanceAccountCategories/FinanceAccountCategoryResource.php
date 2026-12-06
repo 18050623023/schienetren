@@ -8,13 +8,18 @@ use BackedEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\ForceDeleteAction;
+use Filament\Actions\RestoreAction;
 // use Filament\Forms\Form;
 use Filament\Forms;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables;
+use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class FinanceAccountCategoryResource extends Resource
 {
@@ -101,7 +106,7 @@ class FinanceAccountCategoryResource extends Resource
                     ->searchable(),
             ])
             ->filters([
-                //
+                TrashedFilter::make(),
             ])
             ->recordActions([
                 EditAction::make(),
@@ -117,9 +122,30 @@ class FinanceAccountCategoryResource extends Resource
                             $action->cancel();
                         }
                     }),
+                RestoreAction::make(),
+                ForceDeleteAction::make()
+                    ->before(function (ForceDeleteAction $action, FinanceAccountCategory $record) {
+                        if ($record->accounts()->withTrashed()->exists()) {
+                            Notification::make()
+                                ->danger()
+                                ->title(__('Failed to Delete'))
+                                ->body(__('This category is currently used by finance accounts.'))
+                                ->send();
+
+                            $action->cancel();
+                        }
+                    }),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([]),
+            ]);
+    }
+
+    public static function getRecordRouteBindingEloquentQuery(): Builder
+    {
+        return parent::getRecordRouteBindingEloquentQuery()
+            ->withoutGlobalScopes([
+                SoftDeletingScope::class,
             ]);
     }
 

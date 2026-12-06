@@ -4,6 +4,8 @@ namespace App\Filament\Tenant\Resources\WorkShifts\Pages;
 
 use App\Filament\Tenant\Resources\WorkShifts\WorkShiftResource;
 use Filament\Actions\DeleteAction;
+use Filament\Actions\ForceDeleteAction;
+use Filament\Actions\RestoreAction;
 use Filament\Resources\Pages\EditRecord;
 
 class EditWorkShift extends EditRecord
@@ -14,6 +16,8 @@ class EditWorkShift extends EditRecord
     {
         return [
             DeleteAction::make(),
+            RestoreAction::make(),
+            ForceDeleteAction::make(),
         ];
     }
 }

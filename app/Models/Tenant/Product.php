@@ -124,6 +124,12 @@ class Product extends Model
                 throw new \Exception($check->message);
             }
         });
+
+        static::restoring(function ($product) {
+            if (! static::checkProductLimit()->passed) {
+                return false;
+            }
+        });
     }
 
     public static function checkProductLimit(?self $record = null): \App\DTOs\FeatureCheckResult

@@ -15,11 +15,4 @@ class Role extends ModelsRole
     // protected $connection = 'tenant';
 
     protected $fillable = ['name', 'guard_name'];
-
-    protected static function booted()
-    {
-        static::addGlobalScope('not_deleted', function ($builder) {
-            $builder->whereNull('roles.deleted_at');
-        });
-    }
 }

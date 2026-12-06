@@ -43,6 +43,10 @@ class ProductPolicy
 
     public function restore(authUser $authUser, Product $product): bool
     {
+        if (! Product::checkProductLimit()->passed) {
+            return false;
+        }
+
         return $this->checkOwnership($authUser, 'restore:product', $product);
     }
 
@@ -58,6 +62,10 @@ class ProductPolicy
 
     public function restoreAny(authUser $authUser): bool
     {
+        if (! Product::checkProductLimit()->passed) {
+            return false;
+        }
+
         return $this->checkOwnership($authUser, 'restoreAny:product');
     }
 
