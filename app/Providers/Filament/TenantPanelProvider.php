@@ -58,6 +58,7 @@ class TenantPanelProvider extends PanelProvider
             ->path('admin')
             // ->domain('{tenant}.'.env('TENANCY_CENTRAL_DOMAIN'))
             ->authGuard('tenant')
+            ->databaseNotifications()
             ->login()
             // ->userMenu(position: UserMenuPosition::Sidebar)
             ->brandName(fn () => settingTenant('brand_name', 'Schienetren'))

@@ -100,6 +100,7 @@ class TenancyServiceProvider extends ServiceProvider
 
     public function register()
     {
+        $this->app->bind(\Filament\Actions\Imports\Models\Import::class, \App\Models\Tenant\Import::class);
         // Ganti resolver vendor dengan resolver custom Anda
         $this->app->bind(
             \Stancl\Tenancy\Resolvers\DomainTenantResolver::class,
@@ -111,6 +112,20 @@ class TenancyServiceProvider extends ServiceProvider
     {
         $this->bootEvents();
         $this->mapRoutes();
+
+        $this->app->booted(function () {
+            if ($this->app->routesAreCached()) {
+                return; // The middleware is already part of the cached route.
+            }
+            Route::getRoutes()->refreshNameLookups();
+            Route::getRoutes()->getByName('filament.imports.failed-rows.download')
+                ->middleware([
+                    Middleware\InitializeTenancyByDomain::class,
+                    Middleware\PreventAccessFromCentralDomains::class,
+                    \App\Http\Middleware\ScopeTenantSessions::class,
+                    'auth:tenant',
+                ]);
+        });
 
         $this->makeTenancyMiddlewareHighestPriority();
 
