@@ -2635,5 +2635,7 @@
     "Solution": "Solusi",
     "Refund Amount (Rp)": "Nominal Refund (Rp)",
     "Total Cost (Rp)": "Total Biaya (Rp)",
-    "Turnaround Time (Days)": "Durasi Selesai (Hari)"
+    "Turnaround Time (Days)": "Durasi Selesai (Hari)",
+    "Generate Code": "Generate Kode",
+    "Unable to generate a unique code. Please try again.": "Gagal membuat kode unik. Silakan coba lagi."
 }

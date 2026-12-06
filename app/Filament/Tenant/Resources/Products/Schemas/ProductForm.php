@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\Products\Schemas;
 
+use App\Filament\Actions\GenerateCodeAction;
 use App\Filament\Actions\QrScannerAction;
 use App\Models\Tenant\Category;
 use App\Services\DatabaseService;
@@ -26,10 +27,14 @@ class ProductForm
         return $schema
             ->components([
                 TextInput::make('code')
-
                     ->label('Product Code')
                     ->unique('products', 'code', ignoreRecord: true)
-                    ->suffixAction(QrScannerAction::make())
+                    ->suffixActions([
+                        GenerateCodeAction::make()
+                            ->prefix('PRD-')
+                            ->length(8),
+                        QrScannerAction::make(),
+                    ])
                     ->required(),
                 Select::make('type')
                     ->searchable()
@@ -201,7 +206,12 @@ class ProductForm
                                 TextInput::make('sku')
                                     ->label('SKU')
                                     ->unique('product_variants', 'sku', ignoreRecord: true)
-                                    ->suffixAction(QrScannerAction::make())
+                                    ->suffixActions([
+                                        GenerateCodeAction::make()
+                                            ->prefix('SKU-')
+                                            ->length(8),
+                                        QrScannerAction::make(),
+                                    ])
                                     ->rule(function ($get) {
                                         return function (string $attribute, $value, Closure $fail) use ($get) {
 
