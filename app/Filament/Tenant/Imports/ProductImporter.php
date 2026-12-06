@@ -7,7 +7,6 @@ use App\Models\Tenant\Category;
 use App\Models\Tenant\Product;
 use App\Models\Tenant\ProductVariant;
 use App\Models\Tenant\Unit;
-use Filament\Actions\Imports\ContentGenerators\CsvImportFailureContentGenerator;
 use Filament\Actions\Imports\Downloaders\Contracts\Downloader;
 use Filament\Actions\Imports\Exceptions\RowImportFailedException;
 use Filament\Actions\Imports\ImportColumn;
@@ -20,9 +19,6 @@ use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
-use League\Csv\Writer;
-use SplTempFileObject;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ProductImporter extends Importer
 {
@@ -208,26 +204,7 @@ class ProductImporter extends Importer
 
     public static function getFailedRowsDownloader(): Downloader
     {
-        return new class implements Downloader
-        {
-            public function __invoke(Import $import): StreamedResponse
-            {
-                $csv = Writer::createFromFileObject(new SplTempFileObject)->setDelimiter(';');
-                app(CsvImportFailureContentGenerator::class)($import, $csv);
-
-                return response()->streamDownload(function () use ($csv): void {
-                    foreach ($csv->chunk(1000) as $offset => $chunk) {
-                        echo $chunk;
-                        if ($offset % 1000) {
-                            flush();
-                        }
-                    }
-                }, __('filament-actions::import.failure_csv.file_name', [
-                    'import_id' => $import->getKey(),
-                    'csv_name' => (string) str($import->file_name)->beforeLast('.')->remove('.'),
-                ]).'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
-            }
-        };
+        return app(TenantFailedRowsDownloader::class);
     }
 
     public static function getCompletedNotificationBody(Import $import): string

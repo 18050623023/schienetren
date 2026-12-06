@@ -1,6 +1,11 @@
 {
     "Save the CSV file using UTF-8 encoding.": "Simpan file CSV dengan encoding UTF-8.",
     "The CSV needs at least one data row.": "CSV harus berisi setidaknya satu baris data.",
+    "The spreadsheet needs at least one data row.": "File spreadsheet harus berisi setidaknya satu baris data.",
+    "The XLSX file is invalid or unreadable.": "File XLSX tidak valid atau tidak dapat dibaca.",
+    "The XLSX worksheet is missing a header row.": "Worksheet pertama pada file XLSX tidak memiliki baris header.",
+    "Download example XLSX": "Unduh contoh XLSX",
+    "Download example CSV": "Unduh contoh CSV",
     ":successful rows imported, :failed rows failed.": ":successful baris berhasil diimpor, :failed baris gagal.",
     "Import tenant does not match.": "Tenant untuk impor ini tidak sesuai.",
     "Restore the deleted product before importing this code.": "Pulihkan produk yang dihapus sebelum mengimpor kode ini.",

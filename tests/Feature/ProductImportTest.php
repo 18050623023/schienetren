@@ -18,10 +18,14 @@ use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Testing\TestResponse;
 use League\Csv\Writer;
 use Livewire\Features\SupportFileUploads\FileUploadConfiguration;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use OpenSpout\Common\Entity\Row;
+use OpenSpout\Reader\XLSX\Reader as XlsxReader;
+use OpenSpout\Writer\XLSX\Writer as XlsxWriter;
 use Tests\TestCase;
 
 class ProductImportTest extends TestCase
@@ -39,6 +43,7 @@ class ProductImportTest extends TestCase
         DB::table('users')->insert(['id' => 1, 'name' => 'Owner', 'email' => 'owner@example.test', 'password' => 'unused']);
 
         $files = [];
+        Storage::fake('import-test');
         try {
             foreach (['import-a', 'import-b'] as $id) {
                 $files[] = $file = tempnam(database_path(), 'import-test-');
@@ -278,6 +283,231 @@ class ProductImportTest extends TestCase
             tenancy()->end();
             Tenant::flushFeatureCache();
             @unlink($file);
+        }
+    }
+
+    public function test_xlsx_import_matches_csv_ignores_extra_sheets_downloads_xlsx_failures_and_validates_files(): void
+    {
+        $this->app->setLocale('en');
+        config(['queue.default' => 'database', 'app.key' => 'base64:'.base64_encode(random_bytes(32))]);
+        (require database_path('migrations/0001_01_01_000000_create_users_table.php'))->up();
+        (require database_path('migrations/0001_01_01_000002_create_jobs_table.php'))->up();
+        require_once database_path('migrations/2019_09_15_000010_create_tenants_table.php');
+        (new \CreateTenantsTable)->up();
+        require_once database_path('migrations/2019_09_15_000020_create_domains_table.php');
+        (new \CreateDomainsTable)->up();
+        DB::table('users')->insert(['id' => 1, 'name' => 'Owner', 'email' => 'owner@example.test', 'password' => 'unused']);
+
+        $header = [
+            'product_code', 'product_name', 'type', 'brand', 'unit', 'categories',
+            'has_sn', 'warranty_value', 'warranty_unit', 'variant_name', 'sku', 'purchase_price', 'sale_price',
+        ];
+        $logicalRows = [
+            ['KBL-001', 'Kabel USB C', 'product', 'UGREEN', 'Pcs', 'Aksesoris|Kabel', false, 12, 'month', '1 Meter', 'KBL-001-1M', 15000, 25000],
+            ['KBL-001', 'Kabel USB C', 'product', 'UGREEN', 'Pcs', 'Aksesoris|Kabel', false, 12, 'month', '2 Meter', 'KBL-001-2M', 20000, 35000],
+            ['BAD-001', '=CMD()', 'product', 'UGREEN', 'Pcs', 'MissingCat', false, 12, 'month', '', 'BAD-SKU', 1000, 2000],
+        ];
+
+        $files = [];
+        Storage::fake('import-test');
+        try {
+            foreach (['xlsx-csv', 'xlsx-book'] as $id) {
+                $files[] = $file = tempnam(database_path(), 'xlsx-test-');
+                DB::table('tenants')->insert([
+                    'id' => $id, 'user_id' => 1, 'data' => json_encode(['tenancy_db_name' => basename($file)]),
+                ]);
+                DB::table('domains')->insert(['tenant_id' => $id, 'domain' => "{$id}.example.test"]);
+                tenancy()->initialize($id);
+                foreach ([
+                    '0001_01_01_000000_create_users_table', '2025_11_24_003140_create_permission_tables',
+                    '2025_12_10_043540_create_units_table', '2025_12_10_080126_create_brands_table',
+                    '2025_12_10_091521_create_products_table', '2025_12_10_095632_create_categories_table',
+                    '2025_12_10_125944_create_product_variants_table', '2026_09_03_122153_create_tenant_feature_limits_table',
+                    '2026_09_03_122159_create_tenant_feature_toggles_table', '2026_12_05_000000_add_unique_code_to_products_table',
+                    '2026_12_05_000001_create_imports_table', '2026_12_05_000002_create_failed_import_rows_table',
+                    '2026_12_05_000003_create_notifications_table',
+                ] as $migration) {
+                    (require database_path("migrations/tenant/{$migration}.php"))->up();
+                }
+                DB::table('users')->insert(['name' => 'Importer', 'email' => 'import@example.test', 'password' => 'unused']);
+                $user = User::firstOrFail();
+                $user->givePermissionTo(Permission::findOrCreate('create:product', 'tenant'));
+                $user->givePermissionTo(Permission::findOrCreate('update:product', 'tenant'));
+                DB::table('brands')->insert(['name' => 'UGREEN', 'type' => 'product']);
+                DB::table('units')->insert(['name' => 'Pcs']);
+                DB::table('categories')->insert([
+                    ['type' => 'product', 'name' => 'Aksesoris'],
+                    ['type' => 'product', 'name' => 'Kabel'],
+                ]);
+                DB::table('tenant_feature_limits')->insert([
+                    'feature_code' => 'max_product', 'feature_type' => 'limit', 'max_value' => 10, 'synced_at' => now(),
+                ]);
+
+                Filament::setCurrentPanel(Filament::getPanel('tenant'));
+                $this->actingAs($user, 'tenant');
+                $page = new ListProducts;
+                $page->cacheInteractsWithHeaderActions();
+                $action = collect($page->getCachedHeaderActions())->first(fn ($action) => $action instanceof ImportAction);
+
+                if ($id === 'xlsx-book') {
+                    // Verify downloadable XLSX template
+                    $exampleBytes = TestResponse::fromBaseResponse($action->getModalAction('downloadExampleXlsx')->call())->streamedContent();
+                    $exampleRows = $this->readXlsxBytes($exampleBytes);
+                    $this->assertSame($header, $exampleRows[0]);
+                    $this->assertSame('KBL-001-1M', $exampleRows[1][10]);
+                    $this->assertSame('KBL-001-2M', $exampleRows[2][10]);
+
+                    // Verify file validation rejects corrupt, empty-data, and unsupported files
+                    $rules = ['file' => array_map(
+                        fn ($rule) => $rule instanceof \Closure ? $rule() : $rule,
+                        $action->getFileValidationRules(),
+                    )];
+                    $corruptFile = $this->fakeTempUpload('corrupt.xlsx', 'not-a-zip');
+                    $headerOnlyBytes = $this->buildXlsxBytes([$header]);
+                    $headerOnlyFile = $this->fakeTempUpload('empty.xlsx', $headerOnlyBytes);
+                    $txtFile = $this->fakeTempUpload('notes.txt', "a,b\n1,2\n");
+                    try {
+                        $this->assertTrue(Validator::make(['file' => $corruptFile], $rules)->fails());
+                        $this->assertTrue(Validator::make(['file' => $headerOnlyFile], $rules)->fails());
+                        $this->assertTrue(Validator::make(['file' => $txtFile], $rules)->fails());
+                    } finally {
+                        $corruptFile->delete();
+                        $headerOnlyFile->delete();
+                        $txtFile->delete();
+                    }
+
+                    // Build multi-sheet XLSX (sheet 2 must be ignored)
+                    $xlsxBytes = $this->buildXlsxBytes(
+                        [$header, ...$logicalRows],
+                        [$header, ['SHEET2-IGNORED', 'Ignored', 'product', 'UGREEN', 'Pcs', 'Kabel', false, 12, 'month', '', 'IGN-1', 100, 200]],
+                    );
+                    $upload = $this->fakeTempUpload('catalog.xlsx', $xlsxBytes);
+                    $this->assertFalse(Validator::make(['file' => $upload], $rules)->fails());
+                } else {
+                    $csv = Writer::fromString()->setDelimiter(';');
+                    $csv->insertOne($header);
+                    foreach ($logicalRows as $values) {
+                        $csv->insertOne(array_map(fn ($v) => is_bool($v) ? ($v ? 'true' : 'false') : (string) $v, $values));
+                    }
+                    $upload = $this->fakeTempUpload('catalog.csv', $csv->toString());
+                }
+
+                try {
+                    $action->data(['file' => $upload, 'columnMap' => array_combine($header, $header)])->call();
+                } finally {
+                    $upload->delete();
+                }
+                auth()->forgetGuards();
+                tenancy()->end();
+            }
+
+            Artisan::call('queue:work', ['connection' => 'database', '--stop-when-empty' => true, '--sleep' => 0, '--tries' => 1]);
+            $this->assertSame(0, DB::table('failed_jobs')->count(), Artisan::output());
+
+            $snapshots = [];
+            foreach (['xlsx-csv', 'xlsx-book'] as $id) {
+                tenancy()->initialize($id);
+                $product = Product::where('code', 'KBL-001')->sole();
+                $import = Import::sole();
+                $snapshots[$id] = [
+                    'product_count' => Product::count(),
+                    'name' => $product->name,
+                    'brand' => $product->brand->name,
+                    'unit' => $product->unit->name,
+                    'has_sn' => (bool) $product->has_sn,
+                    'warranty' => [$product->warranty_value, $product->warranty_unit],
+                    'categories' => $product->categories()->orderBy('name')->pluck('name')->all(),
+                    'variants' => $product->variants()->orderBy('sku')->get(['name', 'sku', 'purchase_price', 'sale_price'])->toArray(),
+                    'successful_rows' => $import->successful_rows,
+                    'failed_rows' => $import->failedRows()->count(),
+                ];
+
+                if ($id === 'xlsx-book') {
+                    $this->assertNull(Product::where('code', 'SHEET2-IGNORED')->first());
+                    $notice = json_decode(DB::table('notifications')->sole()->data, true, flags: JSON_THROW_ON_ERROR);
+                    $url = 'http://xlsx-book.example.test'.$notice['actions'][0]['url'];
+                    $this->actingAs(User::firstOrFail(), 'tenant');
+                    $response = $this->get($url)->assertOk();
+                    $this->assertStringContainsString('spreadsheetml.sheet', (string) $response->headers->get('Content-Type'));
+                    $failedRows = $this->readXlsxBytes($response->streamedContent());
+                    $this->assertSame([...$header, __('filament-actions::import.failure_csv.error_header')], $failedRows[0]);
+                    $this->assertSame("'=CMD()", $failedRows[1][1]);
+                    $this->assertStringContainsString('MissingCat', $failedRows[1][count($header)]);
+                }
+                tenancy()->end();
+            }
+
+            $this->assertSame($snapshots['xlsx-csv'], $snapshots['xlsx-book']);
+            $this->assertSame(1, $snapshots['xlsx-book']['product_count']);
+            $this->assertSame(2, $snapshots['xlsx-book']['successful_rows']);
+            $this->assertSame(1, $snapshots['xlsx-book']['failed_rows']);
+        } finally {
+            tenancy()->end();
+            Tenant::flushFeatureCache();
+            foreach ($files as $file) {
+                @unlink($file);
+            }
+        }
+    }
+
+    private function fakeTempUpload(string $originalName, string $contents): TemporaryUploadedFile
+    {
+        $ext = pathinfo($originalName, PATHINFO_EXTENSION);
+        $filename = 'test-meta'.base64_encode($originalName).'-.'.$ext;
+        Storage::disk('import-test')->put(FileUploadConfiguration::path($filename, false), $contents);
+
+        return new TemporaryUploadedFile($filename, 'import-test');
+    }
+
+    /**
+     * @param  list<list<mixed>>  $sheet1Rows
+     * @param  ?list<list<mixed>>  $sheet2Rows
+     */
+    private function buildXlsxBytes(array $sheet1Rows, ?array $sheet2Rows = null): string
+    {
+        $path = tempnam(sys_get_temp_dir(), 'test-xlsx-');
+        try {
+            $writer = new XlsxWriter;
+            $writer->openToFile($path);
+            foreach ($sheet1Rows as $row) {
+                $writer->addRow(Row::fromValues($row));
+            }
+            if ($sheet2Rows !== null) {
+                $writer->addNewSheetAndMakeItCurrent();
+                foreach ($sheet2Rows as $row) {
+                    $writer->addRow(Row::fromValues($row));
+                }
+            }
+            $writer->close();
+
+            return (string) file_get_contents($path);
+        } finally {
+            @unlink($path);
+        }
+    }
+
+    /**
+     * @return list<list<mixed>>
+     */
+    private function readXlsxBytes(string $bytes): array
+    {
+        $path = tempnam(sys_get_temp_dir(), 'read-xlsx-');
+        file_put_contents($path, $bytes);
+        try {
+            $reader = new XlsxReader;
+            $reader->open($path);
+            $rows = [];
+            foreach ($reader->getSheetIterator() as $sheet) {
+                foreach ($sheet->getRowIterator() as $row) {
+                    $rows[] = $row->toArray();
+                }
+                break;
+            }
+            $reader->close();
+
+            return $rows;
+        } finally {
+            @unlink($path);
         }
     }
 }
