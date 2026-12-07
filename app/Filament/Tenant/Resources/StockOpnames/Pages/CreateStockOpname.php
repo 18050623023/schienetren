@@ -3,8 +3,8 @@
 namespace App\Filament\Tenant\Resources\StockOpnames\Pages;
 
 use App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\Support\AuditStockOpnameHelper;
-use App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\Support\ModalDescriptions;
 use App\Filament\Tenant\Resources\StockOpnames\StockOpnameResource;
+use App\Filament\Tenant\Resources\Stocks\StockResource;
 use App\Models\Tenant\Branch;
 use App\Models\Tenant\Product;
 use App\Models\Tenant\Stock;
@@ -18,8 +18,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\ValidationException;
 
 class CreateStockOpname extends CreateRecord
 {
@@ -27,15 +25,39 @@ class CreateStockOpname extends CreateRecord
 
     protected static bool $canCreateAnother = false;
 
-    public function getSubNavigation(): array
+    public function getTitle(): string
     {
-        return static::getResource()::getSubNavigation();
+        return __('Setup Initial Stock');
+    }
+
+    public function getSubheading(): ?string
+    {
+        return __('Data is saved as a Draft first — branch stock balance will not change until you review and click Post Initial Stock.');
     }
 
     public function mount(): void
     {
         $branchId = session('current_branch_id');
         if ($branchId) {
+            // Jika cabang sudah punya draft Initial Stock aktif, arahkan langsung ke halaman Review Draft.
+            $activeDraft = StockOpname::where('branch_id', $branchId)
+                ->where('type', 'initial')
+                ->where('status', 'draft')
+                ->latest('id')
+                ->first();
+
+            if ($activeDraft && StockOpnameResource::canView($activeDraft)) {
+                Notification::make()
+                    ->title(__('Active Initial Stock Draft Found'))
+                    ->body(__('Redirected to your existing Initial Stock draft so you can review, edit, or post it.'))
+                    ->info()
+                    ->send();
+
+                redirect(StockOpnameResource::getUrl('view', ['record' => $activeDraft]));
+
+                return;
+            }
+
             $hasStock = Stock::where('branch_id', $branchId)->where('stock', '>', 0)->exists();
             $alreadyInitial = StockOpname::where('branch_id', $branchId)->where('type', 'initial')->exists();
 
@@ -46,7 +68,7 @@ class CreateStockOpname extends CreateRecord
                     ->warning()
                     ->send();
 
-                redirect(static::getResource()::getUrl('index'));
+                redirect(StockResource::getUrl('index'));
 
                 return;
             }
@@ -63,7 +85,7 @@ class CreateStockOpname extends CreateRecord
                     ->warning()
                     ->send();
 
-                redirect(static::getResource()::getUrl('index'));
+                redirect(StockResource::getUrl('index'));
 
                 return;
             }
@@ -72,84 +94,20 @@ class CreateStockOpname extends CreateRecord
         parent::mount();
     }
 
-    // public function create(bool $another = false): void
-    // {
-    //     try {
-    //         parent::create();
-    //         \Illuminate\Support\Facades\Log::info('OIJBASDFIHUBASIJFBHIASFUDHB');
-    //     } catch (\Illuminate\Validation\ValidationException $e) {
-    //         // paksa tutup modal
-    //         $this->dispatch('close-modal');
-
-    //         // tetap kirim error ke form
-    //         $this->setErrorBag($e->validator->errors());
-
-    //         $this->halt();
-
-    //     }
-    // }
-
+    // Simpan sebagai Draft tanpa modal menakut-nakuti "CANNOT BE MODIFIED"; peringatan permanen hanya saat Post.
     protected function getCreateFormAction(): Action
     {
-        // return parent::getCreateFormAction()
-        //     ->before(function () {
-        //         $this->validate();
-        //         $actionId = str('fi-')
-        //             ->append($this->getId())
-        //             ->append('-action-0')
-        //             ->toString();
-
-        //         $this->dispatch('close-modal', id: $actionId);
-        //     })
-        //     ->submit(null)
-        //     ->requiresConfirmation()
-        //     ->action(function () {
-        //         $this->validate();
-
-        //         $this->create();
-        //     });
-        return Action::make('submit')
-            // ->icon('heroicon-s-shopping-cart')
-            ->label(__('Submit Stock Opname'))
-            ->requiresConfirmation()
-            ->modalHeading(__('Confirm Initial Stock'))
-            ->modalDescription(ModalDescriptions::initialStockSubmit())
-            ->modalCancelActionLabel(__('Cancel'))
-            ->modalSubmitActionLabel(__('Confirm'))
-            // ->action(fn (CreateStockOpname $livewire) => $livewire->create())
-            ->action(function (CreateStockOpname $livewire) {
-                try {
-                    $livewire->create();
-                } catch (ValidationException $e) {
-                    // Menangkap ValidationException agar action dianggap "selesai" oleh Filament,
-                    // sehingga modal konfirmasi akan tertutup secara otomatis.
-                    // Kemudian kita kembalikan error ke form agar user tahu field mana yang salah.
-                    $livewire->setErrorBag($e->validator->errors());
-                }
-            })
-            // ->action(function (CreateStockOpname $livewire) {
-            //     // $livewire->validate(); // validasi form
-            //     $validator = Validator::make(
-            //         $livewire->form->getState(),
-            //         $livewire->getRules()
-            //     );
-
-            //     if ($validator->fails()) {
-
-            //         // inject error ke form
-            //         $livewire->setErrorBag($validator->errors());
-
-            //         // kasih notifikasi (optional)
-            //         Notification::make()
-            //             ->title('Validasi gagal')
-            //             ->danger()
-            //             ->send();
-
-            //         return; // ⬅️ stop tanpa exception
-            //     }
-            //     $livewire->create();
-            // })
+        return parent::getCreateFormAction()
+            ->label(__('Save as Draft'))
             ->keyBindings(['mod+s']);
+    }
+
+    protected function getCreatedNotification(): ?Notification
+    {
+        return Notification::make()
+            ->title(__('Initial Stock draft saved'))
+            ->body(__('Branch stock balance has not changed yet. Review or edit your items below, then click Post Initial Stock to activate stock.'))
+            ->success();
     }
 
     protected function handleRecordCreation(array $data): Model
@@ -186,6 +144,12 @@ class CreateStockOpname extends CreateRecord
                 'created_by' => Auth::user()->id,
             ]);
 
+            // Preload produk yang terlibat sekali di luar loop untuk menghindari N+1 / Product::all() berulang.
+            $products = Product::whereIn(
+                'id',
+                collect($data['items'] ?? [])->pluck('product_id')->filter()->unique()->all()
+            )->get()->keyBy('id');
+
             foreach ($data['items'] as $item) {
 
                 $opnameItem = StockOpnameItem::create([
@@ -199,8 +163,7 @@ class CreateStockOpname extends CreateRecord
                 ]);
 
                 // If product uses serials, insert serials
-                $productAll = Product::all();
-                $product = $productAll->find($item['product_id']);
+                $product = $products->get($item['product_id']);
 
                 if ($product && $product->has_sn && ! empty($item['serials'])) {
                     foreach ($item['serials'] as $s) {
@@ -220,8 +183,9 @@ class CreateStockOpname extends CreateRecord
         });
     }
 
+    // Arahkan langsung ke halaman Review Draft agar user bisa langsung periksa, edit, atau Post Initial Stock.
     protected function getRedirectUrl(): string
     {
-        return $this->getResource()::getUrl('index');
+        return $this->getResource()::getUrl('view', ['record' => $this->record]);
     }
 }

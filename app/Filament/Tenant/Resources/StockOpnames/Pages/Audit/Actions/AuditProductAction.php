@@ -21,8 +21,9 @@ class AuditProductAction
             ->visible(fn () => $stockOpname?->status === 'in_progress'
             )
 
-            ->modalHeading(fn ($record) => __('Audit Product :product', ['product' => $record->brand->name.' '.$record->name])
-            )
+            ->modalHeading(fn ($record) => __('Audit Product :product', [
+                'product' => trim(implode(' ', array_filter([$record->brand?->name, $record->name]))),
+            ]))
 
             ->modalSubmitActionLabel(__('Save'))
 

@@ -14,6 +14,10 @@ use Exception;
 
 class StockAdjustmentService
 {
+    public const ERR_SERIAL_SOLD = 4091;
+
+    public const ERR_SERIAL_OTHER_BRANCH = 4092;
+
     /**
      * Lakukan penyesuaian stok manual untuk sebuah item produk di cabang tertentu.
      *
@@ -38,7 +42,10 @@ class StockAdjustmentService
         string $reason,
         ?string $note = null,
         array $selectedSerialIds = [],
-        array $newSerialNumbers = []
+        array $newSerialNumbers = [],
+        string $sourceType = 'manual_adjustment',
+        ?int $sourceId = null,
+        ?string $notePrefix = null
     ): Stock {
         if ($quantity <= 0) {
             throw new Exception('Kuantitas penyesuaian harus lebih dari 0.');
@@ -46,6 +53,11 @@ class StockAdjustmentService
 
         if (!in_array($direction, ['in', 'out'])) {
             throw new Exception('Tipe penyesuaian tidak valid (harus in atau out).');
+        }
+
+        $resolvedSourceId = $sourceId ?? Auth::id();
+        if ($resolvedSourceId === null) {
+            throw new Exception('Sumber pencatatan mutasi stok tidak tersedia.');
         }
 
         return DB::transaction(function () use (
@@ -57,7 +69,10 @@ class StockAdjustmentService
             $reason,
             $note,
             $selectedSerialIds,
-            $newSerialNumbers
+            $newSerialNumbers,
+            $sourceType,
+            $resolvedSourceId,
+            $notePrefix
         ) {
             $product = Product::findOrFail($productId);
 
@@ -111,9 +126,12 @@ class StockAdjustmentService
                         throw new Exception(__('One or more selected serial numbers are invalid or not available in this branch.'));
                     }
 
+                    // Pastikan status target selalu valid terhadap ENUM product_serials.status
+                    // ('available', 'transfered', 'used', 'sold', 'damaged', 'lost', 'lost_in_transit').
                     $targetStatus = match ($reason) {
-                        'Barang Rusak / Pecah' => 'damaged',
-                        'Barang Hilang / Selisih' => 'missing',
+                        'Barang Rusak / Pecah', 'Kadaluarsa / Tidak Layak Jual' => 'damaged',
+                        'Barang Hilang / Selisih', 'Koreksi Fisik Kurang' => 'lost',
+                        'Pemakaian Internal Bengkel' => 'used',
                         default => 'damaged',
                     };
 
@@ -132,16 +150,58 @@ class StockAdjustmentService
                         ]));
                     }
 
+                    // Cegah duplikasi nomor seri yang sama dalam satu pengajuan penyesuaian.
+                    if (count(array_unique($cleanSerials)) !== $newCount) {
+                        throw new Exception(__('Duplicate serial numbers were entered. Each serial number must be unique.'));
+                    }
+
                     foreach ($cleanSerials as $sn) {
-                        $existing = ProductSerial::where('serial_number', $sn)
+                        // Tolak jika SN masih aktif ('available') di cabang lain agar perpindahan dilakukan lewat Stock Transfer.
+                        $availableInOtherBranch = ProductSerial::with('branch')
+                            ->where('serial_number', $sn)
                             ->where('product_variant_id', $variantId)
+                            ->where('branch_id', '!=', $branchId)
+                            ->where('status', 'available')
                             ->first();
 
-                        if ($existing && $existing->status === 'available') {
-                            throw new Exception(__("Serial number ':sn' is already registered and available in the system.", ['sn' => $sn]));
+                        if ($availableInOtherBranch) {
+                            throw new Exception(__("Serial number ':sn' is currently available in branch ':branch'. Please use Stock Transfer instead.", [
+                                'sn' => $sn,
+                                'branch' => $availableInOtherBranch->branch?->name ?? '#'.$availableInOtherBranch->branch_id,
+                            ]), self::ERR_SERIAL_OTHER_BRANCH);
                         }
 
+                        // Prioritaskan cek SN pada cabang yang sama, lalu cek lintas cabang untuk status historis.
+                        $existing = ProductSerial::where('serial_number', $sn)
+                            ->where('product_variant_id', $variantId)
+                            ->where('branch_id', $branchId)
+                            ->first()
+                            ?? ProductSerial::where('serial_number', $sn)
+                                ->where('product_variant_id', $variantId)
+                                ->first();
+
                         if ($existing) {
+                            if ($existing->status === 'available') {
+                                throw new Exception(__("Serial number ':sn' is already registered and available in this branch.", ['sn' => $sn]));
+                            }
+
+                            // SN yang sudah terjual tidak boleh direaktivasi lewat Stock Adjustment; pembatalan wajib lewat Sales History (Void).
+                            if ($existing->status === 'sold') {
+                                throw new Exception(__("Serial number ':sn' is already marked as sold and cannot be reactivated via Stock Adjustment. Please process POS cancellations/returns through Sales History (Void).", [
+                                    'sn' => $sn,
+                                ]), self::ERR_SERIAL_SOLD);
+                            }
+
+                            // Aturan bisnis: hanya status 'lost' dan 'damaged' di cabang yang sama yang boleh direaktivasi
+                            // (mendukung SOP reversing entry damaged <-> lost serta barang ditemukan kembali).
+                            // Status historis lain ('transfered', 'used', 'lost_in_transit') ditolak.
+                            if (! in_array($existing->status, ['lost', 'damaged'], true) || (int) $existing->branch_id !== $branchId) {
+                                throw new Exception(__("Serial number ':sn' cannot be reactivated because its current status is ':status'.", [
+                                    'sn' => $sn,
+                                    'status' => $existing->status,
+                                ]));
+                            }
+
                             $existing->update([
                                 'branch_id' => $branchId,
                                 'status' => 'available',
@@ -169,7 +229,7 @@ class StockAdjustmentService
             $stock->save();
 
             // 5. Catat Histori StockMovement (Kartu Stok)
-            $formattedNote = '[Penyesuaian Manual] ' . $reason;
+            $formattedNote = ($notePrefix ?? '[Penyesuaian Manual] ') . $reason;
             if (!empty($note)) {
                 $formattedNote .= ': ' . trim($note);
             }
@@ -181,8 +241,8 @@ class StockAdjustmentService
                 'direction' => $direction,
                 'quantity' => $quantity,
                 'note' => $formattedNote,
-                'source_type' => 'manual_adjustment',
-                'source_id' => Auth::id(),
+                'source_type' => $sourceType,
+                'source_id' => $resolvedSourceId,
             ]);
 
             // Sync serial ke pivot table jika ada

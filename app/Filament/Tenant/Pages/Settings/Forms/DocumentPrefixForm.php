@@ -54,6 +54,11 @@ class DocumentPrefixForm
                             ->placeholder('TRF')
                             ->visible(fn (): bool => tenant()?->hasFeatureCode(TenantFeature::STOCK_TRANSFER) ?? false)
                             ->helperText(__('Example: TRF -> TRF-202610-XXXX')),
+                        // Selalu tampil untuk semua tenant karena Initial Stock juga memakai prefix dokumen ini.
+                        TextInput::make('stock_opname_prefix')
+                            ->label('Stock Opname / Initial Stock (SO) Prefix')
+                            ->placeholder('SO')
+                            ->helperText(__('Example: SO -> SO-2612-0001')),
                         TextInput::make('journal_prefix')
                             ->label('Accounting Journal (JRN) Prefix')
                             ->placeholder('JRN')

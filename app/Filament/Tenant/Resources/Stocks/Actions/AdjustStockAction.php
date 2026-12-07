@@ -2,13 +2,18 @@
 
 namespace App\Filament\Tenant\Resources\Stocks\Actions;
 
+use App\Filament\Tenant\Resources\Sales\SaleResource;
+use App\Filament\Tenant\Resources\StockTransfers\StockTransferResource;
 use App\Models\Tenant\Branch;
 use App\Models\Tenant\Product;
 use App\Models\Tenant\ProductSerial;
 use App\Models\Tenant\ProductVariant;
+use App\Models\Tenant\Sale;
 use App\Models\Tenant\Stock;
+use App\Models\Tenant\StockTransfer;
 use App\Services\Stock\StockAdjustmentService;
 use Filament\Actions\Action;
+use Filament\Facades\Filament;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
@@ -147,11 +152,7 @@ class AdjustStockAction
                         ->success()
                         ->send();
                 } catch (\Throwable $e) {
-                    Notification::make()
-                        ->title(__('Stock Adjustment Failed'))
-                        ->body($e->getMessage())
-                        ->danger()
-                        ->send();
+                    static::notifyAdjustmentFailure($e, (int) $record->branch_id);
 
                     throw new Halt;
                 }
@@ -361,14 +362,53 @@ class AdjustStockAction
                         ->success()
                         ->send();
                 } catch (\Throwable $e) {
-                    Notification::make()
-                        ->title(__('Stock Adjustment Failed'))
-                        ->body($e->getMessage())
-                        ->danger()
-                        ->send();
+                    static::notifyAdjustmentFailure($e, (int) $data['branch_id']);
 
                     throw new Halt;
                 }
             });
+    }
+
+    /**
+     * Tampilkan notifikasi kegagalan penyesuaian stok beserta tombol pintasan kontekstual
+     * ke Sales History (Refund) atau Stock Transfer apabila role & cabang user memiliki akses.
+     */
+    protected static function notifyAdjustmentFailure(\Throwable $e, int $branchId): void
+    {
+        $notification = Notification::make()
+            ->title(__('Stock Adjustment Failed'))
+            ->body($e->getMessage())
+            ->danger();
+
+        $user = Filament::auth()->user();
+        $activeBranchId = session('current_branch_id');
+        $isSameBranch = ! $activeBranchId || (int) $activeBranchId === $branchId;
+
+        if (
+            $e->getCode() === StockAdjustmentService::ERR_SERIAL_SOLD
+            && $isSameBranch
+            && SaleResource::canViewAny()
+            && $user?->can('viewAny', Sale::class)
+        ) {
+            $notification->actions([
+                Action::make('open_sales_history')
+                    ->label(__('Open Sales History (Void)'))
+                    ->url(SaleResource::getUrl('index'))
+                    ->button(),
+            ]);
+        } elseif (
+            $e->getCode() === StockAdjustmentService::ERR_SERIAL_OTHER_BRANCH
+            && StockTransferResource::canViewAny()
+            && $user?->can('viewAny', StockTransfer::class)
+        ) {
+            $notification->actions([
+                Action::make('open_stock_transfer')
+                    ->label(__('Open Stock Transfer'))
+                    ->url(StockTransferResource::getUrl('index'))
+                    ->button(),
+            ]);
+        }
+
+        $notification->send();
     }
 }

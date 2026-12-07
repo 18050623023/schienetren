@@ -32,6 +32,7 @@ class LoadTenantSettings
             'pay_debt_prefix' => settingTenant('pay_debt_prefix', 'PAY'),
             'goods_receipt_prefix' => settingTenant('goods_receipt_prefix', 'GR'),
             'stock_transfer_prefix' => settingTenant('stock_transfer_prefix', 'TRF'),
+            'stock_opname_prefix' => settingTenant('stock_opname_prefix', 'SO'),
             'journal_prefix' => settingTenant('journal_prefix', 'JRN'),
             'pos_prefix' => settingTenant('pos_prefix', 'POS'),
             'pay_repair_prefix' => settingTenant('pay_repair_prefix', 'PAY'),

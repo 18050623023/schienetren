@@ -10,157 +10,161 @@ use App\Models\Tenant\Branch;
 use App\Models\Tenant\StockOpname;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
-use Filament\Actions\ForceDeleteAction;
-use Filament\Actions\ForceDeleteBulkAction;
-use Filament\Actions\RestoreAction;
-use Filament\Actions\RestoreBulkAction;
-use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Select;
 use Filament\Tables;
-use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
-use Illuminate\Support\Facades\Crypt;
+use Illuminate\Database\Eloquent\Builder;
 
 class StockOpnamesTable
 {
     public static function configure(Table $table): Table
     {
         return $table
+            ->defaultSort('id', 'desc')
+            // Klik baris langsung membuka halaman kerja yang relevan (Audit untuk in_progress, Review untuk draft/posted/canceled).
+            ->recordUrl(function (StockOpname $record): ?string {
+                if (
+                    $record->type === 'regular'
+                    && $record->status === 'in_progress'
+                    && tenant()?->hasFeatureCode(TenantFeature::STOCK_OPNAME)
+                ) {
+                    return StockOpnameResource::getUrl('audit');
+                }
+
+                if ($record->type === 'regular' && ! tenant()?->hasFeatureCode(TenantFeature::STOCK_OPNAME)) {
+                    return null;
+                }
+
+                return StockOpnameResource::canView($record)
+                    ? StockOpnameResource::getUrl('view', ['record' => $record])
+                    : null;
+            })
             ->columns([
-                Tables\Columns\TextColumn::make('id')
-                    ->label('ID')
-                    ->sortable(),
-
-                Tables\Columns\TextColumn::make('createdBy.name')
-                    ->label('Created By')
-                    ->searchable(),
-
-                Tables\Columns\TextColumn::make('postedBy.name')
-                    ->label('Posted By')
-                    ->placeholder('-'),
-
-                Tables\Columns\TextColumn::make('cenceledBy.name')
-                    ->label('Canceled By')
-                    ->placeholder('-'),
+                Tables\Columns\TextColumn::make('reference')
+                    ->label(__('Reference'))
+                    ->searchable()
+                    ->sortable()
+                    ->copyable(),
 
                 Tables\Columns\TextColumn::make('branch.name')
-                    ->label('Branch')
+                    ->label(__('Branch'))
                     ->searchable(),
 
                 Tables\Columns\TextColumn::make('date')
-                    ->label('Date')
-                    ->date(),
+                    ->label(__('Date'))
+                    ->date()
+                    ->sortable(),
 
                 Tables\Columns\TextColumn::make('items_count')
-                    ->label('Items')
+                    ->label(__('Items'))
                     ->counts('items'),
 
                 // status
                 Tables\Columns\TextColumn::make('status')
-                    ->label('Status')
+                    ->label(__('Status'))
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
-                        // 'draft' => 'gray',
                         'posted' => 'success',
-                        'confirmed' => 'warning',
+                        'in_progress' => 'warning',
+                        'draft' => 'info',
+                        'canceled' => 'danger',
                         default => 'gray',
                     }),
-                // Tables\Columns\TextColumn::make('created_at')
-                //     ->label('Created')
-                //     ->since(),
+
+                Tables\Columns\TextColumn::make('createdBy.name')
+                    ->label(__('Created By'))
+                    ->searchable(),
+
+                Tables\Columns\TextColumn::make('postedBy.name')
+                    ->label(__('Posted By'))
+                    ->placeholder('-'),
+
+                Tables\Columns\TextColumn::make('cenceledBy.name')
+                    ->label(__('Canceled By'))
+                    ->placeholder('-')
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                TrashedFilter::make(),
                 Tables\Filters\Filter::make('branch')
                     ->label('Branch')
+                    ->visible(fn () => blank(session('current_branch_id')))
                     ->form([
                         Select::make('branch_id')
                             ->label('Branch')
-                            ->options(Branch::all()->pluck('name', 'id')->toArray()),
-                    ]),
+                            ->options(fn () => Branch::pluck('name', 'id')->toArray()),
+                    ])
+                    ->query(fn (Builder $query, array $data): Builder => $query->when(
+                        $data['branch_id'] ?? null,
+                        fn (Builder $q, $branchId) => $q->where('branch_id', $branchId)
+                    )),
             ])
             ->recordActions([
+                // Aksi utama langsung terlihat di baris tabel tanpa harus membuka menu titik tiga.
+                Action::make('continue_counting')
+                    ->label(__('Continue Counting'))
+                    ->icon('heroicon-o-pencil-square')
+                    ->color('warning')
+                    ->visible(fn (StockOpname $record): bool => $record->type === 'regular'
+                        && $record->status === 'in_progress'
+                        && (bool) tenant()?->hasFeatureCode(TenantFeature::STOCK_OPNAME)
+                    )
+                    ->url(fn (): string => StockOpnameResource::getUrl('audit')),
+
+                Action::make('review_and_post')
+                    ->label(__('Review & Post'))
+                    ->icon('heroicon-o-clipboard-document-check')
+                    ->color('success')
+                    ->visible(function (StockOpname $record): bool {
+                        if ($record->type === 'regular' && ! tenant()?->hasFeatureCode(TenantFeature::STOCK_OPNAME)) {
+                            return false;
+                        }
+
+                        return $record->status === 'draft' && StockOpnameResource::canView($record);
+                    })
+                    ->url(fn (StockOpname $record): string => StockOpnameResource::getUrl('view', ['record' => $record])),
+
+                Action::make('view_detail')
+                    ->label(__('View'))
+                    ->icon('heroicon-o-eye')
+                    ->color('gray')
+                    ->visible(function (StockOpname $record): bool {
+                        if ($record->type === 'regular' && ! tenant()?->hasFeatureCode(TenantFeature::STOCK_OPNAME)) {
+                            return false;
+                        }
+
+                        return in_array($record->status, ['posted', 'canceled'], true)
+                            && StockOpnameResource::canView($record);
+                    })
+                    ->url(fn (StockOpname $record): string => StockOpnameResource::getUrl('view', ['record' => $record])),
+
+                // Menu sekunder (Cancel) ditaruh di titik tiga agar baris tabel tetap rapi.
                 ActionGroup::make([
-                    RestoreAction::make(),
-                    ForceDeleteAction::make(),
-                    Action::make('post')
-                        ->icon('heroicon-s-arrow-up-on-square-stack')
-                        ->color('success')
-                        ->label(fn (StockOpname $record) => $record->type === 'initial'
-                                ? __('Post Initial')
-                                : __('Post Audit')
-                        )
-                        ->visible(function (StockOpname $record) {
-                            if ($record->type === 'regular' && ! tenant()->hasFeatureCode(TenantFeature::STOCK_OPNAME)) {
-                                return false;
-                            }
-
-                            return $record->status === 'draft';
-                        })
-                        ->requiresConfirmation()
-                        ->modalHeading(__('Confirm Posting Stock'))
-                        ->modalDescription(ModalDescriptions::stockAuditPost())
-                        ->action(fn (StockOpname $record) => ActionStatus::initialStockPost($record)
-                        ),
-
-                    Action::make('edit')
-                        ->icon('heroicon-s-pencil-square')
-                        ->label(__('Edit'))
-                        ->visible(fn ($record) => in_array($record->status, ['draft', 'in_progress']) && $record->type === 'regular' && tenant()->hasFeatureCode(TenantFeature::STOCK_OPNAME))
-                        ->requiresConfirmation()
-                        ->url(fn (StockOpname $record) => StockOpnameResource::getUrl('audit', [
-                            'token' => Crypt::encryptString(
-                                $record->id.'|edit'
-                            ),
-                        ])
-                        ),
-
                     Action::make('cancel')
                         ->icon('heroicon-s-x-mark')
                         ->label(__('Cancel'))
                         ->color('danger')
                         ->visible(function (StockOpname $record) {
-                            if ($record->type === 'regular' && ! tenant()->hasFeatureCode(TenantFeature::STOCK_OPNAME)) {
+                            if ($record->type === 'regular' && ! tenant()?->hasFeatureCode(TenantFeature::STOCK_OPNAME)) {
                                 return false;
                             }
 
-                            return in_array($record->status, ['draft', 'in_progress']);
+                            return in_array($record->status, ['draft', 'in_progress'], true);
                         })
                         ->requiresConfirmation()
-                        // ->modalHeading('Confirm Posting Stock')
+                        ->modalHeading(fn (StockOpname $record) => $record->type === 'initial'
+                            ? __('Cancel Initial Stock Draft?')
+                            : __('Cancel Stock Audit?')
+                        )
                         ->modalDescription(fn (StockOpname $record) => $record->type === 'initial'
-                                ? ModalDescriptions::initialStockCancel()
-                                : ModalDescriptions::stockAuditCancel()
+                            ? ModalDescriptions::initialStockCancel()
+                            : ModalDescriptions::stockAuditCancel()
                         )
                         ->action(fn (StockOpname $record) => $record->type === 'initial'
-                                ? ActionStatus::initialStockCancel($record)
-                                : ActionStatus::stockAuditCancel($record)
-                        )
-                        ->modalHeading(fn (StockOpname $record) => $record->type === 'initial'
-                                ? __('Initial Stock Detail')
-                                : __('Stock Audit Detail')
+                            ? ActionStatus::initialStockCancel($record)
+                            : ActionStatus::stockAuditCancel($record)
                         ),
-
-                    ViewAction::make()
-                        ->icon('heroicon-s-eye')
-                        ->label(__('View'))
-                        ->visible(function (StockOpname $record) {
-                            if ($record->type === 'regular' && ! tenant()->hasFeatureCode(TenantFeature::STOCK_OPNAME)) {
-                                return false;
-                            }
-
-                            return true;
-                        }),
                 ]),
             ])
-            ->toolbarActions([
-                // BulkActionGroup::make([
-                RestoreBulkAction::make(),
-                ForceDeleteBulkAction::make(),
-                //     DeleteBulkAction::make(),
-                // ]),
-            ]);
+            ->toolbarActions([]);
     }
 }

@@ -6,6 +6,7 @@ use App\Enums\TenantFeature;
 use App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\Concerns\HasAuditActions;
 use App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\Tables\AuditProductTable;
 use App\Filament\Tenant\Resources\StockOpnames\StockOpnameResource;
+use App\Models\Tenant\Product;
 use App\Models\Tenant\Stock;
 use App\Models\Tenant\StockOpname;
 use Filament\Notifications\Notification;
@@ -38,9 +39,50 @@ class AuditStockOpname extends Page implements HasTable
         return __('Audit Stock Opname');
     }
 
-    public function getSubNavigation(): array
+    /**
+     * Tampilkan progres sesi audit berjalan, peringatan bila ada draft menggantung,
+     * serta petunjuk B14 bahwa layar Audit khusus produk yang sudah tercatat di cabang ini.
+     */
+    public function getSubheading(): ?string
     {
-        return static::getResource()::getSubNavigation();
+        if (! $this->branchId) {
+            return __('Please select a branch first to start or continue a Stock Opname (Audit).');
+        }
+
+        $branchScopeHint = __('Only products already recorded in this branch are shown. For new or unrecorded physical items, use Purchase, Stock Transfer, or Stock Adjustment.');
+
+        if ($this->stockOpname?->status === 'in_progress') {
+            $totalProducts = Product::query()
+                ->where('type', 'product')
+                ->whereHas('stocks', fn ($q) => $q->where('branch_id', $this->branchId))
+                ->count();
+
+            $countedProducts = $this->stockOpname->items()
+                ->distinct('product_id')
+                ->count('product_id');
+
+            return __('Active session :ref — :counted of :total products counted (uncounted products will remain unchanged when posted). :hint', [
+                'ref' => $this->stockOpname->reference,
+                'counted' => $countedProducts,
+                'total' => $totalProducts,
+                'hint' => $branchScopeHint,
+            ]);
+        }
+
+        $pendingDraft = StockOpname::query()
+            ->where('branch_id', $this->branchId)
+            ->where('type', 'regular')
+            ->where('status', 'draft')
+            ->latest('id')
+            ->first();
+
+        if ($pendingDraft) {
+            return __('Draft audit :ref is still pending review/posting in this branch. Post, edit, or cancel it from the Stock Opname List before starting a new audit.', [
+                'ref' => $pendingDraft->reference,
+            ]);
+        }
+
+        return $branchScopeHint;
     }
 
     protected string $view =
@@ -86,11 +128,30 @@ class AuditStockOpname extends Page implements HasTable
             try {
                 [$id, $action] = explode('|', Crypt::decryptString($this->token));
 
-                $this->stockOpname = StockOpname::find($id);
+                $candidate = StockOpname::find($id);
+
+                // Validasi token edit: hanya izinkan opname regular berstatus draft/in_progress
+                // agar record posted, canceled, atau initial tidak bisa dibuka kembali lewat URL token.
+                if (
+                    ! $candidate
+                    || $candidate->type !== 'regular'
+                    || ! in_array($candidate->status, ['draft', 'in_progress'], true)
+                ) {
+                    Notification::make()
+                        ->title(__('This Stock Audit can no longer be edited.'))
+                        ->warning()
+                        ->send();
+
+                    redirect(StockOpnameResource::getUrl('index', ['tab' => 'audit']));
+
+                    return;
+                }
+
+                $this->stockOpname = $candidate;
 
                 session(['current_branch_id' => $this->stockOpname->branch_id]);
                 $this->branchId = $this->stockOpname->branch_id;
-                if ($action == 'edit') {
+                if ($action == 'edit' && $this->stockOpname->status === 'draft') {
                     $this->stockOpname->update([
                         'status' => 'in_progress',
                     ]);
@@ -107,38 +168,15 @@ class AuditStockOpname extends Page implements HasTable
             }
         }
 
-        // deteksi apakah ada stock opname sedang berjalan
-        $stockOpname = StockOpname::query()
-            ->where('status', 'in_progress')
-            ->where('branch_id', $this->branchId)
-            ->exists();
-
-        if ($stockOpname) {
+        // Deteksi hanya sesi audit regular yang sedang berjalan (in_progress).
+        // Tidak memuat opname posted/canceled hari ini agar cabang bebas memulai audit baru kapan saja.
+        if (! $this->stockOpname) {
             $this->stockOpname = StockOpname::query()
+                ->where('type', 'regular')
                 ->where('status', 'in_progress')
                 ->where('branch_id', $this->branchId)
+                ->latest('id')
                 ->first();
-        }
-
-        // deteksi apakah ada stock opname hari ini
-        if (! $this->stockOpname) {
-
-            if (! session()->has('current_branch_id')) {
-                Notification::make()
-                    ->title(__('Please select a branch first'))
-                    ->warning()
-                    ->send();
-
-                return;
-            }
-
-            $this->stockOpname = StockOpname::query()
-                ->where('branch_id', $this->branchId)
-                ->where('type', 'regular')
-                ->whereDate('date', today())
-                ->latest()
-                ->first();
-            // dd($this->id);
         }
 
         // ⛔ FINAL GUARD

@@ -2,7 +2,10 @@
 
 namespace App\Filament\Tenant\Resources\Stocks\Tables;
 
+use App\Enums\TenantFeature;
+use App\Filament\Tenant\Resources\StockOpnames\StockOpnameResource;
 use App\Filament\Tenant\Resources\Stocks\Actions\AdjustStockAction;
+use App\Models\Tenant\StockOpname;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\TextEntry;
@@ -27,9 +30,6 @@ class StocksTable
                         fn ($q, $branchId) => $q->where('branch_id', $branchId)
                     )
             )
-            ->headerActions([
-                AdjustStockAction::makeHeaderAction(),
-            ])
             ->contentGrid([
                 'md' => 3,
                 'xl' => 4,
@@ -47,21 +47,17 @@ class StocksTable
                         ->visible(fn ($record) => $record?->branch_id != session('current_branch_id')),
                     TextColumn::make('product.name')
                         ->searchable()
-                        ->state(fn ($record) =>
-                                // dd($record)
-                                $record->product->brand->name.' '.
-                                $record->product->name.' '.
-                                $record->productVariant->name
-                        ),
+                        ->state(fn ($record) => implode(' ', array_filter([
+                            $record->product?->brand?->name,
+                            $record->product?->name,
+                            $record->productVariant?->name,
+                        ]))),
                     // TextColumn::make('productVariant.name'),
                     TextColumn::make('stock')
-                        ->state(fn ($record) =>
-                            // dd($record)
-                            __('Stock: :stock :unit', [
-                                'stock' => $record->stock,
-                                'unit' => $record->product->unit->name,
-                            ])
-                        ),
+                        ->state(fn ($record) => trim(__('Stock: :stock :unit', [
+                            'stock' => $record->stock,
+                            'unit' => $record->product?->unit?->name ?? '',
+                        ]))),
                 ]),
             ])
             ->filters([
@@ -73,23 +69,41 @@ class StocksTable
                 ViewAction::make('viewSerials')
                     ->label(__('View Serials'))
                     ->mountUsing(function ($record) {
-                        if ($record->product->has_sn && $record->productVariant->productSerial->isEmpty()) {
-                            Notification::make()
+                        // Cek ketersediaan serial khusus untuk cabang record ini (bukan lintas semua cabang).
+                        $isBranchSerialEmpty = ! $record->productVariant
+                            ?->productSerial()
+                            ->where('branch_id', $record->branch_id)
+                            ->exists();
+
+                        if ($record->product->has_sn && $isBranchSerialEmpty) {
+                            // Tampilkan tombol shortcut Audit hanya jika fitur STOCK_OPNAME aktif agar tidak 403.
+                            $hasOpname = (bool) tenant()?->hasFeatureCode(TenantFeature::STOCK_OPNAME);
+
+                            $notification = Notification::make()
                                 ->title(__('Serials Empty'))
-                                ->body(__('No serial numbers found. Please enter serial numbers first in Stock Opname (Audit).'))
-                                ->danger()
-                                ->actions([
+                                ->body($hasOpname
+                                    ? __('No serial numbers found for this branch. Please enter serial numbers in Stock Opname (Audit) or via Adjust Stock.')
+                                    : __('No serial numbers found for this branch. Please add serial numbers via Adjust Stock.')
+                                )
+                                ->danger();
+
+                            if ($hasOpname) {
+                                $notification->actions([
                                     Action::make('audit')
                                         ->label(__('Audit'))
                                         ->url(route('filament.tenant.resources.stock-opnames.audit'))
                                         ->button(),
-                                ])
-                                ->send();
+                                ]);
+                            }
+
+                            $notification->send();
                         }
                     })
 
-                    // ->modalHeading('Product Serial Numbers')
-                    ->modalHeading(fn ($record) => $record->productVariant->productSerial->isEmpty()
+                    ->modalHeading(fn ($record) => ! $record->productVariant
+                        ?->productSerial()
+                        ->where('branch_id', $record->branch_id)
+                        ->exists()
                             ? __('⚠️ Product Serial Numbers (Empty)')
                             : __('Product Serial Numbers')
                     )
@@ -105,12 +119,11 @@ class StocksTable
                                 ->label('Product Code'),
                             TextEntry::make('product.name')
                                 ->label('Product')
-                                ->state(fn ($record) =>
-                                    // dd($record)
-                                    $record->product->brand->name.' '.
-                                    $record->product->name.' '.
-                                    $record->productVariant->name
-                                ),
+                                ->state(fn ($record) => implode(' ', array_filter([
+                                    $record->product?->brand?->name,
+                                    $record->product?->name,
+                                    $record->productVariant?->name,
+                                ]))),
                             TextEntry::make('branch.name')
                                 ->label('Branch'),
                             // TextEntry::make('product.has_sn')
@@ -150,6 +163,73 @@ class StocksTable
                     //         //     ->label('Serial Numbers'),
                     //     ]),
                     ]),
+            ])
+            ->emptyStateHeading(function (): string {
+                $branchId = session('current_branch_id');
+                $activeDraft = StockOpname::query()
+                    ->when($branchId, fn ($q, $id) => $q->where('branch_id', $id))
+                    ->where('type', 'initial')
+                    ->where('status', 'draft')
+                    ->first();
+
+                if ($activeDraft) {
+                    return __('Initial Stock Draft Awaiting Posting');
+                }
+
+                return __('No Stock Recorded Yet');
+            })
+            ->emptyStateDescription(function (): string {
+                $branchId = session('current_branch_id');
+                $activeDraft = StockOpname::query()
+                    ->when($branchId, fn ($q, $id) => $q->where('branch_id', $id))
+                    ->where('type', 'initial')
+                    ->where('status', 'draft')
+                    ->first();
+
+                if ($activeDraft) {
+                    return __('Review and post draft :ref to activate opening stock for this branch.', [
+                        'ref' => $activeDraft->reference,
+                    ]);
+                }
+
+                return __('Start by setting up Initial Stock manually or importing from CSV/XLSX.');
+            })
+            ->emptyStateActions([
+                // Empty-state CTA selaras dengan izin/policy agar tidak menampilkan tombol 403.
+                Action::make('empty_review_draft')
+                    ->label(__('Review & Post Draft'))
+                    ->icon('heroicon-o-clipboard-document-check')
+                    ->color('warning')
+                    ->visible(function (): bool {
+                        $branchId = session('current_branch_id');
+                        $draft = StockOpname::query()
+                            ->when($branchId, fn ($q, $id) => $q->where('branch_id', $id))
+                            ->where('type', 'initial')
+                            ->where('status', 'draft')
+                            ->latest('id')
+                            ->first();
+
+                        return $draft !== null && StockOpnameResource::canView($draft);
+                    })
+                    ->url(function (): string {
+                        $branchId = session('current_branch_id');
+                        $draft = StockOpname::query()
+                            ->when($branchId, fn ($q, $id) => $q->where('branch_id', $id))
+                            ->where('type', 'initial')
+                            ->where('status', 'draft')
+                            ->latest('id')
+                            ->first();
+
+                        return $draft
+                            ? StockOpnameResource::getUrl('view', ['record' => $draft])
+                            : StockOpnameResource::getUrl('index', ['tab' => 'initial']);
+                    }),
+                Action::make('empty_setup_initial')
+                    ->label(__('Setup Initial Stock'))
+                    ->icon('heroicon-o-plus-circle')
+                    ->color('primary')
+                    ->visible(fn (): bool => StockOpnameResource::canCreate())
+                    ->url(fn (): string => StockOpnameResource::getUrl('create')),
             ])
             ->toolbarActions([
                 // BulkActionGroup::make([

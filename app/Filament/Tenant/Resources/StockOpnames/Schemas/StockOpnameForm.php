@@ -44,7 +44,7 @@ class StockOpnameForm
                             ->label('Date')
                             ->default(now())
                             ->required(),
-                        Forms\Components\Textarea::make('note')
+                        Forms\Components\Textarea::make('notes')
                             ->label('Notes')
                             ->columnSpan(3),
                     ]),

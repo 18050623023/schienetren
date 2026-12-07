@@ -18,7 +18,8 @@ class StockOpnameItem extends Model
         'difference',
         'serials_found',
         'serials_missing',
-        'status'
+        'note',
+        'status',
     ];
     protected $casts = [
         'serials_found' => 'array',

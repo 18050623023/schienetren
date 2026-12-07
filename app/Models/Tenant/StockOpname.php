@@ -24,8 +24,10 @@ class StockOpname extends Model
         'status',
         'created_by',
         'confirmed_by',
+        'cenceled_by',
         'posted_by',
         'confirmed_at',
+        'cenceled_at',
         'posted_at',
 
     ];
