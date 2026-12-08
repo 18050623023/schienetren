@@ -3,6 +3,7 @@
 namespace App\Filament\Tenant\Resources\StockOpnames\Pages;
 
 use App\Enums\TenantFeature;
+use App\Filament\Tenant\Imports\InitialStockImporter;
 use App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\Actions\ActionStatus;
 use App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\Support\ModalDescriptions;
 use App\Filament\Tenant\Resources\StockOpnames\StockOpnameResource;
@@ -138,6 +139,10 @@ class ViewInitialStock extends ViewRecord
                         ->success()
                         ->send();
                 }),
+
+            // Izinkan unggah batch lanjutan atau perbaikan file gagal langsung ke draft cabang yang sedang direview.
+            InitialStockImporter::makeAction(lockedBranchId: (int) $record->branch_id)
+                ->visible(fn (): bool => $isInitial && $record->status === 'draft' && StockOpnameResource::canEdit($record)),
 
             Action::make('continue_audit')
                 ->label(fn (): string => $record->status === 'in_progress' ? __('Continue Counting') : __('Edit / Continue Audit'))

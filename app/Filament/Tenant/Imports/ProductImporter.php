@@ -7,11 +7,8 @@ use App\Models\Tenant\Category;
 use App\Models\Tenant\Product;
 use App\Models\Tenant\ProductVariant;
 use App\Models\Tenant\Unit;
-use Filament\Actions\Imports\Downloaders\Contracts\Downloader;
 use Filament\Actions\Imports\Exceptions\RowImportFailedException;
 use Filament\Actions\Imports\ImportColumn;
-use Filament\Actions\Imports\Importer;
-use Filament\Actions\Imports\Models\Import;
 use Filament\Forms\Components\Checkbox;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -20,11 +17,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
-class ProductImporter extends Importer
+class ProductImporter extends TenantImporter
 {
     protected static ?string $model = Product::class;
-
-    protected static bool $shouldPreventFormulaInjection = true;
 
     public static function getColumns(): array
     {
@@ -58,18 +53,9 @@ class ProductImporter extends Importer
 
     public function __invoke(array $data): void
     {
-        if (! tenant() || (string) tenant()->getTenantKey() !== ($this->options['tenant_key'] ?? null)) {
-            throw new RowImportFailedException(__('Import tenant does not match.'));
-        }
+        $this->assertTenantMatches();
 
-        $row = [];
-        foreach ($this->getCachedColumns() as $column) {
-            $name = $column->getName();
-            $header = $this->columnMap[$name] ?? null;
-            if (filled($header)) {
-                $row[$name] = $column->castState($data[$header] ?? null);
-            }
-        }
+        $row = $this->castMappedRow($data);
         if (isset($row['has_sn'])) {
             $row['has_sn'] = strtolower($row['has_sn']);
         }
@@ -200,43 +186,5 @@ class ProductImporter extends Importer
     {
         // Serialize catalog imports per tenant so concurrent uploads share the same quota check.
         return [(new WithoutOverlapping('product-import:'.$this->options['tenant_key']))->releaseAfter(5)->expireAfter(600)];
-    }
-
-    public static function getFailedRowsDownloader(): Downloader
-    {
-        return app(TenantFailedRowsDownloader::class);
-    }
-
-    public static function getCompletedNotificationBody(Import $import): string
-    {
-        $failed = $import->getFailedRowsCount();
-        $summary = __(':successful rows imported, :failed rows failed.', [
-            'successful' => $import->successful_rows,
-            'failed' => $failed,
-        ]);
-
-        if ($failed === 0) {
-            return $summary;
-        }
-
-        $reasons = $import->failedRows()
-            ->selectRaw('validation_error, COUNT(*) as total')
-            ->groupBy('validation_error')
-            ->orderByDesc('total')
-            ->get();
-
-        if ($reasons->isEmpty()) {
-            return $summary;
-        }
-
-        $top = $reasons->take(3)
-            ->map(fn ($row): string => ($row->validation_error ?: __('Unknown error'))." ({$row->total}x)")
-            ->implode('; ');
-        $more = $reasons->count() - 3;
-        if ($more > 0) {
-            $top .= ' '.__('(+:count more in failed CSV)', ['count' => $more]);
-        }
-
-        return $summary.' '.__('Reasons: :reasons', ['reasons' => $top]);
     }
 }

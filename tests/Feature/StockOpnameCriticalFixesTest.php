@@ -733,6 +733,7 @@ class StockOpnameCriticalFixesTest extends TestCase
             $stocksPageState1->cacheInteractsWithHeaderActions();
             $state1Names = collect($stocksPageState1->getCachedHeaderActions())->filter(fn ($a) => $a->isVisible())->map->getName()->values()->all();
             $this->assertContains('setup_initial_stock', $state1Names);
+            $this->assertContains('importInitialStock', $state1Names);
             $this->assertNotContains('adjust_stock_header', $state1Names);
 
             // State 3 (branch has posted initial stock) -> Adjust + Initial Stock History visible, Setup & Import hidden

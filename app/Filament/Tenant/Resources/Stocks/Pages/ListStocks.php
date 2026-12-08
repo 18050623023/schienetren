@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\Stocks\Pages;
 
+use App\Filament\Tenant\Imports\InitialStockImporter;
 use App\Filament\Tenant\Resources\StockOpnames\StockOpnameResource;
 use App\Filament\Tenant\Resources\Stocks\Actions\AdjustStockAction;
 use App\Filament\Tenant\Resources\Stocks\StockResource;
@@ -63,6 +64,7 @@ class ListStocks extends ListRecords
                         ->color('primary')
                         ->visible(fn (): bool => StockOpnameResource::canCreate())
                         ->url(StockOpnameResource::getUrl('create')),
+                    InitialStockImporter::makeAction(),
                 ];
             }
 
@@ -129,6 +131,8 @@ class ListStocks extends ListRecords
                 ->outlined($isSecondary)
                 ->visible(fn (): bool => StockOpnameResource::canCreate())
                 ->url(StockOpnameResource::getUrl('create'));
+
+            $actions[] = InitialStockImporter::makeAction();
         }
 
         if (($hasAnyActiveStock || $hasAnyPostedInitial) && $canAdjustStock) {

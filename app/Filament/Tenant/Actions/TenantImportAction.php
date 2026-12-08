@@ -7,6 +7,7 @@ use DateTimeInterface;
 use Filament\Actions\Action;
 use Filament\Actions\ImportAction;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Select;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
 use League\Csv\Bom;
@@ -23,17 +24,49 @@ class TenantImportAction extends ImportAction
 {
     protected bool $readingConvertedXlsx = false;
 
+    protected int|Closure|null $lockedBranchId = null;
+
+    public function lockedBranchId(int|Closure|null $branchId): static
+    {
+        $this->lockedBranchId = $branchId;
+
+        return $this;
+    }
+
+    /**
+     * Ambil ID cabang yang dikunci secara eksplisit (mis. dari halaman Review Draft)
+     * atau fallback ke cabang aktif pada session BranchSwitcher.
+     */
+    public function getLockedBranchId(): ?int
+    {
+        $explicit = $this->evaluate($this->lockedBranchId);
+        if (filled($explicit)) {
+            return (int) $explicit;
+        }
+
+        return session('current_branch_id') ? (int) session('current_branch_id') : null;
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
 
         $this->authGuard('tenant');
-        $this->options(fn (): array => ['tenant_key' => (string) tenant()->getTenantKey()]);
+        $this->options(fn (): array => [
+            'tenant_key' => (string) tenant()->getTenantKey(),
+            'locked_branch_id' => $this->getLockedBranchId(),
+        ]);
         $this->maxRows(10000);
 
         $parentSchema = $this->schema;
         $this->schema(function (ImportAction $action) use ($parentSchema): array {
             $components = $action->evaluate($parentSchema);
+            if (! is_array($components)) {
+                throw new \RuntimeException('Expected parent import action schema to resolve to an array.');
+            }
+
+            $lockedBranchId = $action instanceof self ? $action->getLockedBranchId() : null;
+
             foreach ($components as $component) {
                 if ($component instanceof FileUpload && $component->getName() === 'file') {
                     $component
@@ -42,6 +75,14 @@ class TenantImportAction extends ImportAction
                             ...($component->getAcceptedFileTypes() ?? []),
                             'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                         ]);
+                }
+
+                // Kunci dropdown cabang di modal bila cabang sudah ditentukan oleh halaman/session aktif.
+                if ($component instanceof Select && $component->getName() === 'branch_id' && filled($lockedBranchId)) {
+                    $component
+                        ->default($lockedBranchId)
+                        ->disabled(true)
+                        ->helperText(__('Locked to the currently active branch. The branch_code column in the file is optional.'));
                 }
             }
 
@@ -52,17 +93,17 @@ class TenantImportAction extends ImportAction
             Action::make('downloadExampleXlsx')
                 ->label(__('Download example XLSX'))
                 ->link()
-                ->action(fn (): StreamedResponse => $this->streamExampleXlsx()),
+                ->action(fn(): StreamedResponse => $this->streamExampleXlsx()),
             Action::make('downloadExample')
                 ->label(__('Download example CSV'))
                 ->link()
-                ->action(fn (): StreamedResponse => $this->streamExampleCsv()),
+                ->action(fn(): StreamedResponse => $this->streamExampleCsv()),
         ]);
 
-        $this->modalDescription(fn (ImportAction $action): Htmlable => new HtmlString(
+        $this->modalDescription(fn(ImportAction $action): Htmlable => new HtmlString(
             $action->getModalAction('downloadExampleXlsx')->toHtml()
-            .' &middot; '
-            .$action->getModalAction('downloadExample')->toHtml()
+                . ' &middot; '
+                . $action->getModalAction('downloadExample')->toHtml()
         ));
     }
 
@@ -71,7 +112,7 @@ class TenantImportAction extends ImportAction
         $fileRules = [
             'extensions:csv,xlsx',
             'max:5120',
-            fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
+            fn(): Closure => function (string $attribute, mixed $value, Closure $fail): void {
                 if (! $value instanceof TemporaryUploadedFile || $value->getSize() > 5120 * 1024) {
                     return;
                 }
@@ -103,7 +144,7 @@ class TenantImportAction extends ImportAction
                     $fail(__('The spreadsheet needs at least one data row.'));
                 }
             },
-            fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
+            fn(): Closure => function (string $attribute, mixed $value, Closure $fail): void {
                 if (! $value instanceof TemporaryUploadedFile) {
                     return;
                 }
@@ -345,13 +386,13 @@ class TenantImportAction extends ImportAction
     protected function buildExampleTable(): array
     {
         $columns = $this->getImporter()::getColumns();
-        $headers = array_values(array_map(fn ($column): string => $column->getExampleHeader(), $columns));
-        $examples = array_map(fn ($column): array => $column->getExamples(), $columns);
+        $headers = array_values(array_map(fn($column): string => $column->getExampleHeader(), $columns));
+        $examples = array_map(fn($column): array => $column->getExamples(), $columns);
         $rowCount = $examples !== [] ? max(array_map('count', $examples)) : 0;
 
         $rows = [];
         for ($i = 0; $i < $rowCount; $i++) {
-            $rows[] = array_values(array_map(fn (array $values): string => (string) ($values[$i] ?? ''), $examples));
+            $rows[] = array_values(array_map(fn(array $values): string => (string) ($values[$i] ?? ''), $examples));
         }
 
         return [$headers, $rows];
@@ -369,7 +410,7 @@ class TenantImportAction extends ImportAction
         $csv->insertOne($headers);
         $csv->insertAll($rows);
 
-        return response()->streamDownload(fn () => print ($csv->toString()), $this->exampleFileBaseName().'.csv', [
+        return response()->streamDownload(fn() => print($csv->toString()), $this->exampleFileBaseName() . '.csv', [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
     }
@@ -394,7 +435,7 @@ class TenantImportAction extends ImportAction
                     @unlink($tempPath);
                 }
             }
-        }, $this->exampleFileBaseName().'.xlsx', [
+        }, $this->exampleFileBaseName() . '.xlsx', [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ]);
     }

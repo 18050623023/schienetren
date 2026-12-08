@@ -29,7 +29,7 @@ class BranchForm
 
                         TextInput::make('code')
                             ->label('Branch Code')
-                            ->unique('branches', 'code')
+                            ->unique('branches', 'code', ignoreRecord: true)
                             ->required(),
 
                         TextInput::make('phone')

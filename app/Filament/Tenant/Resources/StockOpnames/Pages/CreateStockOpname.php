@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\StockOpnames\Pages;
 
+use App\Filament\Tenant\Imports\InitialStockImporter;
 use App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\Support\AuditStockOpnameHelper;
 use App\Filament\Tenant\Resources\StockOpnames\StockOpnameResource;
 use App\Filament\Tenant\Resources\Stocks\StockResource;
@@ -33,6 +34,13 @@ class CreateStockOpname extends CreateRecord
     public function getSubheading(): ?string
     {
         return __('Data is saved as a Draft first — branch stock balance will not change until you review and click Post Initial Stock.');
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            InitialStockImporter::makeAction(),
+        ];
     }
 
     public function mount(): void

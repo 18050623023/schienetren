@@ -59,14 +59,25 @@ class ProductCatalogLifecycleTest extends TestCase
     public function test_unique_constraints_reject_duplicate_product_code_and_variant_sku_including_soft_deleted(): void
     {
         foreach ([
+            '2025_12_03_015708_create_branches_table',
             '2025_12_10_043540_create_units_table',
             '2025_12_10_080126_create_brands_table',
             '2025_12_10_091521_create_products_table',
             '2025_12_10_125944_create_product_variants_table',
-            '2026_12_05_000000_add_unique_code_to_products_table',
         ] as $migration) {
             (require database_path("migrations/tenant/{$migration}.php"))->up();
         }
+
+        DB::table('branches')->insert([
+            'name' => 'Main', 'code' => 'MAIN', 'phone' => '0812', 'address' => 'HQ', 'deleted_at' => now(),
+        ]);
+        $branchRejected = false;
+        try {
+            DB::table('branches')->insert(['name' => 'Dup', 'code' => 'MAIN', 'phone' => '0813', 'address' => 'HQ2']);
+        } catch (QueryException) {
+            $branchRejected = true;
+        }
+        $this->assertTrue($branchRejected, 'Expected branches.code unique index to reject soft-deleted duplicate.');
 
         $productId = DB::table('products')->insertGetId([
             'code' => 'PRD-001', 'name' => 'Cable', 'type' => 'product', 'deleted_at' => now(),
@@ -122,23 +133,23 @@ class ProductCatalogLifecycleTest extends TestCase
                 (require database_path("migrations/tenant/{$migration}.php"))->up();
             }
             DB::table('products')->insert([
-                ['code' => 'DUP-1', 'name' => 'Active', 'type' => 'product', 'deleted_at' => null],
-                ['code' => 'DUP-1', 'name' => 'Trashed', 'type' => 'product', 'deleted_at' => now()],
+                ['code' => 'DUP-1', 'name' => 'Shared Name', 'type' => 'product', 'deleted_at' => null],
+                ['code' => 'DUP-2', 'name' => 'Shared Name', 'type' => 'product', 'deleted_at' => now()],
             ]);
             tenancy()->end();
 
-            $this->assertSame(1, Artisan::call('tenants:audit-duplicates', ['table' => 'products', 'columns' => ['code']]));
+            $this->assertSame(1, Artisan::call('tenants:audit-duplicates', ['table' => 'products', 'columns' => ['name']]));
             $output = Artisan::output();
-            $this->assertStringContainsString('DUP-1', $output);
+            $this->assertStringContainsString('Shared Name', $output);
             $this->assertStringContainsString('1 active, 1 soft-deleted', $output);
 
             $this->assertSame(1, Artisan::call('tenants:audit-duplicates', ['table' => 'nonexistent_table', 'columns' => ['code']]));
 
             tenancy()->initialize('audit-a');
-            DB::table('products')->whereNotNull('deleted_at')->update(['code' => 'DUP-1-OLD']);
+            DB::table('products')->whereNotNull('deleted_at')->update(['name' => 'Shared Name Old']);
             tenancy()->end();
 
-            $this->assertSame(0, Artisan::call('tenants:audit-duplicates', ['table' => 'products', 'columns' => ['code']]));
+            $this->assertSame(0, Artisan::call('tenants:audit-duplicates', ['table' => 'products', 'columns' => ['name']]));
         } finally {
             tenancy()->end();
             @unlink($file);

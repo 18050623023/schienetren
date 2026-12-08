@@ -57,7 +57,7 @@ class ProductImportTest extends TestCase
                     '2025_12_10_043540_create_units_table', '2025_12_10_080126_create_brands_table',
                     '2025_12_10_091521_create_products_table', '2025_12_10_095632_create_categories_table',
                     '2025_12_10_125944_create_product_variants_table', '2026_09_03_122153_create_tenant_feature_limits_table',
-                    '2026_09_03_122159_create_tenant_feature_toggles_table', '2026_12_05_000000_add_unique_code_to_products_table',
+                    '2026_09_03_122159_create_tenant_feature_toggles_table',
                     '2026_12_05_000001_create_imports_table', '2026_12_05_000002_create_failed_import_rows_table',
                     '2026_12_05_000003_create_notifications_table',
                 ] as $migration) {
@@ -211,7 +211,7 @@ class ProductImportTest extends TestCase
                 '2025_12_10_043540_create_units_table', '2025_12_10_080126_create_brands_table',
                 '2025_12_10_091521_create_products_table', '2025_12_10_095632_create_categories_table',
                 '2025_12_10_125944_create_product_variants_table', '2026_09_03_122153_create_tenant_feature_limits_table',
-                '2026_09_03_122159_create_tenant_feature_toggles_table', '2026_12_05_000000_add_unique_code_to_products_table',
+                '2026_09_03_122159_create_tenant_feature_toggles_table',
                 '2026_12_05_000001_create_imports_table', '2026_12_05_000002_create_failed_import_rows_table',
             ] as $migration) {
                 (require database_path("migrations/tenant/{$migration}.php"))->up();
@@ -323,7 +323,7 @@ class ProductImportTest extends TestCase
                     '2025_12_10_043540_create_units_table', '2025_12_10_080126_create_brands_table',
                     '2025_12_10_091521_create_products_table', '2025_12_10_095632_create_categories_table',
                     '2025_12_10_125944_create_product_variants_table', '2026_09_03_122153_create_tenant_feature_limits_table',
-                    '2026_09_03_122159_create_tenant_feature_toggles_table', '2026_12_05_000000_add_unique_code_to_products_table',
+                    '2026_09_03_122159_create_tenant_feature_toggles_table',
                     '2026_12_05_000001_create_imports_table', '2026_12_05_000002_create_failed_import_rows_table',
                     '2026_12_05_000003_create_notifications_table',
                 ] as $migration) {
