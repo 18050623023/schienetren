@@ -47,7 +47,7 @@ class ActionStatus
         // agar transaksi DB di-rollback bersih dan user menerima notifikasi error tanpa crash Livewire.
         try {
             DB::transaction(function () use ($opname) {
-                $opname->loadMissing('items.product', 'items.serials');
+                $opname->loadMissing('items.product', 'items.productVariant', 'items.serials');
 
                 foreach ($opname->items as $item) {
                     match ($opname->type) {
@@ -115,6 +115,31 @@ class ActionStatus
 
     protected static function postInitialItem(StockOpname $opname, $item): void
     {
+        // Guard akhir: pastikan produk ber-SN memiliki jumlah serial valid == actual_qty sebelum menyentuh saldo stocks.
+        if ($item->product?->has_sn) {
+            $serialNumbers = $item->serials
+                ? $item->serials
+                    ->pluck('serial_number')
+                    ->map(fn ($sn): string => trim((string) $sn))
+                    ->filter(fn (string $sn): bool => $sn !== '')
+                    ->values()
+                : collect();
+
+            if ($serialNumbers->count() !== (int) $item->actual_qty) {
+                $sku = $item->productVariant?->sku ?: ($item->product?->name ?? '#'.$item->product_id);
+
+                throw new RuntimeException(__('Serialized product ":product" requires :qty serial number(s), but only :entered found in draft.', [
+                    'product' => $sku,
+                    'qty' => (int) $item->actual_qty,
+                    'entered' => $serialNumbers->count(),
+                ]));
+            }
+
+            if ($serialNumbers->unique()->count() !== $serialNumbers->count()) {
+                throw new RuntimeException(__('Duplicate serial numbers were found in draft. Each serial number must be unique.'));
+            }
+        }
+
         $stock = Stock::firstOrCreate(
             [
                 'product_id' => $item->product_id,
@@ -137,11 +162,50 @@ class ActionStatus
         $serialIds = [];
         if ($item->serials) {
             foreach ($item->serials as $serial) {
+                $sn = trim((string) $serial->serial_number);
+                if ($sn === '') {
+                    continue;
+                }
+
+                // Validasi dua lapis keunikan SN lintas produk/varian & cabang (selaras dengan POS & postAuditItem)
+                // agar perubahan status SN setelah draft dibuat tetap tertangkap saat klik Post Initial Stock.
+                $existingGlobal = ProductSerial::with('branch')
+                    ->where('serial_number', $sn)
+                    ->first();
+
+                if ($existingGlobal) {
+                    if ((int) $existingGlobal->product_variant_id !== (int) $item->product_variant_id) {
+                        throw new RuntimeException(__('Serial number ":sn" is already registered to another product variant.', [
+                            'sn' => $sn,
+                        ]));
+                    }
+
+                    if ((int) $existingGlobal->branch_id !== (int) $item->branch_id && $existingGlobal->status === 'available') {
+                        throw new RuntimeException(__("Serial number ':sn' is currently available in branch ':branch'. Please use Stock Transfer instead.", [
+                            'sn' => $sn,
+                            'branch' => $existingGlobal->branch?->name ?? '#'.$existingGlobal->branch_id,
+                        ]), StockAdjustmentService::ERR_SERIAL_OTHER_BRANCH);
+                    }
+
+                    if ($existingGlobal->status === 'sold') {
+                        throw new RuntimeException(__("Serial number ':sn' is already marked as sold and cannot be reactivated via Stock Opname. Please process POS cancellations/returns through Sales History (Void).", [
+                            'sn' => $sn,
+                        ]), StockAdjustmentService::ERR_SERIAL_SOLD);
+                    }
+
+                    if (in_array($existingGlobal->status, ['transfered', 'used', 'lost_in_transit'], true)) {
+                        throw new RuntimeException(__('Serial number ":sn" has historical status ":status" and cannot be reactivated via Initial Stock.', [
+                            'sn' => $sn,
+                            'status' => $existingGlobal->status,
+                        ]));
+                    }
+                }
+
                 $productSerial = ProductSerial::updateOrCreate(
                     [
                         'branch_id' => $item->branch_id,
                         'product_variant_id' => $item->product_variant_id,
-                        'serial_number' => $serial->serial_number,
+                        'serial_number' => $sn,
                     ],
                     [
                         'status' => 'available',

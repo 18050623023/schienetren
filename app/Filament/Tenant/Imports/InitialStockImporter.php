@@ -20,8 +20,8 @@ class InitialStockImporter extends TenantImporter
     {
         $action = TenantImportAction::make('importInitialStock')
             ->importer(static::class)
-            ->label(__('Import Initial Stock'))
-            ->modalHeading(__('Import Initial Stock'))
+            ->label(__('Import Initial Stock (Non-SN)'))
+            ->modalHeading(__('Import Initial Stock (Non-SN)'))
             ->authorize(fn (): bool => tenant() && auth('tenant')->user()?->canAny(['create:stock_opname', 'update:stock_opname']));
 
         if ($lockedBranchId !== null) {

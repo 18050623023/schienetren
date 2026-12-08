@@ -29,6 +29,7 @@ use App\Models\Tenant\StockOpnameItemSerial;
 use App\Models\Tenant\User;
 use App\Services\Stock\StockAdjustmentService;
 use Exception;
+use Filament\Actions\ActionGroup;
 use Filament\Facades\Filament;
 use Filament\Support\Exceptions\Halt;
 use Illuminate\Support\Facades\Crypt;
@@ -695,9 +696,16 @@ class StockOpnameCriticalFixesTest extends TestCase
             $viewPage = new ViewInitialStock;
             $viewPage->record = $emptyDraft;
             $viewPage->cacheInteractsWithHeaderActions();
-            $viewHeaderNames = collect($viewPage->getCachedHeaderActions())->filter(fn ($a) => $a->isVisible())->map->getName()->values()->all();
+            $viewHeaderNames = collect($viewPage->getCachedHeaderActions())
+                ->filter(fn ($a) => $a->isVisible())
+                ->flatMap(fn ($a) => $a instanceof ActionGroup ? collect($a->getFlatActions())->filter(fn ($c) => $c->isVisible()) : [$a])
+                ->map->getName()
+                ->values()
+                ->all();
             $this->assertContains('post', $viewHeaderNames);
             $this->assertContains('edit_details', $viewHeaderNames);
+            $this->assertContains('importInitialStock', $viewHeaderNames);
+            $this->assertContains('importInitialSerials', $viewHeaderNames);
             $this->assertContains('cancel', $viewHeaderNames);
 
             // Verify StockOpnameItemsRelationManager listens to status updates and immediately switches to read-only on refresh
@@ -731,9 +739,15 @@ class StockOpnameCriticalFixesTest extends TestCase
             ActionStatus::initialStockCancel($emptyDraft);
             $stocksPageState1 = new ListStocks;
             $stocksPageState1->cacheInteractsWithHeaderActions();
-            $state1Names = collect($stocksPageState1->getCachedHeaderActions())->filter(fn ($a) => $a->isVisible())->map->getName()->values()->all();
+            $state1Names = collect($stocksPageState1->getCachedHeaderActions())
+                ->filter(fn ($a) => $a->isVisible())
+                ->flatMap(fn ($a) => $a instanceof ActionGroup ? collect($a->getFlatActions())->filter(fn ($c) => $c->isVisible()) : [$a])
+                ->map->getName()
+                ->values()
+                ->all();
             $this->assertContains('setup_initial_stock', $state1Names);
             $this->assertContains('importInitialStock', $state1Names);
+            $this->assertContains('importInitialSerials', $state1Names);
             $this->assertNotContains('adjust_stock_header', $state1Names);
 
             // State 3 (branch has posted initial stock) -> Adjust + Initial Stock History visible, Setup & Import hidden

@@ -15,6 +15,7 @@ use App\Models\Tenant\StockMovement;
 use App\Models\Tenant\StockOpname;
 use App\Models\Tenant\StockOpnameItem;
 use App\Models\Tenant\User;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\ImportAction;
 use Filament\Actions\Imports\Exceptions\RowImportFailedException;
 use Filament\Facades\Filament;
@@ -106,12 +107,12 @@ class InitialStockImportTest extends TestCase
                 $this->actingAs($user, 'tenant');
                 $createPage = new CreateStockOpname;
                 $createPage->cacheInteractsWithHeaderActions();
-                $this->assertNotNull(collect($createPage->getCachedHeaderActions())->first(fn ($a) => $a instanceof ImportAction));
+                $this->assertNotNull($this->findHeaderImportAction($createPage->getCachedHeaderActions(), 'importInitialStock'));
 
-                // State 1 di ListStocks: cabang masih 0 stok & tanpa draft -> tombol Import Initial Stock tersedia.
+                // State 1 di ListStocks: cabang masih 0 stok & tanpa draft -> dropdown Import menyediakan Initial Stock (Non-SN).
                 $page = new ListStocks;
                 $page->cacheInteractsWithHeaderActions();
-                $action = collect($page->getCachedHeaderActions())->first(fn ($action) => $action instanceof ImportAction);
+                $action = $this->findHeaderImportAction($page->getCachedHeaderActions(), 'importInitialStock');
                 $this->assertNotNull($action);
                 $this->assertTrue($action->isAuthorized());
 
@@ -198,13 +199,12 @@ class InitialStockImportTest extends TestCase
                 Filament::setCurrentPanel(Filament::getPanel('tenant'));
                 $afterPage = new ListStocks;
                 $afterPage->cacheInteractsWithHeaderActions();
-                $this->assertNull(collect($afterPage->getCachedHeaderActions())->first(fn ($a) => $a instanceof ImportAction));
+                $this->assertNull($this->findHeaderImportAction($afterPage->getCachedHeaderActions(), 'importInitialStock'));
 
                 $viewPage = new ViewInitialStock;
                 $viewPage->record = $draft;
                 $viewPage->cacheInteractsWithHeaderActions();
-                $reviewImportAction = collect($viewPage->getCachedHeaderActions())
-                    ->first(fn ($a) => $a instanceof ImportAction && $a->isVisible());
+                $reviewImportAction = $this->findHeaderImportAction($viewPage->getCachedHeaderActions(), 'importInitialStock');
                 $this->assertNotNull($reviewImportAction);
                 $this->assertSame($draft->branch_id, $reviewImportAction->getLockedBranchId());
 
@@ -239,11 +239,11 @@ class InitialStockImportTest extends TestCase
             $this->assertSame(23, (int) Stock::sum('stock'));
             $this->assertSame(2, StockMovement::where('source_type', StockOpname::class)->where('source_id', $draft->id)->count());
 
-            // Setelah posted: tombol Import di ViewInitialStock tersembunyi, dan upload ulang langsung ke importer ditolak.
+            // Setelah posted: dropdown Import di ViewInitialStock tersembunyi, dan upload ulang langsung ke importer ditolak.
             $postedView = new ViewInitialStock;
             $postedView->record = $draft;
             $postedView->cacheInteractsWithHeaderActions();
-            $this->assertNull(collect($postedView->getCachedHeaderActions())->first(fn ($a) => $a instanceof ImportAction && $a->isVisible()));
+            $this->assertNull($this->findHeaderImportAction($postedView->getCachedHeaderActions(), 'importInitialStock'));
 
             $reupload = $this->fakeTempUpload('after-post.csv', "branch_code;sku;quantity;note\nMAIN;SKU-OK;5;After post\n");
             try {
@@ -389,6 +389,26 @@ class InitialStockImportTest extends TestCase
             Tenant::flushFeatureCache();
             @unlink($file);
         }
+    }
+
+    private function findHeaderImportAction(array $headerActions, string $name): ?ImportAction
+    {
+        foreach ($headerActions as $action) {
+            if ($action instanceof ActionGroup) {
+                if (! $action->isVisible()) {
+                    continue;
+                }
+                foreach ($action->getFlatActions() as $child) {
+                    if ($child instanceof ImportAction && $child->getName() === $name && $child->isVisible()) {
+                        return $child;
+                    }
+                }
+            } elseif ($action instanceof ImportAction && $action->getName() === $name && $action->isVisible()) {
+                return $action;
+            }
+        }
+
+        return null;
     }
 
     private function fakeTempUpload(string $originalName, string $contents): TemporaryUploadedFile

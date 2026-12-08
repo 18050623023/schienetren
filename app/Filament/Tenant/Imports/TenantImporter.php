@@ -6,6 +6,7 @@ use App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\Support\AuditStockOpn
 use App\Models\Tenant\Branch;
 use App\Models\Tenant\Stock;
 use App\Models\Tenant\StockOpname;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\Imports\Downloaders\Contracts\Downloader;
 use Filament\Actions\Imports\Exceptions\RowImportFailedException;
 use Filament\Actions\Imports\Importer;
@@ -17,6 +18,22 @@ use Illuminate\Support\Facades\Gate;
 abstract class TenantImporter extends Importer
 {
     protected static bool $shouldPreventFormulaInjection = true;
+
+    /**
+     * Bungkus Import Initial Stock (Non-SN) dan Import Serial Numbers (SN) dalam 1 dropdown Import
+     * agar header halaman ListStocks, CreateStockOpname, dan ViewInitialStock tetap rapi.
+     */
+    public static function makeInitialImportGroup(?int $lockedBranchId = null): ActionGroup
+    {
+        return ActionGroup::make([
+            InitialStockImporter::makeAction($lockedBranchId),
+            InitialSerialImporter::makeAction($lockedBranchId),
+        ])
+            ->label(__('Import'))
+            ->icon('heroicon-o-arrow-up-tray')
+            ->color('gray')
+            ->button();
+    }
 
     protected function assertTenantMatches(): void
     {

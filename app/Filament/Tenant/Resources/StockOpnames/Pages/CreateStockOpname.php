@@ -2,7 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\StockOpnames\Pages;
 
-use App\Filament\Tenant\Imports\InitialStockImporter;
+use App\Filament\Tenant\Imports\TenantImporter;
 use App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\Support\AuditStockOpnameHelper;
 use App\Filament\Tenant\Resources\StockOpnames\StockOpnameResource;
 use App\Filament\Tenant\Resources\Stocks\StockResource;
@@ -15,6 +15,7 @@ use App\Models\Tenant\StockOpnameItemSerial;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
+use Filament\Support\Exceptions\Halt;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
@@ -39,7 +40,7 @@ class CreateStockOpname extends CreateRecord
     protected function getHeaderActions(): array
     {
         return [
-            InitialStockImporter::makeAction(),
+            TenantImporter::makeInitialImportGroup(),
         ];
     }
 
@@ -141,6 +142,58 @@ class CreateStockOpname extends CreateRecord
                 // );
             }
 
+            // Preload produk yang terlibat sekali di luar loop untuk menghindari N+1 / Product::all() berulang.
+            $products = Product::whereIn(
+                'id',
+                collect($data['items'] ?? [])->pluck('product_id')->filter()->unique()->all()
+            )->get()->keyBy('id');
+
+            // Validasi server-side produk ber-SN sebelum menulis header/item: wajib jumlah SN == qty & bebas duplikat lintas item.
+            $preparedSerials = [];
+            $seenSerials = [];
+            foreach ($data['items'] ?? [] as $index => $item) {
+                $product = $products->get($item['product_id'] ?? null);
+                if (! $product || ! $product->has_sn) {
+                    continue;
+                }
+
+                $qty = (int) ($item['qty'] ?? 0);
+                $serials = collect($item['serials'] ?? [])
+                    ->map(fn ($s): string => trim((string) ($s['serial_number'] ?? '')))
+                    ->filter(fn (string $sn): bool => $sn !== '')
+                    ->values()
+                    ->all();
+
+                if (count($serials) !== $qty) {
+                    Notification::make()
+                        ->title(__('Invalid Serial Numbers'))
+                        ->body(__('Serial number count (:entered) must match quantity (:qty) for serialized product ":product".', [
+                            'entered' => count($serials),
+                            'qty' => $qty,
+                            'product' => $product->name,
+                        ]))
+                        ->danger()
+                        ->send();
+
+                    throw new Halt;
+                }
+
+                foreach ($serials as $sn) {
+                    if (isset($seenSerials[$sn])) {
+                        Notification::make()
+                            ->title(__('Invalid Serial Numbers'))
+                            ->body(__('Duplicate serial numbers were entered. Each serial number must be unique.'))
+                            ->danger()
+                            ->send();
+
+                        throw new Halt;
+                    }
+                    $seenSerials[$sn] = true;
+                }
+
+                $preparedSerials[$index] = $serials;
+            }
+
             // create header
             $header = StockOpname::create([
                 'branch_id' => $data['branch_id'],
@@ -152,13 +205,7 @@ class CreateStockOpname extends CreateRecord
                 'created_by' => Auth::user()->id,
             ]);
 
-            // Preload produk yang terlibat sekali di luar loop untuk menghindari N+1 / Product::all() berulang.
-            $products = Product::whereIn(
-                'id',
-                collect($data['items'] ?? [])->pluck('product_id')->filter()->unique()->all()
-            )->get()->keyBy('id');
-
-            foreach ($data['items'] as $item) {
+            foreach ($data['items'] as $index => $item) {
 
                 $opnameItem = StockOpnameItem::create([
                     'stock_opname_id' => $header->id,
@@ -170,19 +217,15 @@ class CreateStockOpname extends CreateRecord
                     'note' => $item['note'] ?? null,
                 ]);
 
-                // If product uses serials, insert serials
-                $product = $products->get($item['product_id']);
-
-                if ($product && $product->has_sn && ! empty($item['serials'])) {
-                    foreach ($item['serials'] as $s) {
-                        StockOpnameItemSerial::create([
-                            'stock_opname_item_id' => $opnameItem->id,
-                            'product_id' => $item['product_id'],
-                            'product_variant_id' => $item['product_variant_id'] ?? null,
-                            'serial_number' => $s['serial_number'],
-                            'status' => 'EXTRA',
-                        ]);
-                    }
+                // If product uses serials, insert validated trimmed serials
+                foreach ($preparedSerials[$index] ?? [] as $sn) {
+                    StockOpnameItemSerial::create([
+                        'stock_opname_item_id' => $opnameItem->id,
+                        'product_id' => $item['product_id'],
+                        'product_variant_id' => $item['product_variant_id'] ?? null,
+                        'serial_number' => $sn,
+                        'status' => 'EXTRA',
+                    ]);
                 }
             }
 
