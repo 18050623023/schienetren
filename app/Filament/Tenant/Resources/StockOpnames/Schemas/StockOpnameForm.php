@@ -65,10 +65,11 @@ class StockOpnameForm
                                     ->searchable()
                                     ->reactive()
                                     // ->afterStateUpdated(fn (callable $set) => $set('product_variant_id', null))
-                                    ->afterStateUpdated(function ($state, callable $set) {
+                                    ->afterStateUpdated(function ($state, callable $set, callable $get) {
 
                                         if (! $state) {
                                             $set('product_variant_id', null);
+                                            $set('serials', []);
 
                                             return;
                                         }
@@ -77,6 +78,7 @@ class StockOpnameForm
 
                                         if (! $product) {
                                             $set('product_variant_id', null);
+                                            $set('serials', []);
 
                                             return;
                                         }
@@ -94,6 +96,9 @@ class StockOpnameForm
                                             // Jika punya variant → kosongkan select
                                             $set('product_variant_id', null);
                                         }
+
+                                        // Sinkronkan jumlah baris SN bila qty sudah diisi lebih dulu sebelum memilih produk ber-SN.
+                                        static::syncSerialRows($set, $get, $product, $get('qty'));
                                     })
                                     ->required(),
 
@@ -137,26 +142,15 @@ class StockOpnameForm
                                     ->minValue(1)
                                     ->reactive()
                                     ->required()
-                                    ->afterStateUpdated(function ($state, callable $set, $get) {
+                                    ->afterStateUpdated(function ($state, callable $set, callable $get) {
                                         // auto-populate serial rows if product uses serial
-                                        // this will set an array of empty serials based on qty
+                                        // this will set an array of serials based on qty while preserving typed values
                                         $productId = $get('product_id');
                                         if (! $productId) {
                                             return;
                                         }
 
-                                        $product = Product::find($productId);
-                                        if (! $product) {
-                                            return;
-                                        }
-
-                                        if ($product->has_sn) {
-                                            $serials = [];
-                                            for ($i = 0; $i < (int) $state; $i++) {
-                                                $serials[] = ['serial_number' => ''];
-                                            }
-                                            $set('serials', $serials);
-                                        }
+                                        static::syncSerialRows($set, $get, Product::find($productId), $state);
                                     }),
 
                                 Forms\Components\Textarea::make('note')
@@ -176,10 +170,34 @@ class StockOpnameForm
                                         ->modalCancelActionLabel(__('Close')),
                                 ])->columnSpanFull(),
 
-                                // Repeater untuk serial
+                                // Repeater untuk serial (jumlah baris dikunci mengikuti qty agar produk ber-SN tidak bisa disimpan tanpa SN)
                                 Repeater::make('serials')
                                     ->label('Serial Numbers')
                                     ->addable(false)
+                                    ->deletable(false)
+                                    ->reorderable(false)
+                                    ->required(fn (callable $get): bool => (bool) ($get('product_id') && Product::find($get('product_id'))?->has_sn))
+                                    ->rule(function (callable $get): Closure {
+                                        return function (string $attribute, mixed $value, Closure $fail) use ($get): void {
+                                            $productId = $get('product_id');
+                                            if (! $productId || ! Product::find($productId)?->has_sn) {
+                                                return;
+                                            }
+
+                                            $qty = (int) ($get('qty') ?? 0);
+                                            $entered = collect(is_array($value) ? $value : [])
+                                                ->map(fn ($row): string => trim((string) ($row['serial_number'] ?? '')))
+                                                ->filter(fn (string $sn): bool => $sn !== '')
+                                                ->count();
+
+                                            if ($entered !== $qty) {
+                                                $fail(__('Serial number count (:entered) must match quantity (:qty).', [
+                                                    'entered' => $entered,
+                                                    'qty' => $qty,
+                                                ]));
+                                            }
+                                        };
+                                    })
                                     ->columns(4)
                                     ->columnSpanFull()
                                     ->grid(3)
@@ -255,5 +273,27 @@ class StockOpnameForm
                             ->required(),
                     ]),
             ]);
+    }
+
+    /**
+     * Sinkronkan jumlah baris repeater serial dengan qty produk ber-SN sambil mempertahankan nilai yang sudah diketik.
+     */
+    private static function syncSerialRows(callable $set, callable $get, ?Product $product, mixed $qty): void
+    {
+        if (! $product || ! $product->has_sn) {
+            $set('serials', []);
+
+            return;
+        }
+
+        $targetQty = max(0, (int) $qty);
+        $existing = array_values(is_array($get('serials')) ? $get('serials') : []);
+        $serials = [];
+
+        for ($i = 0; $i < $targetQty; $i++) {
+            $serials[] = ['serial_number' => (string) ($existing[$i]['serial_number'] ?? '')];
+        }
+
+        $set('serials', $serials);
     }
 }
