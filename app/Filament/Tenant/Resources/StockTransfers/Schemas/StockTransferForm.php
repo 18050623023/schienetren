@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\StockTransfers\Schemas;
 
+use App\Filament\Actions\GenerateCodeAction;
 use App\Models\Tenant\Product;
 use App\Models\Tenant\ProductVariant;
 use App\Models\Tenant\StockTransfer;
@@ -35,10 +36,19 @@ class StockTransferForm
                     ->schema([
                         TextInput::make('code')
                             ->label('Transfer Number')
-                            ->default(fn () => rtrim(settingTenant('stock_transfer_prefix', 'TRF'), '-').'-'.date('Ym').'-'.strtoupper(Str::random(4)))
-                            ->readOnly()
+                            ->default(fn () => (rtrim((string) settingTenant('stock_transfer_prefix', 'TRF'), '-') ?: 'TRF').'-'.date('Ym').'-'.strtoupper(Str::random(4)))
+                            // Kunci nomor transfer setelah keluar dari status draft; saat draft tetap bisa diubah atau di-generate ulang secara unik.
+                            ->disabled(fn (?StockTransfer $record): bool => $record !== null && $record->status !== 'draft')
+                            ->dehydrated()
+                            ->suffixAction(
+                                GenerateCodeAction::make()
+                                    ->prefix(fn (): string => (rtrim((string) settingTenant('stock_transfer_prefix', 'TRF'), '-') ?: 'TRF').'-'.date('Ym').'-')
+                                    ->length(4)
+                                    ->uniqueTable('stock_transfers')
+                                    ->uniqueColumn('code')
+                            )
                             ->required()
-                            ->unique(ignoreRecord: true),
+                            ->unique('stock_transfers', 'code', ignoreRecord: true),
 
                         DatePicker::make('date')
                             ->label('Transfer Date')

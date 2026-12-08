@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 use App\Filament\Actions\GenerateCodeAction;
 use App\Filament\Tenant\Resources\Products\Schemas\ProductForm;
+use App\Filament\Tenant\Resources\StockTransfers\Schemas\StockTransferForm;
 use App\Models\Tenant\Product;
+use App\Models\Tenant\StockTransfer;
 use App\Services\DatabaseService;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
@@ -48,6 +50,14 @@ DbSchema::create('product_variants', function (Blueprint $table): void {
     $table->id();
     $table->unsignedBigInteger('product_id')->nullable();
     $table->string('sku')->nullable()->unique();
+    $table->softDeletes();
+    $table->timestamps();
+});
+
+DbSchema::create('stock_transfers', function (Blueprint $table): void {
+    $table->id();
+    $table->string('code')->unique();
+    $table->string('status')->default('draft');
     $table->softDeletes();
     $table->timestamps();
 });
@@ -244,8 +254,50 @@ assert(isset($variantSkuActions['generate_code'], $variantSkuActions['scan_qr'])
 assert($variantSkuActions['generate_code']->getPrefix() === 'SKU-', 'Variant SKU prefix must be SKU-');
 assert($variantSkuActions['generate_code']->getLength() === 8, 'Variant SKU length must be 8');
 
-// 7. lang/id.json remains valid JSON with new keys
+// 7. StockTransferForm wires generate_code on code with TRF-YYYYMM- prefix, length 4, and hides when non-draft
+$transferLivewire = new class extends LivewireComponent implements HasActions, HasSchemas
+{
+    use InteractsWithActions;
+    use InteractsWithSchemas;
+
+    public array $data = ['code' => null];
+};
+
+$transferSchema = StockTransferForm::configure(
+    Schema::make($transferLivewire)
+        ->model(StockTransfer::class)
+        ->statePath('data')
+);
+
+$transferCodeField = $transferSchema->getFlatComponents(withHidden: true)['code'];
+$transferCodeAction = $transferCodeField->getSuffixActions()['generate_code'] ?? null;
+$expectedPrefix = 'TRF-'.date('Ym').'-';
+
+assert($transferCodeAction instanceof Action, 'StockTransfer code must wire GenerateCodeAction');
+assert($transferCodeAction->isHidden() === false, 'StockTransfer GenerateCodeAction must be visible on create');
+assert($transferCodeAction->getPrefix() === $expectedPrefix, 'StockTransfer prefix must match TRF-YYYYMM-');
+assert($transferCodeAction->getLength() === 4, 'StockTransfer random suffix length must be 4');
+
+$transferCodeAction->call();
+$firstTransferCode = $transferLivewire->data['code'];
+assert(is_string($firstTransferCode) && preg_match('/^TRF-\d{6}-[0-9A-Z]{4}$/', $firstTransferCode) === 1, "Unexpected transfer number format: {$firstTransferCode}");
+
+$transferCodeAction->call();
+assert($transferLivewire->data['code'] !== $firstTransferCode, 'Regenerating transfer number must avoid repeating current value');
+
+$inTransitRecord = new StockTransfer;
+$inTransitRecord->status = 'in_transit';
+$lockedTransferSchema = StockTransferForm::configure(
+    Schema::make($transferLivewire)
+        ->model($inTransitRecord)
+        ->statePath('data')
+);
+$lockedCodeField = $lockedTransferSchema->getFlatComponents(withHidden: true)['code'];
+assert($lockedCodeField->isDisabled() === true, 'Transfer number must be disabled when status is in_transit');
+assert($lockedCodeField->getSuffixActions()['generate_code']->isHidden() === true, 'GenerateCodeAction must hide when transfer is in_transit');
+
+// 8. lang/id.json remains valid JSON with new keys
 $idTranslations = json_decode((string) file_get_contents(__DIR__.'/../lang/id.json'), true, 512, JSON_THROW_ON_ERROR);
 assert(isset($idTranslations['Generate Code'], $idTranslations['Unable to generate a unique code. Please try again.']), 'Missing Indonesian translations in lang/id.json');
 
-echo "ALL CHECKS PASSED: GenerateCodeAction, DB/soft-delete/repeater uniqueness, ProductForm wiring, and translations verified.\n";
+echo "ALL CHECKS PASSED: GenerateCodeAction, DB/soft-delete/repeater uniqueness, ProductForm & StockTransferForm wiring, and translations verified.\n";

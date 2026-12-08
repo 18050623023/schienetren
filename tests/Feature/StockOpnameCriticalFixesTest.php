@@ -700,6 +700,19 @@ class StockOpnameCriticalFixesTest extends TestCase
             $this->assertContains('edit_details', $viewHeaderNames);
             $this->assertContains('cancel', $viewHeaderNames);
 
+            // Verify StockOpnameItemsRelationManager listens to status updates and immediately switches to read-only on refresh
+            $refreshMethod = new ReflectionMethod(StockOpnameItemsRelationManager::class, 'refreshOwnerStatus');
+            $onAttributes = $refreshMethod->getAttributes(\Livewire\Attributes\On::class);
+            $this->assertCount(1, $onAttributes);
+            $this->assertSame('stock-opname-status-updated', $onAttributes[0]->newInstance()->event);
+            $this->assertFalse($rm->isReadOnly());
+            DB::table('stock_opnames')->where('id', $emptyDraft->id)->update(['status' => 'posted']);
+            $rm->refreshOwnerStatus();
+            $this->assertTrue($rm->isReadOnly());
+            DB::table('stock_opnames')->where('id', $emptyDraft->id)->update(['status' => 'draft']);
+            $rm->refreshOwnerStatus();
+            $this->assertFalse($rm->isReadOnly());
+
             // On posted audit (regular) -> always read-only
             $rm->ownerRecord = $auditPair;
             $this->assertTrue($rm->isReadOnly());

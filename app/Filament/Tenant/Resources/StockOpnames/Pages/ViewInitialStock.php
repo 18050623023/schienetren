@@ -104,6 +104,8 @@ class ViewInitialStock extends ViewRecord
                 ->action(function () use ($record): void {
                     ActionStatus::initialStockPost($record);
                     $this->record->refresh();
+                    // Segarkan StockOpnameItemsRelationManager agar tombol mutasi langsung hilang tanpa reload manual.
+                    $this->dispatch('stock-opname-status-updated');
                 }),
 
             // Edit metadata header (Tanggal & Catatan) untuk Draft Initial Stock; item dikelola di tabel paginated di bawah.
@@ -167,6 +169,7 @@ class ViewInitialStock extends ViewRecord
 
                     ActionStatus::stockAuditCancel($record);
                     $this->record->refresh();
+                    $this->dispatch('stock-opname-status-updated');
                 }),
 
             Action::make('back')

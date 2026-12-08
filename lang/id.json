@@ -6,6 +6,7 @@
     "The XLSX worksheet is missing a header row.": "Worksheet pertama pada file XLSX tidak memiliki baris header.",
     "Download example XLSX": "Unduh contoh XLSX",
     "Download example CSV": "Unduh contoh CSV",
+    "Upload a CSV or XLSX file": "Unggah file CSV atau XLSX",
     ":successful rows imported, :failed rows failed.": ":successful baris berhasil diimpor, :failed baris gagal.",
     "Import tenant does not match.": "Tenant untuk impor ini tidak sesuai.",
     "Restore the deleted product before importing this code.": "Pulihkan produk yang dihapus sebelum mengimpor kode ini.",

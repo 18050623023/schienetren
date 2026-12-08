@@ -36,10 +36,12 @@ class TenantImportAction extends ImportAction
             $components = $action->evaluate($parentSchema);
             foreach ($components as $component) {
                 if ($component instanceof FileUpload && $component->getName() === 'file') {
-                    $component->acceptedFileTypes([
-                        ...($component->getAcceptedFileTypes() ?? []),
-                        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                    ]);
+                    $component
+                        ->placeholder(__('Upload a CSV or XLSX file'))
+                        ->acceptedFileTypes([
+                            ...($component->getAcceptedFileTypes() ?? []),
+                            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                        ]);
                 }
             }
 

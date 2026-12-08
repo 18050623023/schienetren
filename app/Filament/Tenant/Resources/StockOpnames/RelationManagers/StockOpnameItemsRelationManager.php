@@ -23,10 +23,18 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\On;
 
 class StockOpnameItemsRelationManager extends RelationManager
 {
     protected static string $relationship = 'items';
+
+    // Segarkan ownerRecord segera saat status dokumen berubah (posted/canceled) dari halaman Review agar tabel langsung read-only.
+    #[On('stock-opname-status-updated')]
+    public function refreshOwnerStatus(): void
+    {
+        $this->ownerRecord->refresh();
+    }
 
     public static function getTitle(Model $ownerRecord, string $pageClass): string
     {
