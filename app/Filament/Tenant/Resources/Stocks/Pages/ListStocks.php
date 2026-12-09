@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\Stocks\Pages;
 
+use App\Filament\Tenant\Imports\StockAdjustmentSerialImporter;
 use App\Filament\Tenant\Imports\TenantImporter;
 use App\Filament\Tenant\Resources\StockOpnames\StockOpnameResource;
 use App\Filament\Tenant\Resources\Stocks\Actions\AdjustStockAction;
@@ -20,7 +21,7 @@ class ListStocks extends ListRecords
      * Header kontekstual 3-state untuk pintu masuk Initial Stock di halaman Stocks:
      * 1. Belum setup (stok 0 & tanpa draft) -> Setup Initial Stock + Import Initial Stock (Stock Adjustment disembunyikan).
      * 2. Draft Initial Stock aktif -> Review & Post Draft (kuning).
-     * 3. Sudah aktif/posted -> Stock Adjustment + link sekunder Initial Stock History (read-only).
+     * 3. Sudah aktif/posted -> Stock Adjustment + Import Stock In (SN) + link sekunder Initial Stock History (read-only).
      */
     protected function getHeaderActions(): array
     {
@@ -68,11 +69,12 @@ class ListStocks extends ListRecords
                 ];
             }
 
-            // State 3: cabang sudah aktif -> tampilkan Stock Adjustment & tautan arsip Initial Stock.
+            // State 3: cabang sudah aktif -> tampilkan Stock Adjustment, Import Stock In (SN), & tautan arsip Initial Stock.
             $actions = [];
 
             if ($canAdjustStock) {
                 $actions[] = AdjustStockAction::makeHeaderAction();
+                $actions[] = StockAdjustmentSerialImporter::makeAction();
             }
 
             if ($postedInitial && StockOpnameResource::canView($postedInitial)) {
@@ -137,6 +139,7 @@ class ListStocks extends ListRecords
 
         if (($hasAnyActiveStock || $hasAnyPostedInitial) && $canAdjustStock) {
             $actions[] = AdjustStockAction::makeHeaderAction();
+            $actions[] = StockAdjustmentSerialImporter::makeAction();
         }
 
         if ($hasAnyPostedInitial && StockOpnameResource::canViewAny()) {

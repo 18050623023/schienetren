@@ -156,6 +156,19 @@ class StockAdjustmentService
                     }
 
                     foreach ($cleanSerials as $sn) {
+                        // Tolak jika SN sudah terdaftar pada varian produk lain (keunikan SN berlaku lintas produk/varian
+                        // dalam 1 tenant agar scan barcode SN di POS tidak ambigu).
+                        $usedByOtherVariant = ProductSerial::where('serial_number', $sn)
+                            ->where('product_variant_id', '!=', $variantId)
+                            ->lockForUpdate()
+                            ->first();
+
+                        if ($usedByOtherVariant) {
+                            throw new Exception(__('Serial number ":sn" is already registered to another product variant.', [
+                                'sn' => $sn,
+                            ]));
+                        }
+
                         // Tolak jika SN masih aktif ('available') di cabang lain agar perpindahan dilakukan lewat Stock Transfer.
                         $availableInOtherBranch = ProductSerial::with('branch')
                             ->where('serial_number', $sn)
