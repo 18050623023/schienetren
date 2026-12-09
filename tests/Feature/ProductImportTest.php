@@ -178,6 +178,8 @@ class ProductImportTest extends TestCase
                     $failedCsv = $response->streamedContent();
                     $this->assertStringContainsString('product_code;product_name;', $failedCsv);
                     $this->assertStringContainsString('Missing', $failedCsv);
+                    // Request HTTP di atas menutup konteks tenant lewat terminating hook; buka kembali untuk query user tenant.
+                    tenancy()->initialize($id);
                     DB::table('users')->insert(['name' => 'Reader', 'email' => 'reader@example.test', 'password' => 'unused']);
                     $this->actingAs(User::where('name', 'Reader')->sole(), 'tenant')->get($url)->assertForbidden();
                 }

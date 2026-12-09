@@ -113,8 +113,18 @@ class TenancyServiceProvider extends ServiceProvider
         $this->bootEvents();
         $this->mapRoutes();
 
+        // Pastikan konteks tenant (koneksi DB, cache prefix, disk, dan config permission)
+        // selalu ditutup saat lifecycle aplikasi berakhir agar tidak bocor ke request berikutnya.
+        $this->app->terminating(function (): void {
+            if (tenancy()->initialized) {
+                tenancy()->end();
+            }
+        });
+
         $this->app->booted(function () {
-            if ($this->app->routesAreCached()) {
+            // app() dikenali IDE sebagai Illuminate\Foundation\Application (punya routesAreCached),
+            // sedangkan $this->app bertipe contract Application yang tidak mendeklarasikannya.
+            if (app()->routesAreCached()) {
                 return; // The middleware is already part of the cached route.
             }
             Route::getRoutes()->refreshNameLookups();

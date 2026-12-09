@@ -580,7 +580,17 @@ class ServiceReportService
     {
         $filename = __('service-report').'-'.ucfirst($tab).'-'.date('Ymd-His').'.csv';
 
-        return response()->streamDownload(function () use ($tab, $filters) {
+        // Muat data laporan sebelum mengembalikan StreamedResponse agar query tenant selesai
+        // sebelum terminating hook menutup koneksi DB tenant (konsisten dengan HR/Inventory report).
+        $data = match ($tab) {
+            'technicians' => $this->getTechnicianPerformanceReport($filters),
+            'fault_trends' => $this->getDeviceFaultAnalyticsReport($filters),
+            'crm' => $this->getCustomerInsightsReport($filters),
+            'warranty' => $this->getWarrantyClaimReport($filters),
+            default => $this->getServiceOperationsReport($filters),
+        };
+
+        return response()->streamDownload(function () use ($tab, $data) {
             $handle = fopen('php://output', 'w');
 
             // UTF-8 BOM untuk kompatibilitas instan dengan Microsoft Excel
@@ -588,7 +598,6 @@ class ServiceReportService
 
             switch ($tab) {
                 case 'technicians':
-                    $data = $this->getTechnicianPerformanceReport($filters);
                     fputcsv($handle, [__('Technician Name'), __('Branch'), __('Total Units Handled'), __('Completed'), __('In Progress'), __('Canceled'), __('Success Rate (%)'), __('Avg. Duration (Days)'), __('Total Commission (Rp)')]);
                     foreach ($data['rows'] as $r) {
                         fputcsv($handle, [
@@ -606,7 +615,6 @@ class ServiceReportService
                     break;
 
                 case 'fault_trends':
-                    $data = $this->getDeviceFaultAnalyticsReport($filters);
                     fputcsv($handle, [__('Device Model / Series'), __('Incoming Units'), __('Percentage (%)'), __('Sample Problems / Symptoms')]);
                     foreach ($data['top_models'] as $m) {
                         fputcsv($handle, [
@@ -619,7 +627,6 @@ class ServiceReportService
                     break;
 
                 case 'crm':
-                    $data = $this->getCustomerInsightsReport($filters);
                     fputcsv($handle, [__('Customer Name'), __('Phone No.'), __('WhatsApp No.'), __('Address'), __('Ticket Count'), __('Device Count'), __('Total Service Spend (Rp)'), __('First Visit'), __('Last Visit'), __('Status')]);
                     foreach ($data['rows'] as $c) {
                         fputcsv($handle, [
@@ -638,7 +645,6 @@ class ServiceReportService
                     break;
 
                 case 'warranty':
-                    $data = $this->getWarrantyClaimReport($filters);
                     fputcsv($handle, [__('Claim ID'), __('Claim Date'), __('Original Ticket'), __('New RMA Ticket'), __('Customer'), __('Branch'), __('Component / Service'), __('Issue'), __('Solution'), __('Status'), __('Refund Amount (Rp)'), __('Handled By')]);
                     foreach ($data['rows'] as $w) {
                         fputcsv($handle, [
@@ -660,7 +666,6 @@ class ServiceReportService
 
                 case 'operations':
                 default:
-                    $data = $this->getServiceOperationsReport($filters);
                     fputcsv($handle, [__('Ticket No.'), __('Check-in Date'), __('Customer'), __('Phone No.'), __('Branch'), __('Device Details'), __('Units'), __('Technician'), __('Status'), __('Total Cost (Rp)'), __('Paid (Rp)'), __('Turnaround Time (Days)')]);
                     foreach ($data['rows'] as $row) {
                         fputcsv($handle, [

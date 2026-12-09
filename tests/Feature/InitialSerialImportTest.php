@@ -208,6 +208,9 @@ class InitialSerialImportTest extends TestCase
                     $this->assertStringContainsString('branch_code;sku;serial_number;note;', $response->streamedContent());
                 }
 
+                // Request HTTP di atas menutup konteks tenant lewat terminating hook; buka kembali sebelum post draft.
+                tenancy()->initialize($id);
+
                 // Post Initial Stock -> 1 klik mengesahkan Non-SN (10) & SN (2) sekaligus + pivot stock_movement_serials
                 Filament::setCurrentPanel(Filament::getPanel('tenant'));
                 ActionStatus::initialStockPost($draft);

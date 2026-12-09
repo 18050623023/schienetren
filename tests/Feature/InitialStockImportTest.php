@@ -194,6 +194,9 @@ class InitialStockImportTest extends TestCase
                     $this->assertStringContainsString('branch_code;sku;quantity;note;', $response->streamedContent());
                 }
 
+                // Request HTTP di atas menutup konteks tenant lewat terminating hook; buka kembali untuk review & batch ke-2.
+                tenancy()->initialize($id);
+
                 // State 2 di ListStocks: draft aktif -> Import di ListStocks diganti Review & Post Draft;
                 // tombol Import tambahan tersedia langsung di halaman ViewInitialStock terkunci ke cabang draft.
                 Filament::setCurrentPanel(Filament::getPanel('tenant'));

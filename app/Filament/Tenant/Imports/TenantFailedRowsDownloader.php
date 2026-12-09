@@ -9,8 +9,10 @@ use Filament\Actions\Imports\Models\Import;
 use League\Csv\Writer as CsvWriter;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Writer\XLSX\Writer as XlsxWriter;
+use RuntimeException;
 use SplTempFileObject;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 class TenantFailedRowsDownloader implements Downloader
 {
@@ -47,40 +49,67 @@ class TenantFailedRowsDownloader implements Downloader
 
     protected function streamXlsx(Import $import, string $baseName): StreamedResponse
     {
-        return response()->streamDownload(function () use ($import): void {
-            $tempPath = tempnam(sys_get_temp_dir(), 'failed-xlsx-');
+        // Bangun file XLSX sebelum mengembalikan StreamedResponse agar seluruh query tenant
+        // selesai sebelum terminating hook menutup koneksi DB tenant (selaras dengan streamCsv).
+        $tempPath = tempnam(sys_get_temp_dir(), 'failed-xlsx-');
+        if ($tempPath === false) {
+            throw new RuntimeException('Unable to create temporary file for failed XLSX export.');
+        }
+
+        $writer = null;
+        try {
+            $writer = new XlsxWriter;
+            $writer->openToFile($tempPath);
+
+            $preventFormulaInjection = $import->importer::shouldPreventFormulaInjection();
+            /** @var ?FailedImportRow $firstFailedRow */
+            $firstFailedRow = $import->failedRows()->first();
+
+            $headers = $firstFailedRow ? array_keys($firstFailedRow->data) : [];
+            $headers[] = __('filament-actions::import.failure_csv.error_header');
+            $writer->addRow(Row::fromValues(array_map(
+                fn (mixed $cell): string => $this->sanitizeCell($cell, $preventFormulaInjection),
+                $headers,
+            )));
+
+            $import->failedRows()
+                ->lazyById(100)
+                ->each(function (FailedImportRow $failedRow) use ($writer, $preventFormulaInjection): void {
+                    $cells = [
+                        ...array_values($failedRow->data),
+                        $failedRow->validation_error ?? __('filament-actions::import.failure_csv.system_error'),
+                    ];
+                    $writer->addRow(Row::fromValues(array_map(
+                        fn (mixed $cell): string => $this->sanitizeCell($cell, $preventFormulaInjection),
+                        $cells,
+                    )));
+                });
+
+            $writer->close();
+        } catch (Throwable $e) {
+            if ($writer !== null) {
+                try {
+                    $writer->close();
+                } catch (Throwable) {
+                }
+            }
+            @unlink($tempPath);
+
+            throw $e;
+        }
+
+        // Jaring pengaman jika body response tidak pernah dibaca (mis. test assertOk tanpa streamedContent).
+        register_shutdown_function(static function () use ($tempPath): void {
+            if (is_file($tempPath)) {
+                @unlink($tempPath);
+            }
+        });
+
+        return response()->streamDownload(function () use ($tempPath): void {
             try {
-                $writer = new XlsxWriter;
-                $writer->openToFile($tempPath);
-
-                $preventFormulaInjection = $import->importer::shouldPreventFormulaInjection();
-                /** @var ?FailedImportRow $firstFailedRow */
-                $firstFailedRow = $import->failedRows()->first();
-
-                $headers = $firstFailedRow ? array_keys($firstFailedRow->data) : [];
-                $headers[] = __('filament-actions::import.failure_csv.error_header');
-                $writer->addRow(Row::fromValues(array_map(
-                    fn (mixed $cell): string => $this->sanitizeCell($cell, $preventFormulaInjection),
-                    $headers,
-                )));
-
-                $import->failedRows()
-                    ->lazyById(100)
-                    ->each(function (FailedImportRow $failedRow) use ($writer, $preventFormulaInjection): void {
-                        $cells = [
-                            ...array_values($failedRow->data),
-                            $failedRow->validation_error ?? __('filament-actions::import.failure_csv.system_error'),
-                        ];
-                        $writer->addRow(Row::fromValues(array_map(
-                            fn (mixed $cell): string => $this->sanitizeCell($cell, $preventFormulaInjection),
-                            $cells,
-                        )));
-                    });
-
-                $writer->close();
                 readfile($tempPath);
             } finally {
-                if (is_string($tempPath)) {
+                if (is_file($tempPath)) {
                     @unlink($tempPath);
                 }
             }

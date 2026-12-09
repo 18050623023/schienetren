@@ -630,7 +630,17 @@ class FinanceReportService
     {
         $filename = __('finance-report').'-'.ucfirst($tab).'-'.date('Ymd-His').'.csv';
 
-        return response()->streamDownload(function () use ($tab, $filters) {
+        // Muat data laporan sebelum mengembalikan StreamedResponse agar query tenant selesai
+        // sebelum terminating hook menutup koneksi DB tenant (konsisten dengan HR/Inventory report).
+        $data = match ($tab) {
+            'profit_loss' => $this->getProfitLossReport($filters),
+            'receivables' => $this->getCustomerReceivablesReport($filters),
+            'payables' => $this->getSupplierPayablesReport($filters),
+            'expenses' => $this->getExpensesReport($filters),
+            default => $this->getCashFlowReport($filters),
+        };
+
+        return response()->streamDownload(function () use ($tab, $data) {
             $handle = fopen('php://output', 'w');
 
             // UTF-8 BOM untuk kompatibilitas instan dengan Microsoft Excel
@@ -638,7 +648,6 @@ class FinanceReportService
 
             switch ($tab) {
                 case 'profit_loss':
-                    $data = $this->getProfitLossReport($filters);
                     fputcsv($handle, [__('Profit & Loss Item'), __('Amount (Rp)'), __('Notes')]);
                     fputcsv($handle, [__('Gross Sales'), $data['summary']['gross_revenue'], __('Total before discounts & taxes')]);
                     fputcsv($handle, [__('(-) Discounts'), -$data['summary']['total_discount'], __('Total promo & manual discounts')]);
@@ -666,7 +675,6 @@ class FinanceReportService
                     break;
 
                 case 'receivables':
-                    $data = $this->getCustomerReceivablesReport($filters);
                     fputcsv($handle, [__('Invoice No.'), __('Ticket Code'), __('Customer Name'), __('WhatsApp No.'), __('Branch'), __('Invoice Date'), __('Due Date'), __('Due Status'), __('Total Bill (Rp)'), __('Paid (Rp)'), __('Remaining Receivable (Rp)')]);
                     foreach ($data['rows'] as $r) {
                         fputcsv($handle, [
@@ -686,7 +694,6 @@ class FinanceReportService
                     break;
 
                 case 'payables':
-                    $data = $this->getSupplierPayablesReport($filters);
                     fputcsv($handle, [__('PO Code'), __('PO Date'), __('Supplier Name'), __('Phone No.'), __('Branch'), __('Total Purchase (Rp)'), __('Paid (Rp)'), __('Remaining Payable (Rp)'), __('Status')]);
                     foreach ($data['rows'] as $p) {
                         fputcsv($handle, [
@@ -704,7 +711,6 @@ class FinanceReportService
                     break;
 
                 case 'expenses':
-                    $data = $this->getExpensesReport($filters);
                     fputcsv($handle, [__('Reference No.'), __('Date'), __('Branch'), __('Expense Category'), __('Payment Method'), __('Description'), __('Amount (Rp)'), __('Recorded By')]);
                     foreach ($data['rows'] as $e) {
                         fputcsv($handle, [
@@ -722,7 +728,6 @@ class FinanceReportService
 
                 case 'cashflow':
                 default:
-                    $data = $this->getCashFlowReport($filters);
                     fputcsv($handle, [__('Date'), __('Flow Type'), __('Reference / Transaction No.'), __('Transaction Description'), __('Branch'), __('Payment Method'), __('Amount (Rp)')]);
                     foreach ($data['rows'] as $row) {
                         fputcsv($handle, [
