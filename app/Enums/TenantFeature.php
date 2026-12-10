@@ -23,6 +23,7 @@ enum TenantFeature: string implements HasLabel
     case PURCHASE_ORDER = 'purchase_order';
     case STOCK_TRANSFER = 'stock_transfer';
     case STOCK_OPNAME = 'stock_opname';
+    case DATA_IMPORT = 'data_import';
 
     // Keuangan & Akuntansi (Type: boolean)
     case FINANCE_EXPENSE = 'finance_expense';
@@ -55,6 +56,7 @@ enum TenantFeature: string implements HasLabel
             self::PURCHASE_ORDER => __('Purchasing & Goods Receiving (PO, GR, Suppliers)'),
             self::STOCK_TRANSFER => __('Inter-Branch Stock Transfers'),
             self::STOCK_OPNAME => __('Stock Audit & Adjustment (Opname)'),
+            self::DATA_IMPORT => __('Data Import (CSV / XLSX)'),
             self::FINANCE_EXPENSE => __('Cash Expense Tracking'),
             self::FINANCE_ADVANCE => __('Advanced Finance (Double-Entry & Journals)'),
             self::EMPLOYEE => __('Employee Data & Assignments'),
@@ -203,7 +205,8 @@ enum TenantFeature: string implements HasLabel
             self::CLIENT,
             self::PURCHASE_ORDER,
             self::STOCK_TRANSFER,
-            self::STOCK_OPNAME => 'retail_inventory',
+            self::STOCK_OPNAME,
+            self::DATA_IMPORT => 'retail_inventory',
 
             self::FINANCE_EXPENSE,
             self::FINANCE_ADVANCE => 'finance',
@@ -280,6 +283,7 @@ enum TenantFeature: string implements HasLabel
             self::PURCHASE_ORDER => __('Manage supplier purchasing (PO), Goods Receipts (GR), supplier directory, and supplier payables.'),
             self::STOCK_TRANSFER => __('Inter-branch stock transfers and shipments.'),
             self::STOCK_OPNAME => __('Warehouse/store physical stock audit, reconciliation, and adjustment.'),
+            self::DATA_IMPORT => __('Bulk import product catalog, opening stock, and serial numbers via CSV or XLSX spreadsheets.'),
             self::FINANCE_EXPENSE => __('Record operational cash expenses per store branch.'),
             self::FINANCE_ADVANCE => __('Advanced accounting with Chart of Accounts (COA) and double-entry journals.'),
             self::EMPLOYEE => __('Employee master data and branch assignments; acts as the parent for all HR Lifecycle features.'),

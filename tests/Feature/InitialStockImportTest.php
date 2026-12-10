@@ -81,6 +81,10 @@ class InitialStockImportTest extends TestCase
                     (require database_path("migrations/tenant/{$migration}.php"))->up();
                 }
 
+                DB::table('tenant_feature_limits')->insert([
+                    'feature_code' => 'data_import', 'feature_type' => 'boolean', 'max_value' => '1', 'is_expired' => false, 'synced_at' => now(),
+                ]);
+
                 DB::table('users')->insert(['name' => 'StockAdmin', 'email' => 'stock@example.test', 'password' => 'unused']);
                 $user = User::firstOrFail();
                 foreach (['create:stock_opname', 'update:stock_opname', 'view:stock_opname'] as $perm) {
@@ -300,10 +304,15 @@ class InitialStockImportTest extends TestCase
                 '2025_12_10_125944_create_product_variants_table', '2025_12_11_072644_create_stocks_table',
                 '2025_12_11_091602_create_stock_movements_table', '2025_12_11_151157_create_stock_opnames_table',
                 '2025_12_11_151218_create_stock_opname_items_table', '2026_08_24_142424_create_settings_table',
+                '2026_09_03_122153_create_tenant_feature_limits_table', '2026_09_03_122159_create_tenant_feature_toggles_table',
                 '2026_12_05_000001_create_imports_table', '2026_12_05_000002_create_failed_import_rows_table',
             ] as $migration) {
                 (require database_path("migrations/tenant/{$migration}.php"))->up();
             }
+
+            DB::table('tenant_feature_limits')->insert([
+                'feature_code' => 'data_import', 'feature_type' => 'boolean', 'max_value' => '1', 'is_expired' => false, 'synced_at' => now(),
+            ]);
 
             DB::table('users')->insert([
                 ['name' => 'Admin', 'email' => 'admin@example.test', 'password' => 'unused'],

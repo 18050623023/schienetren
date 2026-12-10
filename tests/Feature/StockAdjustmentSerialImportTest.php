@@ -422,6 +422,10 @@ class StockAdjustmentSerialImportTest extends TestCase
         ] as $migration) {
             (require database_path("migrations/tenant/{$migration}.php"))->up();
         }
+
+        DB::table('tenant_feature_limits')->insert([
+            'feature_code' => 'data_import', 'feature_type' => 'boolean', 'max_value' => '1', 'is_expired' => false, 'synced_at' => now(),
+        ]);
     }
 
     private function assertRowFails(callable $fn, string $expectedMessage): void

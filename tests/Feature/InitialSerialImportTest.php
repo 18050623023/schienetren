@@ -86,6 +86,10 @@ class InitialSerialImportTest extends TestCase
                     (require database_path("migrations/tenant/{$migration}.php"))->up();
                 }
 
+                DB::table('tenant_feature_limits')->insert([
+                    'feature_code' => 'data_import', 'feature_type' => 'boolean', 'max_value' => '1', 'is_expired' => false, 'synced_at' => now(),
+                ]);
+
                 DB::table('users')->insert(['name' => 'StockAdmin', 'email' => 'stock@example.test', 'password' => 'unused']);
                 $user = User::firstOrFail();
                 foreach (['create:stock_opname', 'update:stock_opname', 'view:stock_opname'] as $perm) {

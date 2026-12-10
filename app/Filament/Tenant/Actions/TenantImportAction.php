@@ -2,12 +2,14 @@
 
 namespace App\Filament\Tenant\Actions;
 
+use App\Enums\TenantFeature;
 use Closure;
 use DateTimeInterface;
 use Filament\Actions\Action;
 use Filament\Actions\ImportAction;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
+use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
 use League\Csv\Bom;
@@ -25,6 +27,33 @@ class TenantImportAction extends ImportAction
     protected bool $readingConvertedXlsx = false;
 
     protected int|Closure|null $lockedBranchId = null;
+
+    protected function isImportFeatureEnabled(): bool
+    {
+        return (bool) tenant()?->hasFeatureCode(TenantFeature::DATA_IMPORT);
+    }
+
+    /**
+     * Override authorization resolver (bukan hanya di setUp) agar pemanggilan ->authorize(...)
+     * untuk RBAC oleh masing-masing halaman/importer tidak menimpa gerbang fitur DATA_IMPORT.
+     */
+    protected function resolveIsAuthorized(): bool
+    {
+        if (! $this->isImportFeatureEnabled()) {
+            return false;
+        }
+
+        return parent::resolveIsAuthorized();
+    }
+
+    public function getAuthorizationResponse(): Response
+    {
+        if (! $this->isImportFeatureEnabled()) {
+            return Response::deny(__('The Data Import feature is not active on your subscription plan.'));
+        }
+
+        return parent::getAuthorizationResponse();
+    }
 
     public function lockedBranchId(int|Closure|null $branchId): static
     {
@@ -385,6 +414,12 @@ class TenantImportAction extends ImportAction
      */
     protected function buildExampleTable(): array
     {
+        abort_unless(
+            $this->isImportFeatureEnabled(),
+            403,
+            __('The Data Import feature is not active on your subscription plan.')
+        );
+
         $columns = $this->getImporter()::getColumns();
         $headers = array_values(array_map(fn($column): string => $column->getExampleHeader(), $columns));
         $examples = array_map(fn($column): array => $column->getExamples(), $columns);

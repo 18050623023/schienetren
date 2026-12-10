@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\Stocks\Pages;
 
+use App\Enums\TenantFeature;
 use App\Filament\Tenant\Imports\StockAdjustmentSerialImporter;
 use App\Filament\Tenant\Imports\TenantImporter;
 use App\Filament\Tenant\Resources\StockOpnames\StockOpnameResource;
@@ -176,7 +177,9 @@ class ListStocks extends ListRecords
             $hasActiveStock = Stock::where('branch_id', $branchId)->where('stock', '>', 0)->exists();
 
             if (! $hasPostedInitial && ! $hasActiveStock) {
-                return __('This branch does not have an opening stock balance yet. Use Setup Initial Stock or Import Initial Stock to record opening stock.');
+                return tenant()?->hasFeatureCode(TenantFeature::DATA_IMPORT)
+                    ? __('This branch does not have an opening stock balance yet. Use Setup Initial Stock or Import Initial Stock to record opening stock.')
+                    : __('This branch does not have an opening stock balance yet. Use Setup Initial Stock to record opening stock.');
             }
 
             return null;

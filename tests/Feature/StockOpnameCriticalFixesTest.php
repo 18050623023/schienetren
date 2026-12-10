@@ -97,13 +97,22 @@ class StockOpnameCriticalFixesTest extends TestCase
                 'name' => 'Second Branch', 'code' => 'BR2', 'phone' => '0812', 'address' => 'Cabang 2', 'is_active' => 1,
             ]);
 
-            // Enable STOCK_OPNAME subscription & toggle
+            // Enable STOCK_OPNAME & DATA_IMPORT subscription & toggle
             DB::table('tenant_feature_limits')->insert([
-                'feature_code' => TenantFeature::STOCK_OPNAME->value,
-                'feature_type' => 'boolean',
-                'max_value' => 1,
-                'is_expired' => false,
-                'synced_at' => now(),
+                [
+                    'feature_code' => TenantFeature::STOCK_OPNAME->value,
+                    'feature_type' => 'boolean',
+                    'max_value' => 1,
+                    'is_expired' => false,
+                    'synced_at' => now(),
+                ],
+                [
+                    'feature_code' => TenantFeature::DATA_IMPORT->value,
+                    'feature_type' => 'boolean',
+                    'max_value' => 1,
+                    'is_expired' => false,
+                    'synced_at' => now(),
+                ],
             ]);
             FeatureToggle::updateOrCreate(
                 ['feature_code' => TenantFeature::STOCK_OPNAME->value],

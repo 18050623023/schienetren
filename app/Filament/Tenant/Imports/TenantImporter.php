@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Imports;
 
+use App\Enums\TenantFeature;
 use App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\Support\AuditStockOpnameHelper;
 use App\Models\Tenant\Branch;
 use App\Models\Tenant\Stock;
@@ -39,6 +40,12 @@ abstract class TenantImporter extends Importer
     {
         if (! tenant() || (string) tenant()->getTenantKey() !== ($this->options['tenant_key'] ?? null)) {
             throw new RowImportFailedException(__('Import tenant does not match.'));
+        }
+
+        // Validasi ulang fitur DATA_IMPORT di sisi worker queue agar job yang telanjur antre
+        // atau dipanggil langsung tetap tertahan ketika toggle/paket fitur dinonaktifkan.
+        if (! tenant()->hasFeatureCode(TenantFeature::DATA_IMPORT)) {
+            throw new RowImportFailedException(__('The Data Import feature is not active on your subscription plan.'));
         }
     }
 

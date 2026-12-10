@@ -192,7 +192,9 @@ class StocksTable
                     ]);
                 }
 
-                return __('Start by setting up Initial Stock manually or importing from CSV/XLSX.');
+                return tenant()?->hasFeatureCode(TenantFeature::DATA_IMPORT)
+                    ? __('Start by setting up Initial Stock manually or importing from CSV/XLSX.')
+                    : __('Start by setting up Initial Stock manually.');
             })
             ->emptyStateActions([
                 // Empty-state CTA selaras dengan izin/policy agar tidak menampilkan tombol 403.

@@ -71,7 +71,8 @@ class ProductImportTest extends TestCase
                 }
                 DB::table('categories')->insert(['type' => 'product', 'name' => 'Kabel']);
                 DB::table('tenant_feature_limits')->insert([
-                    'feature_code' => 'max_product', 'feature_type' => 'limit', 'max_value' => $id === 'import-a' ? 2 : 1, 'synced_at' => now(),
+                    ['feature_code' => 'max_product', 'feature_type' => 'limit', 'max_value' => $id === 'import-a' ? 2 : 1, 'synced_at' => now()],
+                    ['feature_code' => 'data_import', 'feature_type' => 'boolean', 'max_value' => '1', 'synced_at' => now()],
                 ]);
                 $row = [
                     'product_code' => '001', 'product_name' => $id, 'type' => 'product', 'brand' => '', 'unit' => '',
@@ -219,7 +220,8 @@ class ProductImportTest extends TestCase
                 (require database_path("migrations/tenant/{$migration}.php"))->up();
             }
             DB::table('tenant_feature_limits')->insert([
-                'feature_code' => 'max_product', 'feature_type' => 'limit', 'max_value' => 10, 'synced_at' => now(),
+                ['feature_code' => 'max_product', 'feature_type' => 'limit', 'max_value' => 10, 'synced_at' => now()],
+                ['feature_code' => 'data_import', 'feature_type' => 'boolean', 'max_value' => '1', 'synced_at' => now()],
             ]);
             DB::table('brands')->insert([
                 ['name' => 'TrashedBrand', 'type' => 'product', 'deleted_at' => now()],
@@ -342,7 +344,8 @@ class ProductImportTest extends TestCase
                     ['type' => 'product', 'name' => 'Kabel'],
                 ]);
                 DB::table('tenant_feature_limits')->insert([
-                    'feature_code' => 'max_product', 'feature_type' => 'limit', 'max_value' => 10, 'synced_at' => now(),
+                    ['feature_code' => 'max_product', 'feature_type' => 'limit', 'max_value' => 10, 'synced_at' => now()],
+                    ['feature_code' => 'data_import', 'feature_type' => 'boolean', 'max_value' => '1', 'synced_at' => now()],
                 ]);
 
                 Filament::setCurrentPanel(Filament::getPanel('tenant'));

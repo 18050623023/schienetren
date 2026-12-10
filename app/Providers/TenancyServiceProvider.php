@@ -121,6 +121,10 @@ class TenancyServiceProvider extends ServiceProvider
             }
         });
 
+        // Bersihkan cache statis fitur tenant tiap awal job antrean agar perubahan limit/toggle
+        // dari proses web langsung terbaca oleh worker queue yang berjalan terus-menerus.
+        Event::listen(\Illuminate\Queue\Events\JobProcessing::class, fn () => \App\Models\Tenant::flushFeatureCache());
+
         $this->app->booted(function () {
             // app() dikenali IDE sebagai Illuminate\Foundation\Application (punya routesAreCached),
             // sedangkan $this->app bertipe contract Application yang tidak mendeklarasikannya.
