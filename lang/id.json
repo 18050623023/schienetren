@@ -2692,5 +2692,10 @@
     "Total Cost (Rp)": "Total Biaya (Rp)",
     "Turnaround Time (Days)": "Durasi Selesai (Hari)",
     "Generate Code": "Generate Kode",
-    "Unable to generate a unique code. Please try again.": "Gagal membuat kode unik. Silakan coba lagi."
+    "Unable to generate a unique code. Please try again.": "Gagal membuat kode unik. Silakan coba lagi.",
+    "Close & Mark Lost in Transit": "Tutup & Tandai Hilang di Perjalanan",
+    "Close Transfer & Mark Remaining Serials as Lost in Transit": "Tutup Mutasi & Tandai Sisa Serial Hilang di Perjalanan",
+    "Remaining unreceived serial numbers (status: transfered) will be marked as lost_in_transit without adding stock to the destination branch.": "Sisa nomor seri yang belum diterima (status: transfered) akan ditandai sebagai lost_in_transit tanpa menambah stok di cabang tujuan.",
+    "Closed with :count serial(s) marked as lost in transit.": "Ditutup dengan :count serial ditandai hilang di perjalanan.",
+    "Transfer closed and remaining in-transit serials marked as lost in transit.": "Mutasi ditutup dan sisa serial dalam perjalanan ditandai hilang di perjalanan."
 }
