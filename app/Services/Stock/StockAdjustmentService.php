@@ -45,7 +45,9 @@ class StockAdjustmentService
         array $newSerialNumbers = [],
         string $sourceType = 'manual_adjustment',
         ?int $sourceId = null,
-        ?string $notePrefix = null
+        ?string $notePrefix = null,
+        bool $allowUsedReactivation = false,
+        string $targetInStatus = 'available'
     ): Stock {
         if ($quantity <= 0) {
             throw new Exception('Kuantitas penyesuaian harus lebih dari 0.');
@@ -72,7 +74,9 @@ class StockAdjustmentService
             $newSerialNumbers,
             $sourceType,
             $resolvedSourceId,
-            $notePrefix
+            $notePrefix,
+            $allowUsedReactivation,
+            $targetInStatus
         ) {
             $product = Product::findOrFail($productId);
 
@@ -205,10 +209,15 @@ class StockAdjustmentService
                                 ]), self::ERR_SERIAL_SOLD);
                             }
 
+                            $allowedReactivationStatuses = $allowUsedReactivation
+                                ? ['lost', 'damaged', 'used']
+                                : ['lost', 'damaged'];
+
                             // Aturan bisnis: hanya status 'lost' dan 'damaged' di cabang yang sama yang boleh direaktivasi
                             // (mendukung SOP reversing entry damaged <-> lost serta barang ditemukan kembali).
-                            // Status historis lain ('transfered', 'used', 'lost_in_transit') ditolak.
-                            if (! in_array($existing->status, ['lost', 'damaged'], true) || (int) $existing->branch_id !== $branchId) {
+                            // Status 'used' hanya boleh direaktivasi jika pemanggil mengizinkan ($allowUsedReactivation = true),
+                            // sementara status historis lain ('transfered', 'lost_in_transit') tetap ditolak.
+                            if (! in_array($existing->status, $allowedReactivationStatuses, true) || (int) $existing->branch_id !== $branchId) {
                                 throw new Exception(__("Serial number ':sn' cannot be reactivated because its current status is ':status'.", [
                                     'sn' => $sn,
                                     'status' => $existing->status,
@@ -217,7 +226,7 @@ class StockAdjustmentService
 
                             $existing->update([
                                 'branch_id' => $branchId,
-                                'status' => 'available',
+                                'status' => $targetInStatus,
                             ]);
                             $movementSerialIds[] = $existing->id;
                         } else {

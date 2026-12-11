@@ -17,6 +17,7 @@ use Filament\Actions\ViewAction;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Tables\Columns\TextColumn;
@@ -192,6 +193,23 @@ class StockTransfersTable
                         ->action(function (array $data, $record) {
                             Log::info('Receive Action Data: ', $data);
                             StockTransferActionStatus::receiveAction($record, $data['received_items']);
+                        }),
+
+                    Action::make('mark_lost_in_transit')
+                        ->label(__('Close & Mark Lost in Transit'))
+                        ->icon('heroicon-m-exclamation-triangle')
+                        ->color('warning')
+                        ->requiresConfirmation()
+                        ->modalHeading(__('Close Transfer & Mark Remaining Serials as Lost in Transit'))
+                        ->modalDescription(__('Remaining unreceived serial numbers (status: transfered) will be marked as lost_in_transit without adding stock to the destination branch.'))
+                        ->schema([
+                            Textarea::make('loss_note')
+                                ->label(__('Notes'))
+                                ->rows(2),
+                        ])
+                        ->visible(fn ($record) => in_array($record->status, ['in_transit', 'partial_received'], true) && Auth::user()?->hasRole(['admin', 'owner', 'super_admin']))
+                        ->action(function ($record, array $data) {
+                            StockTransferActionStatus::markLostInTransitAction($record, $data['loss_note'] ?? null);
                         }),
 
                     Action::make('cancel')

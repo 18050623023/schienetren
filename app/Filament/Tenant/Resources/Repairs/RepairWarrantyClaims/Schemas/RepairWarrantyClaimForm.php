@@ -16,6 +16,7 @@ use App\Models\Tenant\Stock;
 use App\Models\Tenant\StockMovement;
 use App\Models\Tenant\User;
 use App\Services\RepairService;
+use App\Services\Stock\StockAdjustmentService;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Radio;
@@ -331,28 +332,69 @@ class RepairWarrantyClaimForm
                                         ]);
 
                                         // 2. Perlakuan fisik sparepart
-                                        if ($data['return_item_action'] === 'restock' && $repairItem && $repairItem->product_variant_id) {
+                                        if ($repairItem && $repairItem->product_variant_id) {
                                             $branchId = $repair->branch_id ?? session('current_branch_id');
                                             $variant = $repairItem->productVariant;
-                                            if ($variant) {
-                                                StockMovement::create([
-                                                    'branch_id' => $branchId,
-                                                    'product_id' => $variant->product_id,
-                                                    'product_variant_id' => $variant->id,
-                                                    'direction' => 'in',
-                                                    'quantity' => $repairItem->qty ?? 1,
-                                                    'note' => __('Restock returned item from warranty claim #:id', ['id' => $record->id]),
-                                                    'source_type' => get_class($record),
-                                                    'source_id' => $record->id,
-                                                ]);
+                                            $serials = $repairItem->stockMovement?->productSerials ?? collect();
 
-                                                $stock = Stock::firstOrNew([
-                                                    'branch_id' => $branchId,
-                                                    'product_id' => $variant->product_id,
-                                                    'product_variant_id' => $variant->id,
-                                                ], ['stock' => 0]);
-                                                $stock->stock += ($repairItem->qty ?? 1);
-                                                $stock->save();
+                                            if ($data['return_item_action'] === 'restock' && $variant) {
+                                                $quantity = $repairItem->qty ?? 1;
+
+                                                if ($variant->product?->has_sn && $serials->isNotEmpty()) {
+                                                    // Delegasikan ke StockAdjustmentService agar saldo stok, StockMovement,
+                                                    // reaktivasi ProductSerial ('used' -> 'available'), dan pivot stock_movement_serials konsisten.
+                                                    app(StockAdjustmentService::class)->adjust(
+                                                        branchId: (int) $branchId,
+                                                        productId: (int) $variant->product_id,
+                                                        variantId: (int) $variant->id,
+                                                        direction: 'in',
+                                                        quantity: $serials->count(),
+                                                        reason: __('Restock returned item from warranty claim #:id', ['id' => $record->id]),
+                                                        newSerialNumbers: $serials->pluck('serial_number')->all(),
+                                                        sourceType: get_class($record),
+                                                        sourceId: $record->id,
+                                                        notePrefix: '',
+                                                        allowUsedReactivation: true,
+                                                        targetInStatus: 'available',
+                                                    );
+                                                } else {
+                                                    $movement = StockMovement::create([
+                                                        'branch_id' => $branchId,
+                                                        'product_id' => $variant->product_id,
+                                                        'product_variant_id' => $variant->id,
+                                                        'direction' => 'in',
+                                                        'quantity' => $quantity,
+                                                        'note' => __('Restock returned item from warranty claim #:id', ['id' => $record->id]),
+                                                        'source_type' => get_class($record),
+                                                        'source_id' => $record->id,
+                                                    ]);
+
+                                                    $stock = Stock::firstOrNew([
+                                                        'branch_id' => $branchId,
+                                                        'product_id' => $variant->product_id,
+                                                        'product_variant_id' => $variant->id,
+                                                    ], ['stock' => 0]);
+                                                    $stock->stock += $quantity;
+                                                    $stock->save();
+
+                                                    if ($serials->isNotEmpty()) {
+                                                        foreach ($serials as $serial) {
+                                                            $serial->update([
+                                                                'branch_id' => $branchId,
+                                                                'status' => 'available',
+                                                            ]);
+                                                        }
+                                                        $movement->productSerials()->syncWithoutDetaching($serials->pluck('id')->all());
+                                                    }
+                                                }
+                                            } elseif (in_array($data['return_item_action'], ['damaged', 'scrap'], true) && $serials->isNotEmpty()) {
+                                                // Pastikan serial bekas repair tidak tertinggal berstatus 'used' saat barang dinyatakan rusak/scrap.
+                                                foreach ($serials as $serial) {
+                                                    $serial->update([
+                                                        'branch_id' => $branchId,
+                                                        'status' => 'damaged',
+                                                    ]);
+                                                }
                                             }
                                         }
 

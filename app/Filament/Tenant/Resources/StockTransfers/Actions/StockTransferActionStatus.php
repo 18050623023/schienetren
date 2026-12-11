@@ -170,4 +170,60 @@ class StockTransferActionStatus
             ->success()
             ->send();
     }
+
+    public static function markLostInTransitAction(StockTransfer $transfer, ?string $note = null): void
+    {
+        DB::transaction(function () use ($transfer, $note) {
+            if (! in_array($transfer->status, ['in_transit', 'partial_received'], true)) {
+                abort(403, __('Transfer is not in transit or partially received.'));
+            }
+
+            $transfer->load('items.product', 'items.itemSerials.productSerial');
+            $lostCount = 0;
+
+            foreach ($transfer->items as $item) {
+                if ((bool) $item->product?->has_sn && $item->itemSerials->isNotEmpty()) {
+                    foreach ($item->itemSerials as $serialRecord) {
+                        $productSerial = $serialRecord->productSerial;
+                        if ($productSerial && $productSerial->status === 'transfered') {
+                            $productSerial->update([
+                                'status' => 'lost_in_transit',
+                            ]);
+                            $lostCount++;
+                        }
+                    }
+                }
+            }
+
+            // Tutup transfer tanpa menambah stok cabang tujuan: 'received' jika sudah ada penerimaan parsial,
+            // atau 'canceled' jika belum ada barang yang tiba sama sekali ('in_transit').
+            $closedStatus = $transfer->status === 'partial_received' ? 'received' : 'canceled';
+            $auditNote = __('Closed with :count serial(s) marked as lost in transit.', ['count' => $lostCount]);
+            if (! empty($note)) {
+                $auditNote .= ' '.trim($note);
+            }
+
+            $updateData = [
+                'status' => $closedStatus,
+                'notes' => trim(($transfer->notes ? $transfer->notes."\n" : '')."[Lost In Transit] {$auditNote}"),
+            ];
+
+            if ($closedStatus === 'received') {
+                $updateData['received_by'] = Auth::id();
+                $updateData['received_at'] = now();
+            } else {
+                $updateData['canceled_by'] = Auth::id();
+                $updateData['canceled_at'] = now();
+            }
+
+            StockTransfer::withoutEvents(function () use ($transfer, $updateData) {
+                $transfer->update($updateData);
+            });
+        });
+
+        Notification::make()
+            ->title(__('Transfer closed and remaining in-transit serials marked as lost in transit.'))
+            ->warning()
+            ->send();
+    }
 }
