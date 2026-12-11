@@ -63,7 +63,7 @@ class InventoryReportService
             $rows[] = [
                 'id' => $item->id,
                 'sku' => $item->productVariant?->sku ?? '-',
-                'product_name' => ($item->product?->name ?? 'Produk') . ' ' . ($item->productVariant?->name ?? ''),
+                'product_name' => ($item->product?->name ?? __('Product')).' '.($item->productVariant?->name ?? ''),
                 'brand' => $item->product?->brand?->name ?? '-',
                 'category' => $categoryNames ?: '-',
                 'branch' => $item->branch?->name ?? '-',
@@ -313,26 +313,26 @@ class InventoryReportService
     public function exportStockValuationCsv(array $filters): StreamedResponse
     {
         $report = $this->getStockValuationReport($filters);
-        $fileName = 'laporan-valuasi-stok-' . date('Ymd-His') . '.csv';
+        $fileName = __('stock-valuation-report').'-'.date('Ymd-His').'.csv';
 
         return response()->streamDownload(function () use ($report) {
             $handle = fopen('php://output', 'w');
             fwrite($handle, "\xEF\xBB\xBF");
 
             fputcsv($handle, [
-                'No',
-                'SKU',
-                'Nama Produk & Varian',
-                'Brand',
-                'Kategori',
-                'Cabang',
-                'Sisa Stok',
-                'Satuan',
-                'Harga Beli Modal (HPP)',
-                'Harga Jual',
-                'Total Nilai Modal Aset',
-                'Total Potensi Nilai Jual',
-                'Estimasi Laba Kotor',
+                __('No'),
+                __('SKU'),
+                __('Product & Variant Name'),
+                __('Brand'),
+                __('Category'),
+                __('Branch'),
+                __('Remaining Stock'),
+                __('Unit'),
+                __('Cost Price (COGS)'),
+                __('Sale Price'),
+                __('Total Asset Cost Value'),
+                __('Total Potential Sale Value'),
+                __('Estimated Gross Profit'),
             ]);
 
             $no = 1;
@@ -361,21 +361,21 @@ class InventoryReportService
     public function exportStockMovementCsv(array $filters): StreamedResponse
     {
         $report = $this->getStockMovementReport($filters);
-        $fileName = 'laporan-mutasi-stok-' . date('Ymd-His') . '.csv';
+        $fileName = __('stock-movement-report').'-'.date('Ymd-His').'.csv';
 
         return response()->streamDownload(function () use ($report) {
             $handle = fopen('php://output', 'w');
             fwrite($handle, "\xEF\xBB\xBF");
 
             fputcsv($handle, [
-                'No',
-                'Tanggal',
-                'Produk & Varian',
-                'Cabang',
-                'Arah',
-                'Jumlah (Qty)',
-                'Sumber Transaksi',
-                'Catatan',
+                __('No'),
+                __('Date'),
+                __('Product & Variant'),
+                __('Branch'),
+                __('Direction'),
+                __('Quantity (Qty)'),
+                __('Transaction Source'),
+                __('Notes'),
             ]);
 
             $no = 1;
@@ -383,7 +383,7 @@ class InventoryReportService
                 fputcsv($handle, [
                     $no++,
                     $m->created_at?->format('d/m/Y H:i') ?? '-',
-                    ($m->product?->name ?? 'Produk') . ' ' . ($m->productVariant?->name ?? ''),
+                    ($m->product?->name ?? __('Product')).' '.($m->productVariant?->name ?? ''),
                     $m->branch?->name ?? '-',
                     strtoupper($m->direction),
                     $m->quantity,
@@ -399,24 +399,24 @@ class InventoryReportService
     public function exportStockOpnameCsv(array $filters): StreamedResponse
     {
         $report = $this->getStockOpnameReport($filters);
-        $fileName = 'laporan-stock-opname-' . date('Ymd-His') . '.csv';
+        $fileName = __('stock-opname-report').'-'.date('Ymd-His').'.csv';
 
         return response()->streamDownload(function () use ($report) {
             $handle = fopen('php://output', 'w');
             fwrite($handle, "\xEF\xBB\xBF");
 
             fputcsv($handle, [
-                'No',
-                'Tanggal Audit',
-                'Kode Opname',
-                'Cabang',
-                'Produk & Varian',
-                'Stok Sistem',
-                'Hitungan Fisik',
-                'Selisih (Qty)',
-                'Harga Modal Satuan',
-                'Estimasi Nilai Selisih',
-                'Status',
+                __('No'),
+                __('Audit Date'),
+                __('Opname Code'),
+                __('Branch'),
+                __('Product & Variant'),
+                __('System Stock'),
+                __('Physical Count'),
+                __('Difference (Qty)'),
+                __('Unit Cost Price'),
+                __('Estimated Difference Value'),
+                __('Status'),
             ]);
 
             $no = 1;
@@ -447,21 +447,21 @@ class InventoryReportService
     public function exportStockTransferCsv(array $filters): StreamedResponse
     {
         $report = $this->getStockTransferReport($filters);
-        $fileName = 'laporan-transfer-stok-' . date('Ymd-His') . '.csv';
+        $fileName = __('stock-transfer-report').'-'.date('Ymd-His').'.csv';
 
         return response()->streamDownload(function () use ($report) {
             $handle = fopen('php://output', 'w');
             fwrite($handle, "\xEF\xBB\xBF");
 
             fputcsv($handle, [
-                'No',
-                'Kode Mutasi',
-                'Tanggal',
-                'Cabang Pengirim',
-                'Cabang Penerima',
-                'Total Macam Barang',
-                'Total Qty Barang',
-                'Status',
+                __('No'),
+                __('Transfer Code'),
+                __('Date'),
+                __('Source Branch'),
+                __('Destination Branch'),
+                __('Total Item Types'),
+                __('Total Item Qty'),
+                __('Status'),
             ]);
 
             $no = 1;
@@ -485,22 +485,22 @@ class InventoryReportService
     public function exportPurchasingCsv(array $filters): StreamedResponse
     {
         $report = $this->getPurchasingReport($filters);
-        $fileName = 'laporan-pengadaan-po-' . date('Ymd-His') . '.csv';
+        $fileName = __('purchasing-po-report').'-'.date('Ymd-His').'.csv';
 
         return response()->streamDownload(function () use ($report) {
             $handle = fopen('php://output', 'w');
             fwrite($handle, "\xEF\xBB\xBF");
 
             fputcsv($handle, [
-                'No',
-                'Kode PO',
-                'Tanggal',
-                'Supplier',
-                'Cabang',
-                'Total Belanja',
-                'Sudah Dibayar',
-                'Sisa Hutang',
-                'Status',
+                __('No'),
+                __('PO Code'),
+                __('Date'),
+                __('Supplier'),
+                __('Branch'),
+                __('Total Purchase'),
+                __('Paid'),
+                __('Remaining Payable'),
+                __('Status'),
             ]);
 
             $no = 1;

@@ -2,6 +2,7 @@
 
 namespace App\Enums;
 
+use App\Models\Feature;
 use Filament\Support\Contracts\HasLabel;
 
 enum TenantFeature: string implements HasLabel
@@ -22,6 +23,7 @@ enum TenantFeature: string implements HasLabel
     case PURCHASE_ORDER = 'purchase_order';
     case STOCK_TRANSFER = 'stock_transfer';
     case STOCK_OPNAME = 'stock_opname';
+    case DATA_IMPORT = 'data_import';
 
     // Keuangan & Akuntansi (Type: boolean)
     case FINANCE_EXPENSE = 'finance_expense';
@@ -43,28 +45,29 @@ enum TenantFeature: string implements HasLabel
     public function defaultLabel(): string
     {
         return match ($this) {
-            self::TENANT => 'Maksimal Bisnis Tenant',
-            self::MAX_USER => 'Maksimal Pengguna',
-            self::MAX_BRANCH => 'Maksimal Cabang',
-            self::MAX_PRODUCT => 'Maksimal Katalog Produk',
-            self::MAX_MONTHLY_REPAIR => 'Maksimal Servis per Bulan',
-            self::KANBAN_TECHNICIAN => 'Papan Kanban Teknisi',
-            self::POS => 'Kasir Penjualan Ritel (POS)',
-            self::CLIENT => 'Manajemen Pelanggan (CRM)',
-            self::PURCHASE_ORDER => 'Pembelian & Penerimaan Barang (PO, GR, Supplier)',
-            self::STOCK_TRANSFER => 'Mutasi Stok Antar Cabang',
-            self::STOCK_OPNAME => 'Audit & Penyesuaian Stok (Opname)',
-            self::FINANCE_EXPENSE => 'Pencatatan Pengeluaran Kas',
-            self::FINANCE_ADVANCE => 'Keuangan Lanjutan (Double-Entry & Jurnal)',
-            self::EMPLOYEE => 'Data Karyawan & Penempatan',
-            self::ATTENDANCE => 'Absensi & Koreksi Absensi',
-            self::LEAVE => 'Manajemen Cuti',
-            self::HOLIDAY => 'Hari Libur Nasional',
-            self::SHIFT_MANAGEMENT => 'Manajemen Shift Kerja',
-            self::PAYROLL => 'Penggajian & Kompensasi (Payroll)',
-            self::ATTENDANCE_GEOFENCE => 'Absensi Geofencing (GPS)',
-            self::SKILL_MANAGEMENT => 'Manajemen Skill Teknisi',
-            self::ADVANCED_REPORTS => 'Laporan Lanjutan & Ekspor',
+            self::TENANT => __('Max Tenant Businesses'),
+            self::MAX_USER => __('Max Users'),
+            self::MAX_BRANCH => __('Max Branches'),
+            self::MAX_PRODUCT => __('Max Product Catalog'),
+            self::MAX_MONTHLY_REPAIR => __('Max Monthly Repairs'),
+            self::KANBAN_TECHNICIAN => __('Technician Kanban Board'),
+            self::POS => __('Retail POS Cashier'),
+            self::CLIENT => __('Customer Management (CRM)'),
+            self::PURCHASE_ORDER => __('Purchasing & Goods Receiving (PO, GR, Suppliers)'),
+            self::STOCK_TRANSFER => __('Inter-Branch Stock Transfers'),
+            self::STOCK_OPNAME => __('Stock Audit & Adjustment (Opname)'),
+            self::DATA_IMPORT => __('Data Import (CSV / XLSX)'),
+            self::FINANCE_EXPENSE => __('Cash Expense Tracking'),
+            self::FINANCE_ADVANCE => __('Advanced Finance (Double-Entry & Journals)'),
+            self::EMPLOYEE => __('Employee Data & Assignments'),
+            self::ATTENDANCE => __('Attendance & Corrections'),
+            self::LEAVE => __('Leave Management'),
+            self::HOLIDAY => __('National Holidays'),
+            self::SHIFT_MANAGEMENT => __('Work Shift Management'),
+            self::PAYROLL => __('Payroll & Compensation'),
+            self::ATTENDANCE_GEOFENCE => __('Geofencing Attendance (GPS)'),
+            self::SKILL_MANAGEMENT => __('Technician Skill Management'),
+            self::ADVANCED_REPORTS => __('Advanced Reports & Export'),
         };
     }
 
@@ -73,13 +76,13 @@ enum TenantFeature: string implements HasLabel
         static $labels = null;
         if ($labels === null) {
             try {
-                $labels = \App\Models\Feature::pluck('name', 'code')->toArray();
+                $labels = Feature::pluck('name', 'code')->toArray();
             } catch (\Throwable $e) {
                 $labels = [];
             }
         }
 
-        return $labels[$this->value] ?? $this->defaultLabel();
+        return isset($labels[$this->value]) ? __($labels[$this->value]) : $this->defaultLabel();
     }
 
     public function getType(): string
@@ -87,7 +90,7 @@ enum TenantFeature: string implements HasLabel
         static $types = null;
         if ($types === null) {
             try {
-                $types = \App\Models\Feature::pluck('type', 'code')->toArray();
+                $types = Feature::pluck('type', 'code')->toArray();
             } catch (\Throwable $e) {
                 $types = [];
             }
@@ -202,7 +205,8 @@ enum TenantFeature: string implements HasLabel
             self::CLIENT,
             self::PURCHASE_ORDER,
             self::STOCK_TRANSFER,
-            self::STOCK_OPNAME => 'retail_inventory',
+            self::STOCK_OPNAME,
+            self::DATA_IMPORT => 'retail_inventory',
 
             self::FINANCE_EXPENSE,
             self::FINANCE_ADVANCE => 'finance',
@@ -233,33 +237,33 @@ enum TenantFeature: string implements HasLabel
     {
         return [
             'repair' => [
-                'label' => 'Operasional Servis (Repair)',
-                'description' => 'Tiket servis, papan Kanban teknisi, dan spesialisasi skill teknisi.',
+                'label' => 'Service Operations (Repair)',
+                'description' => 'Repair tickets, technician Kanban board, and technician skill specializations.',
                 'icon' => 'heroicon-o-wrench-screwdriver',
             ],
             'retail_inventory' => [
-                'label' => 'Penjualan Ritel & Inventori',
-                'description' => 'Kasir POS, pengadaan barang (PO/GR/Supplier), mutasi antar cabang, dan opname stok.',
+                'label' => 'Retail Sales & Inventory',
+                'description' => 'POS cashier, purchasing (PO/GR/Suppliers), inter-branch transfers, and stock opname.',
                 'icon' => 'heroicon-o-shopping-bag',
             ],
             'finance' => [
-                'label' => 'Keuangan (Finance)',
-                'description' => 'Pencatatan pengeluaran kas hingga pembukuan double-entry & COA.',
+                'label' => 'Finance',
+                'description' => 'Cash expense tracking through double-entry bookkeeping & Chart of Accounts.',
                 'icon' => 'heroicon-o-banknotes',
             ],
             'hr' => [
                 'label' => 'HR Lifecycle',
-                'description' => 'Master karyawan, penempatan cabang, absensi, shift kerja, cuti, hari libur, dan payroll.',
+                'description' => 'Employee directory, branch assignments, attendance, work shifts, leave, holidays, and payroll.',
                 'icon' => 'heroicon-o-users',
             ],
             'reports' => [
-                'label' => 'Laporan & Analitik',
-                'description' => 'Laporan terpusat beserta fitur cetak dan ekspor CSV.',
+                'label' => 'Reports & Analytics',
+                'description' => 'Centralized reports with print and CSV export capabilities.',
                 'icon' => 'heroicon-o-chart-bar',
             ],
             'quotas' => [
-                'label' => 'Kuota & Limitasi Dasar',
-                'description' => 'Batas maksimal akun pengguna, cabang, dan katalog produk sesuai paket.',
+                'label' => 'Basic Quotas & Limits',
+                'description' => 'Maximum user accounts, branches, and product catalog limits according to your plan.',
                 'icon' => 'heroicon-o-adjustments-horizontal',
             ],
         ];
@@ -268,28 +272,29 @@ enum TenantFeature: string implements HasLabel
     public function getDescription(): string
     {
         return match ($this) {
-            self::TENANT => 'Batas maksimal jumlah bisnis/toko yang dapat dibuat dalam satu akun langganan.',
-            self::MAX_USER => 'Batas maksimal akun pengguna (staf/admin/kasir) per toko.',
-            self::MAX_BRANCH => 'Batas maksimal cabang toko yang dapat dikelola.',
-            self::MAX_PRODUCT => 'Batas maksimal item katalog produk / sparepart yang dapat disimpan.',
-            self::MAX_MONTHLY_REPAIR => 'Khusus mode Servis & Reparasi: batas maksimal pembuatan tiket servis per bulan.',
-            self::KANBAN_TECHNICIAN => 'Khusus mode Servis & Reparasi: papan Kanban alur pengerjaan teknisi dan QC.',
-            self::POS => 'Modul kasir Point of Sale (POS) untuk transaksi penjualan ritel & cetak struk.',
-            self::CLIENT => 'Khusus mode Toko Ritel: manajemen daftar pelanggan & pilihan pelanggan di kasir POS. Jika nonaktif, semua transaksi otomatis memakai Pelanggan Umum.',
-            self::PURCHASE_ORDER => 'Pengelolaan pembelian ke supplier (PO), penerimaan barang (Goods Receipts), daftar supplier, dan hutang supplier.',
-            self::STOCK_TRANSFER => 'Mutasi dan pengiriman stok barang antar cabang.',
-            self::STOCK_OPNAME => 'Audit, pencocokan, dan penyesuaian stok fisik gudang/toko.',
-            self::FINANCE_EXPENSE => 'Pencatatan pengeluaran kas operasional toko per cabang.',
-            self::FINANCE_ADVANCE => 'Akuntansi lanjutan dengan Chart of Accounts (COA) dan jurnal double-entry.',
-            self::EMPLOYEE => 'Master data karyawan dan penempatan cabang; menjadi induk untuk seluruh fitur HR Lifecycle.',
-            self::ATTENDANCE => 'Absensi masuk/pulang harian, rekap kehadiran, dan pengajuan koreksi absensi.',
-            self::LEAVE => 'Pengajuan, persetujuan, dan pelacakan saldo cuti karyawan.',
-            self::HOLIDAY => 'Pengaturan kalender hari libur nasional dan operasional toko.',
-            self::SHIFT_MANAGEMENT => 'Penjadwalan shift kerja karyawan dan override jadwal harian.',
-            self::PAYROLL => 'Perhitungan gaji, komponen kompensasi, dan slip gaji karyawan.',
-            self::ATTENDANCE_GEOFENCE => 'Validasi absensi karyawan berbasis lokasi GPS dan radius geofencing cabang.',
-            self::SKILL_MANAGEMENT => 'Khusus mode Servis & Reparasi: pencatatan level dan spesialisasi skill teknisi.',
-            self::ADVANCED_REPORTS => 'Laporan analitik lanjutan beserta cetak dan ekspor data.',
+            self::TENANT => __('Maximum number of businesses/stores that can be created under one subscription account.'),
+            self::MAX_USER => __('Maximum number of user accounts (staff/admin/cashier) per store.'),
+            self::MAX_BRANCH => __('Maximum number of store branches that can be managed.'),
+            self::MAX_PRODUCT => __('Maximum number of product / spare part catalog items that can be stored.'),
+            self::MAX_MONTHLY_REPAIR => __('Service & Repair mode only: maximum number of repair tickets created per month.'),
+            self::KANBAN_TECHNICIAN => __('Service & Repair mode only: Kanban board for technician workflow and QC.'),
+            self::POS => __('Point of Sale (POS) cashier module for retail sales transactions & receipt printing.'),
+            self::CLIENT => __('Retail Store mode only: customer list management & customer selection in POS cashier. When disabled, all transactions automatically use Walk-in Customer.'),
+            self::PURCHASE_ORDER => __('Manage supplier purchasing (PO), Goods Receipts (GR), supplier directory, and supplier payables.'),
+            self::STOCK_TRANSFER => __('Inter-branch stock transfers and shipments.'),
+            self::STOCK_OPNAME => __('Warehouse/store physical stock audit, reconciliation, and adjustment.'),
+            self::DATA_IMPORT => __('Bulk import product catalog, opening stock, and serial numbers via CSV or XLSX spreadsheets.'),
+            self::FINANCE_EXPENSE => __('Record operational cash expenses per store branch.'),
+            self::FINANCE_ADVANCE => __('Advanced accounting with Chart of Accounts (COA) and double-entry journals.'),
+            self::EMPLOYEE => __('Employee master data and branch assignments; acts as the parent for all HR Lifecycle features.'),
+            self::ATTENDANCE => __('Daily clock-in/clock-out attendance, attendance recaps, and attendance correction requests.'),
+            self::LEAVE => __('Employee leave requests, approvals, and leave balance tracking.'),
+            self::HOLIDAY => __('National holiday and store operational holiday calendar configuration.'),
+            self::SHIFT_MANAGEMENT => __('Employee work shift scheduling and daily schedule overrides.'),
+            self::PAYROLL => __('Salary calculations, compensation components, and employee payslips.'),
+            self::ATTENDANCE_GEOFENCE => __('Employee attendance validation based on GPS location and branch geofence radius.'),
+            self::SKILL_MANAGEMENT => __('Service & Repair mode only: technician skill levels and specialization tracking.'),
+            self::ADVANCED_REPORTS => __('Advanced analytical reports with print and data export capabilities.'),
         };
     }
 
@@ -302,6 +307,7 @@ enum TenantFeature: string implements HasLabel
         foreach (self::cases() as $case) {
             $defaults[$case->value] = $case->getDefaultValue();
         }
+
         return $defaults;
     }
 }

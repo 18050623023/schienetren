@@ -5,7 +5,6 @@ namespace App\Filament\Tenant\Widgets;
 use App\Enums\RepairDeviceStatus;
 use App\Filament\Tenant\Resources\Repairs\Helpers\RepairFormLogic;
 use App\Filament\Tenant\Resources\Repairs\Schemas\RepairForm;
-use App\Models\Tenant\Repair;
 use App\Models\Tenant\RepairDevice;
 use Filament\Actions\ViewAction;
 use Filament\Schemas\Schema;
@@ -18,9 +17,12 @@ use Illuminate\Support\Facades\Auth;
 
 class CompletedRepairsTableWidget extends TableWidget
 {
-    protected static ?string $heading = 'Riwayat Perangkat Selesai & Batal';
-
     protected string $view = 'filament.tenant.widgets.completed-repairs-table-widget';
+
+    protected function getTableHeading(): ?string
+    {
+        return __('Completed & Canceled Device History');
+    }
 
     public string $statusTab = 'all';
 
@@ -53,7 +55,7 @@ class CompletedRepairsTableWidget extends TableWidget
         }
 
         $user = Auth::user();
-        if (!$user || $user->hasRole(array_merge((array) settingTenant('tenant_bypass_roles', ['owner'])))) {
+        if (! $user || $user->hasRole(array_merge((array) settingTenant('tenant_bypass_roles', ['owner'])))) {
             return $query;
         }
 
@@ -85,22 +87,23 @@ class CompletedRepairsTableWidget extends TableWidget
             })
             ->columns([
                 TextColumn::make('repair.code')
-                    ->label('No. Reparasi')
+                    ->label('Repair No.')
                     ->searchable()
                     ->sortable()
                     ->weight('bold')
                     ->color('primary'),
 
                 TextColumn::make('repair.client.name')
-                    ->label('Pelanggan')
+                    ->label('Customer')
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('brand_model')
-                    ->label('Perangkat / Model')
+                    ->label('Device / Model')
                     ->state(function (RepairDevice $record): string {
-                        $deviceType = $record->deviceType?->name ? $record->deviceType->name . ' - ' : '';
+                        $deviceType = $record->deviceType?->name ? $record->deviceType->name.' - ' : '';
                         $brand = $record->brand?->name ?? '';
+
                         return trim("{$deviceType}{$brand} {$record->model}");
                     })
                     ->badge()
@@ -111,19 +114,19 @@ class CompletedRepairsTableWidget extends TableWidget
                     ->badge(),
 
                 TextColumn::make('technicians')
-                    ->label('Teknisi')
+                    ->label('Technician')
                     ->state(function (RepairDevice $record): string {
                         $names = $record->technicians
-                            ->map(fn($t) => $t->employeeAssignment?->employee?->name)
+                            ->map(fn ($t) => $t->employeeAssignment?->employee?->name)
                             ->filter()
                             ->unique()
                             ->toArray();
 
-                        return !empty($names) ? implode(', ', $names) : '-';
+                        return ! empty($names) ? implode(', ', $names) : '-';
                     }),
 
                 TextColumn::make('updated_at')
-                    ->label('Tanggal Selesai/Update')
+                    ->label('Completed / Updated At')
                     ->dateTime('d M Y H:i')
                     ->sortable(),
             ])

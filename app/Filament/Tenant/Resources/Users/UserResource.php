@@ -9,11 +9,11 @@ use App\Filament\Tenant\Resources\Users\Schemas\UserForm;
 use App\Filament\Tenant\Resources\Users\Tables\UsersTable;
 use App\Models\Tenant\User;
 use BackedEnum;
-use UnitEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use UnitEnum;
 
 class UserResource extends Resource
 {
@@ -22,8 +22,19 @@ class UserResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     protected static ?string $recordTitleAttribute = 'User Management';
+
     protected static string|UnitEnum|null $navigationGroup = 'Access Control Management';
     // protected static ?int $navigationSort = 1;
+
+    public static function getModelLabel(): string
+    {
+        return __('User');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Users');
+    }
 
     public static function canCreate(): bool
     {

@@ -2,14 +2,9 @@
 
 namespace App\Filament\Tenant\Resources\HrPayrolls\Schemas;
 
-use App\Models\Tenant\Branch;
-use App\Models\Tenant\Employee;
-use App\Models\Tenant\PaymentMethod;
-use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 
@@ -19,24 +14,24 @@ class HrPayrollForm
     {
         return $schema
             ->components([
-                Section::make('Informasi Penggajian')
+                Section::make(__('Payroll Information'))
                     ->columns(2)
                     ->schema([
                         Select::make('branch_id')
-                            ->label('Cabang')
+                            ->label('Branch')
                             ->relationship('branch', 'name')
                             ->required()
                             ->disabledOn('edit'),
 
                         Select::make('employee_id')
-                            ->label('Karyawan')
+                            ->label('Employee')
                             ->relationship('employee', 'id')
                             ->getOptionLabelFromRecordUsing(fn ($record) => $record->user?->name)
                             ->required()
                             ->disabledOn('edit'),
 
                         TextInput::make('period')
-                            ->label('Periode (YYYY-MM)')
+                            ->label('Period (YYYY-MM)')
                             ->placeholder('2026-10')
                             ->required()
                             ->disabledOn('edit'),
@@ -44,72 +39,73 @@ class HrPayrollForm
                         Select::make('status')
                             ->label('Status')
                             ->options([
-                                'draft' => 'Draft',
-                                'paid' => 'Dibayarkan (Paid)',
+                                'draft' => __('Draft'),
+                                'paid' => __('Paid'),
                             ])
                             ->default('draft')
                             ->required(),
 
                         Select::make('payment_method_id')
-                            ->label('Metode Pembayaran')
+                            ->label('Payment Method')
                             ->relationship('paymentMethod', 'name')
                             ->searchable()
                             ->preload(),
                     ]),
 
-                Section::make('Ringkasan Nominal')
+                Section::make(__('Amount Summary'))
                     ->columns(2)
                     ->schema([
                         TextInput::make('basic_salary')
-                            ->label('Gaji Pokok')
+                            ->label('Basic Salary')
                             ->prefix('Rp')
                             ->numeric()
                             ->readOnly(),
 
                         TextInput::make('total_allowance')
-                            ->label('Total Tunjangan & Komisi')
+                            ->label('Total Allowances & Commissions')
                             ->prefix('Rp')
                             ->numeric()
                             ->readOnly(),
 
                         TextInput::make('total_deduction')
-                            ->label('Total Potongan')
+                            ->label('Total Deductions')
                             ->prefix('Rp')
                             ->numeric()
                             ->readOnly(),
 
                         TextInput::make('net_salary')
-                            ->label('Gaji Bersih (Take Home Pay)')
+                            ->label('Net Salary (Take Home Pay)')
                             ->prefix('Rp')
                             ->numeric()
                             ->readOnly()
                             ->extraAttributes(['class' => 'font-bold text-primary-600']),
                     ]),
 
-                Section::make('Rincian Komponen Gaji')
+                Section::make(__('Salary Component Breakdown'))
                     ->columnSpanFull()
                     ->schema([
                         Repeater::make('items')
+                            ->label('Items')
                             ->relationship('items')
                             ->itemLabel(fn (array $state): ?string => $state['name'] ?? null)
                             ->columns(3)
                             ->schema([
                                 Select::make('type')
-                                    ->label('Tipe')
+                                    ->label('Type')
                                     // ->columnSpanFull()
                                     ->options([
-                                        'earning' => 'Penghasilan / Tunjangan',
-                                        'commission' => 'Komisi (Servis / Item)',
-                                        'deduction' => 'Potongan',
+                                        'earning' => __('Earning / Allowance'),
+                                        'commission' => __('Commission (Service / Item)'),
+                                        'deduction' => __('Deduction'),
                                     ])
                                     ->required(),
 
                                 TextInput::make('name')
-                                    ->label('Nama Komponen')
+                                    ->label('Component Name')
                                     ->required(),
 
                                 TextInput::make('amount')
-                                    ->label('Nominal')
+                                    ->label('Amount')
                                     ->prefix('Rp')
                                     ->numeric()
                                     ->required(),

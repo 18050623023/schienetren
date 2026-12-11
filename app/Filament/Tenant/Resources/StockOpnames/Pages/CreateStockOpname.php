@@ -2,11 +2,12 @@
 
 namespace App\Filament\Tenant\Resources\StockOpnames\Pages;
 
+use App\Filament\Tenant\Imports\TenantImporter;
 use App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\Support\AuditStockOpnameHelper;
-use App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\Support\ModalDescriptions;
 use App\Filament\Tenant\Resources\StockOpnames\StockOpnameResource;
+use App\Filament\Tenant\Resources\Stocks\StockResource;
+use App\Models\Tenant\Branch;
 use App\Models\Tenant\Product;
-use App\Models\Tenant\ProductSerial;
 use App\Models\Tenant\Stock;
 use App\Models\Tenant\StockOpname;
 use App\Models\Tenant\StockOpnameItem;
@@ -14,11 +15,11 @@ use App\Models\Tenant\StockOpnameItemSerial;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
+use Filament\Support\Exceptions\Halt;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Validator;
 
 class CreateStockOpname extends CreateRecord
 {
@@ -26,42 +27,75 @@ class CreateStockOpname extends CreateRecord
 
     protected static bool $canCreateAnother = false;
 
-    public function getSubNavigation(): array
+    public function getTitle(): string
     {
-        return static::getResource()::getSubNavigation();
+        return __('Setup Initial Stock');
+    }
+
+    public function getSubheading(): ?string
+    {
+        return __('Data is saved as a Draft first — branch stock balance will not change until you review and click Post Initial Stock.');
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            TenantImporter::makeInitialImportGroup(),
+        ];
     }
 
     public function mount(): void
     {
         $branchId = session('current_branch_id');
         if ($branchId) {
+            // Jika cabang sudah punya draft Initial Stock aktif, arahkan langsung ke halaman Review Draft.
+            $activeDraft = StockOpname::where('branch_id', $branchId)
+                ->where('type', 'initial')
+                ->where('status', 'draft')
+                ->latest('id')
+                ->first();
+
+            if ($activeDraft && StockOpnameResource::canView($activeDraft)) {
+                Notification::make()
+                    ->title(__('Active Initial Stock Draft Found'))
+                    ->body(__('Redirected to your existing Initial Stock draft so you can review, edit, or post it.'))
+                    ->info()
+                    ->send();
+
+                redirect(StockOpnameResource::getUrl('view', ['record' => $activeDraft]));
+
+                return;
+            }
+
             $hasStock = Stock::where('branch_id', $branchId)->where('stock', '>', 0)->exists();
             $alreadyInitial = StockOpname::where('branch_id', $branchId)->where('type', 'initial')->exists();
 
             if ($hasStock || $alreadyInitial) {
                 Notification::make()
-                    ->title('Initial Stock Tidak Tersedia')
-                    ->body('Cabang ini sudah memiliki saldo stok berjalan atau sudah pernah melakukan Initial Stock sebelumnya.')
+                    ->title(__('Initial Stock Unavailable'))
+                    ->body(__('This branch already has an active stock balance or has previously completed Initial Stock.'))
                     ->warning()
                     ->send();
 
-                redirect(static::getResource()::getUrl('index'));
+                redirect(StockResource::getUrl('index'));
+
                 return;
             }
         } else {
-            $anyEligible = \App\Models\Tenant\Branch::where('is_active', true)
+            $anyEligible = Branch::where('is_active', true)
                 ->whereDoesntHave('stockOpnames', fn ($q) => $q->where('type', 'initial'))
                 ->whereDoesntHave('stocks', fn ($q) => $q->where('stock', '>', 0))
                 ->exists();
 
             if (! $anyEligible) {
                 Notification::make()
-                    ->title('Initial Stock Tidak Tersedia')
-                    ->body('Seluruh cabang telah memiliki saldo stok. Silakan gunakan menu Penyesuaian Stok atau Pembelian.')
+                    ->title(__('Initial Stock Unavailable'))
+                    ->body(__('All branches already have a stock balance. Please use Stock Adjustment or Purchasing instead.'))
                     ->warning()
                     ->send();
 
-                redirect(static::getResource()::getUrl('index'));
+                redirect(StockResource::getUrl('index'));
+
                 return;
             }
         }
@@ -69,84 +103,20 @@ class CreateStockOpname extends CreateRecord
         parent::mount();
     }
 
-    // public function create(bool $another = false): void
-    // {
-    //     try {
-    //         parent::create();
-    //         \Illuminate\Support\Facades\Log::info('OIJBASDFIHUBASIJFBHIASFUDHB');
-    //     } catch (\Illuminate\Validation\ValidationException $e) {
-    //         // paksa tutup modal
-    //         $this->dispatch('close-modal');
-
-    //         // tetap kirim error ke form
-    //         $this->setErrorBag($e->validator->errors());
-
-    //         $this->halt();
-
-    //     }
-    // }
-
+    // Simpan sebagai Draft tanpa modal menakut-nakuti "CANNOT BE MODIFIED"; peringatan permanen hanya saat Post.
     protected function getCreateFormAction(): Action
     {
-        // return parent::getCreateFormAction()
-        //     ->before(function () {
-        //         $this->validate();
-        //         $actionId = str('fi-')
-        //             ->append($this->getId())
-        //             ->append('-action-0')
-        //             ->toString();
-
-        //         $this->dispatch('close-modal', id: $actionId);
-        //     })
-        //     ->submit(null)
-        //     ->requiresConfirmation()
-        //     ->action(function () {
-        //         $this->validate();
-
-        //         $this->create();
-        //     });
-        return Action::make('submit')
-            // ->icon('heroicon-s-shopping-cart')
-            ->label('Submit Stock Opname')
-            ->requiresConfirmation()
-            ->modalHeading('Confirm Initial Stock')
-            ->modalDescription(ModalDescriptions::initialStockSubmit())
-            ->modalCancelActionLabel('Cancel')
-            ->modalSubmitActionLabel('Confirm')            
-            // ->action(fn (CreateStockOpname $livewire) => $livewire->create())
-            ->action(function (CreateStockOpname $livewire) {
-                try {
-                    $livewire->create();
-                } catch (\Illuminate\Validation\ValidationException $e) {
-                    // Menangkap ValidationException agar action dianggap "selesai" oleh Filament,
-                    // sehingga modal konfirmasi akan tertutup secara otomatis.
-                    // Kemudian kita kembalikan error ke form agar user tahu field mana yang salah.
-                    $livewire->setErrorBag($e->validator->errors());
-                }
-            })
-            // ->action(function (CreateStockOpname $livewire) {
-            //     // $livewire->validate(); // validasi form
-            //     $validator = Validator::make(
-            //         $livewire->form->getState(),
-            //         $livewire->getRules()
-            //     );
-
-            //     if ($validator->fails()) {
-
-            //         // inject error ke form
-            //         $livewire->setErrorBag($validator->errors());
-
-            //         // kasih notifikasi (optional)
-            //         Notification::make()
-            //             ->title('Validasi gagal')
-            //             ->danger()
-            //             ->send();
-
-            //         return; // ⬅️ stop tanpa exception
-            //     }
-            //     $livewire->create();
-            // })
+        return parent::getCreateFormAction()
+            ->label(__('Save as Draft'))
             ->keyBindings(['mod+s']);
+    }
+
+    protected function getCreatedNotification(): ?Notification
+    {
+        return Notification::make()
+            ->title(__('Initial Stock draft saved'))
+            ->body(__('Branch stock balance has not changed yet. Review or edit your items below, then click Post Initial Stock to activate stock.'))
+            ->success();
     }
 
     protected function handleRecordCreation(array $data): Model
@@ -166,10 +136,62 @@ class CreateStockOpname extends CreateRecord
                 ->exists();
 
             if ($alreadyInitial || $hasStock) {
-                abort(403, 'Initial stock hanya boleh dilakukan satu kali dan saat stok masih 0.');
+                abort(403, __('Initial stock can only be performed once and when stock is still 0.'));
                 // throw new \Exception(
                 //     'Initial stock hanya boleh dilakukan satu kali dan saat stok masih 0.'
                 // );
+            }
+
+            // Preload produk yang terlibat sekali di luar loop untuk menghindari N+1 / Product::all() berulang.
+            $products = Product::whereIn(
+                'id',
+                collect($data['items'] ?? [])->pluck('product_id')->filter()->unique()->all()
+            )->get()->keyBy('id');
+
+            // Validasi server-side produk ber-SN sebelum menulis header/item: wajib jumlah SN == qty & bebas duplikat lintas item.
+            $preparedSerials = [];
+            $seenSerials = [];
+            foreach ($data['items'] ?? [] as $index => $item) {
+                $product = $products->get($item['product_id'] ?? null);
+                if (! $product || ! $product->has_sn) {
+                    continue;
+                }
+
+                $qty = (int) ($item['qty'] ?? 0);
+                $serials = collect($item['serials'] ?? [])
+                    ->map(fn ($s): string => trim((string) ($s['serial_number'] ?? '')))
+                    ->filter(fn (string $sn): bool => $sn !== '')
+                    ->values()
+                    ->all();
+
+                if (count($serials) !== $qty) {
+                    Notification::make()
+                        ->title(__('Invalid Serial Numbers'))
+                        ->body(__('Serial number count (:entered) must match quantity (:qty) for serialized product ":product".', [
+                            'entered' => count($serials),
+                            'qty' => $qty,
+                            'product' => $product->name,
+                        ]))
+                        ->danger()
+                        ->send();
+
+                    throw new Halt;
+                }
+
+                foreach ($serials as $sn) {
+                    if (isset($seenSerials[$sn])) {
+                        Notification::make()
+                            ->title(__('Invalid Serial Numbers'))
+                            ->body(__('Duplicate serial numbers were entered. Each serial number must be unique.'))
+                            ->danger()
+                            ->send();
+
+                        throw new Halt;
+                    }
+                    $seenSerials[$sn] = true;
+                }
+
+                $preparedSerials[$index] = $serials;
             }
 
             // create header
@@ -183,7 +205,7 @@ class CreateStockOpname extends CreateRecord
                 'created_by' => Auth::user()->id,
             ]);
 
-            foreach ($data['items'] as $item) {
+            foreach ($data['items'] as $index => $item) {
 
                 $opnameItem = StockOpnameItem::create([
                     'stock_opname_id' => $header->id,
@@ -195,20 +217,15 @@ class CreateStockOpname extends CreateRecord
                     'note' => $item['note'] ?? null,
                 ]);
 
-                // If product uses serials, insert serials
-                $productAll = Product::all();
-                $product = $productAll->find($item['product_id']);
-
-                if ($product && $product->has_sn && ! empty($item['serials'])) {
-                    foreach ($item['serials'] as $s) {
-                        StockOpnameItemSerial::create([
-                            'stock_opname_item_id' => $opnameItem->id,
-                            'product_id' => $item['product_id'],
-                            'product_variant_id' => $item['product_variant_id'] ?? null,
-                            'serial_number' => $s['serial_number'],
-                            'status' => 'EXTRA',
-                        ]);
-                    }
+                // If product uses serials, insert validated trimmed serials
+                foreach ($preparedSerials[$index] ?? [] as $sn) {
+                    StockOpnameItemSerial::create([
+                        'stock_opname_item_id' => $opnameItem->id,
+                        'product_id' => $item['product_id'],
+                        'product_variant_id' => $item['product_variant_id'] ?? null,
+                        'serial_number' => $sn,
+                        'status' => 'EXTRA',
+                    ]);
                 }
             }
 
@@ -217,8 +234,9 @@ class CreateStockOpname extends CreateRecord
         });
     }
 
+    // Arahkan langsung ke halaman Review Draft agar user bisa langsung periksa, edit, atau Post Initial Stock.
     protected function getRedirectUrl(): string
     {
-        return $this->getResource()::getUrl('index');
+        return $this->getResource()::getUrl('view', ['record' => $this->record]);
     }
 }

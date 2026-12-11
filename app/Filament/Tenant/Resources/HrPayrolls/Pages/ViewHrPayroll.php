@@ -21,14 +21,14 @@ class ViewHrPayroll extends ViewRecord
     {
         return [
             Action::make('pay')
-                ->label('Bayar Gaji')
+                ->label(__('Pay Salary'))
                 ->icon(Heroicon::OutlinedBanknotes)
                 ->color('success')
-                ->modalHeading('Konfirmasi Pembayaran Gaji')
+                ->modalHeading(__('Confirm Salary Payment'))
                 ->visible(fn (HrPayroll $record) => $record->status === 'draft')
                 ->schema([
                     Select::make('payment_method_id')
-                        ->label('Metode Pembayaran Kas/Bank')
+                        ->label('Cash/Bank Payment Method')
                         ->options(PaymentMethod::pluck('name', 'id'))
                         ->required()
                         ->searchable()
@@ -37,7 +37,7 @@ class ViewHrPayroll extends ViewRecord
                 ->action(function (HrPayroll $record, array $data) {
                     DB::transaction(function () use ($record, $data) {
                         $locked = HrPayroll::where('id', $record->id)->lockForUpdate()->first();
-                        if (!$locked || $locked->status !== 'draft') {
+                        if (! $locked || $locked->status !== 'draft') {
                             return;
                         }
 
@@ -48,8 +48,8 @@ class ViewHrPayroll extends ViewRecord
                     });
 
                     Notification::make()
-                        ->title('Gaji Berhasil Dibayarkan')
-                        ->body('Status slip gaji diperbarui menjadi Paid dan pengeluaran kas telah dicatat ke Finance.')
+                        ->title(__('Salary Paid Successfully'))
+                        ->body(__('Payslip status has been updated to Paid and cash expense has been recorded to Finance.'))
                         ->success()
                         ->send();
                 }),

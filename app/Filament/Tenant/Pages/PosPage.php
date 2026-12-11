@@ -2,18 +2,16 @@
 
 namespace App\Filament\Tenant\Pages;
 
+use App\Enums\TenantFeature;
 use App\Models\Tenant\Branch;
-use App\Models\Tenant\Category;
 use App\Models\Tenant\Client;
 use App\Models\Tenant\Discount;
 use App\Models\Tenant\PaymentMethod;
-use App\Models\Tenant\Product;
 use App\Models\Tenant\ProductSerial;
 use App\Models\Tenant\ProductVariant;
 use App\Models\Tenant\Stock;
 use App\Models\Tenant\Tax;
 use App\Services\Pos\PosCheckoutService;
-use App\Enums\TenantFeature;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -24,13 +22,21 @@ use UnitEnum;
 class PosPage extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShoppingCart;
-    protected static ?string $title = 'Point of Sale (POS)';
+
     protected static ?string $navigationLabel = 'Point of Sale (POS)';
+
     protected static ?string $slug = 'pos';
-    protected static string|UnitEnum|null $navigationGroup = 'Penjualan';
+
+    protected static string|UnitEnum|null $navigationGroup = 'Sales';
+
     protected static ?int $navigationSort = 1;
 
     protected string $view = 'filament.tenant.pages.pos-page';
+
+    public function getTitle(): string
+    {
+        return __('Point of Sale (POS)');
+    }
 
     public function getHeading(): string
     {
@@ -39,48 +45,67 @@ class PosPage extends Page
 
     // State
     public ?int $branchId = null;
+
     public string $search = '';
+
     public ?int $selectedCategoryId = null;
+
     public ?int $selectedClientId = null;
-    
+
     // Cart: array of items
     public array $cart = [];
 
     // Global adjustments ('' = none, 'manual' = input manual, numeric string = ID master)
     public string $discountSelection = '';
+
     public string $discountType = 'fixed'; // 'fixed' | 'percentage' (untuk mode manual)
+
     public float $discountValue = 0;
+
     public string $taxSelection = '';
+
     public float $taxAmount = 0; // untuk mode manual
 
     // Checkout modal
     public bool $showPaymentModal = false;
+
     public ?int $paymentMethodId = null;
+
     public float $paidAmount = 0;
+
     public string $notes = '';
 
     // Success / Print modal
     public bool $showSuccessModal = false;
+
     public ?int $lastSaleId = null;
+
     public ?string $lastInvoiceNumber = null;
+
     public float $lastGrandTotal = 0;
+
     public float $lastChangeAmount = 0;
 
     // New Client Quick Add Modal
     public bool $showNewClientModal = false;
+
     public string $newClientName = '';
+
     public string $newClientPhone = '';
 
     public static function canAccess(): bool
     {
-        if (!tenant()->hasFeatureCode(TenantFeature::POS)) {
+        if (! tenant()->hasFeatureCode(TenantFeature::POS)) {
             return false;
         }
 
         $user = Auth::user();
-        if (!$user) return false;
+        if (! $user) {
+            return false;
+        }
 
         $bypassRoles = settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin']);
+
         return $user->hasRole($bypassRoles)
             || $user->hasRole(['kasir', 'cashier', 'customer_service', 'cs', 'manager'])
             || $user->can('create:sale')
@@ -134,7 +159,9 @@ class PosPage extends Page
     public function updatedSearch(): void
     {
         $query = trim($this->search);
-        if (empty($query)) return;
+        if (empty($query)) {
+            return;
+        }
 
         // 1. Cek apakah ini Barcode Serial Number yang unik
         $serial = ProductSerial::where('branch_id', $this->branchId)
@@ -146,10 +173,11 @@ class PosPage extends Page
             foreach ($this->cart as $line) {
                 if (in_array($serial->id, $line['selected_serials'] ?? [])) {
                     Notification::make()
-                        ->title("Nomor seri '{$serial->serial_number}' sudah ada di dalam keranjang")
+                        ->title(__("Serial number ':serial' is already in the cart", ['serial' => $serial->serial_number]))
                         ->warning()
                         ->send();
                     $this->search = '';
+
                     return;
                 }
             }
@@ -157,9 +185,10 @@ class PosPage extends Page
             $this->addToCart($serial->product_variant_id, 1, $serial->id);
             $this->search = '';
             Notification::make()
-                ->title('Produk serial berhasil ditambahkan ke keranjang')
+                ->title(__('Serialized product added to cart'))
                 ->success()
                 ->send();
+
             return;
         }
 
@@ -169,7 +198,7 @@ class PosPage extends Page
             $this->addToCart($variant->id, 1);
             $this->search = '';
             Notification::make()
-                ->title('Produk SKU berhasil ditambahkan ke keranjang')
+                ->title(__('SKU product added to cart'))
                 ->success()
                 ->send();
         }
@@ -182,7 +211,7 @@ class PosPage extends Page
 
     public function getAvailableProductsProperty()
     {
-        if (!$this->branchId) {
+        if (! $this->branchId) {
             return collect();
         }
 
@@ -201,35 +230,38 @@ class PosPage extends Page
             });
         }
 
-        if (!empty($this->search)) {
-            $term = '%' . trim($this->search) . '%';
+        if (! empty($this->search)) {
+            $term = '%'.trim($this->search).'%';
             $query->where(function ($q) use ($term) {
                 $q->where('name', 'like', $term)
-                  ->orWhere('sku', 'like', $term)
-                  ->orWhereHas('product', function ($pq) use ($term) {
-                      $pq->where('name', 'like', $term)
-                         ->orWhere('code', 'like', $term);
-                  });
+                    ->orWhere('sku', 'like', $term)
+                    ->orWhereHas('product', function ($pq) use ($term) {
+                        $pq->where('name', 'like', $term)
+                            ->orWhere('code', 'like', $term);
+                    });
             });
         }
 
         return $query->take(30)->get()->map(function ($variant) {
             $branchStock = $variant->stocks->firstWhere('branch_id', $this->branchId);
             $variant->current_branch_stock = $branchStock ? (int) $branchStock->stock : 0;
+
             return $variant;
         });
     }
 
     public function addToCart(int $variantId, int $qty = 1, ?int $serialId = null): void
     {
-        if (!$this->branchId) {
-            Notification::make()->title('Silakan pilih cabang terlebih dahulu')->warning()->send();
+        if (! $this->branchId) {
+            Notification::make()->title(__('Please select a branch first'))->warning()->send();
+
             return;
         }
 
         $variant = ProductVariant::with(['product'])->findOrFail($variantId);
         if ($variant->product?->type !== 'product') {
-            Notification::make()->title('Produk tipe jasa tidak dapat dijual di kasir POS')->warning()->send();
+            Notification::make()->title(__('Service-type products cannot be sold in POS cashier'))->warning()->send();
+
             return;
         }
         $stockModel = Stock::where('branch_id', $this->branchId)
@@ -245,7 +277,7 @@ class PosPage extends Page
         foreach ($this->cart as $idx => $line) {
             if ($line['variant_id'] === $variantId) {
                 $currentCartQty += $line['qty'];
-                if (!$hasSerial && $existingIndex === null) {
+                if (! $hasSerial && $existingIndex === null) {
                     $existingIndex = $idx;
                 }
             }
@@ -256,9 +288,10 @@ class PosPage extends Page
 
         if ($newTotalQty > $currentStock) {
             Notification::make()
-                ->title("Stok tidak mencukupi. Sisa stok di cabang: {$currentStock}")
+                ->title(__('Insufficient stock. Remaining stock in branch: :stock', ['stock' => $currentStock]))
                 ->danger()
                 ->send();
+
             return;
         }
 
@@ -272,11 +305,11 @@ class PosPage extends Page
         }
 
         // Jika bukan produk serial dan sudah ada di keranjang, gabungkan (update baris yang sudah ada)
-        if (!$hasSerial && $existingIndex !== null) {
+        if (! $hasSerial && $existingIndex !== null) {
             $lineQty = $this->cart[$existingIndex]['qty'] + $qty;
             $this->cart[$existingIndex]['qty'] = $lineQty;
             $this->cart[$existingIndex]['subtotal'] = ($this->cart[$existingIndex]['unit_price'] * $lineQty) - $this->cart[$existingIndex]['discount_amount'];
-            if ($serialId && !in_array($serialId, $this->cart[$existingIndex]['selected_serials'])) {
+            if ($serialId && ! in_array($serialId, $this->cart[$existingIndex]['selected_serials'])) {
                 $this->cart[$existingIndex]['selected_serials'][] = $serialId;
             }
         } else {
@@ -305,21 +338,24 @@ class PosPage extends Page
 
     public function updateQty(int $index, int $qty): void
     {
-        if (!isset($this->cart[$index])) return;
+        if (! isset($this->cart[$index])) {
+            return;
+        }
 
         // Produk serial selalu tetap 1 unit per baris
-        if (!empty($this->cart[$index]['has_serial'])) {
+        if (! empty($this->cart[$index]['has_serial'])) {
             return;
         }
 
         if ($qty <= 0) {
             $this->removeFromCart($index);
+
             return;
         }
 
         if ($qty > $this->cart[$index]['max_stock']) {
             Notification::make()
-                ->title("Maksimal stok tercapai ({$this->cart[$index]['max_stock']})")
+                ->title(__('Maximum stock reached (:max)', ['max' => $this->cart[$index]['max_stock']]))
                 ->warning()
                 ->send();
             $this->cart[$index]['qty'] = $this->cart[$index]['max_stock'];
@@ -445,6 +481,7 @@ class PosPage extends Page
         $masterTax = $this->selectedMasterTax;
         if ($masterTax) {
             $taxable = max(0, $this->subtotal - $this->discountAmount);
+
             return $masterTax->calculateForAmount($taxable);
         }
 
@@ -464,15 +501,17 @@ class PosPage extends Page
     public function openPaymentModal(): void
     {
         if (empty($this->cart)) {
-            Notification::make()->title('Keranjang belanja masih kosong')->warning()->send();
+            Notification::make()->title(__('Shopping cart is empty'))->warning()->send();
+
             return;
         }
 
         if (ctype_digit($this->discountSelection) && ! $this->discountEvaluation['eligible']) {
             Notification::make()
-                ->title($this->discountEvaluation['reason'] ?? 'Syarat minimal transaksi diskon belum terpenuhi')
+                ->title($this->discountEvaluation['reason'] ?? __('Minimum transaction requirement for discount not met'))
                 ->warning()
                 ->send();
+
             return;
         }
 
@@ -523,7 +562,8 @@ class PosPage extends Page
 
         $name = trim($this->newClientName);
         if (empty($name)) {
-            Notification::make()->title('Nama pelanggan wajib diisi')->warning()->send();
+            Notification::make()->title(__('Customer name is required'))->warning()->send();
+
             return;
         }
 
@@ -539,27 +579,30 @@ class PosPage extends Page
         $this->showNewClientModal = false;
         $this->dispatch('close-modal', id: 'pos-client-modal');
 
-        Notification::make()->title("Pelanggan '{$client->name}' berhasil ditambahkan")->success()->send();
+        Notification::make()->title(__("Customer ':name' added successfully", ['name' => $client->name]))->success()->send();
     }
 
     public function processCheckout(PosCheckoutService $checkoutService): void
     {
         if (empty($this->cart)) {
-            Notification::make()->title('Keranjang belanja kosong')->danger()->send();
+            Notification::make()->title(__('Shopping cart is empty'))->danger()->send();
+
             return;
         }
 
         if ($this->paidAmount < $this->grandTotal) {
-            Notification::make()->title('Nominal pembayaran kurang dari total tagihan')->danger()->send();
+            Notification::make()->title(__('Payment amount is less than total bill'))->danger()->send();
+
             return;
         }
 
         foreach ($this->cart as $line) {
-            if (!empty($line['has_serial']) && empty($line['selected_serials'][0])) {
+            if (! empty($line['has_serial']) && empty($line['selected_serials'][0])) {
                 Notification::make()
-                    ->title("Silakan pilih nomor seri/IMEI untuk item \"{$line['name']}\" terlebih dahulu")
+                    ->title(__('Please select a serial/IMEI number for item ":name" first', ['name' => $line['name']]))
                     ->danger()
                     ->send();
+
                 return;
             }
         }
@@ -608,13 +651,13 @@ class PosPage extends Page
             $this->clearCart();
 
             Notification::make()
-                ->title("Transaksi #{$sale->invoice_number} Berhasil!")
+                ->title(__('Transaction #:invoice Successful!', ['invoice' => $sale->invoice_number]))
                 ->success()
                 ->send();
 
         } catch (\Exception $e) {
             Notification::make()
-                ->title('Gagal memproses transaksi: ' . $e->getMessage())
+                ->title(__('Failed to process transaction: :message', ['message' => $e->getMessage()]))
                 ->danger()
                 ->send();
         }

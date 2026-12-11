@@ -2,14 +2,15 @@
 
 namespace App\Filament\Tenant\Resources\FinanceExpenses\Schemas;
 
-use Filament\Schemas\Schema;
-
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Textarea;
+use App\Enums\TenantFeature;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Auth;
 
 class FinanceExpenseForm
 {
@@ -19,55 +20,54 @@ class FinanceExpenseForm
             ->columns(3)
             ->components([
                 Select::make('branch_id')
-                    ->label('Cabang')
+                    ->label('Branch')
                     ->relationship('branch', 'name')
-                    ->default(fn() => session('current_branch_id'))
+                    ->default(fn () => session('current_branch_id'))
                     ->required()
                     ->preload()
                     ->searchable(),
 
                 Select::make('finance_account_id')
-                    ->label('Akun Pengeluaran')
+                    ->label('Expense Account')
                     ->relationship(
                         'account',
                         'name',
-                        fn(Builder $query) =>
-                        $query->whereHas('category', fn($q) => $q->where('type', 'expense'))
+                        fn (Builder $query) => $query->whereHas('category', fn ($q) => $q->where('type', 'expense'))
                     )
-                    ->required(fn () => tenant()->hasFeatureCode(\App\Enums\TenantFeature::FINANCE_ADVANCE))
-                    ->visible(fn () => tenant()->hasFeatureCode(\App\Enums\TenantFeature::FINANCE_ADVANCE))
+                    ->required(fn () => tenant()->hasFeatureCode(TenantFeature::FINANCE_ADVANCE))
+                    ->visible(fn () => tenant()->hasFeatureCode(TenantFeature::FINANCE_ADVANCE))
                     ->searchable()
                     ->preload(),
 
                 DatePicker::make('date')
-                    ->label('Tanggal')
+                    ->label('Date')
                     ->required()
                     ->default(now()),
 
                 Select::make('payment_method_id')
-                    ->label('Metode Pembayaran')
+                    ->label('Payment Method')
                     ->relationship('paymentMethod', 'name')
                     ->searchable()
                     ->preload(),
 
                 TextInput::make('amount')
-                    ->label('Nominal')
+                    ->label('Amount')
                     ->numeric()
                     ->required()
                     ->prefix('Rp')
                     ->maxValue(999999999999.99),
 
                 TextInput::make('reference_number')
-                    ->label('Nomor Referensi (Opsional)')
+                    ->label('Reference Number (Optional)')
                     ->maxLength(255),
 
                 Textarea::make('description')
-                    ->label('Deskripsi/Keterangan')
+                    ->label('Description / Notes')
                     ->required()
                     ->columnSpanFull(),
 
                 Hidden::make('created_by')
-                    ->default(fn() => \Illuminate\Support\Facades\Auth::id()),
+                    ->default(fn () => Auth::id()),
             ]);
     }
 }

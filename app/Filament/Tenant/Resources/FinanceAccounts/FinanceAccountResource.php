@@ -27,6 +27,16 @@ class FinanceAccountResource extends Resource
     protected static string|UnitEnum|null $navigationGroup = 'Finance';
     protected static ?string $navigationLabel = 'Chart of Accounts';
 
+    public static function getModelLabel(): string
+    {
+        return __('Account');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Chart of Accounts');
+    }
+
     public static function canViewAny(): bool
     {
         return tenant()->hasFeatureCode(\App\Enums\TenantFeature::FINANCE_ADVANCE);

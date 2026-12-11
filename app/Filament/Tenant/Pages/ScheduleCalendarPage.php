@@ -13,6 +13,13 @@ class ScheduleCalendarPage extends Page
 
     protected string $view = 'filament.tenant.pages.schedule-calendar-page';
 
+    protected static ?string $navigationLabel = 'Schedule Calendar';
+
+    public function getTitle(): string
+    {
+        return __('Schedule Calendar');
+    }
+
     protected function getHeaderWidgets(): array
     {
         return [

@@ -3,9 +3,13 @@
 namespace App\Filament\Tenant\Pages\Auth;
 
 use App\Enums\TenantFeature;
+use App\Http\Middleware\SetLocale;
 use App\Models\Tenant\Employee;
+use App\Models\Tenant\SkillLevel;
+use App\Models\Tenant\SkillSpecialization;
 use Filament\Actions\Action;
 use Filament\Auth\Pages\EditProfile;
+use Filament\Facades\Filament;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -18,10 +22,13 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class CustomEditProfile extends EditProfile
 {
+    protected bool $localeChanged = false;
+
     public function defaultForm(Schema $schema): Schema
     {
         return parent::defaultForm($schema)->inlineLabel(false);
@@ -33,13 +40,13 @@ class CustomEditProfile extends EditProfile
             return $data;
         }
 
-        $employee = Employee::where('user_id', \Filament\Facades\Filament::auth()->id())->with('skills')->first();
+        $employee = Employee::where('user_id', Filament::auth()->id())->with('skills')->first();
         if ($employee) {
             $data = array_merge($data, $employee->attributesToArray());
-            
+
             $skills = [];
             foreach ($employee->skills as $skill) {
-                $skills[(string) \Illuminate\Support\Str::uuid()] = [
+                $skills[(string) Str::uuid()] = [
                     'skill_specialization_id' => $skill->skill_specialization_id,
                     'skill_level_id' => $skill->skill_level_id,
                 ];
@@ -52,19 +59,28 @@ class CustomEditProfile extends EditProfile
 
     public function save(): void
     {
-        \Illuminate\Support\Facades\Log::info('CustomEditProfile save() called. Checksum passed!');
+        Log::info('CustomEditProfile save() called. Checksum passed!');
         try {
             parent::save();
+
+            if ($this->localeChanged) {
+                $this->redirect(static::getUrl());
+            }
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::error('Error in save(): ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
+            Log::error('Error in save(): '.$e->getMessage(), ['trace' => $e->getTraceAsString()]);
             throw $e;
         }
     }
 
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
-        \Illuminate\Support\Facades\Log::info('handleRecordUpdate called with data', ['data' => $data]);
-        
+        Log::info('handleRecordUpdate called with data', ['data' => $data]);
+
+        $previousLocale = $record->locale;
+        if (array_key_exists('locale', $data)) {
+            $data['locale'] = SetLocale::normalizeLocale($data['locale']);
+        }
+
         // Extract employee specific fields before sending to User
         $employeeFields = ['code_pegawai', 'join_date', 'phone', 'whatsapp', 'gender', 'address', 'is_active'];
         $employeeData = [];
@@ -74,12 +90,18 @@ class CustomEditProfile extends EditProfile
                 unset($data[$field]);
             }
         }
-        
+
         $skillsData = $data['skills'] ?? [];
         unset($data['skills']);
 
         // Update the User record natively
         $record = parent::handleRecordUpdate($record, $data);
+
+        if ($previousLocale !== $record->locale) {
+            $this->localeChanged = true;
+            SetLocale::syncCookie($record->locale);
+            SetLocale::apply($record->preferredLocale());
+        }
 
         if (! (tenant()?->hasFeatureCode(TenantFeature::EMPLOYEE) ?? false)) {
             return $record;
@@ -88,7 +110,7 @@ class CustomEditProfile extends EditProfile
         // Update Employee record
         $employee = Employee::where('user_id', $record->id)->first();
         if ($employee) {
-            if (!empty($employeeData)) {
+            if (! empty($employeeData)) {
                 $employee->update($employeeData);
             }
 
@@ -111,36 +133,48 @@ class CustomEditProfile extends EditProfile
     {
         return $schema
             ->components([
-                Section::make('Informasi Akun')
+                Section::make(__('Account Information'))
                     ->schema([
                         $this->getNameFormComponent(),
                         $this->getEmailFormComponent(),
+                        Select::make('locale')
+                            ->label('Language')
+                            ->options(fn (): array => SetLocale::supportedLocales())
+                            ->placeholder(function (): string {
+                                $default = SetLocale::defaultLocaleForCurrentContext();
+                                $defaultName = SetLocale::supportedLocales()[$default] ?? strtoupper($default);
+
+                                return __('Follow Tenant Default (:language)', ['language' => $defaultName]);
+                            })
+                            ->nullable()
+                            ->in(fn (): array => array_keys(SetLocale::supportedLocales()))
+                            ->helperText(fn (): string => __('Leave empty to follow the tenant default language.')),
                         $this->getPasswordFormComponent(),
                         $this->getPasswordConfirmationFormComponent(),
                     ])
                     ->columns(2),
 
-                EmptyState::make('Data Kepegawaian Belum Didaftarkan')
+                EmptyState::make(__('Employee Record Not Registered'))
                     ->icon('heroicon-o-exclamation-triangle')
                     ->iconColor('warning')
-                    ->description('Silakan hubungi HRD atau Admin untuk dibuatkan NIP agar Anda dapat melengkapi alamat dan data pribadi lainnya.')
+                    ->description(__('Please contact HR or Admin to assign an employee ID so you can complete your address and other personal details.'))
                     ->visible(fn () => (tenant()?->hasFeatureCode(TenantFeature::EMPLOYEE) ?? false)
-                        && !Employee::where('user_id', \Filament\Facades\Filament::auth()->id())->exists()),
+                        && ! Employee::where('user_id', Filament::auth()->id())->exists()),
 
                 Group::make()
                     ->columns(2)
                     ->visible(fn () => (tenant()?->hasFeatureCode(TenantFeature::EMPLOYEE) ?? false)
-                        && Employee::where('user_id', \Filament\Facades\Filament::auth()->id())->exists())
+                        && Employee::where('user_id', Filament::auth()->id())->exists())
                     ->schema([
-                        Section::make('Informasi Pribadi (Pegawai)')
+                        Section::make(__('Personal Information (Employee)'))
                             ->schema([
                                 TextInput::make('code_pegawai')
-                                    ->label('Kode Pegawai')
+                                    ->label('Employee Code')
                                     ->disabled()
                                     ->dehydrated(false),
 
                                 DatePicker::make('join_date')
-                                    ->label('Tanggal Bergabung')
+                                    ->label('Join Date')
                                     ->disabled()
                                     ->dehydrated(false),
 
@@ -153,8 +187,8 @@ class CustomEditProfile extends EditProfile
                                     ->suffixAction(
                                         Action::make('copy')
                                             ->icon('heroicon-o-clipboard')
-                                            ->action(fn(Set $set, Get $get) => $set('whatsapp', $get('phone')))
-                                            ->tooltip('Copy to WhatsApp')
+                                            ->action(fn (Set $set, Get $get) => $set('whatsapp', $get('phone')))
+                                            ->tooltip(fn (): string => __('Copy to WhatsApp'))
                                     ),
 
                                 TextInput::make('whatsapp')
@@ -163,9 +197,9 @@ class CustomEditProfile extends EditProfile
                                     ->tel(),
 
                                 Select::make('gender')
-                                    ->options([
-                                        'male' => 'Laki-laki',
-                                        'female' => 'Perempuan',
+                                    ->options(fn (): array => [
+                                        'male' => __('Male'),
+                                        'female' => __('Female'),
                                     ])
                                     ->required(),
 
@@ -175,7 +209,7 @@ class CustomEditProfile extends EditProfile
                             ])
                             ->columns(2),
 
-                        Section::make('Skills')
+                        Section::make(__('Skills'))
                             ->visible(fn () => tenant()->hasFeatureCode(TenantFeature::SKILL_MANAGEMENT))
                             ->schema([
                                 Repeater::make('skills')
@@ -183,7 +217,7 @@ class CustomEditProfile extends EditProfile
                                     ->schema([
                                         Select::make('skill_specialization_id')
                                             ->label('Skill')
-                                            ->options(\App\Models\Tenant\SkillSpecialization::pluck('name', 'id'))
+                                            ->options(SkillSpecialization::pluck('name', 'id'))
                                             ->required()
                                             ->searchable()
                                             ->createOptionForm([
@@ -191,11 +225,11 @@ class CustomEditProfile extends EditProfile
                                                     ->label('Skill Name')
                                                     ->required(),
                                             ])
-                                            ->createOptionUsing(fn (array $data) => \App\Models\Tenant\SkillSpecialization::create($data)->id),
+                                            ->createOptionUsing(fn (array $data) => SkillSpecialization::create($data)->id),
 
                                         Select::make('skill_level_id')
                                             ->label('Level')
-                                            ->options(\App\Models\Tenant\SkillLevel::pluck('name', 'id'))
+                                            ->options(SkillLevel::pluck('name', 'id'))
                                             ->required()
                                             ->searchable()
                                             ->createOptionForm([
@@ -203,7 +237,7 @@ class CustomEditProfile extends EditProfile
                                                     ->label('Level Name')
                                                     ->required(),
                                             ])
-                                            ->createOptionUsing(fn (array $data) => \App\Models\Tenant\SkillLevel::create($data)->id),
+                                            ->createOptionUsing(fn (array $data) => SkillLevel::create($data)->id),
                                     ])
                                     ->columns(2),
                             ]),

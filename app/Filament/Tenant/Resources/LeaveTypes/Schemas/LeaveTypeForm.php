@@ -17,16 +17,18 @@ class LeaveTypeForm
             ->columns(3)
             ->components([
                 TextInput::make('name')
+                    ->label('Name')
                     ->required()
                     ->columnSpan(2),
                 TextInput::make('code')
+                    ->label('Code')
                     ->required(),
 
                 Hidden::make('quota_enabled')
                     ->default(true)
                     ->dehydrated(false)
                     ->afterStateHydrated(function ($state, $record, $set) {
-                        if ($record?->is_unlimited ) {
+                        if ($record?->is_unlimited) {
                             $set('quota_enabled', false);
 
                             return;
@@ -43,22 +45,23 @@ class LeaveTypeForm
                     }),
 
                 TextInput::make('default_quota')
+                    ->label('Default Quota')
                     ->numeric(fn ($get) => $get('quota_enabled'))
                     // ->required()
                     ->disabled(fn ($get) => ! $get('quota_enabled'))
 
                     ->dehydrated()
-                    ->dehydrateStateUsing(fn ($state, $get) => $get('quota_enabled') ? $state : NULL)
+                    ->dehydrateStateUsing(fn ($state, $get) => $get('quota_enabled') ? $state : null)
 
                     ->afterStateHydrated(function ($record, $set) {
                         if ($record?->is_unlimited) {
-                            $set('default_quota', 'Unlimited Quota');
+                            $set('default_quota', __('Unlimited Quota'));
                         }
                     })
 
                     ->suffixAction(
                         Action::make('toggleQuota')
-                            ->label(fn ($get) => $get('quota_enabled') ? 'Disable Quota / Unlimited' : 'Enable Quota')
+                            ->label(fn ($get) => $get('quota_enabled') ? __('Disable Quota / Unlimited') : __('Enable Quota'))
                             ->icon(fn ($get) => $get('quota_enabled')
                                 ? 'heroicon-m-lock-open'
                                 : 'heroicon-m-lock-closed')
@@ -66,7 +69,7 @@ class LeaveTypeForm
                                 $enabled = ! $get('quota_enabled');
 
                                 $set('quota_enabled', $enabled);
-                                $set('is_unlimited', !$enabled);
+                                $set('is_unlimited', ! $enabled);
 
                                 $set('default_quota', null);
                                 // if ($enabled) {
@@ -75,25 +78,29 @@ class LeaveTypeForm
                     )
                     ->live(),
                 TextInput::make('quota_per_request')
+                    ->label('Quota Per Request')
                     ->numeric()
                     ->default(0)
-                    // ->disabled(fn ($get) => ! $get('quota_enabled'))
-                    // ->dehydrated()
-                    // ->dehydrateStateUsing(fn ($state, $get) => $get('quota_enabled') ? $state : NULL)
-                    ,
+                // ->disabled(fn ($get) => ! $get('quota_enabled'))
+                // ->dehydrated()
+                // ->dehydrateStateUsing(fn ($state, $get) => $get('quota_enabled') ? $state : NULL)
+                ,
 
                 Select::make('reset_period')
+                    ->label('Reset Period')
                     ->options([
-                        'yearly' => 'Yearly',
-                        'monthly' => 'Monthly',
-                        'one_time' => 'One Time',
-                        'none' => 'None',
+                        'yearly' => __('Yearly'),
+                        'monthly' => __('Monthly'),
+                        'one_time' => __('One Time'),
+                        'none' => __('None'),
                     ]),
                 Radio::make('is_paid')
+                    ->label('Paid Leave')
                     ->inline()
                     ->boolean()
                     ->required(),
                 Radio::make('require_approval')
+                    ->label('Requires Approval')
                     ->inline()
                     ->boolean()
                     ->required(),

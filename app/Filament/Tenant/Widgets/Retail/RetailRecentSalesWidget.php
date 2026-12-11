@@ -17,7 +17,10 @@ class RetailRecentSalesWidget extends BaseWidget
 
     protected int|string|array $columnSpan = 'full';
 
-    protected static ?string $heading = 'Transaksi Penjualan Terbaru';
+    protected function getTableHeading(): ?string
+    {
+        return __('Recent Sales Transactions');
+    }
 
     public static function getSort(): int
     {
@@ -62,22 +65,22 @@ class RetailRecentSalesWidget extends BaseWidget
             ->paginated(false)
             ->columns([
                 TextColumn::make('invoice_number')
-                    ->label('No. Faktur')
+                    ->label('Invoice No.')
                     ->weight('bold')
                     ->color('primary'),
 
                 TextColumn::make('client.name')
-                    ->label('Pelanggan')
+                    ->label('Customer')
                     ->default(fn (): string => trim((string) settingTenant('default_client_name', 'Pelanggan Umum')) ?: 'Pelanggan Umum'),
 
                 TextColumn::make('cashier.name')
-                    ->label('Kasir')
+                    ->label('Cashier')
                     ->default('-'),
 
                 TextColumn::make('paymentMethod.name')
-                    ->label('Metode Bayar')
+                    ->label('Payment Method')
                     ->badge()
-                    ->default('Tunai'),
+                    ->default(fn (): string => __('Cash')),
 
                 TextColumn::make('grand_total')
                     ->label('Total')
@@ -94,20 +97,20 @@ class RetailRecentSalesWidget extends BaseWidget
                         default => 'gray',
                     })
                     ->formatStateUsing(fn (string $state): string => match ($state) {
-                        'completed' => 'Selesai',
-                        'refunded' => 'Refund',
-                        'void' => 'Void',
+                        'completed' => __('Completed'),
+                        'refunded' => __('Refunded'),
+                        'void' => __('Void'),
                         default => ucfirst($state),
                     }),
 
                 TextColumn::make('date')
-                    ->label('Waktu')
+                    ->label('Time')
                     ->since()
-                    ->tooltip(fn (Sale $record): string => $record->date?->format('d M Y H:i') ?? '-'),
+                    ->tooltip(fn (Sale $record): string => $record->date?->translatedFormat('d M Y H:i') ?? '-'),
             ])
             ->headerActions([
                 Action::make('viewAllSales')
-                    ->label('Lihat Semua Penjualan')
+                    ->label(fn (): string => __('View All Sales'))
                     ->icon('heroicon-m-arrow-top-right-on-square')
                     ->visible(fn (): bool => (bool) tenant()?->hasFeatureCode(TenantFeature::POS))
                     ->url(fn (): string => SaleResource::getUrl('index')),

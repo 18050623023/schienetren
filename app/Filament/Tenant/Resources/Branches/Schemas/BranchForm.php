@@ -2,17 +2,16 @@
 
 namespace App\Filament\Tenant\Resources\Branches\Schemas;
 
+use App\Enums\TenantFeature;
 use App\Filament\Forms\Components\GeofenceMap;
-use Dom\Text;
-use EduardoRibeiroDev\FilamentLeaflet\Fields\MapPicker;
-use EduardoRibeiroDev\FilamentLeaflet\Enums\TileLayer;
+use App\Models\Tenant\Branch;
 use Filament\Forms\Components\Textarea;
-use Filament\Schemas\Schema;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
-use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Model;
 
 class BranchForm
 {
@@ -21,30 +20,34 @@ class BranchForm
         return $schema
             ->components([
 
-                Section::make('Branch Information')
+                Section::make(__('Branch Information'))
                     ->columns(2)
                     ->schema([
                         TextInput::make('name')
+                            ->label('Name')
                             ->required(),
 
                         TextInput::make('code')
                             ->label('Branch Code')
-                            ->unique('branches', 'code')
+                            ->unique('branches', 'code', ignoreRecord: true)
                             ->required(),
 
                         TextInput::make('phone')
+                            ->label('Phone')
                             ->required(),
 
                         Textarea::make('address')
+                            ->label('Address')
                             ->required(),
 
                         Toggle::make('is_active')
+                            ->label('Active')
                             ->required()
                             ->live()
                             ->rules([
-                                fn(string $operation, ?\Illuminate\Database\Eloquent\Model $record) => function (string $attribute, $value, \Closure $fail) use ($operation, $record) {
+                                fn (string $operation, ?Model $record) => function (string $attribute, $value, \Closure $fail) use ($operation, $record) {
                                     if ($value) {
-                                        $check = \App\Models\Tenant\Branch::checkActiveLimit($operation === 'edit' ? $record : null);
+                                        $check = Branch::checkActiveLimit($operation === 'edit' ? $record : null);
                                         if (! $check->passed) {
                                             $fail($check->message);
                                         }
@@ -52,29 +55,32 @@ class BranchForm
                                 },
                             ]),
                     ]),
-                Section::make('Location')
+                Section::make(__('Location'))
                     ->columns(2)
-                    ->visible(fn (): bool => tenant()?->hasFeatureCode(\App\Enums\TenantFeature::ATTENDANCE_GEOFENCE) ?? false)
+                    ->visible(fn (): bool => tenant()?->hasFeatureCode(TenantFeature::ATTENDANCE_GEOFENCE) ?? false)
                     ->schema([
                         TextInput::make('latitude')
-                            ->required(fn (): bool => tenant()?->hasFeatureCode(\App\Enums\TenantFeature::ATTENDANCE_GEOFENCE) ?? false)
+                            ->label('Latitude')
+                            ->required(fn (): bool => tenant()?->hasFeatureCode(TenantFeature::ATTENDANCE_GEOFENCE) ?? false)
                             ->live()
                             ->default(fn () => (float) settingTenant('default_latitude', -7.306442797571482)),
 
                         TextInput::make('longitude')
-                            ->required(fn (): bool => tenant()?->hasFeatureCode(\App\Enums\TenantFeature::ATTENDANCE_GEOFENCE) ?? false)
+                            ->label('Longitude')
+                            ->required(fn (): bool => tenant()?->hasFeatureCode(TenantFeature::ATTENDANCE_GEOFENCE) ?? false)
                             ->live()
                             ->default(fn () => (float) settingTenant('default_longitude', 112.72933465285585)),
 
                         TextInput::make('attendance_radius')
-                            ->label('Radius Absensi (Meter)')
+                            ->label('Attendance Radius (Meters)')
                             ->numeric()
                             ->default(fn () => (int) settingTenant('default_attendance_radius', 10))
-                            ->required(fn (): bool => tenant()?->hasFeatureCode(\App\Enums\TenantFeature::ATTENDANCE_GEOFENCE) ?? false),
+                            ->required(fn (): bool => tenant()?->hasFeatureCode(TenantFeature::ATTENDANCE_GEOFENCE) ?? false),
                     ]),
 
                 GeofenceMap::make('map')
-                    ->visible(fn (): bool => tenant()?->hasFeatureCode(\App\Enums\TenantFeature::ATTENDANCE_GEOFENCE) ?? false)
+                    ->label('Map')
+                    ->visible(fn (): bool => tenant()?->hasFeatureCode(TenantFeature::ATTENDANCE_GEOFENCE) ?? false)
                     ->columnSpanFull()
                     ->latitudeField('latitude')
                     ->longitudeField('longitude')

@@ -91,23 +91,23 @@ class FinanceReportService
 
         foreach ($cashInPayments as $p) {
             $date = $p->payment_date ?: $p->created_at;
-            $clientName = $p->repairInvoice?->repair?->client?->name ?? 'Pelanggan';
+            $clientName = $p->repairInvoice?->repair?->client?->name ?? __('Customer');
             $repairCode = $p->repairInvoice?->repair?->code ?? '-';
 
             $transactions[] = [
                 'type' => 'in',
-                'type_label' => 'Kas Masuk (Servis)',
+                'type_label' => __('Cash In (Service)'),
                 'date' => Carbon::parse($date)->format('d/m/Y H:i'),
                 'raw_date' => Carbon::parse($date),
                 'reference' => $p->reference_number ?: "PAY-{$p->id}",
-                'description' => "Pembayaran Servis {$repairCode} - {$clientName}",
+                'description' => __('Service Payment :code - :client', ['code' => $repairCode, 'client' => $clientName]),
                 'branch' => $p->repairInvoice?->repair?->branch?->name ?? '-',
-                'method' => $p->paymentMethod?->name ?? 'Tunai',
+                'method' => $p->paymentMethod?->name ?? __('Cash'),
                 'amount' => (float) $p->amount,
             ];
         }
 
-        $defaultClientName = trim((string) settingTenant('default_client_name', 'Pelanggan Umum')) ?: 'Pelanggan Umum';
+        $defaultClientName = trim((string) settingTenant('default_client_name', __('Walk-in Customer'))) ?: __('Walk-in Customer');
 
         foreach ($posSales as $s) {
             $date = $s->date ?: $s->created_at;
@@ -115,47 +115,51 @@ class FinanceReportService
 
             $transactions[] = [
                 'type' => 'in',
-                'type_label' => 'Kas Masuk (POS)',
+                'type_label' => __('Cash In (POS)'),
                 'date' => Carbon::parse($date)->format('d/m/Y H:i'),
                 'raw_date' => Carbon::parse($date),
                 'reference' => $s->invoice_number,
-                'description' => "Penjualan Langsung POS - {$clientName}",
+                'description' => __('POS Direct Sale - :client', ['client' => $clientName]),
                 'branch' => $s->branch?->name ?? '-',
-                'method' => $s->paymentMethod?->name ?? 'Tunai',
+                'method' => $s->paymentMethod?->name ?? __('Cash'),
                 'amount' => (float) $s->grand_total,
             ];
         }
 
         foreach ($expenses as $e) {
-            $catName = $e->account?->name ?? 'Operasional';
+            $catName = $e->account?->name ?? __('Operational');
 
             $transactions[] = [
                 'type' => 'out',
-                'type_label' => 'Kas Keluar',
+                'type_label' => __('Cash Out'),
                 'date' => Carbon::parse($e->date)->format('d/m/Y'),
                 'raw_date' => Carbon::parse($e->date),
                 'reference' => $e->reference_number ?: "EXP-{$e->id}",
-                'description' => "[{$catName}] " . ($e->description ?: 'Beban Operasional Toko'),
+                'description' => "[{$catName}] ".($e->description ?: __('Store Operating Expense')),
                 'branch' => $e->branch?->name ?? '-',
-                'method' => $e->paymentMethod?->name ?? 'Kas Toko',
+                'method' => $e->paymentMethod?->name ?? __('Store Cash'),
                 'amount' => (float) $e->amount,
             ];
         }
 
         foreach ($refunds as $rf) {
             $date = $rf->payment_date ?: $rf->created_at;
-            $clientName = $rf->repairInvoice?->repair?->client?->name ?? 'Pelanggan';
+            $clientName = $rf->repairInvoice?->repair?->client?->name ?? __('Customer');
             $repairCode = $rf->repairInvoice?->repair?->code ?? '-';
 
             $transactions[] = [
                 'type' => 'out',
-                'type_label' => 'Refund Pelanggan',
+                'type_label' => __('Customer Refund'),
                 'date' => Carbon::parse($date)->format('d/m/Y H:i'),
                 'raw_date' => Carbon::parse($date),
                 'reference' => $rf->reference_number ?: "REF-{$rf->id}",
-                'description' => "Refund Servis {$repairCode} - {$clientName} ({$rf->refund_reason})",
+                'description' => __('Service Refund :code - :client (:reason)', [
+                    'code' => $repairCode,
+                    'client' => $clientName,
+                    'reason' => (string) $rf->refund_reason,
+                ]),
                 'branch' => $rf->repairInvoice?->repair?->branch?->name ?? '-',
-                'method' => $rf->paymentMethod?->name ?? 'Tunai',
+                'method' => $rf->paymentMethod?->name ?? __('Cash'),
                 'amount' => (float) $rf->amount,
             ];
         }
@@ -272,18 +276,18 @@ class FinanceReportService
 
             if ($invDiscount > 0) {
                 if ($inv->discount) {
-                    $recordDiscount('d_' . $inv->discount->id, $inv->discount->name, $inv->discount->code, $invDiscount);
+                    $recordDiscount('d_'.$inv->discount->id, $inv->discount->name, $inv->discount->code, $invDiscount);
                 } else {
-                    $recordDiscount('d_manual', 'Diskon Manual', null, $invDiscount);
+                    $recordDiscount('d_manual', __('Manual Discount'), null, $invDiscount);
                 }
             }
 
             if ($invTax > 0) {
                 if ($inv->tax) {
-                    $recordTax('t_' . $inv->tax->id, $inv->tax->name, $inv->tax->formattedRate(), $invTax);
+                    $recordTax('t_'.$inv->tax->id, $inv->tax->name, $inv->tax->formattedRate(), $invTax);
                 } else {
-                    $rateLabel = ! empty($inv->tax_rate) ? ((float) $inv->tax_rate . '%') : 'Manual';
-                    $recordTax('t_manual', 'Pajak Manual', $rateLabel, $invTax);
+                    $rateLabel = ! empty($inv->tax_rate) ? ((float) $inv->tax_rate.'%') : __('Manual');
+                    $recordTax('t_manual', __('Manual Tax'), $rateLabel, $invTax);
                 }
             }
 
@@ -320,17 +324,17 @@ class FinanceReportService
 
             if ($sDisc > 0) {
                 if ($s->discount) {
-                    $recordDiscount('d_' . $s->discount->id, $s->discount->name, $s->discount->code, $sDisc);
+                    $recordDiscount('d_'.$s->discount->id, $s->discount->name, $s->discount->code, $sDisc);
                 } else {
-                    $recordDiscount('d_manual', 'Diskon Manual', null, $sDisc);
+                    $recordDiscount('d_manual', __('Manual Discount'), null, $sDisc);
                 }
             }
 
             if ($sTax > 0) {
                 if ($s->tax) {
-                    $recordTax('t_' . $s->tax->id, $s->tax->name, $s->tax->formattedRate(), $sTax);
+                    $recordTax('t_'.$s->tax->id, $s->tax->name, $s->tax->formattedRate(), $sTax);
                 } else {
-                    $recordTax('t_manual', 'Pajak Manual', 'Manual', $sTax);
+                    $recordTax('t_manual', __('Manual Tax'), __('Manual'), $sTax);
                 }
             }
 
@@ -358,7 +362,7 @@ class FinanceReportService
 
         // Distribusi Beban Operasional per Akun / Kategori
         $expenseCategories = [];
-        foreach ($expenses->groupBy(fn($e) => $e->account?->name ?? 'Lain-lain') as $catName => $items) {
+        foreach ($expenses->groupBy(fn ($e) => $e->account?->name ?? __('Others')) as $catName => $items) {
             $catSum = (float) $items->sum('amount');
             $catPct = $totalOperatingExpenses > 0 ? round(($catSum / $totalOperatingExpenses) * 100, 1) : 0;
             $expenseCategories[] = [
@@ -444,17 +448,18 @@ class FinanceReportService
                 $cleanWa = '62' . substr($cleanWa, 1);
             }
 
-            $waMessage = rawurlencode(
-                "Halo Kak {$client?->name},\n\n" .
-                "Kami dari " . (tenant('name') ?? 'Service Center') . " ingin menginformasikan tagihan servis tiket {$inv->repair?->code} sebesar Rp " . number_format($rem, 0, ',', '.') . " yang belum lunas.\n" .
-                "Mohon konfirmasi atau pelunasan. Terima kasih!"
-            );
+            $waMessage = rawurlencode(__("Hello :name,\n\nWe are reaching out from :store regarding your unpaid service invoice for ticket :code with a remaining balance of Rp :amount.\nPlease confirm or complete payment. Thank you!", [
+                'name' => $client?->name ?? __('Customer'),
+                'store' => tenant('name') ?? __('Service Center'),
+                'code' => $inv->repair?->code ?? '-',
+                'amount' => number_format($rem, 0, ',', '.'),
+            ]));
 
             $rows[] = [
                 'id' => $inv->id,
                 'invoice_number' => $inv->invoice_number ?: "INV-{$inv->id}",
                 'repair_code' => $inv->repair?->code ?? '-',
-                'client_name' => $client?->name ?? 'Pelanggan Umum',
+                'client_name' => $client?->name ?? __('Walk-in Customer'),
                 'client_phone' => $client?->phone ?: '-',
                 'client_whatsapp' => $client?->whatsapp ?: '-',
                 'wa_link' => $cleanWa ? "https://wa.me/{$cleanWa}?text={$waMessage}" : null,
@@ -527,7 +532,7 @@ class FinanceReportService
                 'id' => $po->id,
                 'code' => $po->code,
                 'date' => Carbon::parse($po->date)->format('d/m/Y'),
-                'supplier_name' => $po->supplier?->name ?? 'Supplier Umum',
+                'supplier_name' => $po->supplier?->name ?? __('General Supplier'),
                 'supplier_phone' => $po->supplier?->phone ?: '-',
                 'branch_name' => $po->branch?->name ?? '-',
                 'total' => (float) $po->total,
@@ -583,8 +588,8 @@ class FinanceReportService
                 'date' => Carbon::parse($e->date)->format('d/m/Y'),
                 'reference_number' => $e->reference_number ?: "EXP-{$e->id}",
                 'branch_name' => $e->branch?->name ?? '-',
-                'category_name' => $e->account?->name ?? 'Operasional Toko',
-                'payment_method_name' => $e->paymentMethod?->name ?? 'Kas Toko',
+                'category_name' => $e->account?->name ?? __('Store Operations'),
+                'payment_method_name' => $e->paymentMethod?->name ?? __('Store Cash'),
                 'description' => $e->description,
                 'amount' => (float) $e->amount,
                 'created_by' => $e->creator?->name ?? '-',
@@ -593,7 +598,7 @@ class FinanceReportService
 
         // Kategori breakdown
         $categories = [];
-        foreach ($expenses->groupBy(fn($e) => $e->account?->name ?? 'Lain-lain') as $name => $items) {
+        foreach ($expenses->groupBy(fn ($e) => $e->account?->name ?? __('Others')) as $name => $items) {
             $sum = (float) $items->sum('amount');
             $pct = $totalExpenses > 0 ? round(($sum / $totalExpenses) * 100, 1) : 0;
             $categories[] = [
@@ -623,46 +628,54 @@ class FinanceReportService
      */
     public function exportCsv(string $tab, array $filters): StreamedResponse
     {
-        $filename = 'Laporan-Keuangan-' . ucfirst($tab) . '-' . date('Ymd-His') . '.csv';
+        $filename = __('finance-report').'-'.ucfirst($tab).'-'.date('Ymd-His').'.csv';
 
-        return response()->streamDownload(function () use ($tab, $filters) {
+        // Muat data laporan sebelum mengembalikan StreamedResponse agar query tenant selesai
+        // sebelum terminating hook menutup koneksi DB tenant (konsisten dengan HR/Inventory report).
+        $data = match ($tab) {
+            'profit_loss' => $this->getProfitLossReport($filters),
+            'receivables' => $this->getCustomerReceivablesReport($filters),
+            'payables' => $this->getSupplierPayablesReport($filters),
+            'expenses' => $this->getExpensesReport($filters),
+            default => $this->getCashFlowReport($filters),
+        };
+
+        return response()->streamDownload(function () use ($tab, $data) {
             $handle = fopen('php://output', 'w');
 
             // UTF-8 BOM untuk kompatibilitas instan dengan Microsoft Excel
-            fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF));
+            fprintf($handle, chr(0xEF).chr(0xBB).chr(0xBF));
 
             switch ($tab) {
                 case 'profit_loss':
-                    $data = $this->getProfitLossReport($filters);
-                    fputcsv($handle, ['Pos Keuangan Laba Rugi', 'Nominal (Rp)', 'Keterangan']);
-                    fputcsv($handle, ['Penjualan Kotor (Gross Sales)', $data['summary']['gross_revenue'], 'Total sebelum diskon & pajak']);
-                    fputcsv($handle, ['(-) Potongan Diskon', -$data['summary']['total_discount'], 'Total potongan promo & diskon manual']);
-                    fputcsv($handle, ['(=) Pendapatan Bersih (Net Revenue)', $data['summary']['total_revenue'], 'Omset bersih tidak termasuk pajak']);
-                    fputcsv($handle, ['(-) Harga Pokok Penjualan (HPP)', -$data['summary']['total_cogs'], 'Biaya modal barang terjual']);
-                    fputcsv($handle, ['(=) Laba Kotor Operasional (Gross Profit)', $data['summary']['gross_profit'], "Margin: {$data['summary']['gross_margin_pct']}%"]);
-                    fputcsv($handle, ['(-) Total Beban Operasional Toko', -$data['summary']['total_operating_expenses'], 'Biaya operasional']);
-                    fputcsv($handle, ['(=) Laba Bersih Operasional (Net Profit)', $data['summary']['net_profit'], "Margin: {$data['summary']['net_margin_pct']}%"]);
-                    fputcsv($handle, ['[Info Non-Laba] Total Pajak Terkumpul', $data['summary']['total_tax_collected'], 'Pungutan/titipan pajak (tidak masuk laba)']);
+                    fputcsv($handle, [__('Profit & Loss Item'), __('Amount (Rp)'), __('Notes')]);
+                    fputcsv($handle, [__('Gross Sales'), $data['summary']['gross_revenue'], __('Total before discounts & taxes')]);
+                    fputcsv($handle, [__('(-) Discounts'), -$data['summary']['total_discount'], __('Total promo & manual discounts')]);
+                    fputcsv($handle, [__('(=) Net Revenue'), $data['summary']['total_revenue'], __('Net revenue excluding taxes')]);
+                    fputcsv($handle, [__('(-) Cost of Goods Sold (COGS)'), -$data['summary']['total_cogs'], __('Cost of goods/parts sold')]);
+                    fputcsv($handle, [__('(=) Gross Profit'), $data['summary']['gross_profit'], __('Margin: :pct%', ['pct' => $data['summary']['gross_margin_pct']])]);
+                    fputcsv($handle, [__('(-) Total Store Operating Expenses'), -$data['summary']['total_operating_expenses'], __('Operating expenses')]);
+                    fputcsv($handle, [__('(=) Net Operating Profit'), $data['summary']['net_profit'], __('Margin: :pct%', ['pct' => $data['summary']['net_margin_pct']])]);
+                    fputcsv($handle, [__('[Non-Profit Info] Total Tax Collected'), $data['summary']['total_tax_collected'], __('Collected taxes (excluded from profit)')]);
                     fputcsv($handle, []);
-                    fputcsv($handle, ['Rincian Kategori Biaya Operasional', 'Nominal (Rp)', 'Persentase (%)']);
+                    fputcsv($handle, [__('Operating Expense Category Breakdown'), __('Amount (Rp)'), __('Percentage (%)')]);
                     foreach ($data['expense_breakdown'] as $c) {
-                        fputcsv($handle, [$c['name'], $c['amount'], $c['percentage'] . '%']);
+                        fputcsv($handle, [$c['name'], $c['amount'], $c['percentage'].'%']);
                     }
                     fputcsv($handle, []);
-                    fputcsv($handle, ['Rekap Potongan Diskon', 'Kode', 'Jumlah Transaksi', 'Total Potongan (Rp)']);
+                    fputcsv($handle, [__('Discount Summary'), __('Code'), __('Transactions'), __('Total Discount (Rp)')]);
                     foreach ($data['discount_breakdown'] as $d) {
                         fputcsv($handle, [$d['name'], $d['code'], $d['tx_count'], $d['amount']]);
                     }
                     fputcsv($handle, []);
-                    fputcsv($handle, ['Rekap Pungutan Pajak (Non-Laba)', 'Tarif', 'Jumlah Transaksi', 'Total Pajak (Rp)']);
+                    fputcsv($handle, [__('Tax Collection Summary (Non-Profit)'), __('Rate'), __('Transactions'), __('Total Tax (Rp)')]);
                     foreach ($data['tax_breakdown'] as $t) {
                         fputcsv($handle, [$t['name'], $t['rate_label'], $t['tx_count'], $t['amount']]);
                     }
                     break;
 
                 case 'receivables':
-                    $data = $this->getCustomerReceivablesReport($filters);
-                    fputcsv($handle, ['No Invoice', 'Kode Tiket', 'Nama Pelanggan', 'No WhatsApp', 'Cabang', 'Tanggal Invoice', 'Jatuh Tempo', 'Status Tempo', 'Total Tagihan (Rp)', 'Sudah Dibayar (Rp)', 'Sisa Piutang (Rp)']);
+                    fputcsv($handle, [__('Invoice No.'), __('Ticket Code'), __('Customer Name'), __('WhatsApp No.'), __('Branch'), __('Invoice Date'), __('Due Date'), __('Due Status'), __('Total Bill (Rp)'), __('Paid (Rp)'), __('Remaining Receivable (Rp)')]);
                     foreach ($data['rows'] as $r) {
                         fputcsv($handle, [
                             $r['invoice_number'],
@@ -672,7 +685,7 @@ class FinanceReportService
                             $r['branch_name'],
                             $r['invoice_date'],
                             $r['due_date'],
-                            $r['is_overdue'] ? 'Jatuh Tempo (Overdue)' : 'Berjalan',
+                            $r['is_overdue'] ? __('Overdue') : __('Current'),
                             $r['grand_total'],
                             $r['paid_amount'],
                             $r['remaining_amount'],
@@ -681,8 +694,7 @@ class FinanceReportService
                     break;
 
                 case 'payables':
-                    $data = $this->getSupplierPayablesReport($filters);
-                    fputcsv($handle, ['Kode PO', 'Tanggal PO', 'Nama Supplier', 'No Telepon', 'Cabang', 'Total Pembelian (Rp)', 'Sudah Dibayar (Rp)', 'Sisa Hutang (Rp)', 'Status']);
+                    fputcsv($handle, [__('PO Code'), __('PO Date'), __('Supplier Name'), __('Phone No.'), __('Branch'), __('Total Purchase (Rp)'), __('Paid (Rp)'), __('Remaining Payable (Rp)'), __('Status')]);
                     foreach ($data['rows'] as $p) {
                         fputcsv($handle, [
                             $p['code'],
@@ -699,8 +711,7 @@ class FinanceReportService
                     break;
 
                 case 'expenses':
-                    $data = $this->getExpensesReport($filters);
-                    fputcsv($handle, ['No Referensi', 'Tanggal', 'Cabang', 'Kategori Biaya', 'Metode Pembayaran', 'Keterangan', 'Nominal (Rp)', 'Dicatat Oleh']);
+                    fputcsv($handle, [__('Reference No.'), __('Date'), __('Branch'), __('Expense Category'), __('Payment Method'), __('Description'), __('Amount (Rp)'), __('Recorded By')]);
                     foreach ($data['rows'] as $e) {
                         fputcsv($handle, [
                             $e['reference_number'],
@@ -717,8 +728,7 @@ class FinanceReportService
 
                 case 'cashflow':
                 default:
-                    $data = $this->getCashFlowReport($filters);
-                    fputcsv($handle, ['Tanggal', 'Jenis Aliran', 'No Referensi / Transaksi', 'Keterangan Transaksi', 'Cabang', 'Metode Bayar', 'Nominal (Rp)']);
+                    fputcsv($handle, [__('Date'), __('Flow Type'), __('Reference / Transaction No.'), __('Transaction Description'), __('Branch'), __('Payment Method'), __('Amount (Rp)')]);
                     foreach ($data['rows'] as $row) {
                         fputcsv($handle, [
                             $row['date'],
@@ -727,7 +737,7 @@ class FinanceReportService
                             $row['description'],
                             $row['branch'],
                             $row['method'],
-                            ($row['type'] === 'in' ? '+' : '-') . $row['amount'],
+                            ($row['type'] === 'in' ? '+' : '-').$row['amount'],
                         ]);
                     }
                     break;

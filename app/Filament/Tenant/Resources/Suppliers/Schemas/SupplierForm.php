@@ -18,16 +18,22 @@ class SupplierForm
                     ->label('Supplier Name')
                     ->required(),
                 TextInput::make('company')
+                    ->label('Company')
                     ->required(),
                 TextInput::make('whatsapp')
+                    ->label('WhatsApp')
                     ->required()
                     ->prefix('+62')
                     ->tel(),
                 Textarea::make('address')
+                    ->label('Address')
                     ->required()
                     ->columnSpan(2),
-                Textarea::make('description'),
-                Toggle::make('is_active')->default(true),
+                Textarea::make('description')
+                    ->label('Description'),
+                Toggle::make('is_active')
+                    ->label('Active')
+                    ->default(true),
             ]);
     }
 }

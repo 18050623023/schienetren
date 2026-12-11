@@ -13,15 +13,15 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Livewire\Component;
-use Illuminate\Database\Eloquent\Builder;
 
-class PromoTableModal extends Component implements HasForms, HasTable, HasActions
+class PromoTableModal extends Component implements HasActions, HasForms, HasTable
 {
-    use InteractsWithTable;
-    use InteractsWithForms;
     use InteractsWithActions;
+    use InteractsWithForms;
+    use InteractsWithTable;
 
     public float $subtotal = 0;
+
     public string $itemType = 'all'; // plan, addon, topup
 
     public function mount(float $subtotal, string $itemType)
@@ -38,26 +38,27 @@ class PromoTableModal extends Component implements HasForms, HasTable, HasAction
                     ->where('is_active', true)
                     ->where(function ($query) {
                         $query->where('target', 'all')
-                              ->orWhere('target', $this->itemType);
+                            ->orWhere('target', $this->itemType);
                     })
             )
             ->columns([
                 TextColumn::make('code')
-                    ->label('Kode Promo')
+                    ->label('Promo Code')
                     ->searchable()
                     ->badge()
                     ->color('primary'),
                 TextColumn::make('name')
-                    ->label('Nama')
+                    ->label('Name')
                     ->searchable()
                     ->description(fn (Promo $record) => $this->getPromoDescription($record)),
                 TextColumn::make('value')
-                    ->label('Diskon')
+                    ->label('Discount')
                     ->formatStateUsing(function (string $state, Promo $record) {
                         if ($record->type === 'percentage') {
-                            return (float) $state . '%';
+                            return (float) $state.'%';
                         }
-                        return 'Rp ' . number_format($state, 0, ',', '.');
+
+                        return 'Rp '.number_format($state, 0, ',', '.');
                     })
                     ->badge()
                     ->color('success'),
@@ -67,37 +68,38 @@ class PromoTableModal extends Component implements HasForms, HasTable, HasAction
             ])
             ->recordActions([
                 Action::make('applyPromo')
-                    ->label('Terapkan')
+                    ->label(__('Apply'))
                     ->button()
                     ->color(fn (Promo $record) => $record->isValidFor($this->subtotal, $this->itemType)[0] ? 'primary' : 'gray')
-                    ->disabled(fn (Promo $record) => !$record->isValidFor($this->subtotal, $this->itemType)[0])
+                    ->disabled(fn (Promo $record) => ! $record->isValidFor($this->subtotal, $this->itemType)[0])
                     ->tooltip(function (Promo $record) {
                         $validation = $record->isValidFor($this->subtotal, $this->itemType);
-                        if (!$validation[0]) {
+                        if (! $validation[0]) {
                             return $validation[1]; // Tampilkan alasan kenapa tidak valid
                         }
-                        return 'Gunakan Promo ini';
+
+                        return __('Use this promo');
                     })
                     ->action(function (Promo $record) {
                         // Dispatch event to parent (Checkout Page)
                         $this->dispatch('promo-selected', promo_code: $record->code);
-                        
+
                     }),
             ])
-            ->emptyStateHeading('Tidak ada promo tersedia');
+            ->emptyStateHeading(__('No promos available'));
     }
 
     private function getPromoDescription(Promo $record): string
     {
         $desc = [];
         if ($record->min_spend > 0) {
-            $desc[] = 'Min. Trx Rp' . number_format($record->min_spend, 0, ',', '.');
+            $desc[] = __('Min. Trx Rp :amount', ['amount' => number_format($record->min_spend, 0, ',', '.')]);
         }
         if ($record->type === 'percentage' && $record->max_discount > 0) {
-            $desc[] = 'Maks. Rp' . number_format($record->max_discount, 0, ',', '.');
+            $desc[] = __('Max. Rp :amount', ['amount' => number_format($record->max_discount, 0, ',', '.')]);
         }
         if ($record->end_date) {
-            $desc[] = 'Berlaku s/d ' . $record->end_date->format('d M Y');
+            $desc[] = __('Valid until :date', ['date' => $record->end_date->translatedFormat('d M Y')]);
         }
 
         return implode(' • ', $desc);

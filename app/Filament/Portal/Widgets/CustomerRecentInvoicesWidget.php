@@ -2,6 +2,7 @@
 
 namespace App\Filament\Portal\Widgets;
 
+use App\Filament\Portal\Pages\Billing;
 use App\Models\Invoice;
 use Filament\Actions\Action;
 use Filament\Tables;
@@ -12,9 +13,10 @@ use Illuminate\Support\Facades\Auth;
 class CustomerRecentInvoicesWidget extends BaseWidget
 {
     protected static ?int $sort = 2;
+
     protected ?string $pollingInterval = null;
-    
-    protected int | string | array $columnSpan = 'full';
+
+    protected int|string|array $columnSpan = 'full';
 
     public function table(Table $table): Table
     {
@@ -25,30 +27,34 @@ class CustomerRecentInvoicesWidget extends BaseWidget
                     ->latest()
                     ->limit(5)
             )
-            ->heading('Tagihan Terbaru')
+            ->heading(__('Recent Invoices'))
             ->columns([
                 Tables\Columns\TextColumn::make('invoice_number')
-                    ->label('No Invoice'),
+                    ->label('Invoice No.'),
                 Tables\Columns\TextColumn::make('description')
-                    ->label('Keterangan')
+                    ->label('Description')
                     ->getStateUsing(function (Invoice $record) {
                         $item = $record->items->first();
-                        if (!$item) return '-';
-                        if ($item->item_type === 'plan') {
-                            return 'Langganan: ' . ($item->item->name ?? 'Plan');
-                        } elseif ($item->item_type === 'addon') {
-                            return 'Addon: ' . ($item->item->name ?? 'Addon');
-                        } elseif ($item->item_type === 'topup') {
-                            return 'Topup Saldo';
+                        if (! $item) {
+                            return '-';
                         }
-                        return ucwords(str_replace('_', ' ', $item->item_type));
+                        if ($item->item_type === 'plan') {
+                            return __('Subscription: :name', ['name' => $item->item->name ?? __('Plan')]);
+                        } elseif ($item->item_type === 'addon') {
+                            return __('Addon: :name', ['name' => $item->item->name ?? __('Addon')]);
+                        } elseif ($item->item_type === 'topup') {
+                            return __('Balance Top-Up');
+                        }
+
+                        return __(ucwords(str_replace('_', ' ', $item->item_type)));
                     }),
                 Tables\Columns\TextColumn::make('total_amount')
-                    ->label('Jumlah')
+                    ->label('Amount')
                     ->money('IDR'),
                 Tables\Columns\TextColumn::make('status')
                     ->badge()
-                    ->color(fn(string $state): string => match ($state) {
+                    ->formatStateUsing(fn (string $state): string => __(ucwords(str_replace('_', ' ', $state))))
+                    ->color(fn (string $state): string => match ($state) {
                         'unpaid' => 'danger',
                         'waiting_approval' => 'warning',
                         'paid' => 'success',
@@ -58,14 +64,14 @@ class CustomerRecentInvoicesWidget extends BaseWidget
                         default => 'gray',
                     }),
                 Tables\Columns\TextColumn::make('created_at')
-                    ->label('Tanggal')
+                    ->label('Date')
                     ->dateTime(),
             ])
             ->headerActions([
                 Action::make('view_all')
-                    ->label('Semua Tagihan')
-                    ->url(fn () => \App\Filament\Portal\Pages\Billing::getUrl())
-                    ->button()
+                    ->label(__('All Invoices'))
+                    ->url(fn () => Billing::getUrl())
+                    ->button(),
             ])
             ->paginated(false);
     }

@@ -1,16 +1,16 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>
-        Laporan Keuangan - 
+        {{ __('Financial Report') }} - 
         {{ match($tab) {
-            'profit_loss' => 'Laba Rugi Operasional',
-            'receivables' => 'Buku Piutang Pelanggan',
-            'payables' => 'Buku Hutang Supplier',
-            'expenses' => 'Beban Operasional Toko',
-            default => 'Arus Kas & Buku Kasir',
+            'profit_loss' => __('Operating Profit & Loss'),
+            'receivables' => __('Customer Receivables Ledger'),
+            'payables' => __('Supplier Payables Ledger'),
+            'expenses' => __('Store Operating Expenses'),
+            default => __('Cash Flow & Cashier Ledger'),
         } }}
     </title>
     <style>
@@ -128,7 +128,7 @@
         {{-- Tombol Cetak Browser --}}
         <div class="no-print" style="margin-bottom: 16px; text-align: right;">
             <button onclick="window.print()" style="padding: 6px 14px; font-size: 12px; cursor: pointer; background: {{ $primaryColor }}; color: #fff; border: none; border-radius: 4px;">
-                Cetak / Simpan PDF
+                {{ __('Print / Save PDF') }}
             </button>
         </div>
 
@@ -139,13 +139,12 @@
             @endif
             <h1>{{ settingTenant('brand_name') ?: (tenant('name') ?? 'SCHIENETREN FINANCE & ERP') }}</h1>
             <h2>
-                LAPORAN 
                 {{ match($tab) {
-                    'profit_loss' => 'LABA RUGI OPERASIONAL (SIMPLE P&L)',
-                    'receivables' => 'BUKU PIUTANG PELANGGAN',
-                    'payables' => 'BUKU HUTANG SUPPLIER (PO)',
-                    'expenses' => 'BEBAN OPERASIONAL TOKO',
-                    default => 'ARUS KAS MASUK & KELUAR',
+                    'profit_loss' => __('OPERATING PROFIT & LOSS REPORT (SIMPLE P&L)'),
+                    'receivables' => __('CUSTOMER RECEIVABLES LEDGER REPORT'),
+                    'payables' => __('SUPPLIER PAYABLES LEDGER REPORT (PO)'),
+                    'expenses' => __('STORE OPERATING EXPENSES REPORT'),
+                    default => __('CASH IN & OUT FLOW REPORT'),
                 } }}
             </h2>
         </div>
@@ -153,17 +152,17 @@
         {{-- Meta Filter Info --}}
         <div class="meta-box">
             <div>
-                <strong>Cabang:</strong> {{ $branch?->name ?? 'Semua Cabang' }}<br>
-                <strong>Periode:</strong> 
-                {{ $filters['date_from'] ? \Carbon\Carbon::parse($filters['date_from'])->format('d/m/Y') : 'Awal' }} 
-                s/d 
-                {{ $filters['date_to'] ? \Carbon\Carbon::parse($filters['date_to'])->format('d/m/Y') : 'Akhir' }}
+                <strong>{{ __('Branch') }}:</strong> {{ $branch?->name ?? __('All Branches') }}<br>
+                <strong>{{ __('Period') }}:</strong> 
+                {{ $filters['date_from'] ? \Carbon\Carbon::parse($filters['date_from'])->format('d/m/Y') : __('Start') }} 
+                {{ __('to') }} 
+                {{ $filters['date_to'] ? \Carbon\Carbon::parse($filters['date_to'])->format('d/m/Y') : __('End') }}
             </div>
             <div style="text-align: right;">
                 @if ($paymentMethod)
-                    <strong>Metode Bayar:</strong> {{ $paymentMethod->name }}<br>
+                    <strong>{{ __('Payment Method') }}:</strong> {{ $paymentMethod->name }}<br>
                 @endif
-                <strong>Dicetak Pada:</strong> {{ \Carbon\Carbon::now()->format('d/m/Y H:i:s') }}
+                <strong>{{ __('Printed At') }}:</strong> {{ \Carbon\Carbon::now()->format('d/m/Y H:i:s') }}
             </div>
         </div>
 
@@ -175,19 +174,19 @@
         @if ($tab === 'cashflow')
             <div class="kpi-grid">
                 <div class="kpi-card">
-                    <div class="kpi-title">Total Kas Masuk</div>
+                    <div class="kpi-title">{{ __('Total Cash In') }}</div>
                     <div class="kpi-val" style="color: #16a34a;">Rp {{ number_format($summary['total_cash_in'] ?? 0, 0, ',', '.') }}</div>
                 </div>
                 <div class="kpi-card">
-                    <div class="kpi-title">Total Kas Keluar</div>
+                    <div class="kpi-title">{{ __('Total Cash Out') }}</div>
                     <div class="kpi-val" style="color: #dc2626;">Rp {{ number_format($summary['total_cash_out'] ?? 0, 0, ',', '.') }}</div>
                 </div>
                 <div class="kpi-card">
-                    <div class="kpi-title">Arus Kas Bersih (Net)</div>
+                    <div class="kpi-title">{{ __('Net Cash Flow') }}</div>
                     <div class="kpi-val" style="color: #2563eb;">Rp {{ number_format($summary['net_cash_flow'] ?? 0, 0, ',', '.') }}</div>
                 </div>
                 <div class="kpi-card">
-                    <div class="kpi-title">Total Transaksi</div>
+                    <div class="kpi-title">{{ __('Total Transactions') }}</div>
                     <div class="kpi-val">{{ number_format($summary['total_transactions'] ?? 0) }}</div>
                 </div>
             </div>
@@ -195,13 +194,13 @@
             <table>
                 <thead>
                     <tr>
-                        <th>Waktu</th>
-                        <th>Aliran</th>
-                        <th>No Referensi</th>
-                        <th>Keterangan Transaksi</th>
-                        <th>Cabang</th>
-                        <th>Metode Bayar</th>
-                        <th class="text-right">Nominal (Rp)</th>
+                        <th>{{ __('Time') }}</th>
+                        <th>{{ __('Flow Type') }}</th>
+                        <th>{{ __('Reference No.') }}</th>
+                        <th>{{ __('Transaction Description') }}</th>
+                        <th>{{ __('Branch') }}</th>
+                        <th>{{ __('Payment Method') }}</th>
+                        <th class="text-right">{{ __('Amount (Rp)') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -218,7 +217,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="7" class="text-center">Tidak ada transaksi kas.</td></tr>
+                        <tr><td colspan="7" class="text-center">{{ __('No cash transactions.') }}</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -227,23 +226,23 @@
         @elseif ($tab === 'profit_loss')
             <div class="kpi-grid">
                 <div class="kpi-card">
-                    <div class="kpi-title">Pendapatan Bersih</div>
+                    <div class="kpi-title">{{ __('Net Revenue') }}</div>
                     <div class="kpi-val">Rp {{ number_format($summary['total_revenue'] ?? 0, 0, ',', '.') }}</div>
                 </div>
                 <div class="kpi-card">
-                    <div class="kpi-title">Potongan Diskon</div>
+                    <div class="kpi-title">{{ __('Discount Deduction') }}</div>
                     <div class="kpi-val" style="color: #dc2626;">Rp {{ number_format($summary['total_discount'] ?? 0, 0, ',', '.') }}</div>
                 </div>
                 <div class="kpi-card">
-                    <div class="kpi-title">Modal HPP Barang</div>
+                    <div class="kpi-title">{{ __('Cost of Goods Sold (COGS)') }}</div>
                     <div class="kpi-val" style="color: #d97706;">Rp {{ number_format($summary['total_cogs'] ?? 0, 0, ',', '.') }}</div>
                 </div>
                 <div class="kpi-card">
-                    <div class="kpi-title">Laba Bersih Operasional</div>
+                    <div class="kpi-title">{{ __('Net Operating Profit') }}</div>
                     <div class="kpi-val" style="color: #16a34a;">Rp {{ number_format($summary['net_profit'] ?? 0, 0, ',', '.') }}</div>
                 </div>
                 <div class="kpi-card">
-                    <div class="kpi-title">Pajak (Non-Laba)</div>
+                    <div class="kpi-title">{{ __('Tax (Non-Profit)') }}</div>
                     <div class="kpi-val" style="color: #0284c7;">Rp {{ number_format($summary['total_tax_collected'] ?? 0, 0, ',', '.') }}</div>
                 </div>
             </div>
@@ -251,62 +250,62 @@
             <table>
                 <thead>
                     <tr>
-                        <th>Pos Keuangan</th>
-                        <th class="text-right">Nominal (Rp)</th>
-                        <th>Keterangan / Persentase</th>
+                        <th>{{ __('Financial Line Item') }}</th>
+                        <th class="text-right">{{ __('Amount (Rp)') }}</th>
+                        <th>{{ __('Description / Percentage') }}</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr>
-                        <td class="font-bold">Penjualan Kotor (Gross Sales)</td>
+                        <td class="font-bold">{{ __('Gross Sales') }}</td>
                         <td class="text-right font-bold">Rp {{ number_format($summary['gross_revenue'] ?? 0, 0, ',', '.') }}</td>
-                        <td>Total transaksi sebelum diskon &amp; pajak</td>
+                        <td>{{ __('Total transactions before discounts & tax') }}</td>
                     </tr>
                     <tr>
-                        <td>(-) Total Potongan Diskon</td>
+                        <td>{{ __('(-) Total Discounts') }}</td>
                         <td class="text-right" style="color: #dc2626;">-Rp {{ number_format($summary['total_discount'] ?? 0, 0, ',', '.') }}</td>
-                        <td>Total promo master &amp; diskon manual</td>
+                        <td>{{ __('Total master promos & manual discounts') }}</td>
                     </tr>
                     <tr style="background: #f5f5f5;">
-                        <td class="font-bold">(=) Pendapatan Bersih (Net Revenue)</td>
+                        <td class="font-bold">{{ __('(=) Net Revenue') }}</td>
                         <td class="text-right font-bold">Rp {{ number_format($summary['total_revenue'] ?? 0, 0, ',', '.') }}</td>
-                        <td>100.0% omset bersih (tidak termasuk pajak)</td>
+                        <td>{{ __('100.0% net revenue (excluding tax)') }}</td>
                     </tr>
                     <tr>
-                        <td>(-) Harga Pokok Penjualan (HPP Barang Terjual)</td>
+                        <td>{{ __('(-) Cost of Goods Sold (COGS)') }}</td>
                         <td class="text-right" style="color: #dc2626;">-Rp {{ number_format($summary['total_cogs'] ?? 0, 0, ',', '.') }}</td>
-                        <td>Biaya modal barang / suku cadang terjual</td>
+                        <td>{{ __('Cost of goods / spare parts sold') }}</td>
                     </tr>
                     <tr style="background: #f5f5f5;">
-                        <td class="font-bold">(=) Laba Kotor (Gross Profit)</td>
+                        <td class="font-bold">{{ __('(=) Gross Profit') }}</td>
                         <td class="text-right font-bold" style="color: #2563eb;">Rp {{ number_format($summary['gross_profit'] ?? 0, 0, ',', '.') }}</td>
-                        <td>Margin Kotor: {{ $summary['gross_margin_pct'] ?? 0 }}%</td>
+                        <td>{{ __('Gross Margin: :pct%', ['pct' => $summary['gross_margin_pct'] ?? 0]) }}</td>
                     </tr>
                     <tr>
-                        <td>(-) Total Beban Biaya Operasional Toko</td>
+                        <td>{{ __('(-) Total Store Operating Expenses') }}</td>
                         <td class="text-right" style="color: #dc2626;">-Rp {{ number_format($summary['total_operating_expenses'] ?? 0, 0, ',', '.') }}</td>
-                        <td>Total pengeluaran operasional toko</td>
+                        <td>{{ __('Total store operating expenses') }}</td>
                     </tr>
                     <tr style="background: #eef2ff;">
-                        <td class="font-bold">(=) Laba Bersih Operasional (Net Profit)</td>
+                        <td class="font-bold">{{ __('(=) Net Operating Profit') }}</td>
                         <td class="text-right font-bold" style="color: #16a34a; font-size: 11px;">Rp {{ number_format($summary['net_profit'] ?? 0, 0, ',', '.') }}</td>
-                        <td>Margin Bersih: {{ $summary['net_margin_pct'] ?? 0 }}%</td>
+                        <td>{{ __('Net Margin: :pct%', ['pct' => $summary['net_margin_pct'] ?? 0]) }}</td>
                     </tr>
                     <tr style="background: #f0f9ff;">
-                        <td class="font-bold" style="color: #0369a1;">[Info Non-Laba] Total Pajak Terkumpul</td>
+                        <td class="font-bold" style="color: #0369a1;">{{ __('[Non-Profit Info] Total Tax Collected') }}</td>
                         <td class="text-right font-bold" style="color: #0369a1;">Rp {{ number_format($summary['total_tax_collected'] ?? 0, 0, ',', '.') }}</td>
-                        <td>Pungutan / titipan pajak (dipisahkan dari laba)</td>
+                        <td>{{ __('Tax collected / payable (excluded from profit)') }}</td>
                     </tr>
                 </tbody>
             </table>
 
-            <h3 style="font-size: 11px; margin-top: 18px; margin-bottom: 6px;">Rincian Beban Biaya Operasional Toko</h3>
+            <h3 style="font-size: 11px; margin-top: 18px; margin-bottom: 6px;">{{ __('Store Operating Expense Breakdown') }}</h3>
             <table>
                 <thead>
                     <tr>
-                        <th>Kategori Beban</th>
-                        <th class="text-right">Nominal (Rp)</th>
-                        <th class="text-center">Persentase</th>
+                        <th>{{ __('Expense Category') }}</th>
+                        <th class="text-right">{{ __('Amount (Rp)') }}</th>
+                        <th class="text-center">{{ __('Percentage') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -317,19 +316,19 @@
                             <td class="text-center">{{ $eb['percentage'] }}%</td>
                         </tr>
                     @empty
-                        <tr><td colspan="3" class="text-center">Tidak ada rincian beban.</td></tr>
+                        <tr><td colspan="3" class="text-center">{{ __('No expense breakdown.') }}</td></tr>
                     @endforelse
                 </tbody>
             </table>
 
-            <h3 style="font-size: 11px; margin-top: 18px; margin-bottom: 6px;">Rekap Potongan Diskon</h3>
+            <h3 style="font-size: 11px; margin-top: 18px; margin-bottom: 6px;">{{ __('Discount Summary') }}</h3>
             <table>
                 <thead>
                     <tr>
-                        <th>Nama Diskon / Promo</th>
-                        <th>Kode</th>
-                        <th class="text-center">Jumlah Transaksi</th>
-                        <th class="text-right">Total Potongan (Rp)</th>
+                        <th>{{ __('Discount / Promo Name') }}</th>
+                        <th>{{ __('Code') }}</th>
+                        <th class="text-center">{{ __('Transactions') }}</th>
+                        <th class="text-right">{{ __('Total Discount (Rp)') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -341,19 +340,19 @@
                             <td class="text-right">Rp {{ number_format($disc['amount'], 0, ',', '.') }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="4" class="text-center">Tidak ada potongan diskon pada periode ini.</td></tr>
+                        <tr><td colspan="4" class="text-center">{{ __('No discounts applied in this period.') }}</td></tr>
                     @endforelse
                 </tbody>
             </table>
 
-            <h3 style="font-size: 11px; margin-top: 18px; margin-bottom: 6px;">Rekap Pungutan Pajak (Non-Laba)</h3>
+            <h3 style="font-size: 11px; margin-top: 18px; margin-bottom: 6px;">{{ __('Tax Collection Summary (Non-Profit)') }}</h3>
             <table>
                 <thead>
                     <tr>
-                        <th>Nama Pajak</th>
-                        <th>Tarif</th>
-                        <th class="text-center">Jumlah Transaksi</th>
-                        <th class="text-right">Total Pajak (Rp)</th>
+                        <th>{{ __('Tax Name') }}</th>
+                        <th>{{ __('Rate') }}</th>
+                        <th class="text-center">{{ __('Transactions') }}</th>
+                        <th class="text-right">{{ __('Total Tax (Rp)') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -365,7 +364,7 @@
                             <td class="text-right">Rp {{ number_format($tx['amount'], 0, ',', '.') }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="4" class="text-center">Tidak ada pungutan pajak pada periode ini.</td></tr>
+                        <tr><td colspan="4" class="text-center">{{ __('No taxes collected in this period.') }}</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -374,19 +373,19 @@
         @elseif ($tab === 'receivables')
             <div class="kpi-grid">
                 <div class="kpi-card">
-                    <div class="kpi-title">Sisa Piutang Tertahan</div>
+                    <div class="kpi-title">{{ __('Total Outstanding Receivables') }}</div>
                     <div class="kpi-val" style="color: #dc2626;">Rp {{ number_format($summary['total_receivables'] ?? 0, 0, ',', '.') }}</div>
                 </div>
                 <div class="kpi-card">
-                    <div class="kpi-title">Piutang Overdue</div>
+                    <div class="kpi-title">{{ __('Overdue Receivables') }}</div>
                     <div class="kpi-val" style="color: #d97706;">Rp {{ number_format($summary['overdue_amount'] ?? 0, 0, ',', '.') }}</div>
                 </div>
                 <div class="kpi-card">
-                    <div class="kpi-title">Recovery Rate</div>
+                    <div class="kpi-title">{{ __('Recovery Rate') }}</div>
                     <div class="kpi-val" style="color: #16a34a;">{{ $summary['recovery_rate'] ?? 0 }}%</div>
                 </div>
                 <div class="kpi-card">
-                    <div class="kpi-title">Invoice Belum Lunas</div>
+                    <div class="kpi-title">{{ __('Unpaid Invoices') }}</div>
                     <div class="kpi-val">{{ number_format($summary['total_invoices_count'] ?? 0) }}</div>
                 </div>
             </div>
@@ -394,16 +393,16 @@
             <table>
                 <thead>
                     <tr>
-                        <th>No Invoice</th>
-                        <th>Tiket Servis</th>
-                        <th>Pelanggan</th>
-                        <th>Telepon/WA</th>
-                        <th>Cabang</th>
-                        <th>Tgl Invoice</th>
-                        <th>Jatuh Tempo</th>
-                        <th class="text-right">Total Tagihan</th>
-                        <th class="text-right">Sudah Dibayar</th>
-                        <th class="text-right">Sisa Piutang (Rp)</th>
+                        <th>{{ __('Invoice No.') }}</th>
+                        <th>{{ __('Service Ticket') }}</th>
+                        <th>{{ __('Customer') }}</th>
+                        <th>{{ __('Phone/WA') }}</th>
+                        <th>{{ __('Branch') }}</th>
+                        <th>{{ __('Invoice Date') }}</th>
+                        <th>{{ __('Due Date') }}</th>
+                        <th class="text-right">{{ __('Total Bill') }}</th>
+                        <th class="text-right">{{ __('Paid Amount') }}</th>
+                        <th class="text-right">{{ __('Remaining Receivable (Rp)') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -415,13 +414,13 @@
                             <td>{{ $r['client_whatsapp'] !== '-' ? $r['client_whatsapp'] : $r['client_phone'] }}</td>
                             <td>{{ $r['branch_name'] }}</td>
                             <td>{{ $r['invoice_date'] }}</td>
-                            <td>{{ $r['due_date'] }} {{ $r['is_overdue'] ? '(Overdue)' : '' }}</td>
+                            <td>{{ $r['due_date'] }} {{ $r['is_overdue'] ? '(' . __('Overdue') . ')' : '' }}</td>
                             <td class="text-right">Rp {{ number_format($r['grand_total'], 0, ',', '.') }}</td>
                             <td class="text-right">Rp {{ number_format($r['paid_amount'], 0, ',', '.') }}</td>
                             <td class="text-right font-bold" style="color: #dc2626;">Rp {{ number_format($r['remaining_amount'], 0, ',', '.') }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="10" class="text-center">Tidak ada piutang pelanggan.</td></tr>
+                        <tr><td colspan="10" class="text-center">{{ __('No customer receivables.') }}</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -430,19 +429,19 @@
         @elseif ($tab === 'payables')
             <div class="kpi-grid">
                 <div class="kpi-card">
-                    <div class="kpi-title">Total Sisa Hutang Toko</div>
+                    <div class="kpi-title">{{ __('Total Remaining Supplier Payables') }}</div>
                     <div class="kpi-val" style="color: #dc2626;">Rp {{ number_format($summary['total_payables'] ?? 0, 0, ',', '.') }}</div>
                 </div>
                 <div class="kpi-card">
-                    <div class="kpi-title">Total Pembelian PO</div>
+                    <div class="kpi-title">{{ __('Total PO Purchase Value') }}</div>
                     <div class="kpi-val">Rp {{ number_format($summary['total_po_value'] ?? 0, 0, ',', '.') }}</div>
                 </div>
                 <div class="kpi-card">
-                    <div class="kpi-title">Sudah Dibayar Toko</div>
+                    <div class="kpi-title">{{ __('Paid by Store') }}</div>
                     <div class="kpi-val" style="color: #16a34a;">Rp {{ number_format($summary['total_paid_to_suppliers'] ?? 0, 0, ',', '.') }}</div>
                 </div>
                 <div class="kpi-card">
-                    <div class="kpi-title">PO Belum Lunas</div>
+                    <div class="kpi-title">{{ __('Unpaid POs') }}</div>
                     <div class="kpi-val">{{ number_format($summary['total_pos_count'] ?? 0) }}</div>
                 </div>
             </div>
@@ -450,15 +449,15 @@
             <table>
                 <thead>
                     <tr>
-                        <th>Kode PO</th>
-                        <th>Tanggal PO</th>
-                        <th>Nama Supplier</th>
-                        <th>Kontak</th>
-                        <th>Cabang</th>
-                        <th class="text-right">Total Pembelian</th>
-                        <th class="text-right">Sudah Dibayar</th>
-                        <th class="text-right">Sisa Hutang (Rp)</th>
-                        <th class="text-center">Status</th>
+                        <th>{{ __('PO Code') }}</th>
+                        <th>{{ __('PO Date') }}</th>
+                        <th>{{ __('Supplier Name') }}</th>
+                        <th>{{ __('Contact') }}</th>
+                        <th>{{ __('Branch') }}</th>
+                        <th class="text-right">{{ __('Purchase Total') }}</th>
+                        <th class="text-right">{{ __('Paid Amount') }}</th>
+                        <th class="text-right">{{ __('Remaining Payable (Rp)') }}</th>
+                        <th class="text-center">{{ __('Status') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -475,7 +474,7 @@
                             <td class="text-center font-bold">{{ $p['status'] }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="9" class="text-center">Tidak ada hutang supplier.</td></tr>
+                        <tr><td colspan="9" class="text-center">{{ __('No supplier payables.') }}</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -484,19 +483,19 @@
         @elseif ($tab === 'expenses')
             <div class="kpi-grid">
                 <div class="kpi-card">
-                    <div class="kpi-title">Total Beban Toko</div>
+                    <div class="kpi-title">{{ __('Total Operating Expenses') }}</div>
                     <div class="kpi-val" style="color: #dc2626;">Rp {{ number_format($summary['total_expenses'] ?? 0, 0, ',', '.') }}</div>
                 </div>
                 <div class="kpi-card">
-                    <div class="kpi-title">Kategori Terbesar</div>
+                    <div class="kpi-title">{{ __('Top Expense Category') }}</div>
                     <div class="kpi-val">{{ $summary['top_category_name'] ?? '-' }}</div>
                 </div>
                 <div class="kpi-card">
-                    <div class="kpi-title">Jumlah Kategori</div>
+                    <div class="kpi-title">{{ __('Expense Categories Count') }}</div>
                     <div class="kpi-val">{{ count($reportData['categories'] ?? []) }}</div>
                 </div>
                 <div class="kpi-card">
-                    <div class="kpi-title">Total Nota Biaya</div>
+                    <div class="kpi-title">{{ __('Total Expense Receipts') }}</div>
                     <div class="kpi-val">{{ number_format($summary['total_transactions'] ?? 0) }}</div>
                 </div>
             </div>
@@ -504,14 +503,14 @@
             <table>
                 <thead>
                     <tr>
-                        <th>Tanggal</th>
-                        <th>No Referensi</th>
-                        <th>Cabang</th>
-                        <th>Kategori Beban</th>
-                        <th>Metode Bayar</th>
-                        <th>Keterangan</th>
-                        <th class="text-right">Nominal (Rp)</th>
-                        <th>Dicatat Oleh</th>
+                        <th>{{ __('Date') }}</th>
+                        <th>{{ __('Reference No.') }}</th>
+                        <th>{{ __('Branch') }}</th>
+                        <th>{{ __('Expense Category') }}</th>
+                        <th>{{ __('Payment Method') }}</th>
+                        <th>{{ __('Details') }}</th>
+                        <th class="text-right">{{ __('Amount (Rp)') }}</th>
+                        <th>{{ __('Recorded By') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -527,7 +526,7 @@
                             <td>{{ $e['created_by'] }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="8" class="text-center">Tidak ada catatan beban pengeluaran.</td></tr>
+                        <tr><td colspan="8" class="text-center">{{ __('No operating expense records.') }}</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -536,14 +535,14 @@
         {{-- Kolom Tanda Tangan Pengesahan --}}
         <div class="footer-signatures">
             <div class="signature-box">
-                <div>Dibuat Oleh,</div>
+                <div>{{ __('Prepared By,') }}</div>
                 <div class="signature-line"></div>
-                <div>Staff / Bagian Keuangan</div>
+                <div>{{ __('Finance Staff / Department') }}</div>
             </div>
             <div class="signature-box">
-                <div>Mengetahui,</div>
+                <div>{{ __('Acknowledged By,') }}</div>
                 <div class="signature-line"></div>
-                <div>Pimpinan Toko / Owner</div>
+                <div>{{ __('Store Manager / Owner') }}</div>
             </div>
         </div>
     </div>

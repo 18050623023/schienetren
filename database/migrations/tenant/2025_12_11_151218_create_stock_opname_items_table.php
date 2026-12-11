@@ -31,6 +31,8 @@ return new class extends Migration
             $table->json('serials_missing')->nullable();
             // serial yang hilang
 
+            $table->text('note')->nullable();
+
             $table->timestamps();
         });
     }

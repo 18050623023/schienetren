@@ -2,9 +2,9 @@
 
 namespace App\Filament\Tenant\Resources\SkillEmployees\Schemas;
 
-use Filament\Schemas\Schema;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
+use Filament\Schemas\Schema;
 
 class SkillEmployeeForm
 {
@@ -14,6 +14,7 @@ class SkillEmployeeForm
             ->columns(3)
             ->components([
                 Select::make('employee_id')
+                    ->label('Employee')
                     ->relationship('employee', 'id')
                     ->getOptionLabelFromRecordUsing(fn ($record) => $record->user->name)
                     ->required(),

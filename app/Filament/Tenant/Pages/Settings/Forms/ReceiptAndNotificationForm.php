@@ -15,63 +15,63 @@ class ReceiptAndNotificationForm
 {
     public static function make(?Closure $taxOptions = null): Tab
     {
-        return Tab::make('Nota & Notifikasi')
+        return Tab::make(__('Receipts & Notifications'))
             ->icon(Heroicon::OutlinedPrinter)
             ->visible(fn (): bool => tenant_has_service_module() || (tenant()?->hasFeatureCode(TenantFeature::POS) ?? false))
             ->schema([
-                Section::make('Struk Belanja Kasir (POS)')
-                    ->description('Pengaturan pelanggan walk-in default, pajak default POS, serta teks pada cetakan struk kasir thermal.')
+                Section::make(__('POS Cashier Receipt'))
+                    ->description(__('Configure default walk-in customer, default POS tax, and thermal cashier receipt text.'))
                     ->visible(fn (): bool => tenant()?->hasFeatureCode(TenantFeature::POS) ?? false)
                     ->columns(2)
                     ->schema([
                         TextInput::make('default_client_name')
-                            ->label('Nama Pelanggan Umum (Walk-in)')
-                            ->placeholder('Pelanggan Umum')
+                            ->label('Default Walk-in Customer Name')
+                            ->placeholder(__('Walk-in Customer'))
                             ->maxLength(120)
-                            ->helperText('Nama pelanggan default untuk transaksi POS tanpa pemilihan pelanggan khusus (otomatis dihubungkan ke data Client default).'),
+                            ->helperText(__('Default customer name for POS transactions without a specific customer selected (automatically linked to the default Client record).')),
                         Select::make('pos_default_tax_id')
-                            ->label('Pajak Default Kasir (POS)')
+                            ->label('Default POS Tax')
                             ->options($taxOptions ?? fn (): array => [])
                             ->searchable()
                             ->nullable()
-                            ->placeholder('Tanpa Pajak Default')
-                            ->helperText('Jika dipilih, tarif pajak ini otomatis terpilih saat kasir membuka halaman POS.'),
+                            ->placeholder(__('No Default Tax'))
+                            ->helperText(__('If selected, this tax rate is automatically pre-selected when opening the POS page.')),
                         TextInput::make('pos_receipt_footer_title')
-                            ->label('Judul Penutup Struk')
+                            ->label('Receipt Footer Title')
                             ->columnSpanFull()
-                            ->placeholder('Terima Kasih Atas Kunjungan Anda!'),
+                            ->placeholder(__('Thank You for Your Visit!')),
                         Textarea::make('pos_receipt_footer_notes')
-                            ->label('Catatan Kaki Struk / Syarat Retur')
+                            ->label('Receipt Footer Notes / Return Policy')
                             ->columnSpanFull()
                             ->rows(2)
-                            ->placeholder('Barang yang sudah dibeli dapat ditukar jika bergaransi resmi sesuai ketentuan toko.'),
+                            ->placeholder(__('Purchased items can be exchanged if covered by official warranty according to store policy.')),
                     ]),
 
-                Section::make('Nota Pengambilan & Garansi Servis')
-                    ->description('Format syarat & ketentuan klaim garansi pada cetak nota pengambilan unit servis.')
+                Section::make(__('Pickup Receipt & Repair Warranty'))
+                    ->description(__('Warranty terms & conditions format printed on device pickup receipts.'))
                     ->visible(fn (): bool => tenant_has_service_module())
                     ->columns(2)
                     ->schema([
                         TextInput::make('repair_uncollected_days_limit')
-                            ->label('Batas Maksimal Pengambilan Unit (Hari)')
+                            ->label('Max Device Pickup Limit (Days)')
                             ->numeric()
                             ->default(30)
-                            ->helperText('Batas waktu hari setelah unit selesai diperbaiki sebelum di luar tanggung jawab toko.'),
+                            ->helperText(__('Maximum number of days after repair completion before uncollected devices fall outside store responsibility.')),
                         Textarea::make('repair_terms_and_conditions')
-                            ->label('Klausul Syarat & Ketentuan Servis')
+                            ->label('Service Terms & Conditions Clauses')
                             ->columnSpanFull()
                             ->rows(4)
-                            ->helperText('Poin-poin aturan garansi dan pengambilan yang tercetak di bagian bawah nota.'),
+                            ->helperText(__('Warranty and pickup rules printed at the bottom of the receipt.')),
                     ]),
 
-                Section::make('Template WhatsApp Pengingat Tagihan')
-                    ->description('Format template pesan otomatis saat staf mengirim tagihan piutang via WA.')
+                Section::make(__('WhatsApp Payment Reminder Template'))
+                    ->description(__('Automatic message template when staff sends receivable reminders via WhatsApp.'))
                     ->visible(fn (): bool => tenant_has_service_module())
                     ->schema([
                         Textarea::make('repair_whatsapp_reminder_template')
-                            ->label('Pesan WhatsApp')
+                            ->label('WhatsApp Message')
                             ->rows(4)
-                            ->helperText('Variabel yang didukung: {customer_name}, {brand_name}, {ticket_code}, {amount}, {due_date}'),
+                            ->helperText(__('Supported variables: {customer_name}, {brand_name}, {ticket_code}, {amount}, {due_date}')),
                     ]),
             ]);
     }

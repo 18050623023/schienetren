@@ -2,6 +2,7 @@
 
 namespace App\Filament\Tenant\Resources\Clients\Tables;
 
+use App\Filament\Tenant\Resources\Clients\Actions\ClientHistoryAction;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -10,15 +11,9 @@ use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
+use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
-use Filament\Tables\Columns\TextColumn;
-
-
-use Filament\Infolists\Components\RepeatableEntry;
-use Filament\Infolists\Components\TextEntry;
-use Filament\Schemas\Components\Actions;
-use Filament\Schemas\Components\Grid;
 
 class ClientsTable
 {
@@ -27,18 +22,21 @@ class ClientsTable
         return $table
             ->columns([
                 TextColumn::make('name')
+                    ->label('Name')
                     ->searchable(),
                 TextColumn::make('phone')
+                    ->label('Phone')
                     ->searchable(),
                 TextColumn::make('address')
+                    ->label('Address')
                     ->searchable(),
-                
+
             ])
             ->filters([
                 TrashedFilter::make(),
             ])
             ->recordActions([
-                \App\Filament\Tenant\Resources\Clients\Actions\ClientHistoryAction::make(Action::class, 'history')
+                ClientHistoryAction::make(Action::class, 'history')
                     ->visible(fn (): bool => tenant_has_service_module()),
                 RestoreAction::make(),
                 ForceDeleteAction::make(),

@@ -44,7 +44,7 @@ class Holiday extends Model
     {
         static::creating(function ($holiday) {
             if (function_exists('tenant') && tenant() && !tenant()->hasFeatureCode(\App\Enums\TenantFeature::HOLIDAY)) {
-                throw new \Exception('Fitur Hari Libur Nasional tidak aktif pada langganan Anda.');
+                throw new \Exception(__('The National Holiday feature is not active on your subscription.'));
             }
         });
     }

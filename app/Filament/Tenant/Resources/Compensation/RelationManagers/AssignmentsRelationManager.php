@@ -21,12 +21,18 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class AssignmentsRelationManager extends RelationManager
 {
     protected static string $relationship = 'assignments';
 
-    public function formPackageAssignments(): Array
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Assignments');
+    }
+
+    public function formPackageAssignments(): array
     {
         return [
             Select::make('recordId')
@@ -38,17 +44,17 @@ class AssignmentsRelationManager extends RelationManager
                 ->visibleOn(['attach'])
                 ->options(
                     EmployeeAssignment::with('employee')
-                    ->get()
-                    ->mapWithKeys(fn ($assignment) => [
-                        $assignment->id => $assignment->employee->name." ".$assignment->branch->name,
-                    ])
+                        ->get()
+                        ->mapWithKeys(fn ($assignment) => [
+                            $assignment->id => $assignment->employee->name.' '.$assignment->branch->name,
+                        ])
                 )
                 ->afterStateUpdated(function ($state, Set $set) {
-                    if($state != null){
+                    if ($state != null) {
                         $assignment = CompensationAssignment::where('employee_assignment_id', $state)->exists();
-                        if($assignment){
+                        if ($assignment) {
                             Notification::make()
-                                ->title('Assignment sudah ada')
+                                ->title(__('Assignment already exists.'))
                                 ->danger()
                                 ->send();
 
@@ -59,10 +65,12 @@ class AssignmentsRelationManager extends RelationManager
                 }),
 
             DatePicker::make('start_date')
+                ->label('Start Date')
                 ->required(),
 
             DatePicker::make('end_date')
-                ->helperText('Kosongkan jika karyawan tetap.'),
+                ->label('End Date')
+                ->helperText(__('Leave blank if permanent employee.')),
         ];
     }
     // public function form(Schema $schema): Schema
@@ -83,12 +91,13 @@ class AssignmentsRelationManager extends RelationManager
         return $table
             // ->recordTitleAttribute('id')
             ->columns([
-                TextColumn::make('employee.name'),
+                TextColumn::make('employee.name')
+                    ->label('Employee'),
                 TextColumn::make('pivot.start_date')
                     ->label('Start Date'),
                 TextColumn::make('pivot.end_date')
                     ->label('End Date')
-                    ->placeholder('Masih Aktif')
+                    ->placeholder(__('Still Active'))
                     ->color(fn ($state) => $state ? 'gray' : 'success'),
                 // TextColumn::make('employee_assignment_id')
                 //     ->searchable(),

@@ -9,11 +9,13 @@ use App\Filament\Tenant\Resources\Discounts\Schemas\DiscountForm;
 use App\Filament\Tenant\Resources\Discounts\Tables\DiscountsTable;
 use App\Models\Tenant\Discount;
 use BackedEnum;
-use UnitEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
+use UnitEnum;
 
 class DiscountResource extends Resource
 {
@@ -24,6 +26,16 @@ class DiscountResource extends Resource
     protected static ?string $recordTitleAttribute = 'Discount';
 
     protected static string|UnitEnum|null $navigationGroup = 'Master Data';
+
+    public static function getModelLabel(): string
+    {
+        return __('Discount');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Discounts');
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -51,11 +63,11 @@ class DiscountResource extends Resource
         ];
     }
 
-    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
             ->withoutGlobalScopes([
-                \Illuminate\Database\Eloquent\SoftDeletingScope::class,
+                SoftDeletingScope::class,
             ]);
     }
 }

@@ -2,10 +2,9 @@
 
 namespace App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\Actions;
 
-use App\Models\Tenant\StockOpname;
 use App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\Forms\AuditProductForm;
-use App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\Actions\ActionSubmit;
 use App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\Support\AuditStockOpnameHelper;
+use App\Models\Tenant\StockOpname;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 
@@ -16,23 +15,24 @@ class AuditProductAction
         ?StockOpname $stockOpname
     ): Action {
         return Action::make('audit')
-            ->label(fn ($record) => AuditStockOpnameHelper::isAudited($record, $stockOpname) ? 'Edit' : 'Audit')
+            ->label(fn ($record) => AuditStockOpnameHelper::isAudited($record, $stockOpname) ? __('Edit') : __('Audit'))
             ->icon('heroicon-o-pencil')
             ->color(fn ($record) => AuditStockOpnameHelper::isAudited($record, $stockOpname) ? 'success' : 'primary')
-            ->visible(fn () =>
-                $stockOpname?->status === 'in_progress'
+            ->visible(fn () => $stockOpname?->status === 'in_progress'
             )
 
-            ->modalHeading(fn ($record) =>
-                'Audit Product '. $record->brand->name.' ' . $record->name
-            )
+            ->modalHeading(fn ($record) => __('Audit Product :product', [
+                'product' => trim(implode(' ', array_filter([$record->brand?->name, $record->name]))),
+            ]))
 
-            ->modalSubmitActionLabel('Simpan')
+            ->modalSubmitActionLabel(__('Save'))
 
-            ->mountUsing( function ( $form, $record) use ($branchId, $stockOpname) {
+            ->mountUsing(function ($form, $record) use ($branchId, $stockOpname) {
 
                 // $branchId = session('current_branch_id');
-                if (! $record || ! $branchId) return;
+                if (! $record || ! $branchId) {
+                    return;
+                }
 
                 if (AuditStockOpnameHelper::isAudited($record, $stockOpname)) {
                     // dd(VariantLoader::edit($stockOpname, $record, $branchId));
@@ -40,6 +40,7 @@ class AuditProductAction
                         'action' => 'edit',
                         'items' => VariantLoader::edit($stockOpname, $record, $branchId),
                     ]);
+
                     return;
                 }
 
@@ -48,17 +49,17 @@ class AuditProductAction
                 ]);
             })
 
-            ->form(fn ($record) =>
-                AuditProductForm::schema($record)
+            ->form(fn ($record) => AuditProductForm::schema($record)
             )
 
             ->action(function ($record, array $data) use ($branchId, $stockOpname) {
                 // dd($data);
                 if (! $stockOpname) {
                     Notification::make()
-                    ->title('Mulai audit terlebih dahulu')
-                    ->success()
-                    ->send();
+                        ->title(__('Please start the audit first'))
+                        ->success()
+                        ->send();
+
                     return;
                 }
 
@@ -66,7 +67,7 @@ class AuditProductAction
 
                 // dd($data);
                 Notification::make()
-                    ->title('Audit produk berhasil disimpan')
+                    ->title(__('Product audit saved successfully'))
                     ->success()
                     ->send();
             });

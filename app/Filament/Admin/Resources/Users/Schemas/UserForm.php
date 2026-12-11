@@ -15,47 +15,46 @@ class UserForm
     {
         return $schema
             ->components([
-                Section::make('Informasi Pengguna')
+                Section::make(__('User Information'))
                     ->schema([
                         TextInput::make('name')
-                            ->label('Nama')
+                            ->label('Name')
                             ->required()
                             ->maxLength(255),
-
 
                         TextInput::make('email')
                             ->label('Email')
                             ->email()
                             ->required()
-                            ->unique(ignorable: fn($record) => $record),
+                            ->unique(ignorable: fn ($record) => $record),
 
                         DateTimePicker::make('email_verified_at')
+                            ->label('Email Verified At'),
                     ])
                     ->columns(2),
 
-                Section::make('Password')
+                Section::make(__('Password'))
                     ->schema([
                         TextInput::make('password')
                             ->password()
-                            ->label('Password Baru')
+                            ->label('New Password')
                             ->minLength(8)
                             ->maxLength(255)
                             // only persist (dehydrate) when user fill the field
-                            ->dehydrated(fn($state) => filled($state))
+                            ->dehydrated(fn ($state) => filled($state))
                             // hash before saving
-                            ->dehydrateStateUsing(fn($state) => filled($state) ? Hash::make($state) : null)
+                            ->dehydrateStateUsing(fn ($state) => filled($state) ? Hash::make($state) : null)
                             ->confirmed(),
-
 
                         TextInput::make('password_confirmation')
                             ->password()
-                            ->label('Konfirmasi Password')
+                            ->label('Confirm Password')
                             ->dehydrated(false),
                     ])
                     ->collapsed()
                     ->columns(2),
 
-                Section::make('Role')
+                Section::make(__('Role'))
                     ->schema([
                         Select::make('roles')
                             ->label('Roles')

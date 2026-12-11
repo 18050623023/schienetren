@@ -7,13 +7,13 @@
         // In a real app, this should come from a history table or spatie/activitylog.
         
         $statuses = [
-            ['label' => 'Servis Masuk (Penerimaan Unit)', 'date' => $getRecord()->created_at, 'icon' => 'heroicon-m-clipboard-document-check', 'color' => 'text-primary-500', 'bg' => 'bg-primary-50 dark:bg-primary-900/30'],
+            ['label' => __('Incoming Service (Unit Received)'), 'date' => $getRecord()->created_at, 'icon' => 'heroicon-m-clipboard-document-check', 'color' => 'text-primary-500', 'bg' => 'bg-primary-50 dark:bg-primary-900/30'],
         ];
         
         if ($getRecord()->status === \App\Enums\RepairStatus::Delivered) {
-            $statuses[] = ['label' => 'Unit Sudah Diambil (Selesai)', 'date' => $getRecord()->delivered_at ?? $getRecord()->updated_at, 'icon' => 'heroicon-m-check-badge', 'color' => 'text-success-500', 'bg' => 'bg-success-50 dark:bg-success-900/30'];
+            $statuses[] = ['label' => __('Unit Picked Up (Completed)'), 'date' => $getRecord()->delivered_at ?? $getRecord()->updated_at, 'icon' => 'heroicon-m-check-badge', 'color' => 'text-success-500', 'bg' => 'bg-success-50 dark:bg-success-900/30'];
         } elseif ($getRecord()->status === \App\Enums\RepairStatus::Cancel) {
-            $statuses[] = ['label' => 'Cancel', 'date' => $getRecord()->canceled_at ?? $getRecord()->updated_at, 'icon' => 'heroicon-m-x-circle', 'color' => 'text-danger-500', 'bg' => 'bg-danger-50 dark:bg-danger-900/30'];
+            $statuses[] = ['label' => __('Canceled'), 'date' => $getRecord()->canceled_at ?? $getRecord()->updated_at, 'icon' => 'heroicon-m-x-circle', 'color' => 'text-danger-500', 'bg' => 'bg-danger-50 dark:bg-danger-900/30'];
         } else {
             $statuses[] = ['label' => $getRecord()->status->getLabel() ?? $getRecord()->status, 'date' => $getRecord()->updated_at, 'icon' => 'heroicon-m-arrow-path', 'color' => 'text-warning-500', 'bg' => 'bg-warning-50 dark:bg-warning-900/30'];
         }
@@ -35,7 +35,7 @@
                 </div>
                 
                 <div class="ml-2">
-                    <p class="text-xs font-semibold text-gray-400 dark:text-gray-500 mb-1">{{ \Carbon\Carbon::parse($item['date'])->format('d M Y H:i A') }}</p>
+                    <p class="text-xs font-semibold text-gray-400 dark:text-gray-500 mb-1">{{ \Carbon\Carbon::parse($item['date'])->locale(app()->getLocale())->translatedFormat('d M Y H:i A') }}</p>
                     <div class="rounded-lg border border-gray-100 dark:border-gray-700 p-3 {{ $index === 0 ? $item['bg'] : 'bg-gray-50 dark:bg-gray-800/50' }}">
                         <p class="text-sm font-bold {{ $index === 0 ? $item['color'] : 'text-gray-700 dark:text-gray-300' }} flex items-center gap-1.5">
                             <x-dynamic-component :component="$item['icon']" class="w-4 h-4" />

@@ -9,11 +9,13 @@ use App\Filament\Tenant\Resources\Brands\Schemas\BrandForm;
 use App\Filament\Tenant\Resources\Brands\Tables\BrandsTable;
 use App\Models\Tenant\Brand;
 use BackedEnum;
-use UnitEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
+use UnitEnum;
 
 class BrandResource extends Resource
 {
@@ -22,7 +24,18 @@ class BrandResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     protected static ?string $recordTitleAttribute = 'Brand Management';
+
     protected static string|UnitEnum|null $navigationGroup = 'Master Data';
+
+    public static function getModelLabel(): string
+    {
+        return __('Brand');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Brands');
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -50,11 +63,11 @@ class BrandResource extends Resource
         ];
     }
 
-    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
             ->withoutGlobalScopes([
-                \Illuminate\Database\Eloquent\SoftDeletingScope::class,
+                SoftDeletingScope::class,
             ]);
     }
 }

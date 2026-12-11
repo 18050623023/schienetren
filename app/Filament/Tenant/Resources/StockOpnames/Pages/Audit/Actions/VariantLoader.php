@@ -19,19 +19,28 @@ class VariantLoader
                 ->orderBy('serial_number');
         }])
         ->get()
-        ->map(function ($variant) {
-            // dd($variant);
+        ->map(function ($variant) use ($branchId, $record) {
+            // Gunakan parameter $branchId (bukan session) agar tetap akurat di luar konteks request/session.
+            $systemQty = (int) $variant->stocks->where('branch_id', $branchId)->sum('stock');
+
+            // Petakan status serial 'available' dari product_serials ke 'OK' agar cocok dengan
+            // ENUM stock_opname_item_serials (OK / LOST / EXTRA).
+            $serials = $variant->productSerial->map(fn ($serial) => [
+                'product_serial_id' => $serial->id,
+                'serial_number' => $serial->serial_number,
+                'status' => 'OK',
+                'note' => null,
+            ])->toArray();
+
             return [
                 'product_id' => $variant->product_id,
                 'product_variant_id' => $variant->id,
                 'variant_name' => $variant->name,
-                'system_qty' => $variant->stocks->where('branch_id', session('current_branch_id'))->sum('stock'),
-                'serials' => $variant->productSerial/* ->where('branch_id', session('current_branch_id')) */->map(fn ($serial) => [
-                    'product_serial_id' => $serial->id,
-                    'serial_number' => $serial->serial_number,
-                    'status' => $serial->status,
-                    'note' => null,
-                ])->toArray(),
+                'system_qty' => $systemQty,
+                // Untuk produk ber-SN, inisialisasi actual_qty & selisih langsung mengikuti daftar serial awal.
+                'actual_qty' => $record->has_sn ? count($serials) : null,
+                'difference' => $record->has_sn ? (count($serials) - $systemQty) : null,
+                'serials' => $serials,
             ];
         })
         ->toArray();
@@ -47,17 +56,17 @@ class VariantLoader
         return $stockOpname->items()
         ->where('product_id', $record->id)
         ->where('branch_id', $branchId)
-        ->with(['serials'])
+        ->with(['serials', 'productVariant'])
         ->get()
         ->map(function ($item) {
-            // dd($variant);
             return [
                 'product_id' => $item->product_id,
                 'product_variant_id' => $item->product_variant_id,
-                'variant_name' => $item->name,
+                'variant_name' => $item->productVariant?->name ?? $item->productVariant?->sku ?? '',
                 'system_qty' => $item->system_qty,
                 'actual_qty' => $item->actual_qty,
                 'difference' => $item->difference,
+                'note' => $item->note,
                 'serials' => $item->serials
                     ->map(fn ($serial) => [
                         'product_serial_id' => $serial->product_serial_id,

@@ -124,13 +124,19 @@ class Product extends Model
                 throw new \Exception($check->message);
             }
         });
+
+        static::restoring(function ($product) {
+            if (! static::checkProductLimit()->passed) {
+                return false;
+            }
+        });
     }
 
     public static function checkProductLimit(?self $record = null): \App\DTOs\FeatureCheckResult
     {
         return self::checkFeatureLimit(
             \App\Enums\TenantFeature::MAX_PRODUCT,
-            'katalog produk / sparepart',
+            'product / spare part catalog items',
             null,
             $record
         );

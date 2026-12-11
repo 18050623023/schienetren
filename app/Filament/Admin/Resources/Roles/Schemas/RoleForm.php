@@ -2,18 +2,13 @@
 
 namespace App\Filament\Admin\Resources\Roles\Schemas;
 
-use App\Models\Permission;
-use App\Models\Role;
-use Filament\Facades\Filament;
+use App\Services\PermissionService;
 // use Filament\Forms\Components\Section;
-use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Select;
-use Filament\Schemas\Schema;
+use Filament\Facades\Filament;
 use Filament\Forms\Components\CheckboxList;
+use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
-use Illuminate\Support\Str;
-use Termwind\Components\Raw;
-use Livewire\Component as Livewire;
+use Filament\Schemas\Schema;
 
 class RoleForm
 {
@@ -27,8 +22,8 @@ class RoleForm
                     ->columnSpanFull()
                     ->required(),
 
-                Section::make('Permissions')
-                    ->description('Pilih permission berdasarkan resource.')
+                Section::make(__('Permissions'))
+                    ->description(__('Select permissions by resource.'))
                     // ->columnSpanFull()
                     ->schema(self::getDynamicPermissionSchema())
                     ->columns(2)
@@ -39,13 +34,13 @@ class RoleForm
 
     }
 
-
     /**
      * Generate CheckboxList per Filament Resource
      */
     private static function getDynamicPermissionSchema(): array
     {
-        $service = app(\App\Services\PermissionService::class);
+        $service = app(PermissionService::class);
+
         return $service->getDynamicPermissionSchema('admin', \Spatie\Permission\Models\Permission::class);
     }
 }

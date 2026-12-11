@@ -9,11 +9,11 @@ use App\Filament\Tenant\Resources\PaymentMethods\Schemas\PaymentMethodForm;
 use App\Filament\Tenant\Resources\PaymentMethods\Tables\PaymentMethodsTable;
 use App\Models\Tenant\PaymentMethod;
 use BackedEnum;
-use UnitEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use UnitEnum;
 
 class PaymentMethodResource extends Resource
 {
@@ -22,7 +22,18 @@ class PaymentMethodResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     protected static ?string $recordTitleAttribute = 'Payment Method';
+
     protected static string|UnitEnum|null $navigationGroup = 'Master Data';
+
+    public static function getModelLabel(): string
+    {
+        return __('Payment Method');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Payment Methods');
+    }
 
     public static function form(Schema $schema): Schema
     {

@@ -13,11 +13,4 @@ class Role extends ModelsRole
     protected $guard_name = 'web';
 
     protected $fillable = ['name', 'guard_name'];
-
-    protected static function booted()
-    {
-        static::addGlobalScope('not_deleted', function ($builder) {
-            $builder->whereNull('roles.deleted_at');
-        });
-    }
 }

@@ -25,13 +25,20 @@ class HrReportPage extends Page implements HasForms
     use InteractsWithForms;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentChartBar;
-    protected static string|UnitEnum|null $navigationGroup = 'Laporan';
-    protected static ?string $navigationLabel = 'Laporan HR';
-    protected static ?string $title = 'Laporan Terpusat HR';
+
+    protected static string|UnitEnum|null $navigationGroup = 'Reports';
+
+    protected static ?string $navigationLabel = 'HR Report';
+
+    public function getTitle(): string
+    {
+        return __('Centralized HR Report');
+    }
 
     protected string $view = 'filament.tenant.pages.reports.hr-report-page';
 
     public ?array $data = [];
+
     public string $activeTab = 'attendance'; // 'attendance', 'leave', 'payroll'
 
     /**
@@ -65,12 +72,12 @@ class HrReportPage extends Page implements HasForms
      */
     public static function canAccess(): bool
     {
-        if (!tenant()->hasFeatureCode(TenantFeature::ADVANCED_REPORTS) || empty(static::availableTabs())) {
+        if (! tenant()->hasFeatureCode(TenantFeature::ADVANCED_REPORTS) || empty(static::availableTabs())) {
             return false;
         }
 
         $user = Auth::user();
-        if (!$user) {
+        if (! $user) {
             return false;
         }
 
@@ -100,8 +107,8 @@ class HrReportPage extends Page implements HasForms
     {
         return $schema
             ->components([
-                Section::make('Filter Laporan HR')
-                    ->description('Sesuaikan cabang, rentang tanggal, atau karyawan untuk menyaring data.')
+                Section::make(__('HR Report Filters'))
+                    ->description(__('Adjust branch, date range, or employee to filter the data.'))
                     ->schema([
                         Grid::make([
                             'default' => 1,
@@ -109,15 +116,15 @@ class HrReportPage extends Page implements HasForms
                             'lg' => 4,
                         ])->schema([
                             Select::make('branch_id')
-                                ->label('Cabang')
-                                ->placeholder('Semua Cabang')
+                                ->label('Branch')
+                                ->placeholder(__('All Branches'))
                                 ->options(Branch::pluck('name', 'id'))
                                 ->searchable()
                                 ->preload()
                                 ->live(),
 
                             DatePicker::make('date_from')
-                                ->label('Dari Tanggal')
+                                ->label('From Date')
                                 ->default(Carbon::now()->startOfMonth())
                                 ->live()
                                 ->afterStateUpdated(function ($state) {
@@ -127,17 +134,17 @@ class HrReportPage extends Page implements HasForms
                                 }),
 
                             DatePicker::make('date_to')
-                                ->label('Sampai Tanggal')
+                                ->label('To Date')
                                 ->default(Carbon::now()->endOfMonth())
                                 ->live(),
 
                             Select::make('employee_id')
-                                ->label('Karyawan')
-                                ->placeholder('Semua Karyawan')
+                                ->label('Employee')
+                                ->placeholder(__('All Employees'))
                                 ->options(function () {
                                     return Employee::with('user')
                                         ->get()
-                                        ->mapWithKeys(fn ($emp) => [$emp->id => ($emp->user?->name ?? 'Karyawan #' . $emp->id) . ' (' . ($emp->code_pegawai ?? '-') . ')']);
+                                        ->mapWithKeys(fn ($emp) => [$emp->id => ($emp->user?->name ?? __('Employee #:id', ['id' => $emp->id])).' ('.($emp->code_pegawai ?? '-').')']);
                                 })
                                 ->searchable()
                                 ->preload()

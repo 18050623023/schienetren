@@ -21,13 +21,16 @@ class OwnerRepairStatusChartWidget extends ChartWidget
     public ?string $filter = 'active';
 
     // Judul kartu widget grafik
-    protected ?string $heading = 'Distribusi Status Servis';
+    public function getHeading(): ?string
+    {
+        return __('Repair Status Distribution');
+    }
 
     // Urutan posisi widget
     protected static ?int $sort = 4;
 
     // Lebar kolom responsif (4 dari 12 kolom pada desktop agar berdampingan dengan revenue chart)
-    protected int | string | array $columnSpan = [
+    protected int|string|array $columnSpan = [
         'default' => 'full',
         'lg' => 4,
     ];
@@ -39,7 +42,7 @@ class OwnerRepairStatusChartWidget extends ChartWidget
     public static function canView(): bool
     {
         $user = Auth::user();
-        if (!$user) {
+        if (! $user) {
             return false;
         }
 
@@ -52,8 +55,8 @@ class OwnerRepairStatusChartWidget extends ChartWidget
     protected function getFilters(): ?array
     {
         return [
-            'active' => 'Servis Aktif',
-            'all' => 'Semua Status',
+            'active' => __('Active Repairs'),
+            'all' => __('All Statuses'),
         ];
     }
 
@@ -130,19 +133,19 @@ class OwnerRepairStatusChartWidget extends ChartWidget
             return [
                 'datasets' => [
                     [
-                        'label' => 'Unit Servis',
+                        'label' => __('Service Units'),
                         'data' => [1],
                         'backgroundColor' => ['#e2e8f0'],
                     ],
                 ],
-                'labels' => ['Tidak ada servis aktif'],
+                'labels' => [__('No active repairs')],
             ];
         }
 
         return [
             'datasets' => [
                 [
-                    'label' => 'Unit Servis',
+                    'label' => __('Service Units'),
                     'data' => $data,
                     'backgroundColor' => $backgroundColors,
                 ],

@@ -2,47 +2,49 @@
 
 require 'c:/laragon/www/schienetren/vendor/autoload.php';
 $app = require_once 'c:/laragon/www/schienetren/bootstrap/app.php';
-$app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$app->make(Kernel::class)->bootstrap();
 
 use App\Enums\TenantFeature;
-use App\Filament\Tenant\Resources\StockOpnames\StockOpnameResource;
-use App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\AuditStockOpname;
 use App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\Actions\ActionStatus;
+use App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\AuditStockOpname;
+use App\Filament\Tenant\Resources\StockOpnames\StockOpnameResource;
 use App\Models\Tenant;
-use App\Models\Tenant\FeatureToggle;
-use App\Models\Tenant\StockOpname;
-use App\Models\Tenant\Stock;
 use App\Models\Tenant\Branch;
+use App\Models\Tenant\FeatureToggle;
+use App\Models\Tenant\Stock;
+use App\Models\Tenant\StockOpname;
 use App\Models\Tenant\User;
 use App\Policies\Tenant\StockOpnamePolicy;
+use Filament\Facades\Filament;
+use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 $tenant = Tenant::first();
-if (!$tenant) {
+if (! $tenant) {
     echo "FAIL: No tenant available for testing.\n";
     exit(1);
 }
 
 tenancy()->initialize($tenant);
-\Filament\Facades\Filament::setCurrentPanel(\Filament\Facades\Filament::getPanel('tenant'));
+Filament::setCurrentPanel(Filament::getPanel('tenant'));
 
 $user = User::first();
-if (!$user) {
+if (! $user) {
     echo "FAIL: No tenant user found.\n";
     exit(1);
 }
 Auth::setUser($user);
 
 $branch = Branch::first();
-if (!$branch) {
+if (! $branch) {
     echo "FAIL: No branch found.\n";
     exit(1);
 }
 
 echo "Testing Stock Opname Gating with Tenant: {$tenant->id}, User: {$user->email}, Branch: {$branch->name}\n";
-$policy = new StockOpnamePolicy();
+$policy = new StockOpnamePolicy;
 
 // Catat status awal toggle
 $initialToggle = FeatureToggle::where('feature_code', TenantFeature::STOCK_OPNAME->value)->value('is_enabled');
@@ -57,14 +59,14 @@ try {
         ['is_enabled' => false]
     );
 
-    assert($tenant->hasFeatureCode(TenantFeature::STOCK_OPNAME) === false, "Feature STOCK_OPNAME must be disabled");
+    assert($tenant->hasFeatureCode(TenantFeature::STOCK_OPNAME) === false, 'Feature STOCK_OPNAME must be disabled');
 
     // 1. Navigation Label should be 'Initial Stock'
     assert(StockOpnameResource::getNavigationLabel() === 'Initial Stock', "Navigation label must be 'Initial Stock' when STOCK_OPNAME disabled");
     echo "  [PASS] Navigation label is dynamically 'Initial Stock'\n";
 
     // 2. Audit Page Access should be forbidden
-    assert(AuditStockOpname::canAccess() === false, "AuditStockOpname::canAccess() must be false when feature disabled");
+    assert(AuditStockOpname::canAccess() === false, 'AuditStockOpname::canAccess() must be false when feature disabled');
     echo "  [PASS] AuditStockOpname::canAccess() is false\n";
 
     // 3. Sub-navigation: Audit menu should be hidden
@@ -78,15 +80,15 @@ try {
     try {
         StockOpname::create([
             'branch_id' => $branch->id,
-            'reference' => 'TEST-REG-' . uniqid(),
+            'reference' => 'TEST-REG-'.uniqid(),
             'date' => today(),
             'type' => 'regular',
             'status' => 'draft',
         ]);
-    } catch (\Throwable $e) {
+    } catch (Throwable $e) {
         $modelThrew = true;
     }
-    assert($modelThrew === true, "Creating regular StockOpname must throw exception when feature disabled");
+    assert($modelThrew === true, 'Creating regular StockOpname must throw exception when feature disabled');
     echo "  [PASS] StockOpname::create(type: 'regular') blocked by Model Hook\n";
 
     // 5. Policies for regular opname should return false
@@ -96,10 +98,10 @@ try {
         'status' => 'draft',
         'created_by' => $user->id,
     ]);
-    assert($policy->view($user, $dummyRegular) === false, "StockOpnamePolicy::view must be false for regular opname when disabled");
-    assert($policy->update($user, $dummyRegular) === false, "StockOpnamePolicy::update must be false for regular opname when disabled");
-    assert($policy->delete($user, $dummyRegular) === false, "StockOpnamePolicy::delete must be false for regular opname when disabled");
-    assert($policy->forceDeleteAny($user) === false, "StockOpnamePolicy::forceDeleteAny must be false when disabled");
+    assert($policy->view($user, $dummyRegular) === false, 'StockOpnamePolicy::view must be false for regular opname when disabled');
+    assert($policy->update($user, $dummyRegular) === false, 'StockOpnamePolicy::update must be false for regular opname when disabled');
+    assert($policy->delete($user, $dummyRegular) === false, 'StockOpnamePolicy::delete must be false for regular opname when disabled');
+    assert($policy->forceDeleteAny($user) === false, 'StockOpnamePolicy::forceDeleteAny must be false when disabled');
     echo "  [PASS] StockOpnamePolicy rejects view/update/delete for regular opname\n";
 
     // 6. ActionStatus::initialStockPost for regular opname should abort 403
@@ -111,7 +113,7 @@ try {
             $postThrew403 = true;
         }
     }
-    assert($postThrew403 === true, "ActionStatus::initialStockPost must abort 403 on regular opname when disabled");
+    assert($postThrew403 === true, 'ActionStatus::initialStockPost must abort 403 on regular opname when disabled');
     echo "  [PASS] ActionStatus::initialStockPost aborts 403 on regular opname\n";
 
     // 7. ActionStatus::stockAuditCancel should abort 403
@@ -123,16 +125,16 @@ try {
             $cancelThrew403 = true;
         }
     }
-    assert($cancelThrew403 === true, "ActionStatus::stockAuditCancel must abort 403 on regular opname when disabled");
+    assert($cancelThrew403 === true, 'ActionStatus::stockAuditCancel must abort 403 on regular opname when disabled');
     echo "  [PASS] ActionStatus::stockAuditCancel aborts 403 on regular opname\n";
 
     // 8. Auto-hide initial stock when stock > 0
     session(['current_branch_id' => $branch->id]);
     $hasExistingStock = Stock::where('branch_id', $branch->id)->where('stock', '>', 0)->exists();
     if ($hasExistingStock) {
-        assert(StockOpnameResource::canCreate() === false, "StockOpnameResource::canCreate() must be false when branch stock > 0");
-        $initialSubNav = collect($subNav)->first(fn ($item) => $item->getLabel() === 'Initial Stock (Cabang Baru)');
-        assert($initialSubNav->isVisible() === false, "Initial Stock subnav must be hidden when branch stock > 0");
+        assert(StockOpnameResource::canCreate() === false, 'StockOpnameResource::canCreate() must be false when branch stock > 0');
+        $initialSubNav = collect($subNav)->first(fn ($item) => $item->getLabel() === __('Initial Stock (New Branch)'));
+        assert($initialSubNav->isVisible() === false, 'Initial Stock subnav must be hidden when branch stock > 0');
         echo "  [PASS] Initial Stock creation and sub-navigation are hidden when branch stock > 0\n";
     }
 
@@ -145,14 +147,14 @@ try {
         ['is_enabled' => true]
     );
 
-    assert($tenant->hasFeatureCode(TenantFeature::STOCK_OPNAME) === true, "Feature STOCK_OPNAME must be enabled");
+    assert($tenant->hasFeatureCode(TenantFeature::STOCK_OPNAME) === true, 'Feature STOCK_OPNAME must be enabled');
 
     // 1. Navigation Label should be 'Stock Opname'
     assert(StockOpnameResource::getNavigationLabel() === 'Stock Opname', "Navigation label must be 'Stock Opname' when STOCK_OPNAME enabled");
     echo "  [PASS] Navigation label is 'Stock Opname'\n";
 
     // 2. Audit Page Access should be permitted
-    assert(AuditStockOpname::canAccess() === true, "AuditStockOpname::canAccess() must be true when feature enabled");
+    assert(AuditStockOpname::canAccess() === true, 'AuditStockOpname::canAccess() must be true when feature enabled');
     echo "  [PASS] AuditStockOpname::canAccess() is true\n";
 
     // 3. Sub-navigation: Audit menu should be visible
@@ -164,17 +166,17 @@ try {
     // 4. Model creating regular opname should succeed
     $opnameRecord = StockOpname::create([
         'branch_id' => $branch->id,
-        'reference' => 'TEST-AUDIT-' . uniqid(),
+        'reference' => 'TEST-AUDIT-'.uniqid(),
         'date' => today(),
         'type' => 'regular',
         'status' => 'draft',
     ]);
-    assert($opnameRecord->exists, "Creating regular StockOpname must succeed when feature enabled");
+    assert($opnameRecord->exists, 'Creating regular StockOpname must succeed when feature enabled');
     echo "  [PASS] StockOpname::create(type: 'regular') succeeded: ID {$opnameRecord->id}\n";
 
     // 5. Policies for regular opname should allow access
-    assert($policy->view($user, $opnameRecord) === true, "StockOpnamePolicy::view must allow owner when enabled");
-    assert($policy->update($user, $opnameRecord) === true, "StockOpnamePolicy::update must allow owner when enabled");
+    assert($policy->view($user, $opnameRecord) === true, 'StockOpnamePolicy::view must allow owner when enabled');
+    assert($policy->update($user, $opnameRecord) === true, 'StockOpnamePolicy::update must allow owner when enabled');
     echo "  [PASS] StockOpnamePolicy allows view/update for regular opname\n";
 
     // Clean up created test record
@@ -193,5 +195,5 @@ try {
     } else {
         FeatureToggle::where('feature_code', TenantFeature::STOCK_OPNAME->value)->delete();
     }
-    echo "Restored original STOCK_OPNAME toggle state: " . ($initialToggle ? "ENABLED" : "DISABLED") . "\n";
+    echo 'Restored original STOCK_OPNAME toggle state: '.($initialToggle ? 'ENABLED' : 'DISABLED')."\n";
 }

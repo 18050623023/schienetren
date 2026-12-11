@@ -2,11 +2,13 @@
 
 namespace App\Filament\Tenant\Resources\Repairs\RepairWarrantyClaims\Tables;
 
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 
 class RepairWarrantyClaimsTable
@@ -16,24 +18,25 @@ class RepairWarrantyClaimsTable
         return $table
             ->columns([
                 TextColumn::make('repairItemWarranty.repairItem.repairDevice.repair.code')
-                    ->label('Kode Perbaikan')
+                    ->label('Repair Code')
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('repairItemWarranty.repairItem.productVariant.name')
-                    ->label('Produk/Servis')
+                    ->label('Product / Service')
                     ->state(function ($record) {
                         $productName = $record->repairItemWarranty->repairItem->productVariant->product->name ?? '';
                         $variantName = $record->repairItemWarranty->repairItem->productVariant->name ?? '';
-                        return trim($productName . ' ' . $variantName);
+
+                        return trim($productName.' '.$variantName);
                     })
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('claim_date')
-                    ->label('Tanggal Klaim')
+                    ->label('Claim Date')
                     ->date()
                     ->sortable(),
                 TextColumn::make('problems')
-                    ->label('Keluhan')
+                    ->label('Complaint')
                     ->limit(50)
                     ->searchable(),
                 TextColumn::make('status')
@@ -41,13 +44,14 @@ class RepairWarrantyClaimsTable
                     ->badge()
                     ->formatStateUsing(function ($record) {
                         if ($record->refund_payment_id) {
-                            return 'Diretur & Refund';
+                            return __('Returned & Refunded');
                         }
+
                         return match ($record->status) {
-                            'pending' => 'Pending',
-                            'in_progress' => 'Diproses',
-                            'completed' => 'Selesai',
-                            'rejected' => 'Ditolak',
+                            'pending' => __('Pending'),
+                            'in_progress' => __('In Progress'),
+                            'completed' => __('Completed'),
+                            'rejected' => __('Rejected'),
                             default => $record->status,
                         };
                     })
@@ -55,6 +59,7 @@ class RepairWarrantyClaimsTable
                         if ($record->refund_payment_id) {
                             return 'danger';
                         }
+
                         return match ($record->status) {
                             'pending' => 'warning',
                             'in_progress' => 'info',
@@ -69,20 +74,21 @@ class RepairWarrantyClaimsTable
                     ->placeholder('-')
                     ->sortable(),
                 TextColumn::make('handledBy.name')
-                    ->label('Ditangani Oleh')
+                    ->label('Handled By')
                     ->searchable(),
             ])
             ->filters([
-                \Filament\Tables\Filters\SelectFilter::make('status')
-                    ->options([
-                        'pending' => 'Pending',
-                        'in_progress' => 'Diproses',
-                        'completed' => 'Completed',
-                        'rejected' => 'Rejected',
-                    ])
+                SelectFilter::make('status')
+                    ->label('Status')
+                    ->options(fn (): array => [
+                        'pending' => __('Pending'),
+                        'in_progress' => __('In Progress'),
+                        'completed' => __('Completed'),
+                        'rejected' => __('Rejected'),
+                    ]),
             ])
             ->recordActions([
-                \Filament\Actions\ActionGroup::make([
+                ActionGroup::make([
                     ViewAction::make(),
                     EditAction::make(),
                 ]),

@@ -31,18 +31,18 @@ class PermissionService
             'finance' => $featureGroups['finance'],
             'hr' => $featureGroups['hr'],
             'master_data' => [
-                'label' => 'Master Data Umum',
-                'description' => 'Data referensi dasar seperti cabang, merek, pelanggan, metode pembayaran, diskon, dan pajak.',
+                'label' => __('General Master Data'),
+                'description' => __('Core reference data such as branches, brands, customers, payment methods, discounts, and taxes.'),
                 'icon' => 'heroicon-o-circle-stack',
             ],
             'access_control' => [
-                'label' => 'Hak Akses & Keamanan',
-                'description' => 'Pengelolaan akun pengguna, role, dan daftar permission panel tenant.',
+                'label' => __('Access Control & Security'),
+                'description' => __('Manage user accounts, roles, and tenant panel permissions.'),
                 'icon' => 'heroicon-o-shield-check',
             ],
             'other' => [
-                'label' => 'Modul Lainnya',
-                'description' => 'Resource tambahan lain yang tersedia di panel tenant.',
+                'label' => __('Other Modules'),
+                'description' => __('Additional resources available in the tenant panel.'),
                 'icon' => 'heroicon-o-puzzle-piece',
             ],
         ];
@@ -354,8 +354,8 @@ class PermissionService
                 ->compact()
                 ->collapsible()
                 ->headerActions([
-                    Action::make('selectModule_' . $groupKey)
-                        ->label('Pilih Modul')
+                    Action::make('selectModule_'.$groupKey)
+                        ->label(__('Select Module'))
                         ->icon('heroicon-o-check-circle')
                         ->size('xs')
                         ->action(function (Set $set) use ($groupPermissionMap): void {
@@ -363,8 +363,8 @@ class PermissionService
                                 $set("permissions.{$slug}", $perms);
                             }
                         }),
-                    Action::make('selectViewModule_' . $groupKey)
-                        ->label('View Modul')
+                    Action::make('selectViewModule_'.$groupKey)
+                        ->label(__('View Module'))
                         ->icon('heroicon-o-eye')
                         ->size('xs')
                         ->color('info')
@@ -377,8 +377,8 @@ class PermissionService
                                 $set("permissions.{$slug}", $viewPerms);
                             }
                         }),
-                    Action::make('deselectModule_' . $groupKey)
-                        ->label('Kosongkan')
+                    Action::make('deselectModule_'.$groupKey)
+                        ->label(__('Clear'))
                         ->icon('heroicon-o-x-circle')
                         ->size('xs')
                         ->color('danger')

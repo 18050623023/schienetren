@@ -3,12 +3,13 @@
 namespace App\Filament\Tenant\Resources\Roles\Schemas;
 
 use App\Models\Tenant\Permission;
-use Filament\Forms\Components\TextInput;
-use Filament\Schemas\Schema;
+use App\Services\PermissionService;
+use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\CheckboxList;
+use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
-use ReflectionClass;
+use Filament\Schemas\Schema;
 
 class RoleForm
 {
@@ -22,17 +23,17 @@ class RoleForm
                     ->columnSpanFull()
                     ->required(),
 
-                Section::make('Permissions')
-                    ->description('Pilih permission berdasarkan kategori modul yang aktif pada tenant ini.')
+                Section::make(__('Permissions'))
+                    ->description(__('Select permissions based on the active module categories for this tenant.'))
                     ->headerActions([
-                        \Filament\Actions\Action::make('selectAll')
-                            ->label('Select All')
+                        Action::make('selectAll')
+                            ->label(__('Select All'))
                             ->action(fn ($set) => self::updatePermissionsState($set)),
-                        \Filament\Actions\Action::make('selectAllView')
-                            ->label('Select All View')
+                        Action::make('selectAllView')
+                            ->label(__('Select All View'))
                             ->action(fn ($set) => self::updatePermissionsState($set, 'view%')),
-                        \Filament\Actions\Action::make('deselectAll')
-                            ->label('Deselect All')
+                        Action::make('deselectAll')
+                            ->label(__('Deselect All'))
                             ->color('danger')
                             ->action(fn ($set) => self::updatePermissionsState($set, null, true)),
                     ])
@@ -43,14 +44,14 @@ class RoleForm
             ]);
     }
 
-
     /**
      * Generate CheckboxList per Filament Resource
      */
     private static function getDynamicPermissionSchema(): array
     {
-        $service = app(\App\Services\PermissionService::class);
-        return $service->getDynamicPermissionSchema('tenant', \App\Models\Tenant\Permission::class);
+        $service = app(PermissionService::class);
+
+        return $service->getDynamicPermissionSchema('tenant', Permission::class);
     }
 
     /**
@@ -58,7 +59,7 @@ class RoleForm
      */
     private static function updatePermissionsState(callable $set, ?string $filter = null, bool $deselect = false): void
     {
-        $service = app(\App\Services\PermissionService::class);
+        $service = app(PermissionService::class);
         $activeSlugs = array_flip($service->getActivePermissionSlugsForTenant(Permission::class));
 
         $permissions = Permission::query()

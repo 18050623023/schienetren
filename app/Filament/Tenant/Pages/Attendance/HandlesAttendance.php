@@ -2,45 +2,45 @@
 
 namespace App\Filament\Tenant\Pages\Attendance;
 
+use App\Enums\TenantFeature;
 use App\Models\Tenant\Attendance;
 use App\Models\Tenant\EmployeeAssignment;
 use App\Services\AttendanceService;
 use App\Services\GeoLocationService;
 use Carbon\Carbon;
 use Exception;
-use InvalidArgumentException;
+use Filament\Forms\Form;
 use Filament\Notifications\Notification;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use App\Enums\TenantFeature;
+use InvalidArgumentException;
 
 /**
- * @property \Filament\Forms\Form $form
- * @property \Carbon\Carbon|null $loggedAt
+ * @property Form $form
+ * @property Carbon|null $loggedAt
+ *
  * @method mixed dispatch(string $event, ...$params)
  * @method void fillAttendanceForm()
  */
 trait HandlesAttendance
 {
     protected ?Attendance $attendance = null;
-    protected ?Attendance $currentAttendance = null;
-    protected ?EmployeeAssignment $currentAssignment = null;
 
+    protected ?Attendance $currentAttendance = null;
+
+    protected ?EmployeeAssignment $currentAssignment = null;
 
     public function submitAttendance(): bool
     {
-        //Initialize Variable
+        // Initialize Variable
 
         // $data['logged_at'] = now();
         // $data['logged_at'] = Carbon::parse('07:59:00');
         // dd($this->loggedAt);
-
 
         $attendanceService = app(AttendanceService::class);
         $geoLocationService = app(GeoLocationService::class);
@@ -59,14 +59,12 @@ trait HandlesAttendance
 
         $data['logged_at'] = $this->loggedAt;
 
-
         // Inisialize Variable untuk Photo attendance
         $employeeName = $employeeAssignment->employee->user->name;
         $folder = Str::slug($employeeName);
         $path = "images/attendance/{$folder}/";
-        $fileName = 'attendance-' . $data['date'] . '-' . $data['type'] . '.jpg';
-        $data['filePath'] = $path . $fileName;
-
+        $fileName = 'attendance-'.$data['date'].'-'.$data['type'].'.jpg';
+        $data['filePath'] = $path.$fileName;
 
         // double validate distance dengan aman jika fitur geofence aktif
         if (tenant()->hasFeatureCode(TenantFeature::ATTENDANCE_GEOFENCE)) {
@@ -75,17 +73,16 @@ trait HandlesAttendance
                 $this->dispatch('open-modal', id: 'distance-modal');
                 Notification::make()
                     ->danger()
-                    ->title('You are outside the attendance radius')
-                    ->body('Jarak anda ' . $geoLocationService->formatDistance($data['map']['distance']))
+                    ->title(__('You are outside the attendance radius'))
+                    ->body(__('Your distance is :distance', ['distance' => $geoLocationService->formatDistance($data['map']['distance'])]))
                     ->send();
+
                 return false;
             }
         }
 
         // Resolve Context
         $context = $attendanceService->resolveAttendanceContext($employeeAssignment, $data);
-
-
 
         // Resolve Status
         $status = [
@@ -105,11 +102,10 @@ trait HandlesAttendance
         if ($status['status'] == 'late') {
             Notification::make()
                 ->danger()
-                ->title('Kamu terlambat')
+                ->title(__('You are late'))
                 ->body('')
                 ->send();
         }
-
 
         // dd($data,$context,$status);
 
@@ -121,10 +117,9 @@ trait HandlesAttendance
             // upload photo
             $returnPhoto = $attendanceService->uploadPhoto($data['photo'], $data['filePath']);
 
-            if (!$returnPhoto) {
-                throw new Exception('gagal upload photo');
+            if (! $returnPhoto) {
+                throw new Exception(__('Failed to upload photo'));
             }
-
 
             // Execute attendance
             if ($context['working_day']) {
@@ -152,12 +147,10 @@ trait HandlesAttendance
             //     //     context: $context,
             //     // ),
 
-
             //     default => throw new InvalidArgumentException(
             //         "Unsupported attendance type: {$context['attendance_type']}"
             //     ),
             // };
-
 
             // dd($data);
             // if($context['working_day']) {
@@ -167,7 +160,6 @@ trait HandlesAttendance
             // };
             $this->resetCurrentAssignmentAndAttendance();
             // $this->refreshAttendance();
-
 
             DB::commit();
         } catch (\Throwable $e) {
@@ -182,7 +174,7 @@ trait HandlesAttendance
 
         Notification::make()
             ->success()
-            ->title('Attendance submitted successfully')
+            ->title(__('Attendance submitted successfully'))
             ->body('')
             ->send();
 
@@ -228,7 +220,6 @@ trait HandlesAttendance
         $this->fillAttendanceForm();
     }
 
-
     public function hasCheckInLog(string $type): bool
     {
         // dd($this->getCurrentAttendance());
@@ -244,7 +235,6 @@ trait HandlesAttendance
             ->whereDate('date', $this->loggedAt)
             ->first();
     }
-
 
     public function getCurrentAssignment(): ?EmployeeAssignment
     {
@@ -266,7 +256,7 @@ trait HandlesAttendance
             })
             ->first();
 
-        abort_if(! $assignment, 403, 'Anda belum ditugaskan.');
+        abort_if(! $assignment, 403, __('You have not been assigned yet.'));
 
         return $assignment;
     }

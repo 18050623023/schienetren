@@ -14,7 +14,7 @@ class ManageFinanceAccountCategories extends ManageRecords
     {
         return [
             Actions\Action::make('back')
-                ->label('Kembali ke Akun')
+                ->label(__('Back to Accounts'))
                 ->url(fn () => \App\Filament\Tenant\Resources\FinanceAccounts\FinanceAccountResource::getUrl('index'))
                 ->color('gray')
                 ->icon('heroicon-o-arrow-left'),

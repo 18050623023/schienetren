@@ -7,9 +7,8 @@ use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
-use Illuminate\Support\Facades\Hash;
-use Filament\Forms\Components\Textarea;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Facades\Hash;
 
 class UserForm
 {
@@ -17,13 +16,12 @@ class UserForm
     {
         return $schema
             ->components([
-                Section::make('Informasi Pengguna')
+                Section::make(__('User Information'))
                     ->schema([
                         TextInput::make('name')
-                            ->label('Nama')
+                            ->label('Name')
                             ->required()
                             ->maxLength(255),
-
 
                         TextInput::make('email')
                             ->label('Email')
@@ -41,18 +39,19 @@ class UserForm
                                     ->icon('heroicon-o-plus')
                                     ->url(route('filament.tenant.resources.roles.create'))
                                     ->openUrlInNewTab()
-                                    ->tooltip('Add Role')
+                                    ->tooltip(__('Add Role'))
                             ),
 
                         DateTimePicker::make('email_verified_at')
+                            ->label('Email Verified At'),
                     ])
                     ->columns(2),
 
-                Section::make('Password')
+                Section::make(__('Password'))
                     ->schema([
                         TextInput::make('password')
                             ->password()
-                            ->label('Password Baru')
+                            ->label('New Password')
                             ->minLength(8)
                             ->maxLength(255)
                             // only persist (dehydrate) when user fill the field
@@ -61,10 +60,9 @@ class UserForm
                             ->dehydrateStateUsing(fn ($state) => filled($state) ? Hash::make($state) : null)
                             ->confirmed(),
 
-
                         TextInput::make('password_confirmation')
                             ->password()
-                            ->label('Konfirmasi Password')
+                            ->label('Confirm Password')
                             ->dehydrated(false),
                     ])
                     ->collapsed()

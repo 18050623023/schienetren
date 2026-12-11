@@ -6,15 +6,14 @@ use App\Enums\TenantFeature;
 use App\Models\User;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Schemas\Schema;
-use Filament\Schemas\Components\Fieldset;
-use Filament\Schemas\Components\Section;
 use Filament\Forms\Components\Toggle;
-use Filament\Forms\Components\DateTimePicker;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Schemas\Components\Fieldset;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
@@ -27,7 +26,7 @@ class BusinessForm
             ->columns(3)
             ->components([
                 Toggle::make('is_active')
-                    ->label('Aktifkan Bisnis')
+                    ->label('Activate Business')
                     ->onColor('success')
                     ->offColor('danger')
                     ->default(true)
@@ -37,40 +36,42 @@ class BusinessForm
                     ->required()
                     ->maxLength(255)
                     ->unique('tenants', 'business_name', ignoreRecord: true)
-                    ->label('Nama Bisnis')
+                    ->label('Business Name')
                     ->live(onBlur: true)
                     ->afterStateUpdated(function (string $operation, $state, Set $set, Get $get) {
                         if ($operation === 'create' && empty($get('domain.domain'))) {
                             $slug = Str::slug($state);
                             $baseDomain = config('tenancy.tenant_base_domain')
-                                ?? collect(config('tenancy.central_domains', []))->first(fn($d) => !in_array($d, ['127.0.0.1', 'localhost']))
+                                ?? collect(config('tenancy.central_domains', []))->first(fn ($d) => ! in_array($d, ['127.0.0.1', 'localhost']))
                                 ?? 'schienetren.test';
-                            $set('domain.domain', $slug . '.' . $baseDomain);
+                            $set('domain.domain', $slug.'.'.$baseDomain);
                         }
                     }),
 
-                Fieldset::make('Domain Bisnis')
+                Fieldset::make(__('Business Domain'))
                     ->columnSpan(2)
                     ->relationship('domain')
                     ->schema([
                         TextInput::make('domain')
                             ->label('Domain / Subdomain')
                             ->unique('domains', 'domain', ignoreRecord: true)
-                            ->placeholder('Contoh: tokosaya.' . (config('tenancy.tenant_base_domain') ?? collect(config('tenancy.central_domains', []))->first(fn($d) => !in_array($d, ['127.0.0.1', 'localhost'])) ?? 'schienetren.test'))
+                            ->placeholder(__('Example: mystore.:domain', [
+                                'domain' => config('tenancy.tenant_base_domain')
+                                    ?? collect(config('tenancy.central_domains', []))->first(fn ($d) => ! in_array($d, ['127.0.0.1', 'localhost']))
+                                    ?? 'schienetren.test',
+                            ]))
                             ->regex('/^[a-zA-Z0-9.\-]+$/')
                             ->validationMessages([
-                                'regex' => 'Format domain tidak valid. Hanya boleh menggunakan huruf, angka, titik, dan strip (-). Tanpa spasi.',
+                                'regex' => __('Invalid domain format. Only letters, numbers, dots, and hyphens (-) are allowed without spaces.'),
                             ])
-                            ->required()
+                            ->required(),
                     ]),
 
-                
-
                 Select::make('store_mode')
-                    ->label('Mode Toko / Jenis Bisnis')
-                    ->options([
-                        'service' => 'Jasa Servis & Toko (Reparasi)',
-                        'retail' => 'Toko Ritel / Non-Reparasi (Produk & Kasir)',
+                    ->label('Store Mode / Business Type')
+                    ->options(fn (): array => [
+                        'service' => __('Repair Service & Store'),
+                        'retail' => __('Retail Store / Non-Repair (Products & POS)'),
                     ])
                     ->default('service')
                     ->required()
@@ -78,8 +79,8 @@ class BusinessForm
                     ->disabled(fn (string $operation): bool => $operation !== 'create')
                     ->dehydrated(fn (string $operation): bool => $operation === 'create')
                     ->helperText(fn (string $operation): string => $operation === 'create'
-                        ? 'PERHATIAN: Jenis bisnis menentukan struktur menu, dashboard, dan alur operasional toko Anda. Pilihan ini bersifat PERMANEN dan tidak dapat diubah setelah bisnis dibuat.'
-                        : 'Mode toko bersifat permanen sejak bisnis dibuat dan tidak dapat diubah.')
+                        ? __('ATTENTION: Business type determines your menu structure, dashboard, and operational workflow. This selection is PERMANENT and cannot be changed after the business is created.')
+                        : __('Store mode is permanent once the business is created and cannot be changed.'))
                     ->columnSpanFull(),
 
                 TextEntry::make('plan_mode_warning')
@@ -91,55 +92,57 @@ class BusinessForm
                         }
 
                         $user = Auth::user();
-                        if (!$user || User::isBypassSubscriptionUser($user)) {
+                        if (! $user || User::isBypassSubscriptionUser($user)) {
                             return false;
                         }
 
                         $plan = $user->getActiveSubscription()?->plan;
-                        if (!$plan) {
+                        if (! $plan) {
                             return false;
                         }
 
                         $mode = $get('store_mode') ?: 'service';
                         if ($mode === 'retail') {
                             $posVal = $plan->getFeatureValue(TenantFeature::POS);
-                            return !in_array($posVal, [true, 1, '1', 'true'], true);
+
+                            return ! in_array($posVal, [true, 1, '1', 'true'], true);
                         }
 
                         $repairVal = strtolower(trim((string) ($plan->getFeatureValue(TenantFeature::MAX_MONTHLY_REPAIR) ?? '0')));
+
                         return in_array($repairVal, ['', '0', 'false'], true);
                     })
                     ->state(function (Get $get): HtmlString {
                         $mode = $get('store_mode') ?: 'service';
                         $message = $mode === 'retail'
-                            ? 'Peringatan: Paket langganan Anda saat ini belum menyertakan fitur <strong>Kasir Penjualan Ritel (POS)</strong>. POS adalah modul inti untuk Toko Ritel — Anda dapat meng-upgrade paket atau membeli addon POS agar kasir penjualan aktif.'
-                            : 'Peringatan: Paket langganan Anda saat ini memiliki kuota <strong>Maksimal Servis per Bulan = 0</strong>. Anda perlu meng-upgrade paket agar dapat membuat tiket servis baru.';
+                            ? __('Warning: Your current subscription plan does not include the <strong>Retail Point of Sale (POS)</strong> feature. POS is a core module for Retail Stores — you can upgrade your plan or purchase the POS addon to activate sales checkout.')
+                            : __('Warning: Your current subscription plan has a quota of <strong>Max Monthly Repairs = 0</strong>. You need to upgrade your plan to create new repair tickets.');
 
                         return new HtmlString(
                             '<div class="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-600/50 dark:bg-amber-950/40 dark:text-amber-200">'
-                            . $message
-                            . '</div>'
+                            .$message
+                            .'</div>'
                         );
                     }),
 
-                Section::make('Addon Aktif')
+                Section::make(__('Active Addons'))
                     ->columnSpanFull()
-                    ->description('Daftar fitur tambahan yang sedang aktif pada bisnis ini.')
+                    ->description(__('List of additional features currently active for this business.'))
                     ->schema([
                         RepeatableEntry::make('subscriptionAddons') // Pastikan ada relasi subscriptionAddons() di model Tenant
                             ->hiddenLabel()
                             ->schema([
                                 TextEntry::make('addon.name')
-                                    ->label('Nama Addon')
+                                    ->label('Addon Name')
                                     ->weight('bold'),
                                 TextEntry::make('ends_at')
-                                    ->label('Berlaku Sampai')
+                                    ->label('Valid Until')
                                     ->date('d F Y')
                                     ->badge()
                                     ->color(fn ($state) => $state->isPast() ? 'danger' : 'success'),
                             ])
-                            ->columns(2)
-                    ])
+                            ->columns(2),
+                    ]),
 
             ]);
     }

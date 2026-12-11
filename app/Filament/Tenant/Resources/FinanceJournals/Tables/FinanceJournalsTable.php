@@ -7,10 +7,9 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreBulkAction;
+use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
-
-use Filament\Tables\Columns\TextColumn;
 
 class FinanceJournalsTable
 {
@@ -20,34 +19,34 @@ class FinanceJournalsTable
             ->defaultSort('date', 'desc')
             ->columns([
                 TextColumn::make('date')
-                    ->label('Tanggal')
+                    ->label('Date')
                     ->date()
                     ->sortable()
                     ->searchable(),
-                    
+
                 TextColumn::make('branch.name')
-                    ->label('Cabang')
+                    ->label('Branch')
                     ->sortable()
                     ->searchable(),
-                    
+
                 TextColumn::make('reference_number')
-                    ->label('No. Ref')
+                    ->label('Reference No.')
                     ->searchable()
                     ->sortable(),
-                    
+
                 TextColumn::make('description')
-                    ->label('Deskripsi')
+                    ->label('Description')
                     ->limit(40)
                     ->searchable(),
-                    
+
                 TextColumn::make('items_sum_debit')
                     ->label('Total Debit')
                     ->sum('items', 'debit')
                     ->money('IDR')
                     ->sortable(),
-                    
+
                 TextColumn::make('created_at')
-                    ->label('Dibuat Pada')
+                    ->label('Created at')
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),

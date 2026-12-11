@@ -2,8 +2,6 @@
 
 namespace App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\Forms;
 
-use App\Filament\Tenant\Resources\StockOpnames\Pages\Audit\Forms\ProductVariantForm;
-use Filament\Forms\Components\TextInput;
 use App\Models\Tenant\Product;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
@@ -18,10 +16,10 @@ class AuditProductForm
             Hidden::make('action')
                 ->default(fn ($get) => $get('action')),
             Repeater::make('items')
-                ->label(fn () =>  $product?->has_variant == 1 ? 'Product Variants' : 'Product')
+                ->label(fn () => $product?->has_variant == 1 ? __('Product Variants') : __('Product'))
                 ->required()
                 ->deletable(false)
-                ->collapsible(fn () => $product?->has_variant == 1  )
+                ->collapsible(fn () => $product?->has_variant == 1)
                 ->addable(false)
                 // ->default(fn ($record) =>self::loadSystemSerials($product)  )
                 ->itemLabel(fn (array $state): string =>
@@ -32,8 +30,6 @@ class AuditProductForm
                 ->columns(2),
         ];
     }
-
-
 
     // protected static function loadSystemSerials(Product $product): array
     // {

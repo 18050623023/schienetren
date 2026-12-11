@@ -2,8 +2,8 @@
 
 namespace App\Filament\Tenant\Resources\SkillLevels\Schemas;
 
-use Filament\Schemas\Schema;
 use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Schema;
 
 class SkillLevelForm
 {
@@ -12,6 +12,7 @@ class SkillLevelForm
         return $schema
             ->components([
                 TextInput::make('name')
+                    ->label('Name')
                     ->required(),
             ]);
     }

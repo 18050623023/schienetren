@@ -4,11 +4,11 @@ namespace App\Filament\Tenant\Resources\Repairs\Schemas;
 
 use Filament\Actions\Action;
 use Filament\Forms\Components\Hidden;
-use Filament\Infolists\Components\TextEntry;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Repeater\TableColumn;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
@@ -20,15 +20,15 @@ class RepairFormItem
     public static function schema(?Get $parentGet, \Closure $checkAddItems): Section
     {
         return Section::make('reparation_items')
-            ->heading('Pemakaian Alokasi Sparepart Gudang')
+            ->heading(__('Warehouse Spare Part Allocation'))
             ->icon('heroicon-o-cube')
             // ->columnSpanFull()
             // ->columnSpan(7)
-            ->visible(fn(Get $get, $livewire) => $checkAddItems($get, $livewire))
+            ->visible(fn (Get $get, $livewire) => $checkAddItems($get, $livewire))
             ->headerActions([
                 // Tombol Hijau Pemanggil Modal Inventori (Gambar 2)
                 Action::make('open_inventory_modal')
-                    ->label('Tambah Item')
+                    ->label(__('Add Item'))
                     ->icon('heroicon-m-plus')
                     ->color('success')
                     ->button()
@@ -39,10 +39,10 @@ class RepairFormItem
 
                         return empty(RepairFormDevice::getNestedFieldValue($get, 'branch_id', $parentGet)) && empty(session('current_branch_id'));
                     })
-                    ->modalHeading('Inventori Stok Sparepart Gudang')
+                    ->modalHeading(__('Warehouse Spare Part Inventory'))
                     ->modalWidth(Width::FiveExtraLarge)
                     ->modalSubmitAction(false)
-                    ->modalCancelActionLabel('Tutup')
+                    ->modalCancelActionLabel(__('Close'))
                     ->modalContent(function ($component, Get $get) use ($parentGet) {
                         $containerStatePath = $component->getContainer()->getStatePath();
                         // dd($containerStatePath);
@@ -74,11 +74,11 @@ class RepairFormItem
                     }),
 
                 Action::make('open_service_modal')
-                    ->label('Tambah Jasa')
+                    ->label(__('Add Service'))
                     ->icon('heroicon-m-wrench-screwdriver')
                     ->color('info')
                     ->button()
-                    
+
                     ->disabled(function (Get $get, string $operation) use ($parentGet) {
                         if ($operation === 'view') {
                             return true;
@@ -89,11 +89,11 @@ class RepairFormItem
                     // ->disabled(function (Get $get) use ($parentGet) {
                     //     return empty(RepairFormDevice::getNestedFieldValue($get, 'branch_id', $parentGet)) && empty(session('current_branch_id'));
                     // })
-                    ->modalHeading('Pilih Layanan Jasa / Service')
+                    ->modalHeading(__('Select Service'))
                     ->modalWidth(Width::FiveExtraLarge)
                     ->modalSubmitAction(false)
-                    ->modalCancelActionLabel('Tutup')
-                    ->modalContent(function ($component, Get $get) use ($parentGet) {
+                    ->modalCancelActionLabel(__('Close'))
+                    ->modalContent(function ($component, Get $get) {
                         $containerStatePath = $component->getContainer()->getStatePath();
                         $targetStatePath = $containerStatePath ? "{$containerStatePath}.repair_items" : 'repair_items';
 
@@ -107,6 +107,7 @@ class RepairFormItem
             ])
             ->schema([
                 Repeater::make('repair_items')
+                    ->label('Repair Items')
                     // ->hiddenLabel()
                     ->live()
                     ->columns(5)
@@ -115,14 +116,14 @@ class RepairFormItem
                     ->deletable(true)
                     ->reorderable(false)
                     ->table([
-                        TableColumn::make('name'),
-                        TableColumn::make('price')
+                        TableColumn::make(__('Name')),
+                        TableColumn::make(__('Price'))
                             ->width('150px'),
-                        TableColumn::make('warranty')
+                        TableColumn::make(__('Warranty'))
                             ->width('100px'),
-                        TableColumn::make('qty')
+                        TableColumn::make(__('Qty'))
                             ->width('40px'),
-                        TableColumn::make('sn'),
+                        TableColumn::make(__('SN')),
                         // TableColumn::make('subtotal')
                         //     ->width('150px'),
                     ])
@@ -156,8 +157,8 @@ class RepairFormItem
                             ->numeric()
                             ->default(1)
                             ->minValue(1)
-                            ->maxValue(fn(Get $get) => filled($get('max_stock')) ? $get('max_stock') : null)
-                            ->disabled(fn(Get $get) => (bool) $get('has_sn'))
+                            ->maxValue(fn (Get $get) => filled($get('max_stock')) ? $get('max_stock') : null)
+                            ->disabled(fn (Get $get) => (bool) $get('has_sn'))
                             ->dehydrated(true)
                             ->live()
                             ->afterStateUpdated(function (Get $get, Set $set) {
@@ -170,19 +171,19 @@ class RepairFormItem
                         TextInput::make('sn')
                             // ->label('No. SN')
                             ->readOnly()
-                            ->required(fn(Get $get) => (bool) $get('has_sn'))
-                            ->placeholder(fn(Get $get) => $get('has_sn') ? 'Pilih Serial Number' : 'Non-SN')
+                            ->required(fn (Get $get) => (bool) $get('has_sn'))
+                            ->placeholder(fn (Get $get) => $get('has_sn') ? __('Select Serial Number') : 'Non-SN')
                             ->default('Non-SN')
                             ->suffixAction(
                                 Action::make('select_serial')
-                                    ->disabled(fn($operation)=>$operation==='view')
+                                    ->disabled(fn ($operation) => $operation === 'view')
                                     ->icon('heroicon-m-qr-code')
-                                    ->tooltip('Pilih Serial Number')
-                                    ->visible(fn(Get $get) => (bool) $get('has_sn'))
-                                    ->modalHeading('Pilih Serial Number')
+                                    ->tooltip(__('Select Serial Number'))
+                                    ->visible(fn (Get $get) => (bool) $get('has_sn'))
+                                    ->modalHeading(__('Select Serial Number'))
                                     ->modalWidth(Width::FourExtraLarge)
                                     ->modalSubmitAction(false)
-                                    ->modalCancelActionLabel('Tutup')
+                                    ->modalCancelActionLabel(__('Close'))
                                     ->modalContent(function (Get $get, $component) use ($parentGet) {
                                         $branchId = session('current_branch_id')
                                             ?? RepairFormDevice::getNestedFieldValue($get, 'branch_id', $parentGet);
@@ -208,15 +209,16 @@ class RepairFormItem
                     ]),
 
                 TextEntry::make('grand_total_sparepart')
+                    ->label('Spare Part Total')
                     // ->hiddenLabel()
                     ->state(function (Get $get) {
                         $items = $get('repair_items') ?? [];
-                        $total = collect($items)->sum(fn($item) => (float) ($item['subtotal'] ?? (($item['price'] ?? 0) * ($item['qty'] ?? 1))));
+                        $total = collect($items)->sum(fn ($item) => (float) ($item['subtotal'] ?? (($item['price'] ?? 0) * ($item['qty'] ?? 1))));
 
                         return new HtmlString('
                         <div class="flex justify-end items-center gap-4 text-base font-bold p-3 border-t border-gray-200 dark:border-gray-700">
-                            <span>Sub Total Sparepart:</span>
-                            <span class="text-primary-600 dark:text-primary-400 text-lg">Rp ' . number_format($total, 0, ',', '.') . '</span>
+                            <span>'.e(__('Spare Part Subtotal:')).'</span>
+                            <span class="text-primary-600 dark:text-primary-400 text-lg">Rp '.number_format($total, 0, ',', '.').'</span>
                         </div>
                     ');
                     }),

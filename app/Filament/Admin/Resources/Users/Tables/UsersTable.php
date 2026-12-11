@@ -28,10 +28,11 @@ class UsersTable
                         default => 'gray',
                     }),
                 TextColumn::make('wallet.balance')
-                    ->label('Saldo Wallet')
+                    ->label('Wallet Balance')
                     ->money('IDR')
                     ->sortable(),
                 TextColumn::make('email_verified_at')
+                    ->label('Email Verified At')
                     ->dateTime()
                     ->sortable(),
                 TextColumn::make('created_at')

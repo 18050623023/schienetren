@@ -11,7 +11,7 @@ class UserRoleWidget extends StatsOverviewWidget
 {
     protected static ?int $sort = -2;
 
-    protected int | string | array $columnSpan = 1;
+    protected int|string|array $columnSpan = 1;
 
     protected function getStats(): array
     {
@@ -19,11 +19,11 @@ class UserRoleWidget extends StatsOverviewWidget
         $roles = $user->getRoleNames()->implode(', ');
 
         return [
-            Stat::make('Role Anda', $user->getRoleNames()->implode(', '))
+            Stat::make(__('Your Role'), $user->getRoleNames()->implode(', '))
                 // ->description('Role user yang sedang login')
-                ->color('primary')
+                ->color('primary'),
             // Stat::make(
-            //     '', 
+            //     '',
             //     new HtmlString("<div class='flex items-center gap-2'><span class='text-sm text-gray-500 font-medium'>Role Anda:</span> <span class='text-lg font-bold text-primary-600'>{$roles}</span></div>")
             // )
         ];

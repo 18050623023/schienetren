@@ -20,9 +20,20 @@ class FeatureResource extends Resource
     protected static ?string $model = Feature::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+
     protected static string|UnitEnum|null $navigationGroup = 'Master Data';
 
     protected static ?string $recordTitleAttribute = 'name';
+
+    public static function getModelLabel(): string
+    {
+        return __('Feature');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Features');
+    }
 
     public static function form(Schema $schema): Schema
     {

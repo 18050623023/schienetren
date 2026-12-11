@@ -100,6 +100,7 @@ class TenancyServiceProvider extends ServiceProvider
 
     public function register()
     {
+        $this->app->bind(\Filament\Actions\Imports\Models\Import::class, \App\Models\Tenant\Import::class);
         // Ganti resolver vendor dengan resolver custom Anda
         $this->app->bind(
             \Stancl\Tenancy\Resolvers\DomainTenantResolver::class,
@@ -111,6 +112,34 @@ class TenancyServiceProvider extends ServiceProvider
     {
         $this->bootEvents();
         $this->mapRoutes();
+
+        // Pastikan konteks tenant (koneksi DB, cache prefix, disk, dan config permission)
+        // selalu ditutup saat lifecycle aplikasi berakhir agar tidak bocor ke request berikutnya.
+        $this->app->terminating(function (): void {
+            if (tenancy()->initialized) {
+                tenancy()->end();
+            }
+        });
+
+        // Bersihkan cache statis fitur tenant tiap awal job antrean agar perubahan limit/toggle
+        // dari proses web langsung terbaca oleh worker queue yang berjalan terus-menerus.
+        Event::listen(\Illuminate\Queue\Events\JobProcessing::class, fn () => \App\Models\Tenant::flushFeatureCache());
+
+        $this->app->booted(function () {
+            // app() dikenali IDE sebagai Illuminate\Foundation\Application (punya routesAreCached),
+            // sedangkan $this->app bertipe contract Application yang tidak mendeklarasikannya.
+            if (app()->routesAreCached()) {
+                return; // The middleware is already part of the cached route.
+            }
+            Route::getRoutes()->refreshNameLookups();
+            Route::getRoutes()->getByName('filament.imports.failed-rows.download')
+                ->middleware([
+                    Middleware\InitializeTenancyByDomain::class,
+                    Middleware\PreventAccessFromCentralDomains::class,
+                    \App\Http\Middleware\ScopeTenantSessions::class,
+                    'auth:tenant',
+                ]);
+        });
 
         $this->makeTenancyMiddlewareHighestPriority();
 

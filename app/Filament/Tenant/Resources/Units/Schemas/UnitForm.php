@@ -15,7 +15,8 @@ class UnitForm
                 TextInput::make('name')
                     ->label('Unit Name')
                     ->required(),
-                Textarea::make('description'),
+                Textarea::make('description')
+                    ->label('Description'),
             ]);
     }
 }

@@ -2,13 +2,15 @@
 
 namespace App\Filament\Admin\Resources\PaymentConfirmations\Tables;
 
+use App\Services\BillingService;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
-use Filament\Tables\Columns\ImageColumn;
+use Filament\Forms\Components\Textarea;
+use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
@@ -20,22 +22,32 @@ class PaymentConfirmationsTable
         return $table
             ->columns([
                 TextColumn::make('invoice.invoice_number')
+                    ->label('Invoice Number')
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('bankAccount.bank_name')
+                    ->label('Bank Name')
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('sender_bank_name')
+                    ->label('Sender Bank')
                     ->searchable()
-                    ->formatStateUsing(fn ($state, $record) => $record->sender_bank_name . ' - ' . $record->sender_account_name ?? 'N/A'),
+                    ->formatStateUsing(fn ($state, $record) => $record->sender_bank_name.' - '.$record->sender_account_name ?? 'N/A'),
                 TextColumn::make('transfer_amount')
                     ->label('Amount')
                     ->numeric()
                     ->sortable()
                     ->money('idr'),
                 TextColumn::make('status')
+                    ->label('Status')
                     ->badge()
-                    ->color(fn($state) => match ($state) {
+                    ->formatStateUsing(fn (?string $state): string => match ($state) {
+                        'pending' => __('Pending'),
+                        'approved' => __('Approved'),
+                        'rejected' => __('Rejected'),
+                        default => (string) $state,
+                    })
+                    ->color(fn ($state) => match ($state) {
                         'pending' => 'warning',
                         'approved' => 'success',
                         'rejected' => 'danger',
@@ -43,15 +55,19 @@ class PaymentConfirmationsTable
                     })
                     ->searchable(),
                 TextColumn::make('reviewer.name')
+                    ->label('Reviewer')
                     ->sortable(),
                 TextColumn::make('reviewed_at')
+                    ->label('Reviewed At')
                     ->dateTime()
                     ->sortable(),
                 TextColumn::make('created_at')
+                    ->label('Created at')
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('updated_at')
+                    ->label('Updated at')
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
@@ -62,34 +78,34 @@ class PaymentConfirmationsTable
             ->recordActions([
                 ActionGroup::make([
                     Action::make('approve')
-                    ->label('Approve')
-                    ->color('success')
-                    ->icon('heroicon-o-check-circle')
-                    ->requiresConfirmation()
-                    ->visible(fn($record) => $record->status === 'pending')
+                        ->label(__('Approve'))
+                        ->color('success')
+                        ->icon('heroicon-o-check-circle')
+                        ->requiresConfirmation()
+                        ->visible(fn ($record) => $record->status === 'pending')
                         ->form([
-                            \Filament\Forms\Components\Textarea::make('notes')
-                                ->label('Catatan')
-                                ->helperText('Opsional'),
+                            Textarea::make('notes')
+                                ->label('Notes')
+                                ->helperText(__('Optional')),
                         ])
                         ->action(function ($record, array $data) {
-                            \App\Services\BillingService::approvePaymentConfirmation($record, Auth::id(), $data['notes']);
-                            \Filament\Notifications\Notification::make()->title('Payment Approved')->success()->send();
-                        }), 
+                            BillingService::approvePaymentConfirmation($record, Auth::id(), $data['notes']);
+                            Notification::make()->title(__('Payment Approved'))->success()->send();
+                        }),
                     Action::make('reject')
-                        ->label('Reject')
+                        ->label(__('Reject'))
                         ->color('danger')
                         ->icon('heroicon-o-x-circle')
                         ->requiresConfirmation()
                         ->form([
-                            \Filament\Forms\Components\Textarea::make('reason')
-                                ->label('Alasan Penolakan')
+                            Textarea::make('reason')
+                                ->label('Rejection Reason')
                                 ->required(),
                         ])
-                        ->visible(fn($record) => $record->status === 'pending')
+                        ->visible(fn ($record) => $record->status === 'pending')
                         ->action(function ($record, array $data) {
-                            \App\Services\BillingService::rejectPaymentConfirmation($record, Auth::id(), $data['reason']);
-                            \Filament\Notifications\Notification::make()->title('Payment Rejected')->danger()->send();
+                            BillingService::rejectPaymentConfirmation($record, Auth::id(), $data['reason']);
+                            Notification::make()->title(__('Payment Rejected'))->danger()->send();
                         }),
                     // EditAction::make(),
                     ViewAction::make(),

@@ -22,6 +22,16 @@ class SubscriptionResource extends Resource
 
     // protected static ?string $recordTitleAttribute = 'id';
 
+    public static function getModelLabel(): string
+    {
+        return __('Subscription');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Subscriptions');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return SubscriptionForm::configure($schema);

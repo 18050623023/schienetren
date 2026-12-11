@@ -15,16 +15,28 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class PlanFeaturesRelationManager extends RelationManager
 {
     protected static string $relationship = 'planFeatures';
+
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Plan Features');
+    }
+
+    protected static function getModelLabel(): ?string
+    {
+        return __('Plan Feature');
+    }
 
     public function form(Schema $schema): Schema
     {
         return $schema
             ->components([
                 TextInput::make('feature_id')
+                    ->label('Feature')
                     ->required()
                     ->maxLength(255),
             ]);
@@ -36,6 +48,7 @@ class PlanFeaturesRelationManager extends RelationManager
             ->recordTitleAttribute('feature_id')
             ->columns([
                 TextColumn::make('feature_id')
+                    ->label('Feature')
                     ->searchable(),
             ])
             ->filters([

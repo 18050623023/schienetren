@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id" class="scroll-smooth">
+<html lang="{{ app()->getLocale() }}" class="scroll-smooth">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -34,8 +34,14 @@
     <div class="min-h-screen flex flex-col overflow-x-clip">
 
         <!-- Topbar -->
+        @php
+            $currentLocale = app()->getLocale();
+            $targetLocale = $currentLocale === 'id' ? 'en' : 'id';
+            $switchLocaleUrl = \App\Http\Middleware\SetLocale::switchUrl($targetLocale);
+            $switchLocaleLabel = __('Switch to :language', ['language' => $targetLocale === 'id' ? 'Bahasa Indonesia' : 'English']);
+        @endphp
         <header class="sticky top-0 z-50 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md ring-1 ring-zinc-950/5 dark:ring-white/10 shadow-2xs">
-            <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" aria-label="Navigasi Toko">
+            <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" aria-label="{{ __('Store Navigation') }}">
                 <div class="flex items-center justify-between h-16">
                     <!-- Store Brand -->
                     <a href="{{ route('tenant.home') }}" class="flex items-center gap-2.5 group focus:outline-none">
@@ -65,8 +71,18 @@
 
                     <!-- Desktop Actions -->
                     <div class="hidden md:flex items-center gap-2.5">
+                        <a
+                            href="{{ $switchLocaleUrl }}"
+                            title="{{ $switchLocaleLabel }}"
+                            aria-label="{{ $switchLocaleLabel }}"
+                            class="inline-flex items-center gap-1 rounded-lg bg-white dark:bg-white/5 px-2.5 py-2 text-xs font-semibold ring-1 ring-zinc-950/10 dark:ring-white/15 shadow-xs hover:bg-zinc-50 dark:hover:bg-white/10 transition-colors"
+                        >
+                            <span class="{{ $currentLocale === 'en' ? 'text-primary-600 dark:text-primary-400' : 'text-zinc-400 dark:text-zinc-500' }}">EN</span>
+                            <span class="text-zinc-300 dark:text-zinc-600" aria-hidden="true">|</span>
+                            <span class="{{ $currentLocale === 'id' ? 'text-primary-600 dark:text-primary-400' : 'text-zinc-400 dark:text-zinc-500' }}">ID</span>
+                        </a>
                         <a href="{{ url('/admin') }}" class="rounded-lg bg-white dark:bg-white/5 px-3 py-2 text-xs font-semibold text-zinc-700 dark:text-zinc-200 ring-1 ring-zinc-950/10 dark:ring-white/15 shadow-xs hover:bg-zinc-50 dark:hover:bg-white/10 transition-colors">
-                            Login Staf
+                            {{ __('Staff Login') }}
                         </a>
                         @if ($nav['primary_cta'])
                             <a
@@ -84,22 +100,34 @@
                         @endif
                     </div>
 
-                    <!-- Mobile Menu Toggle -->
-                    <button
-                        type="button"
-                        id="tenant-menu-btn"
-                        aria-controls="tenant-mobile-menu"
-                        aria-expanded="false"
-                        class="md:hidden inline-flex items-center justify-center rounded-lg p-2 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white transition-colors"
-                    >
-                        <span class="sr-only">Buka menu</span>
-                        <svg id="tenant-icon-open" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
-                        </svg>
-                        <svg id="tenant-icon-close" class="hidden h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
-                        </svg>
-                    </button>
+                    <!-- Mobile Actions & Menu Toggle -->
+                    <div class="flex md:hidden items-center gap-1.5">
+                        <a
+                            href="{{ $switchLocaleUrl }}"
+                            title="{{ $switchLocaleLabel }}"
+                            aria-label="{{ $switchLocaleLabel }}"
+                            class="inline-flex items-center gap-1 rounded-lg bg-white dark:bg-white/5 px-2 py-1.5 text-xs font-semibold ring-1 ring-zinc-950/10 dark:ring-white/15 shadow-xs hover:bg-zinc-50 dark:hover:bg-white/10 transition-colors"
+                        >
+                            <span class="{{ $currentLocale === 'en' ? 'text-primary-600 dark:text-primary-400' : 'text-zinc-400 dark:text-zinc-500' }}">EN</span>
+                            <span class="text-zinc-300 dark:text-zinc-600" aria-hidden="true">|</span>
+                            <span class="{{ $currentLocale === 'id' ? 'text-primary-600 dark:text-primary-400' : 'text-zinc-400 dark:text-zinc-500' }}">ID</span>
+                        </a>
+                        <button
+                            type="button"
+                            id="tenant-menu-btn"
+                            aria-controls="tenant-mobile-menu"
+                            aria-expanded="false"
+                            class="inline-flex items-center justify-center rounded-lg p-2 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white transition-colors"
+                        >
+                            <span class="sr-only">{{ __('Open menu') }}</span>
+                            <svg id="tenant-icon-open" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+                            </svg>
+                            <svg id="tenant-icon-close" class="hidden h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Mobile Menu Drawer -->
@@ -120,7 +148,7 @@
                             </a>
                         @endif
                         <a href="{{ url('/admin') }}" class="w-full text-center rounded-lg bg-white dark:bg-white/5 px-3.5 py-2 text-sm font-semibold text-zinc-950 dark:text-white ring-1 ring-zinc-950/10 dark:ring-white/15">
-                            Login Staf / Admin
+                            {{ __('Staff / Admin Login') }}
                         </a>
                     </div>
                 </div>
@@ -424,7 +452,7 @@
                                                 <p class="text-[11px] text-zinc-500 dark:text-zinc-400">{{ $item['price_label'] }}</p>
                                                 <p class="text-sm font-bold text-primary-600 dark:text-primary-400 tabular-nums">{{ $item['price_formatted'] }}</p>
                                             @else
-                                                <p class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Hubungi Toko</p>
+                                                <p class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{{ __('Contact Store') }}</p>
                                             @endif
                                         </div>
 
@@ -450,10 +478,10 @@
                     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                         <div class="max-w-2xl mx-auto text-center">
                             <span class="inline-flex items-center rounded-md bg-primary-50 px-2.5 py-1 text-xs font-medium text-primary-700 ring-1 ring-inset ring-primary-600/20 dark:bg-primary-400/10 dark:text-primary-400 dark:ring-primary-400/30">
-                                Kunjungi Kami
+                                {{ __('Visit Us') }}
                             </span>
                             <h2 class="mt-3 text-2xl sm:text-3xl font-bold tracking-tight text-zinc-950 dark:text-white">
-                                Lokasi Cabang {{ $store['brand_name'] }}
+                                {{ __(':brand Branch Locations', ['brand' => $store['brand_name']]) }}
                             </h2>
                             <p class="mt-2.5 text-sm sm:text-base text-zinc-600 dark:text-zinc-400">
                                 {{ $branches['subtitle'] }}
@@ -474,7 +502,7 @@
                                                 </span>
                                                 <h3 class="text-base font-semibold text-zinc-950 dark:text-white">{{ $branch['name'] }}</h3>
                                             </div>
-                                            <span class="inline-flex items-center rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:bg-emerald-400/10 dark:text-emerald-400 dark:ring-emerald-400/30">Aktif</span>
+                                            <span class="inline-flex items-center rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:bg-emerald-400/10 dark:text-emerald-400 dark:ring-emerald-400/30">{{ __('Active') }}</span>
                                         </div>
 
                                         <div class="mt-4 space-y-2 text-sm text-zinc-600 dark:text-zinc-400">
@@ -499,7 +527,7 @@
                                         <div class="px-5 py-3.5 border-t border-zinc-200 dark:border-white/10 bg-zinc-50/50 dark:bg-white/[0.02] flex flex-wrap gap-2">
                                             @if ($branch['whatsapp_url'])
                                                 <a href="{{ $branch['whatsapp_url'] }}" target="_blank" rel="noopener noreferrer" class="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white shadow-xs hover:bg-emerald-500 transition-colors">
-                                                    WhatsApp
+                                                    {{ __('WhatsApp') }}
                                                 </a>
                                             @endif
                                             @if ($branch['maps_url'])
@@ -528,8 +556,8 @@
                                     </svg>
                                 </span>
                                 <div>
-                                    <h2 class="text-base font-semibold text-zinc-950 dark:text-white">Ketentuan Garansi &amp; Pengambilan Unit</h2>
-                                    <p class="text-xs text-zinc-500 dark:text-zinc-400">Harap diperhatikan demi kenyamanan dan keamanan perangkat Anda.</p>
+                                    <h2 class="text-base font-semibold text-zinc-950 dark:text-white">{{ __('Warranty & Device Pickup Terms') }}</h2>
+                                    <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('Please take note for your convenience and device safety.') }}</p>
                                 </div>
                             </div>
 
@@ -610,8 +638,8 @@
                 </div>
 
                 <div class="mt-7 pt-6 border-t border-zinc-200 dark:border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-zinc-500 dark:text-zinc-400">
-                    <p>&copy; {{ date('Y') }} {{ $store['brand_name'] }}. Seluruh hak cipta dilindungi.</p>
-                    <p>Tema otomatis menyesuaikan perangkat Anda.</p>
+                    <p>&copy; {{ date('Y') }} {{ $store['brand_name'] }}. {{ __('All rights reserved.') }}</p>
+                    <p>{{ __('Theme automatically matches your device.') }}</p>
                 </div>
             </div>
         </footer>

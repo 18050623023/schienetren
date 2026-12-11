@@ -28,7 +28,7 @@ class LeaveRequest extends Model implements Ownable
     {
         static::creating(function ($leaveRequest) {
             if (function_exists('tenant') && tenant() && !tenant()->hasFeatureCode(\App\Enums\TenantFeature::LEAVE)) {
-                throw new \Exception('Fitur Manajemen Cuti tidak aktif pada langganan Anda.');
+                throw new \Exception(__('The Leave Management feature is not active on your subscription.'));
             }
         });
     }

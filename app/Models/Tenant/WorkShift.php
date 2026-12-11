@@ -3,9 +3,12 @@
 namespace App\Models\Tenant;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class WorkShift extends Model
 {
+    use SoftDeletes;
+
     public static bool $isCreatingDefault = false;
     
     protected $fillable = [

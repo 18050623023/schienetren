@@ -18,7 +18,7 @@
             >
                 <div class="flex items-center gap-1.5">
                     <x-filament::icon icon="heroicon-o-currency-dollar" class="w-4 h-4" />
-                    <span>Valuasi Stok</span>
+                    <span>{{ __('Stock Valuation') }}</span>
                 </div>
             </button>
 
@@ -29,7 +29,7 @@
             >
                 <div class="flex items-center gap-1.5">
                     <x-filament::icon icon="heroicon-o-arrows-right-left" class="w-4 h-4" />
-                    <span>Kartu Stok & Mutasi</span>
+                    <span>{{ __('Stock Card & Movements') }}</span>
                 </div>
             </button>
 
@@ -41,7 +41,7 @@
                 >
                     <div class="flex items-center gap-1.5">
                         <x-filament::icon icon="heroicon-o-clipboard-document-check" class="w-4 h-4" />
-                        <span>Selisih Opname</span>
+                        <span>{{ __('Opname Discrepancies') }}</span>
                     </div>
                 </button>
             @endif
@@ -54,7 +54,7 @@
                 >
                     <div class="flex items-center gap-1.5">
                         <x-filament::icon icon="heroicon-o-truck" class="w-4 h-4" />
-                        <span>Transfer Cabang</span>
+                        <span>{{ __('Branch Transfers') }}</span>
                     </div>
                 </button>
             @endif
@@ -67,7 +67,7 @@
                 >
                     <div class="flex items-center gap-1.5">
                         <x-filament::icon icon="heroicon-o-shopping-cart" class="w-4 h-4" />
-                        <span>Pengadaan PO</span>
+                        <span>{{ __('PO Procurement') }}</span>
                     </div>
                 </button>
             @endif
@@ -81,7 +81,7 @@
                 icon="heroicon-o-arrow-down-tray"
                 size="sm"
             >
-                Unduh CSV
+                {{ __('Download CSV') }}
             </x-filament::button>
 
             <x-filament::button
@@ -90,7 +90,7 @@
                 icon="heroicon-o-printer"
                 size="sm"
             >
-                Cetak / Simpan PDF
+                {{ __('Print / Save PDF') }}
             </x-filament::button>
         </div>
     </div>
@@ -107,70 +107,70 @@
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
-                        <span>Total Nilai Aset Modal</span>
+                        <span>{{ __('Total Cost Asset Value') }}</span>
                         <x-filament::icon icon="heroicon-o-banknotes" class="w-5 h-5 text-primary-500" />
                     </div>
                     <div class="mt-2 text-2xl font-bold text-primary-600 dark:text-primary-400">
                         Rp {{ number_format($kpi['total_cost_value'] ?? 0, 0, ',', '.') }}
                     </div>
-                    <p class="mt-1 text-xs text-gray-500">{{ number_format($kpi['total_units'] ?? 0) }} total unit fisik</p>
+                    <p class="mt-1 text-xs text-gray-500">{{ __(':count total physical units', ['count' => number_format($kpi['total_units'] ?? 0)]) }}</p>
                 </div>
 
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
-                        <span>Potensi Omset Jual</span>
+                        <span>{{ __('Potential Sales Revenue') }}</span>
                         <x-filament::icon icon="heroicon-o-arrow-trending-up" class="w-5 h-5 text-success-500" />
                     </div>
                     <div class="mt-2 text-2xl font-bold text-success-600 dark:text-success-400">
                         Rp {{ number_format($kpi['total_sale_value'] ?? 0, 0, ',', '.') }}
                     </div>
-                    <p class="mt-1 text-xs text-gray-500">Estimasi nilai penjualan</p>
+                    <p class="mt-1 text-xs text-gray-500">{{ __('Estimated sales value') }}</p>
                 </div>
 
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
-                        <span>Estimasi Laba Kotor</span>
+                        <span>{{ __('Estimated Gross Profit') }}</span>
                         <x-filament::icon icon="heroicon-o-chart-bar" class="w-5 h-5 text-info-500" />
                     </div>
                     <div class="mt-2 text-2xl font-bold text-info-600 dark:text-info-400">
                         Rp {{ number_format($kpi['potential_margin'] ?? 0, 0, ',', '.') }}
                     </div>
-                    <p class="mt-1 text-xs text-gray-500">Potensi keuntungan gudang</p>
+                    <p class="mt-1 text-xs text-gray-500">{{ __('Potential warehouse profit') }}</p>
                 </div>
 
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
-                        <span>Peringatan Stok Menipis</span>
+                        <span>{{ __('Low Stock Alerts') }}</span>
                         <x-filament::icon icon="heroicon-o-exclamation-triangle" class="w-5 h-5 text-warning-500" />
                     </div>
                     <div class="mt-2 text-2xl font-bold text-warning-600 dark:text-warning-400">
-                        {{ $kpi['low_stock_count'] ?? 0 }} SKU
+                        {{ __(':count SKUs', ['count' => $kpi['low_stock_count'] ?? 0]) }}
                     </div>
-                    <p class="mt-1 text-xs text-gray-500">Stok kosong: {{ $kpi['out_of_stock_count'] ?? 0 }} SKU</p>
+                    <p class="mt-1 text-xs text-gray-500">{{ __('Out of stock: :count SKUs', ['count' => $kpi['out_of_stock_count'] ?? 0]) }}</p>
                 </div>
             </div>
 
             {{-- Tabel Rincian Valuasi Stok --}}
             <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden shadow-sm">
                 <div class="p-4 border-b border-gray-200 dark:border-gray-800 flex justify-between items-center">
-                    <h3 class="text-base font-semibold text-gray-900 dark:text-white">Daftar Persediaan & Nilai Aset Gudang</h3>
-                    <span class="text-xs text-gray-500">Total: {{ count($reportData['rows'] ?? []) }} Barang</span>
+                    <h3 class="text-base font-semibold text-gray-900 dark:text-white">{{ __('Inventory & Warehouse Asset Value List') }}</h3>
+                    <span class="text-xs text-gray-500">{{ __('Total: :count Items', ['count' => count($reportData['rows'] ?? [])]) }}</span>
                 </div>
 
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm text-gray-600 dark:text-gray-300">
                         <thead class="bg-gray-50 dark:bg-gray-800/50 text-xs uppercase text-gray-500 dark:text-gray-400 font-medium">
                             <tr>
-                                <th class="px-4 py-3">No</th>
-                                <th class="px-4 py-3">SKU</th>
-                                <th class="px-4 py-3">Produk & Varian</th>
-                                <th class="px-4 py-3">Kategori / Brand</th>
-                                <th class="px-4 py-3">Cabang</th>
-                                <th class="px-4 py-3 text-center">Sisa Stok</th>
-                                <th class="px-4 py-3 text-right">Harga Modal</th>
-                                <th class="px-4 py-3 text-right">Harga Jual</th>
-                                <th class="px-4 py-3 text-right">Total Aset (HPP)</th>
-                                <th class="px-4 py-3 text-right">Est. Margin</th>
+                                <th class="px-4 py-3">{{ __('No.') }}</th>
+                                <th class="px-4 py-3">{{ __('SKU') }}</th>
+                                <th class="px-4 py-3">{{ __('Product & Variant') }}</th>
+                                <th class="px-4 py-3">{{ __('Category / Brand') }}</th>
+                                <th class="px-4 py-3">{{ __('Branch') }}</th>
+                                <th class="px-4 py-3 text-center">{{ __('Remaining Stock') }}</th>
+                                <th class="px-4 py-3 text-right">{{ __('Cost Price') }}</th>
+                                <th class="px-4 py-3 text-right">{{ __('Sale Price') }}</th>
+                                <th class="px-4 py-3 text-right">{{ __('Total Asset (COGS)') }}</th>
+                                <th class="px-4 py-3 text-right">{{ __('Est. Margin') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-200 dark:divide-gray-800">
@@ -194,7 +194,7 @@
                             @empty
                                 <tr>
                                     <td colspan="10" class="px-4 py-8 text-center text-gray-500">
-                                        Tidak ada data stok pada cabang atau filter yang dipilih.
+                                        {{ __('No stock data for the selected branch or filter.') }}
                                     </td>
                                 </tr>
                             @endforelse
@@ -211,66 +211,66 @@
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
-                        <span>Total Transaksi Mutasi</span>
+                        <span>{{ __('Total Stock Movements') }}</span>
                         <x-filament::icon icon="heroicon-o-clipboard-document-list" class="w-5 h-5 text-primary-500" />
                     </div>
                     <div class="mt-2 text-2xl font-bold text-gray-900 dark:text-white">
-                        {{ $kpi['total_movements'] ?? 0 }} Kali
+                        {{ __(':count Times', ['count' => $kpi['total_movements'] ?? 0]) }}
                     </div>
-                    <p class="mt-1 text-xs text-gray-500">Dalam periode filter</p>
+                    <p class="mt-1 text-xs text-gray-500">{{ __('Within filter period') }}</p>
                 </div>
 
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
-                        <span>Barang Masuk (IN)</span>
+                        <span>{{ __('Stock In (IN)') }}</span>
                         <x-filament::icon icon="heroicon-o-arrow-down-left" class="w-5 h-5 text-success-500" />
                     </div>
                     <div class="mt-2 text-2xl font-bold text-success-600 dark:text-success-400">
-                        +{{ number_format($kpi['total_qty_in'] ?? 0) }} Unit
+                        +{{ __(':count Units', ['count' => number_format($kpi['total_qty_in'] ?? 0)]) }}
                     </div>
-                    <p class="mt-1 text-xs text-gray-500">Pengadaan PO / Penerimaan</p>
+                    <p class="mt-1 text-xs text-gray-500">{{ __('PO procurement / goods receipts') }}</p>
                 </div>
 
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
-                        <span>Barang Keluar (OUT)</span>
+                        <span>{{ __('Stock Out (OUT)') }}</span>
                         <x-filament::icon icon="heroicon-o-arrow-up-right" class="w-5 h-5 text-danger-500" />
                     </div>
                     <div class="mt-2 text-2xl font-bold text-danger-600 dark:text-danger-400">
-                        -{{ number_format($kpi['total_qty_out'] ?? 0) }} Unit
+                        -{{ __(':count Units', ['count' => number_format($kpi['total_qty_out'] ?? 0)]) }}
                     </div>
-                    <p class="mt-1 text-xs text-gray-500">Terpakai servis / penjualan</p>
+                    <p class="mt-1 text-xs text-gray-500">{{ __('Used in repairs / sales') }}</p>
                 </div>
 
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
-                        <span>Arus Bersih (Net Flow)</span>
+                        <span>{{ __('Net Flow') }}</span>
                         <x-filament::icon icon="heroicon-o-scale" class="w-5 h-5 text-info-500" />
                     </div>
                     <div class="mt-2 text-2xl font-bold {{ ($kpi['net_flow'] ?? 0) >= 0 ? 'text-success-600 dark:text-success-400' : 'text-danger-600 dark:text-danger-400' }}">
-                        {{ ($kpi['net_flow'] ?? 0) >= 0 ? '+' : '' }}{{ number_format($kpi['net_flow'] ?? 0) }} Unit
+                        {{ ($kpi['net_flow'] ?? 0) >= 0 ? '+' : '' }}{{ __(':count Units', ['count' => number_format($kpi['net_flow'] ?? 0)]) }}
                     </div>
-                    <p class="mt-1 text-xs text-gray-500">Selisih arus barang</p>
+                    <p class="mt-1 text-xs text-gray-500">{{ __('Net item flow difference') }}</p>
                 </div>
             </div>
 
             <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden shadow-sm">
                 <div class="p-4 border-b border-gray-200 dark:border-gray-800">
-                    <h3 class="text-base font-semibold text-gray-900 dark:text-white">Riwayat Mutasi & Kartu Stok</h3>
+                    <h3 class="text-base font-semibold text-gray-900 dark:text-white">{{ __('Stock Card & Movement History') }}</h3>
                 </div>
 
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm text-gray-600 dark:text-gray-300">
                         <thead class="bg-gray-50 dark:bg-gray-800/50 text-xs uppercase text-gray-500 dark:text-gray-400 font-medium">
                             <tr>
-                                <th class="px-4 py-3">No</th>
-                                <th class="px-4 py-3">Waktu Transaksi</th>
-                                <th class="px-4 py-3">Produk & Varian</th>
-                                <th class="px-4 py-3">Cabang</th>
-                                <th class="px-4 py-3 text-center">Arah</th>
-                                <th class="px-4 py-3 text-center">Jumlah (Qty)</th>
-                                <th class="px-4 py-3">Sumber Mutasi</th>
-                                <th class="px-4 py-3">Catatan</th>
+                                <th class="px-4 py-3">{{ __('No.') }}</th>
+                                <th class="px-4 py-3">{{ __('Transaction Time') }}</th>
+                                <th class="px-4 py-3">{{ __('Product & Variant') }}</th>
+                                <th class="px-4 py-3">{{ __('Branch') }}</th>
+                                <th class="px-4 py-3 text-center">{{ __('Direction') }}</th>
+                                <th class="px-4 py-3 text-center">{{ __('Quantity (Qty)') }}</th>
+                                <th class="px-4 py-3">{{ __('Movement Source') }}</th>
+                                <th class="px-4 py-3">{{ __('Notes') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-200 dark:divide-gray-800">
@@ -279,24 +279,24 @@
                                     <td class="px-4 py-3 font-medium text-gray-900 dark:text-white">{{ $index + 1 }}</td>
                                     <td class="px-4 py-3 text-xs text-gray-500">{{ $m->created_at?->format('d/m/Y H:i') ?? '-' }}</td>
                                     <td class="px-4 py-3 font-semibold text-gray-900 dark:text-white">
-                                        {{ $m->product?->name ?? 'Produk' }} {{ $m->productVariant?->name ?? '' }}
+                                        {{ $m->product?->name ?? __('Product') }} {{ $m->productVariant?->name ?? '' }}
                                     </td>
                                     <td class="px-4 py-3">{{ $m->branch?->name ?? '-' }}</td>
                                     <td class="px-4 py-3 text-center">
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold {{ $m->direction === 'in' ? 'bg-success-100 text-success-700 dark:bg-success-900/30 dark:text-success-400' : 'bg-danger-100 text-danger-700 dark:bg-danger-900/30 dark:text-danger-400' }}">
-                                            {{ strtoupper($m->direction) }}
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold uppercase {{ $m->direction === 'in' ? 'bg-success-100 text-success-700 dark:bg-success-900/30 dark:text-success-400' : 'bg-danger-100 text-danger-700 dark:bg-danger-900/30 dark:text-danger-400' }}">
+                                            {{ __(ucfirst($m->direction)) }}
                                         </span>
                                     </td>
                                     <td class="px-4 py-3 text-center font-bold {{ $m->direction === 'in' ? 'text-success-600' : 'text-danger-600' }}">
                                         {{ $m->direction === 'in' ? '+' : '-' }}{{ $m->quantity }}
                                     </td>
-                                    <td class="px-4 py-3 text-xs text-gray-500 font-mono">{{ class_basename($m->source_type ?? 'Manual') }}</td>
+                                    <td class="px-4 py-3 text-xs text-gray-500 font-mono">{{ $m->source_type ? class_basename($m->source_type) : __('Manual') }}</td>
                                     <td class="px-4 py-3 text-xs text-gray-500 max-w-xs truncate">{{ $m->note ?? '-' }}</td>
                                 </tr>
                             @empty
                                 <tr>
                                     <td colspan="8" class="px-4 py-8 text-center text-gray-500">
-                                        Tidak ada riwayat mutasi stok pada periode ini.
+                                        {{ __('No stock movement history in this period.') }}
                                     </td>
                                 </tr>
                             @endforelse
@@ -313,67 +313,67 @@
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
-                        <span>Total Audit Selesai</span>
+                        <span>{{ __('Completed Audits') }}</span>
                         <x-filament::icon icon="heroicon-o-document-check" class="w-5 h-5 text-primary-500" />
                     </div>
                     <div class="mt-2 text-2xl font-bold text-gray-900 dark:text-white">
-                        {{ $kpi['total_audits'] ?? 0 }} Sesi
+                        {{ __(':count Sessions', ['count' => $kpi['total_audits'] ?? 0]) }}
                     </div>
-                    <p class="mt-1 text-xs text-gray-500">{{ $kpi['total_items_audited'] ?? 0 }} item diperiksa</p>
+                    <p class="mt-1 text-xs text-gray-500">{{ __(':count items audited', ['count' => $kpi['total_items_audited'] ?? 0]) }}</p>
                 </div>
 
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
-                        <span>Barang Hilang / Kurang</span>
+                        <span>{{ __('Missing / Shortage Items') }}</span>
                         <x-filament::icon icon="heroicon-o-minus-circle" class="w-5 h-5 text-danger-500" />
                     </div>
                     <div class="mt-2 text-2xl font-bold text-danger-600 dark:text-danger-400">
-                        {{ number_format($kpi['total_deficit_qty'] ?? 0) }} Unit
+                        {{ __(':count Units', ['count' => number_format($kpi['total_deficit_qty'] ?? 0)]) }}
                     </div>
-                    <p class="mt-1 text-xs text-gray-500">Selisih fisik minus</p>
+                    <p class="mt-1 text-xs text-gray-500">{{ __('Negative physical variance') }}</p>
                 </div>
 
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
-                        <span>Barang Berlebih / Surplus</span>
+                        <span>{{ __('Excess / Surplus Items') }}</span>
                         <x-filament::icon icon="heroicon-o-plus-circle" class="w-5 h-5 text-success-500" />
                     </div>
                     <div class="mt-2 text-2xl font-bold text-success-600 dark:text-success-400">
-                        +{{ number_format($kpi['total_surplus_qty'] ?? 0) }} Unit
+                        +{{ __(':count Units', ['count' => number_format($kpi['total_surplus_qty'] ?? 0)]) }}
                     </div>
-                    <p class="mt-1 text-xs text-gray-500">Fisik lebih dari sistem</p>
+                    <p class="mt-1 text-xs text-gray-500">{{ __('Physical count exceeds system') }}</p>
                 </div>
 
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
-                        <span>Estimasi Kerugian Selisih</span>
+                        <span>{{ __('Estimated Variance Loss') }}</span>
                         <x-filament::icon icon="heroicon-o-receipt-percent" class="w-5 h-5 text-warning-500" />
                     </div>
                     <div class="mt-2 text-2xl font-bold text-warning-600 dark:text-warning-400">
                         Rp {{ number_format($kpi['total_loss_value'] ?? 0, 0, ',', '.') }}
                     </div>
-                    <p class="mt-1 text-xs text-gray-500">Nominal nilai barang hilang</p>
+                    <p class="mt-1 text-xs text-gray-500">{{ __('Missing inventory value') }}</p>
                 </div>
             </div>
 
             <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden shadow-sm">
                 <div class="p-4 border-b border-gray-200 dark:border-gray-800">
-                    <h3 class="text-base font-semibold text-gray-900 dark:text-white">Rincian Audit Selisih Stock Opname</h3>
+                    <h3 class="text-base font-semibold text-gray-900 dark:text-white">{{ __('Stock Opname Discrepancy Audit Details') }}</h3>
                 </div>
 
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm text-gray-600 dark:text-gray-300">
                         <thead class="bg-gray-50 dark:bg-gray-800/50 text-xs uppercase text-gray-500 dark:text-gray-400 font-medium">
                             <tr>
-                                <th class="px-4 py-3">Tanggal</th>
-                                <th class="px-4 py-3">No. Referensi</th>
-                                <th class="px-4 py-3">Cabang</th>
-                                <th class="px-4 py-3">Produk & Varian</th>
-                                <th class="px-4 py-3 text-center">Stok Sistem</th>
-                                <th class="px-4 py-3 text-center">Fisik</th>
-                                <th class="px-4 py-3 text-center">Selisih</th>
-                                <th class="px-4 py-3 text-right">Nilai Selisih</th>
-                                <th class="px-4 py-3 text-center">Status</th>
+                                <th class="px-4 py-3">{{ __('Date') }}</th>
+                                <th class="px-4 py-3">{{ __('Reference No.') }}</th>
+                                <th class="px-4 py-3">{{ __('Branch') }}</th>
+                                <th class="px-4 py-3">{{ __('Product & Variant') }}</th>
+                                <th class="px-4 py-3 text-center">{{ __('System Stock') }}</th>
+                                <th class="px-4 py-3 text-center">{{ __('Physical') }}</th>
+                                <th class="px-4 py-3 text-center">{{ __('Difference') }}</th>
+                                <th class="px-4 py-3 text-right">{{ __('Variance Value') }}</th>
+                                <th class="px-4 py-3 text-center">{{ __('Status') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-200 dark:divide-gray-800">
@@ -401,8 +401,8 @@
                                             Rp {{ number_format(abs($diff * $cost), 0, ',', '.') }}
                                         </td>
                                         <td class="px-4 py-3 text-center">
-                                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold {{ $op->status === 'posted' ? 'bg-success-100 text-success-800 dark:bg-success-900/30 dark:text-success-400' : 'bg-warning-100 text-warning-800 dark:bg-warning-900/30 dark:text-warning-400' }}">
-                                                {{ strtoupper($op->status) }}
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold uppercase {{ $op->status === 'posted' ? 'bg-success-100 text-success-800 dark:bg-success-900/30 dark:text-success-400' : 'bg-warning-100 text-warning-800 dark:bg-warning-900/30 dark:text-warning-400' }}">
+                                                {{ __(ucfirst($op->status)) }}
                                             </span>
                                         </td>
                                     </tr>
@@ -412,7 +412,7 @@
                             @if (!$hasOpnameRows)
                                 <tr>
                                     <td colspan="9" class="px-4 py-8 text-center text-gray-500">
-                                        Tidak ada data audit selisih stock opname pada periode ini.
+                                        {{ __('No stock opname discrepancy audit data in this period.') }}
                                     </td>
                                 </tr>
                             @endif
@@ -429,66 +429,66 @@
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
-                        <span>Total Pengiriman</span>
+                        <span>{{ __('Total Shipments') }}</span>
                         <x-filament::icon icon="heroicon-o-truck" class="w-5 h-5 text-primary-500" />
                     </div>
                     <div class="mt-2 text-2xl font-bold text-gray-900 dark:text-white">
-                        {{ $kpi['total_transfers'] ?? 0 }} Pengiriman
+                        {{ __(':count Shipments', ['count' => $kpi['total_transfers'] ?? 0]) }}
                     </div>
-                    <p class="mt-1 text-xs text-gray-500">{{ $kpi['total_items_count'] ?? 0 }} unit dipindahkan</p>
+                    <p class="mt-1 text-xs text-gray-500">{{ __(':count units transferred', ['count' => $kpi['total_items_count'] ?? 0]) }}</p>
                 </div>
 
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
-                        <span>Dalam Pengiriman</span>
+                        <span>{{ __('In Transit') }}</span>
                         <x-filament::icon icon="heroicon-o-clock" class="w-5 h-5 text-warning-500" />
                     </div>
                     <div class="mt-2 text-2xl font-bold text-warning-600 dark:text-warning-400">
-                        {{ $kpi['in_transit_count'] ?? 0 }} Mutasi
+                        {{ __(':count Transfers', ['count' => $kpi['in_transit_count'] ?? 0]) }}
                     </div>
-                    <p class="mt-1 text-xs text-gray-500">In Transit antar cabang</p>
+                    <p class="mt-1 text-xs text-gray-500">{{ __('In transit between branches') }}</p>
                 </div>
 
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
-                        <span>Berhasil Diterima</span>
+                        <span>{{ __('Successfully Received') }}</span>
                         <x-filament::icon icon="heroicon-o-check-badge" class="w-5 h-5 text-success-500" />
                     </div>
                     <div class="mt-2 text-2xl font-bold text-success-600 dark:text-success-400">
-                        {{ $kpi['received_count'] ?? 0 }} Mutasi
+                        {{ __(':count Transfers', ['count' => $kpi['received_count'] ?? 0]) }}
                     </div>
-                    <p class="mt-1 text-xs text-gray-500">Diterima di cabang tujuan</p>
+                    <p class="mt-1 text-xs text-gray-500">{{ __('Received at destination branch') }}</p>
                 </div>
 
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
-                        <span>Mutasi Dibatalkan</span>
+                        <span>{{ __('Canceled Transfers') }}</span>
                         <x-filament::icon icon="heroicon-o-x-circle" class="w-5 h-5 text-danger-500" />
                     </div>
                     <div class="mt-2 text-2xl font-bold text-danger-600 dark:text-danger-400">
-                        {{ $kpi['canceled_count'] ?? 0 }} Mutasi
+                        {{ __(':count Transfers', ['count' => $kpi['canceled_count'] ?? 0]) }}
                     </div>
-                    <p class="mt-1 text-xs text-gray-500">Canceled</p>
+                    <p class="mt-1 text-xs text-gray-500">{{ __('Canceled') }}</p>
                 </div>
             </div>
 
             <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden shadow-sm">
                 <div class="p-4 border-b border-gray-200 dark:border-gray-800">
-                    <h3 class="text-base font-semibold text-gray-900 dark:text-white">Daftar Mutasi Antar Cabang</h3>
+                    <h3 class="text-base font-semibold text-gray-900 dark:text-white">{{ __('Inter-Branch Transfer List') }}</h3>
                 </div>
 
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm text-gray-600 dark:text-gray-300">
                         <thead class="bg-gray-50 dark:bg-gray-800/50 text-xs uppercase text-gray-500 dark:text-gray-400 font-medium">
                             <tr>
-                                <th class="px-4 py-3">No</th>
-                                <th class="px-4 py-3">Kode Mutasi</th>
-                                <th class="px-4 py-3">Tanggal</th>
-                                <th class="px-4 py-3">Pengirim</th>
-                                <th class="px-4 py-3">Tujuan</th>
-                                <th class="px-4 py-3 text-center">Macam Barang</th>
-                                <th class="px-4 py-3 text-center">Total Unit</th>
-                                <th class="px-4 py-3 text-center">Status</th>
+                                <th class="px-4 py-3">{{ __('No.') }}</th>
+                                <th class="px-4 py-3">{{ __('Transfer Code') }}</th>
+                                <th class="px-4 py-3">{{ __('Date') }}</th>
+                                <th class="px-4 py-3">{{ __('Sender') }}</th>
+                                <th class="px-4 py-3">{{ __('Destination') }}</th>
+                                <th class="px-4 py-3 text-center">{{ __('Item Types') }}</th>
+                                <th class="px-4 py-3 text-center">{{ __('Total Units') }}</th>
+                                <th class="px-4 py-3 text-center">{{ __('Status') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-200 dark:divide-gray-800">
@@ -499,18 +499,18 @@
                                     <td class="px-4 py-3 text-xs text-gray-500">{{ \Carbon\Carbon::parse($t->date)->format('d/m/Y') }}</td>
                                     <td class="px-4 py-3 font-medium text-gray-900 dark:text-white">{{ $t->fromBranch?->name ?? '-' }}</td>
                                     <td class="px-4 py-3 font-medium text-primary-600 dark:text-primary-400">{{ $t->toBranch?->name ?? '-' }}</td>
-                                    <td class="px-4 py-3 text-center">{{ $t->items->count() }} Jenis</td>
-                                    <td class="px-4 py-3 text-center font-bold text-gray-900 dark:text-white">{{ $t->items->sum('quantity') }} Qty</td>
+                                    <td class="px-4 py-3 text-center">{{ __(':count Types', ['count' => $t->items->count()]) }}</td>
+                                    <td class="px-4 py-3 text-center font-bold text-gray-900 dark:text-white">{{ __(':count Qty', ['count' => $t->items->sum('quantity')]) }}</td>
                                     <td class="px-4 py-3 text-center">
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold {{ $t->status === 'received' ? 'bg-success-100 text-success-800 dark:bg-success-900/30 dark:text-success-400' : ($t->status === 'in_transit' ? 'bg-warning-100 text-warning-800 dark:bg-warning-900/30 dark:text-warning-400' : 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-400') }}">
-                                            {{ strtoupper($t->status) }}
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold uppercase {{ $t->status === 'received' ? 'bg-success-100 text-success-800 dark:bg-success-900/30 dark:text-success-400' : ($t->status === 'in_transit' ? 'bg-warning-100 text-warning-800 dark:bg-warning-900/30 dark:text-warning-400' : 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-400') }}">
+                                            {{ __(ucwords(str_replace('_', ' ', $t->status))) }}
                                         </span>
                                     </td>
                                 </tr>
                             @empty
                                 <tr>
                                     <td colspan="8" class="px-4 py-8 text-center text-gray-500">
-                                        Tidak ada riwayat transfer barang pada periode ini.
+                                        {{ __('No stock transfer history in this period.') }}
                                     </td>
                                 </tr>
                             @endforelse
@@ -527,67 +527,67 @@
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
-                        <span>Total Belanja PO</span>
+                        <span>{{ __('Total PO Spend') }}</span>
                         <x-filament::icon icon="heroicon-o-shopping-bag" class="w-5 h-5 text-primary-500" />
                     </div>
                     <div class="mt-2 text-2xl font-bold text-primary-600 dark:text-primary-400">
                         Rp {{ number_format($kpi['total_spend'] ?? 0, 0, ',', '.') }}
                     </div>
-                    <p class="mt-1 text-xs text-gray-500">{{ $kpi['total_pos'] ?? 0 }} Transaksi PO</p>
+                    <p class="mt-1 text-xs text-gray-500">{{ __(':count PO Transactions', ['count' => $kpi['total_pos'] ?? 0]) }}</p>
                 </div>
 
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
-                        <span>Sudah Dibayarkan</span>
+                        <span>{{ __('Paid Amount') }}</span>
                         <x-filament::icon icon="heroicon-o-check-circle" class="w-5 h-5 text-success-500" />
                     </div>
                     <div class="mt-2 text-2xl font-bold text-success-600 dark:text-success-400">
                         Rp {{ number_format($kpi['total_paid'] ?? 0, 0, ',', '.') }}
                     </div>
-                    <p class="mt-1 text-xs text-gray-500">Lunas ke supplier</p>
+                    <p class="mt-1 text-xs text-gray-500">{{ __('Settled to suppliers') }}</p>
                 </div>
 
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
-                        <span>Sisa Hutang Supplier</span>
+                        <span>{{ __('Remaining Supplier Debt') }}</span>
                         <x-filament::icon icon="heroicon-o-clock" class="w-5 h-5 text-warning-500" />
                     </div>
                     <div class="mt-2 text-2xl font-bold text-warning-600 dark:text-warning-400">
                         Rp {{ number_format($kpi['total_debt'] ?? 0, 0, ',', '.') }}
                     </div>
-                    <p class="mt-1 text-xs text-gray-500">Kewajiban bayar</p>
+                    <p class="mt-1 text-xs text-gray-500">{{ __('Payment obligation') }}</p>
                 </div>
 
                 <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
-                        <span>Barang Sudah Diterima</span>
+                        <span>{{ __('Goods Received') }}</span>
                         <x-filament::icon icon="heroicon-o-archive-box-arrow-down" class="w-5 h-5 text-info-500" />
                     </div>
                     <div class="mt-2 text-2xl font-bold text-info-600 dark:text-info-400">
-                        {{ $kpi['received_count'] ?? 0 }} PO
+                        {{ __(':count POs', ['count' => $kpi['received_count'] ?? 0]) }}
                     </div>
-                    <p class="mt-1 text-xs text-gray-500">Masuk fisik ke gudang</p>
+                    <p class="mt-1 text-xs text-gray-500">{{ __('Physically received in warehouse') }}</p>
                 </div>
             </div>
 
             <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden shadow-sm">
                 <div class="p-4 border-b border-gray-200 dark:border-gray-800">
-                    <h3 class="text-base font-semibold text-gray-900 dark:text-white">Riwayat Pengadaan Barang Supplier</h3>
+                    <h3 class="text-base font-semibold text-gray-900 dark:text-white">{{ __('Supplier Procurement History') }}</h3>
                 </div>
 
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm text-gray-600 dark:text-gray-300">
                         <thead class="bg-gray-50 dark:bg-gray-800/50 text-xs uppercase text-gray-500 dark:text-gray-400 font-medium">
                             <tr>
-                                <th class="px-4 py-3">No</th>
-                                <th class="px-4 py-3">Kode PO</th>
-                                <th class="px-4 py-3">Tanggal</th>
-                                <th class="px-4 py-3">Supplier</th>
-                                <th class="px-4 py-3">Cabang</th>
-                                <th class="px-4 py-3 text-right">Total Belanja</th>
-                                <th class="px-4 py-3 text-right">Sudah Dibayar</th>
-                                <th class="px-4 py-3 text-right">Sisa Hutang</th>
-                                <th class="px-4 py-3 text-center">Status</th>
+                                <th class="px-4 py-3">{{ __('No.') }}</th>
+                                <th class="px-4 py-3">{{ __('PO Code') }}</th>
+                                <th class="px-4 py-3">{{ __('Date') }}</th>
+                                <th class="px-4 py-3">{{ __('Supplier') }}</th>
+                                <th class="px-4 py-3">{{ __('Branch') }}</th>
+                                <th class="px-4 py-3 text-right">{{ __('Total Purchase') }}</th>
+                                <th class="px-4 py-3 text-right">{{ __('Paid Amount') }}</th>
+                                <th class="px-4 py-3 text-right">{{ __('Remaining Debt') }}</th>
+                                <th class="px-4 py-3 text-center">{{ __('Status') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-200 dark:divide-gray-800">
@@ -602,15 +602,15 @@
                                     <td class="px-4 py-3 text-right text-success-600 font-medium">Rp {{ number_format($p->paid_amount, 0, ',', '.') }}</td>
                                     <td class="px-4 py-3 text-right text-warning-600 font-medium">Rp {{ number_format($p->remaining_amount, 0, ',', '.') }}</td>
                                     <td class="px-4 py-3 text-center">
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold {{ $p->status === 'received' ? 'bg-success-100 text-success-800 dark:bg-success-900/30 dark:text-success-400' : ($p->status === 'ordered' ? 'bg-info-100 text-info-800 dark:bg-info-900/30 dark:text-info-400' : 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-400') }}">
-                                            {{ strtoupper($p->status) }}
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold uppercase {{ $p->status === 'received' ? 'bg-success-100 text-success-800 dark:bg-success-900/30 dark:text-success-400' : ($p->status === 'ordered' ? 'bg-info-100 text-info-800 dark:bg-info-900/30 dark:text-info-400' : 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-400') }}">
+                                            {{ __(ucwords(str_replace('_', ' ', $p->status))) }}
                                         </span>
                                     </td>
                                 </tr>
                             @empty
                                 <tr>
                                     <td colspan="9" class="px-4 py-8 text-center text-gray-500">
-                                        Tidak ada data pembelian supplier pada periode ini.
+                                        {{ __('No supplier purchase data in this period.') }}
                                     </td>
                                 </tr>
                             @endforelse

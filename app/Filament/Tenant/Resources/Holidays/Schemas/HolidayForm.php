@@ -24,33 +24,37 @@ class HolidayForm
                     // ->columnSpan(2)
                     ->reactive()
                     ->options([
-                        'yearly' => 'Yearly',
-                        'monthly' => 'Monthly',
-                        'one_time' => 'One Time',
+                        'yearly' => __('Yearly'),
+                        'monthly' => __('Monthly'),
+                        'one_time' => __('One Time'),
                     ]),
 
                 Select::make('scope')
+                    ->label('Scope')
                     ->required()
                     ->reactive()
                     ->options([
-                        'branch' => 'Branch',
-                        'company' => 'Company',
-                        'national' => 'National',
+                        'branch' => __('Branch'),
+                        'company' => __('Company'),
+                        'national' => __('National'),
                     ])
                     ->default('national'),
 
                 Toggle::make('is_active')
+                    ->label('Active')
                     ->default(true)
                     ->inline(false),
 
-                Section::make('Holiday Information')
+                Section::make(__('Holiday Information'))
                     ->columnSpan(3)
                     ->columns(2)
                     ->schema([
                         TextInput::make('name')
+                            ->label('Name')
                             ->required(),
 
                         Select::make('branch_id')
+                            ->label('Branches')
                             // ->columnSpan(2)
                             ->multiple()
                             ->preload()
@@ -65,33 +69,34 @@ class HolidayForm
 
                         TextInput::make('day')
                             ->numeric()
-                            ->label('Day / Setiap tanggal')
+                            ->label('Day of Month')
                             ->visible(fn ($get) => $get('recurrence_type') === 'monthly')
                             ->required(fn ($get) => $get('recurrence_type') === 'monthly'),
 
                         Grid::make(2)
                             ->schema([
                                 Select::make('month')
+                                    ->label('Month')
                                     ->visible(fn ($get) => $get('recurrence_type') === 'yearly')
                                     ->required(fn ($get) => $get('recurrence_type') === 'yearly')
                                     ->options([
-                                        1 => 'Januari',
-                                        2 => 'Februari',
-                                        3 => 'Maret',
-                                        4 => 'April',
-                                        5 => 'Mei',
-                                        6 => 'Juni',
-                                        7 => 'Juli',
-                                        8 => 'Agustus',
-                                        9 => 'September',
-                                        10 => 'Oktober',
-                                        11 => 'November',
-                                        12 => 'Desember',
+                                        1 => __('January'),
+                                        2 => __('February'),
+                                        3 => __('March'),
+                                        4 => __('April'),
+                                        5 => __('May'),
+                                        6 => __('June'),
+                                        7 => __('July'),
+                                        8 => __('August'),
+                                        9 => __('September'),
+                                        10 => __('October'),
+                                        11 => __('November'),
+                                        12 => __('December'),
                                     ])
                                     ->required(),
 
                                 TextInput::make('day')
-                                    ->label('Day / Tanggal')
+                                    ->label('Day')
                                     ->numeric()
                                     ->visible(fn ($get) => $get('recurrence_type') === 'yearly')
                                     ->required(fn ($get) => $get('recurrence_type') === 'yearly'),

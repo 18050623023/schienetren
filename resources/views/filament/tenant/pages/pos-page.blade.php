@@ -54,8 +54,8 @@
                             <x-filament::icon icon="heroicon-m-shopping-bag" class="w-5 h-5" />
                         </div>
                         <div>
-                            <h2 class="font-bold text-sm text-gray-900 dark:text-white leading-tight">Point of Sale (POS)</h2>
-                            <p class="text-[11px] text-gray-500 hidden sm:block">Pilih barang atau scan barcode untuk menambah transaksi</p>
+                            <h2 class="font-bold text-sm text-gray-900 dark:text-white leading-tight">{{ __('Point of Sale (POS)') }}</h2>
+                            <p class="text-[11px] text-gray-500 hidden sm:block">{{ __('Select items or scan barcode to add to transaction') }}</p>
                         </div>
                     </div>
 
@@ -77,7 +77,7 @@
                             color="gray"
                             size="sm"
                             @click="toggleFullscreen()"
-                            title="Beralih ke Layar Penuh Kasir"
+                            :title="__('Toggle Cashier Fullscreen')"
                         >
                             <span class="flex items-center gap-1.5">
                                 <span x-show="!isFullscreen" class="flex items-center">
@@ -86,7 +86,7 @@
                                 <span x-show="isFullscreen" x-cloak class="flex items-center">
                                     <x-filament::icon icon="heroicon-m-arrows-pointing-in" class="w-4 h-4" />
                                 </span>
-                                <span class="hidden md:inline" x-text="isFullscreen ? 'Keluar Layar Penuh' : 'Layar Penuh'"></span>
+                                <span class="hidden md:inline" x-text="isFullscreen ? @js(__('Exit Fullscreen')) : @js(__('Fullscreen'))"></span>
                             </span>
                         </x-filament::button>
                     </div>
@@ -102,7 +102,7 @@
                                     <x-filament::input
                                         type="text"
                                         wire:model.live.debounce.300ms="search"
-                                        placeholder="Ketik nama sparepart, varian, SKU, atau scan barcode..."
+                                        :placeholder="__('Type part name, variant, SKU, or scan barcode...')"
                                         autofocus
                                     />
                                 </x-filament::input.wrapper>
@@ -113,7 +113,7 @@
                                     color="gray"
                                     size="sm"
                                 >
-                                    Reset
+                                    {{ __('Reset') }}
                                 </x-filament::button>
                             @endif
                         </div>
@@ -127,7 +127,7 @@
                                 wire:click="selectCategory(null)"
                                 class="px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer {{ is_null($selectedCategoryId) ? 'bg-primary-600 text-white shadow-xs' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-750' }}"
                             >
-                                Semua Kategori
+                                {{ __('All Categories') }}
                             </button>
                             @foreach(\App\Models\Tenant\Category::forProduct()->get() as $cat)
                                 <button
@@ -148,8 +148,8 @@
                     @if($products->isEmpty())
                         <div class="flex flex-col items-center justify-center h-48 text-center text-gray-400">
                             <x-filament::icon icon="heroicon-o-magnifying-glass" class="w-10 h-10 mb-2 opacity-40" />
-                            <p class="font-medium text-xs">Tidak ada produk ditemukan</p>
-                            <p class="text-[11px] text-gray-500">Sesuaikan kata kunci pencarian atau ganti cabang.</p>
+                            <p class="font-medium text-xs">{{ __('No products found') }}</p>
+                            <p class="text-[11px] text-gray-500">{{ __('Adjust your search keywords or switch branch.') }}</p>
                         </div>
                     @else
                         <div class="grid gap-3" style="grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));">
@@ -166,10 +166,10 @@
                                     <div>
                                         <div class="flex items-start justify-between gap-1 mb-1.5">
                                             <x-filament::badge :color="$stock > 5 ? 'success' : ($stock > 0 ? 'warning' : 'danger')" size="sm">
-                                                {{ $stock > 0 ? "Stok: {$stock}" : 'Habis' }}
+                                                {{ $stock > 0 ? __('Stock: :count', ['count' => $stock]) : __('Out of Stock') }}
                                             </x-filament::badge>
                                             @if($variant->product?->has_sn)
-                                                <x-filament::badge color="info" size="sm" title="Item memerlukan nomor seri/IMEI">
+                                                <x-filament::badge color="info" size="sm" :title="__('Item requires serial/IMEI number')">
                                                     SN/IMEI
                                                 </x-filament::badge>
                                             @endif
@@ -183,7 +183,7 @@
                                         </h4>
 
                                         <div class="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5 font-mono">
-                                            {{ $variant->sku ?: 'Tanpa SKU' }}
+                                            {{ $variant->sku ?: __('No SKU') }}
                                         </div>
                                     </div>
 
@@ -192,7 +192,7 @@
                                             Rp {{ number_format($variant->sale_price, 0, ',', '.') }}
                                         </span>
                                         <span class="text-[11px] text-gray-400 font-medium">
-                                            + Tambah
+                                            + {{ __('Add') }}
                                         </span>
                                     </div>
                                 </div>
@@ -212,16 +212,16 @@
                             <div class="p-1 rounded-md bg-primary-500/10 text-primary-500">
                                 <x-filament::icon icon="heroicon-m-shopping-cart" class="w-4 h-4" />
                             </div>
-                            <span class="font-bold text-sm text-gray-900 dark:text-white">Pesanan Kasir</span>
+                            <span class="font-bold text-sm text-gray-900 dark:text-white">{{ __('Cashier Order') }}</span>
                             @if(!empty($cart))
                                 <x-filament::badge color="primary" size="sm">
-                                    {{ count($cart) }} Item
+                                    {{ __(':count Items', ['count' => count($cart)]) }}
                                 </x-filament::badge>
                             @endif
                         </div>
                         @if(!empty($cart))
                             <button wire:click="clearCart" class="text-xs text-danger-600 hover:text-danger-700 font-medium cursor-pointer">
-                                Kosongkan
+                                {{ __('Clear') }}
                             </button>
                         @endif
                     </div>
@@ -234,7 +234,7 @@
                                     <x-filament::input.select wire:model.live="selectedClientId">
                                         <option value="">👤 {{ $this->defaultClientLabel }} (Walk-in)</option>
                                         @foreach($this->selectableClients as $c)
-                                            <option value="{{ $c->id }}">{{ $c->name }} ({{ $c->phone ?: 'No telp' }})</option>
+                                            <option value="{{ $c->id }}">{{ $c->name }} ({{ $c->phone ?: __('No phone') }})</option>
                                         @endforeach
                                     </x-filament::input.select>
                                 </x-filament::input.wrapper>
@@ -245,7 +245,7 @@
                                 color="gray"
                                 size="sm"
                                 icon="heroicon-m-user-plus"
-                                title="Tambah Pelanggan Baru"
+                                :title="__('Add New Customer')"
                             />
                         </div>
                     @endif
@@ -256,8 +256,8 @@
                     @if(empty($cart))
                         <div class="flex flex-col items-center justify-center h-full text-center text-gray-400 py-6">
                             <x-filament::icon icon="heroicon-o-shopping-bag" class="w-10 h-10 mb-2 opacity-40" />
-                            <p class="font-medium text-xs">Keranjang masih kosong</p>
-                            <p class="text-[11px] text-gray-500">Pilih barang di sebelah kiri untuk menambahkan transaksi.</p>
+                            <p class="font-medium text-xs">{{ __('Cart is empty') }}</p>
+                            <p class="text-[11px] text-gray-500">{{ __('Select items on the left to add to the transaction.') }}</p>
                         </div>
                     @else
                         @foreach($cart as $idx => $item)
@@ -281,13 +281,13 @@
                                     <div class="mt-1.5 p-2 bg-info-50 dark:bg-info-950/30 rounded-lg border border-info-200 dark:border-info-900/50">
                                         <div class="text-[10px] font-bold text-info-700 dark:text-info-300 mb-1 flex items-center gap-1">
                                             <x-filament::icon icon="heroicon-m-qr-code" class="w-3.5 h-3.5" />
-                                            <span>Pilih Serial / IMEI:</span>
+                                            <span>{{ __('Select Serial / IMEI:') }}</span>
                                         </div>
                                         <x-filament::input.wrapper>
                                             <x-filament::input.select 
                                                 wire:change="$set('cart.{{ $idx }}.selected_serials', [$event.target.value])" 
                                             >
-                                                <option value="">-- Pilih Nomor Seri --</option>
+                                                <option value="">-- {{ __('Select Serial Number') }} --</option>
                                                 @foreach($item['available_serials'] as $snId => $snVal)
                                                     @php
                                                         $isTakenInOtherRow = false;
@@ -348,12 +348,12 @@
                     {{-- Diskon Global (Master + Manual) --}}
                     <div class="space-y-1.5 pt-1">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-gray-600 dark:text-gray-400 font-medium">Diskon</span>
+                            <span class="text-gray-600 dark:text-gray-400 font-medium">{{ __('Discount') }}</span>
                             <div class="w-52 shrink-0">
                                 <x-filament::input.wrapper>
                                     <x-filament::input.select wire:model.live="discountSelection" class="text-xs">
-                                        <option value="">Tanpa Diskon</option>
-                                        <option value="manual">✏️ Input Manual (Rp / %)</option>
+                                        <option value="">{{ __('No Discount') }}</option>
+                                        <option value="manual">✏️ {{ __('Manual Input (Rp / %)') }}</option>
                                         @foreach($this->availableDiscounts as $disc)
                                             <option value="{{ $disc->id }}">
                                                 {{ $disc->name }} ({{ $disc->type === 'percentage' ? rtrim(rtrim(number_format($disc->value, 2, '.', ''), '0'), '.') . '%' : 'Rp ' . number_format($disc->value, 0, ',', '.') }})
@@ -373,7 +373,7 @@
                                                 type="button" 
                                                 wire:click="$set('discountType', '{{ $discountType === 'fixed' ? 'percentage' : 'fixed' }}')"
                                                 class="flex items-center gap-1 font-bold text-xs text-primary-600 dark:text-primary-400 hover:text-primary-500 cursor-pointer select-none -ms-1 py-0.5 px-1 rounded transition focus:outline-hidden"
-                                                title="Klik untuk beralih antara Rp dan %"
+                                                title="{{ __('Click to toggle between Rp and %') }}"
                                             >
                                                 <span>{{ $discountType === 'fixed' ? 'Rp' : '%' }}</span>
                                                 <x-filament::icon icon="heroicon-m-arrows-up-down" class="w-3 h-3 opacity-60" />
@@ -401,9 +401,9 @@
                         @elseif($this->discountAmount > 0)
                             <div class="flex justify-between text-danger-600 text-[11px] font-medium pl-1">
                                 <span>
-                                    Potongan Diskon
+                                    {{ __('Discount Deduction') }}
                                     @if($discEval['capped'])
-                                        (maks. tercapai)
+                                        ({{ __('max reached') }})
                                     @endif:
                                 </span>
                                 <span>- Rp {{ number_format($this->discountAmount, 0, ',', '.') }}</span>
@@ -414,12 +414,12 @@
                     {{-- Pajak (Master + Manual) --}}
                     <div class="space-y-1.5 pt-1">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-gray-600 dark:text-gray-400 font-medium">Pajak</span>
+                            <span class="text-gray-600 dark:text-gray-400 font-medium">{{ __('Tax') }}</span>
                             <div class="w-52 shrink-0">
                                 <x-filament::input.wrapper>
                                     <x-filament::input.select wire:model.live="taxSelection" class="text-xs">
-                                        <option value="">Tanpa Pajak</option>
-                                        <option value="manual">✏️ Input Manual (Rp)</option>
+                                        <option value="">{{ __('No Tax') }}</option>
+                                        <option value="manual">✏️ {{ __('Manual Input (Rp)') }}</option>
                                         @foreach($this->availableTaxes as $taxItem)
                                             <option value="{{ $taxItem->id }}">
                                                 {{ $taxItem->name }} ({{ $taxItem->formattedRate() }})
@@ -446,7 +446,7 @@
                             </div>
                         @elseif($this->computedTaxAmount > 0)
                             <div class="flex justify-between text-gray-600 dark:text-gray-400 text-[11px] font-medium pl-1">
-                                <span>{{ $this->selectedMasterTax?->name ?? 'Pajak' }} ({{ $this->selectedMasterTax?->formattedRate() }}):</span>
+                                <span>{{ $this->selectedMasterTax?->name ?? __('Tax') }} ({{ $this->selectedMasterTax?->formattedRate() }}):</span>
                                 <span>+ Rp {{ number_format($this->computedTaxAmount, 0, ',', '.') }}</span>
                             </div>
                         @endif
@@ -454,7 +454,7 @@
 
                     {{-- Total Tagihan Akhir --}}
                     <div class="pt-2 border-t border-dashed border-gray-200 dark:border-gray-700 flex justify-between items-baseline">
-                        <span class="font-bold text-xs text-gray-900 dark:text-white uppercase tracking-wider">Total Akhir</span>
+                        <span class="font-bold text-xs text-gray-900 dark:text-white uppercase tracking-wider">{{ __('Grand Total') }}</span>
                         <span class="font-black text-xl text-primary-600 dark:text-primary-400">
                             Rp {{ number_format($this->grandTotal, 0, ',', '.') }}
                         </span>
@@ -470,7 +470,7 @@
                             :disabled="empty($cart)"
                             icon="heroicon-m-credit-card"
                         >
-                            Bayar Sekarang (Rp {{ number_format($this->grandTotal, 0, ',', '.') }})
+                            {{ __('Pay Now (Rp :amount)', ['amount' => number_format($this->grandTotal, 0, ',', '.')]) }}
                         </x-filament::button>
                     </div>
                 </div>
@@ -485,14 +485,14 @@
                 <div class="p-1.5 rounded-lg bg-primary-500/10 text-primary-500">
                     <x-filament::icon icon="heroicon-m-banknotes" class="w-5 h-5" />
                 </div>
-                <span class="font-bold text-base text-gray-900 dark:text-white">Pembayaran Kasir POS</span>
+                <span class="font-bold text-base text-gray-900 dark:text-white">{{ __('POS Cashier Payment') }}</span>
             </div>
         </x-slot>
 
         <div class="space-y-4 py-2">
             {{-- Ringkasan Tagihan --}}
             <div class="p-3.5 bg-primary-50 dark:bg-primary-950/40 rounded-xl border border-primary-200 dark:border-primary-900 flex justify-between items-center">
-                <span class="text-xs font-semibold text-primary-900 dark:text-primary-200 uppercase tracking-wider">Total Tagihan:</span>
+                <span class="text-xs font-semibold text-primary-900 dark:text-primary-200 uppercase tracking-wider">{{ __('Total Bill') }}:</span>
                 <span class="font-black text-2xl text-primary-600 dark:text-primary-400">
                     Rp {{ number_format($this->grandTotal, 0, ',', '.') }}
                 </span>
@@ -500,7 +500,7 @@
 
             {{-- Pilihan Metode Pembayaran --}}
             <div>
-                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-2">Metode Pembayaran:</label>
+                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-2">{{ __('Payment Method') }}:</label>
                 <div class="grid grid-cols-3 gap-2">
                     @foreach(\App\Models\Tenant\PaymentMethod::where('is_active', true)->get() as $pm)
                         <button 
@@ -516,7 +516,7 @@
 
             {{-- Input Uang Diterima & Tombol Pintas Pecahan --}}
             <div>
-                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Uang Diterima dari Pelanggan:</label>
+                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">{{ __('Amount Received from Customer:') }}</label>
                 <x-filament::input.wrapper prefix="Rp">
                     <x-filament::input 
                         type="number" 
@@ -529,7 +529,7 @@
                 {{-- Preset Uang Pas & Pecahan --}}
                 <div class="mt-2 flex flex-wrap gap-1.5">
                     <button type="button" wire:click="setPaidPreset({{ $this->grandTotal }})" class="px-2.5 py-1 text-xs font-bold rounded-lg bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-200 cursor-pointer">
-                        Uang Pas
+                        {{ __('Exact Cash') }}
                     </button>
                     <button type="button" wire:click="setPaidPreset(50000)" class="px-2.5 py-1 text-xs font-bold rounded-lg bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-200 cursor-pointer">
                         50.000
@@ -551,7 +551,7 @@
 
             {{-- Uang Kembalian --}}
             <div class="p-3 bg-gray-50 dark:bg-gray-800 rounded-xl flex justify-between items-center border border-gray-100 dark:border-gray-800">
-                <span class="text-xs font-bold text-gray-600 dark:text-gray-300">Kembalian:</span>
+                <span class="text-xs font-bold text-gray-600 dark:text-gray-300">{{ __('Change') }}:</span>
                 <span class="font-extrabold text-lg {{ $this->changeAmount > 0 ? 'text-success-600 dark:text-success-400' : 'text-gray-500' }}">
                     Rp {{ number_format($this->changeAmount, 0, ',', '.') }}
                 </span>
@@ -559,12 +559,12 @@
 
             {{-- Catatan --}}
             <div>
-                <label class="block text-xs font-medium text-gray-500 mb-1">Catatan Tambahan (Opsional):</label>
+                <label class="block text-xs font-medium text-gray-500 mb-1">{{ __('Additional Notes (Optional):') }}</label>
                 <x-filament::input.wrapper>
                     <x-filament::input 
                         type="text" 
                         wire:model="notes" 
-                        placeholder="Keterangan transaksi bila ada..."
+                        :placeholder="__('Transaction notes if any...')"
                     />
                 </x-filament::input.wrapper>
             </div>
@@ -577,7 +577,7 @@
                     color="gray"
                     wire:click="closePaymentModal"
                 >
-                    Batal
+                    {{ __('Cancel') }}
                 </x-filament::button>
                 <x-filament::button
                     type="button"
@@ -585,7 +585,7 @@
                     wire:click="processCheckout"
                     icon="heroicon-m-check-circle"
                 >
-                    Selesaikan & Simpan
+                    {{ __('Complete & Save') }}
                 </x-filament::button>
             </div>
         </x-slot>
@@ -598,18 +598,18 @@
                 <div class="w-12 h-12 bg-success-500/10 text-success-500 rounded-full flex items-center justify-center mx-auto mb-2">
                     <x-filament::icon icon="heroicon-o-check" class="w-6 h-6" />
                 </div>
-                <h3 class="font-extrabold text-lg text-gray-900 dark:text-white">Transaksi Berhasil!</h3>
-                <p class="text-xs text-gray-500 font-mono mt-0.5">No. Faktur: <span class="font-bold text-gray-800 dark:text-gray-200">{{ $lastInvoiceNumber }}</span></p>
+                <h3 class="font-extrabold text-lg text-gray-900 dark:text-white">{{ __('Transaction Successful!') }}</h3>
+                <p class="text-xs text-gray-500 font-mono mt-0.5">{{ __('Invoice No.') }}: <span class="font-bold text-gray-800 dark:text-gray-200">{{ $lastInvoiceNumber }}</span></p>
             </div>
         </x-slot>
 
         <div class="p-3.5 bg-gray-50 dark:bg-gray-800 rounded-xl space-y-1.5 text-xs border border-gray-100 dark:border-gray-800">
             <div class="flex justify-between">
-                <span class="text-gray-500">Total Belanja:</span>
+                <span class="text-gray-500">{{ __('Total Purchase') }}:</span>
                 <span class="font-bold text-gray-900 dark:text-white">Rp {{ number_format($lastGrandTotal, 0, ',', '.') }}</span>
             </div>
             <div class="flex justify-between">
-                <span class="text-gray-500">Uang Kembalian:</span>
+                <span class="text-gray-500">{{ __('Change') }}:</span>
                 <span class="font-bold text-success-600 dark:text-success-400">Rp {{ number_format($lastChangeAmount, 0, ',', '.') }}</span>
             </div>
         </div>
@@ -625,7 +625,7 @@
                         icon="heroicon-m-printer"
                         class="w-full justify-center"
                     >
-                        Cetak Struk Belanja
+                        {{ __('Print Shopping Receipt') }}
                     </x-filament::button>
                 @endif
                 <x-filament::button
@@ -634,7 +634,7 @@
                     wire:click="$dispatch('close-modal', { id: 'pos-success-modal' })"
                     class="w-full justify-center"
                 >
-                    Transaksi Baru (Selesai)
+                    {{ __('New Transaction (Done)') }}
                 </x-filament::button>
             </div>
         </x-slot>
@@ -648,28 +648,28 @@
                 <div class="p-1 rounded-md bg-primary-500/10 text-primary-500">
                     <x-filament::icon icon="heroicon-m-user-plus" class="w-4 h-4" />
                 </div>
-                <span class="font-bold text-sm text-gray-900 dark:text-white">Tambah Pelanggan Baru</span>
+                <span class="font-bold text-sm text-gray-900 dark:text-white">{{ __('Add New Customer') }}</span>
             </div>
         </x-slot>
 
         <div class="space-y-3 py-2 text-xs">
             <div>
-                <label class="block font-semibold mb-1 text-gray-700 dark:text-gray-300">Nama Lengkap:</label>
+                <label class="block font-semibold mb-1 text-gray-700 dark:text-gray-300">{{ __('Full Name') }}:</label>
                 <x-filament::input.wrapper>
                     <x-filament::input 
                         type="text" 
                         wire:model="newClientName" 
-                        placeholder="Contoh: Budi Santoso"
+                        :placeholder="__('Example: John Doe')"
                     />
                 </x-filament::input.wrapper>
             </div>
             <div>
-                <label class="block font-semibold mb-1 text-gray-700 dark:text-gray-300">No. WhatsApp / Telepon:</label>
+                <label class="block font-semibold mb-1 text-gray-700 dark:text-gray-300">{{ __('WhatsApp / Phone No.') }}:</label>
                 <x-filament::input.wrapper prefix-icon="heroicon-m-phone">
                     <x-filament::input 
                         type="text" 
                         wire:model="newClientPhone" 
-                        placeholder="Contoh: 08123456789"
+                        :placeholder="__('Example: 08123456789')"
                     />
                 </x-filament::input.wrapper>
             </div>
@@ -682,14 +682,14 @@
                     color="gray"
                     wire:click="closeNewClientModal"
                 >
-                    Batal
+                    {{ __('Cancel') }}
                 </x-filament::button>
                 <x-filament::button
                     type="button"
                     color="primary"
                     wire:click="quickCreateClient"
                 >
-                    Simpan Pelanggan
+                    {{ __('Save Customer') }}
                 </x-filament::button>
             </div>
         </x-slot>

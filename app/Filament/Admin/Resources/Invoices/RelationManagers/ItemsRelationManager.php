@@ -8,27 +8,37 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class ItemsRelationManager extends RelationManager
 {
     protected static string $relationship = 'items';
-    protected static ?string $title = 'Item Tagihan';
+
     protected static ?string $recordTitleAttribute = 'item_type';
+
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Invoice Items');
+    }
 
     public function form(Schema $schema): Schema
     {
         return $schema
             ->components([
                 Forms\Components\TextInput::make('item_type')
+                    ->label('Item Type')
                     ->required()
                     ->maxLength(255),
                 Forms\Components\TextInput::make('item_id')
+                    ->label('Item ID')
                     ->required()
                     ->numeric(),
                 Forms\Components\TextInput::make('qty')
+                    ->label('Quantity')
                     ->required()
                     ->numeric(),
                 Forms\Components\TextInput::make('price')
+                    ->label('Price')
                     ->required()
                     ->numeric(),
             ]);
@@ -40,14 +50,14 @@ class ItemsRelationManager extends RelationManager
             ->recordTitleAttribute('item_type')
             ->columns([
                 Tables\Columns\TextColumn::make('item_type')
-                    ->label('Tipe Item'),
+                    ->label('Item Type'),
                 Tables\Columns\TextColumn::make('item_id')
-                    ->label('ID Item'),
+                    ->label('Item ID'),
                 Tables\Columns\TextColumn::make('qty')
-                    ->label('Kuantitas')
+                    ->label('Quantity')
                     ->numeric(),
                 Tables\Columns\TextColumn::make('price')
-                    ->label('Harga')
+                    ->label('Price')
                     ->money('idr'),
             ])
             ->filters([

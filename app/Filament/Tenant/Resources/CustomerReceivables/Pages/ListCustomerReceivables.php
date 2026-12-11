@@ -20,13 +20,12 @@ class ListCustomerReceivables extends ListRecords
     public function getTabs(): array
     {
         return [
-            'all' => Tab::make('Semua Piutang')
+            'all' => Tab::make(__('All Receivables'))
                 ->badge(fn () => RepairInvoice::where('remaining_amount', '>', 0)->where('status', '!=', 'refunded')->count() ?: null)
                 ->badgeColor('warning'),
 
-            'overdue' => Tab::make('Jatuh Tempo (Overdue)')
-                ->modifyQueryUsing(fn (Builder $query) => 
-                    $query->whereNotNull('due_date')->where('due_date', '<', now()->toDateString())
+            'overdue' => Tab::make(__('Overdue'))
+                ->modifyQueryUsing(fn (Builder $query) => $query->whereNotNull('due_date')->where('due_date', '<', now()->toDateString())
                 )
                 ->badge(fn () => RepairInvoice::where('remaining_amount', '>', 0)
                     ->where('status', '!=', 'refunded')
@@ -36,9 +35,8 @@ class ListCustomerReceivables extends ListRecords
                 )
                 ->badgeColor('danger'),
 
-            'partially' => Tab::make('Cicilan / Parsial')
-                ->modifyQueryUsing(fn (Builder $query) => 
-                    $query->where('status', 'partially_paid')
+            'partially' => Tab::make(__('Installment / Partial'))
+                ->modifyQueryUsing(fn (Builder $query) => $query->where('status', 'partially_paid')
                 ),
         ];
     }

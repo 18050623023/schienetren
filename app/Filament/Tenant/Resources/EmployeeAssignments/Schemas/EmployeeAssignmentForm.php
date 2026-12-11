@@ -7,7 +7,6 @@ use App\Filament\Tenant\Resources\Branches\BranchResource;
 use App\Filament\Tenant\Resources\Employees\EmployeesResource;
 use App\Filament\Tenant\Resources\Roles\RoleResource;
 use App\Filament\Tenant\Resources\WorkSchedules\WorkScheduleResource;
-use App\Models\Tenant\EmployeeAssignment;
 use App\Models\Tenant\WorkSchedule;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
@@ -15,7 +14,6 @@ use Filament\Forms\Components\Select;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
-use Illuminate\Validation\ValidationException;
 
 class EmployeeAssignmentForm
 {
@@ -25,6 +23,7 @@ class EmployeeAssignmentForm
             ->columns(3)
             ->components([
                 Select::make('employee_id')
+                    ->label('Employee')
                     ->required()
                     ->live()
                     ->dehydrated()
@@ -61,9 +60,10 @@ class EmployeeAssignmentForm
                             ->icon('heroicon-o-plus')
                             ->url(EmployeesResource::getUrl('create'))
                             ->openUrlInNewTab()
-                            ->tooltip('Add Employee')
+                            ->tooltip(__('Add Employee'))
                     ),
                 Select::make('branch_id')
+                    ->label('Branch')
                     ->searchable()
                     ->preload()
                     ->required()
@@ -90,9 +90,10 @@ class EmployeeAssignmentForm
                             ->icon('heroicon-o-plus')
                             ->url(BranchResource::getUrl('create'))
                             ->openUrlInNewTab()
-                            ->tooltip('Add Branch')
+                            ->tooltip(__('Add Branch'))
                     ),
                 Select::make('roles')
+                    ->label('Roles')
                     ->relationship('roles', 'name')
                     ->preload()
                     ->multiple()
@@ -102,31 +103,34 @@ class EmployeeAssignmentForm
                             ->icon('heroicon-o-plus')
                             ->url(RoleResource::getUrl('create'))
                             ->openUrlInNewTab()
-                            ->tooltip('Add Role')
+                            ->tooltip(__('Add Role'))
                     ),
                 Select::make('work_schedule_id')
+                    ->label('Work Schedule')
                     ->searchable()
                     ->relationship('workSchedule', 'name')
                     ->preload()
                     ->required()
                     ->default(fn () => WorkSchedule::getDefaultSchedule()?->id)
-                    ->disabled(fn () => !tenant()->hasFeatureCode(TenantFeature::SHIFT_MANAGEMENT))
+                    ->disabled(fn () => ! tenant()->hasFeatureCode(TenantFeature::SHIFT_MANAGEMENT))
                     ->dehydrated()
-                    ->helperText(fn () => !tenant()->hasFeatureCode(TenantFeature::SHIFT_MANAGEMENT)
-                        ? 'Menggunakan Jadwal Standar (Senin–Sabtu, 08:00–17:00). Fitur Shift Management nonaktif.'
+                    ->helperText(fn () => ! tenant()->hasFeatureCode(TenantFeature::SHIFT_MANAGEMENT)
+                        ? __('Using Standard Schedule (Monday–Saturday, 08:00–17:00). Shift Management feature is inactive.')
                         : null)
                     ->suffixAction(
                         Action::make('add_WorkSchedule')
                             ->icon('heroicon-o-plus')
                             ->url(WorkScheduleResource::getUrl('create'))
                             ->openUrlInNewTab()
-                            ->tooltip('Add Work Schedule')
+                            ->tooltip(__('Add Work Schedule'))
                             ->visible(fn () => tenant()->hasFeatureCode(TenantFeature::SHIFT_MANAGEMENT))
                     ),
                 DatePicker::make('start_date')
+                    ->label('Start Date')
                     ->required(),
                 DatePicker::make('end_date')
-                    ->helperText('Kosongkan jika karyawan tetap.'),
+                    ->label('End Date')
+                    ->helperText(__('Leave blank if permanent employee.')),
             ]);
     }
 }

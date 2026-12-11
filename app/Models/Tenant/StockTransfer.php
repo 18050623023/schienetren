@@ -31,16 +31,16 @@ class StockTransfer extends Model
     protected static function booted()
     {
         static::creating(function ($transfer) {
-            if (!tenant()->hasFeatureCode(TenantFeature::STOCK_TRANSFER)) {
-                throw new \Exception('Fitur Mutasi Stok tidak aktif pada paket langganan Anda.');
+            if (! tenant()->hasFeatureCode(TenantFeature::STOCK_TRANSFER)) {
+                throw new \Exception(__('The Stock Transfer feature is not active on your subscription plan.'));
             }
 
             if (Branch::where('is_active', true)->count() <= 1) {
-                throw new \Exception('Mutasi stok memerlukan minimal 2 cabang aktif.');
+                throw new \Exception(__('Stock transfers require at least 2 active branches.'));
             }
 
             if ($transfer->from_branch_id && $transfer->to_branch_id && $transfer->from_branch_id === $transfer->to_branch_id) {
-                throw new \Exception('Cabang asal dan cabang tujuan tidak boleh sama.');
+                throw new \Exception(__('Source and destination branches cannot be the same.'));
             }
         });
 
@@ -49,7 +49,7 @@ class StockTransfer extends Model
             // maka data utamanya tidak boleh berubah.
             if ($transfer->getOriginal('status') === 'in_transit' && $transfer->status === 'in_transit') {
                 if ($transfer->isDirty(['from_branch_id', 'to_branch_id', 'date', 'code'])) {
-                    throw new \Exception('Data utama mutasi tidak bisa diubah saat barang sedang dalam pengiriman.');
+                    throw new \Exception(__('Main transfer details cannot be changed while items are in transit.'));
                 }
             }
         });

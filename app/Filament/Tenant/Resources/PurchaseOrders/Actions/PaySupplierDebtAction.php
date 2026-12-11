@@ -22,89 +22,92 @@ class PaySupplierDebtAction
     /**
      * Configure action for table row or page header
      *
-     * @param mixed $action
+     * @param  mixed  $action
      * @return mixed
      */
     public static function configure($action)
     {
         return $action
-            ->label('Bayar Hutang')
+            ->label(__('Pay Debt'))
             ->icon('heroicon-o-credit-card')
             ->color('success')
-            ->modalHeading('Pembayaran Hutang Supplier')
-            ->modalDescription(fn(PurchaseOrder $record) => "PO: {$record->code} — Supplier: " . ($record->supplier->name ?? 'Supplier'))
+            ->modalHeading(__('Supplier Debt Payment'))
+            ->modalDescription(fn (PurchaseOrder $record) => __('PO: :code — Supplier: :supplier', [
+                'code' => $record->code,
+                'supplier' => $record->supplier->name ?? __('Supplier'),
+            ]))
             ->modalWidth('md')
-            ->visible(fn(PurchaseOrder $record) => tenant()->hasFeatureCode(TenantFeature::PURCHASE_ORDER) && in_array($record->status, ['confirmed', 'partially', 'completed']) && $record->remaining_amount > 0)
-            ->fillForm(fn(PurchaseOrder $record): array => [
-                'remaining_info' => 'Rp ' . number_format($record->remaining_amount, 0, ',', '.'),
+            ->visible(fn (PurchaseOrder $record) => tenant()->hasFeatureCode(TenantFeature::PURCHASE_ORDER) && in_array($record->status, ['confirmed', 'partially', 'completed']) && $record->remaining_amount > 0)
+            ->fillForm(fn (PurchaseOrder $record): array => [
+                'remaining_info' => 'Rp '.number_format($record->remaining_amount, 0, ',', '.'),
                 'payment_amount' => $record->remaining_amount,
                 'payment_date' => now()->toDateString(),
                 'payment_method_id' => PaymentMethod::first()?->id ?? 1,
-                'reference_number' => 'PAY-' . $record->code . '-' . date('YmdHis') . '-' . Str::random(4),
+                'reference_number' => 'PAY-'.$record->code.'-'.date('YmdHis').'-'.Str::random(4),
                 'notes' => '',
             ])
             ->schema([
                 TextInput::make('remaining_info')
-                    ->label('Sisa Hutang Saat Ini')
+                    ->label('Current Remaining Debt')
                     ->disabled()
                     ->dehydrated(false),
 
                 TextInput::make('payment_amount')
-                    ->label('Nominal Pembayaran')
+                    ->label('Payment Amount')
                     ->prefix('Rp')
                     ->numeric()
                     ->required()
                     ->minValue(1)
-                    ->helperText('Masukkan nominal yang akan dibayarkan ke supplier.'),
+                    ->helperText(__('Enter the amount to be paid to the supplier.')),
 
                 DatePicker::make('payment_date')
-                    ->label('Tanggal Pembayaran')
+                    ->label('Payment Date')
                     ->default(now())
                     ->required(),
 
                 Select::make('payment_method_id')
-                    ->label('Metode Pembayaran (Sumber Kas)')
-                    ->options(fn() => PaymentMethod::pluck('name', 'id'))
+                    ->label('Payment Method (Cash Source)')
+                    ->options(fn () => PaymentMethod::pluck('name', 'id'))
                     ->required(),
 
                 Textarea::make('notes')
-                    ->label('Catatan / Bukti Transfer')
-                    ->placeholder('Misal: Transfer pelunasan via m-Banking BCA')
+                    ->label('Notes / Transfer Proof')
+                    ->placeholder(__('Example: Final settlement transfer via BCA mobile banking'))
                     ->rows(2),
 
                 Hidden::make('reference_number'),
             ])
             ->action(function (array $data, PurchaseOrder $record) {
-                abort_unless(tenant()->hasFeatureCode(TenantFeature::PURCHASE_ORDER), 403, 'Fitur Purchase Order tidak aktif.');
+                abort_unless(tenant()->hasFeatureCode(TenantFeature::PURCHASE_ORDER), 403, __('Purchase Order feature is not active.'));
 
                 $payAmount = (float) ($data['payment_amount'] ?? 0);
 
                 if ($payAmount <= 0) {
-                    Notification::make()->title('Nominal pembayaran harus lebih dari 0')->danger()->send();
-                    throw new Halt();
+                    Notification::make()->title(__('Payment amount must be greater than 0'))->danger()->send();
+                    throw new Halt;
                 }
 
                 DB::transaction(function () use ($record, $data, $payAmount) {
                     // 1. Pessimistic Lock pada baris PO untuk mencegah race condition
                     $po = PurchaseOrder::where('id', $record->id)->lockForUpdate()->first();
                     if (! $po) {
-                        Notification::make()->title('Data PO tidak ditemukan')->danger()->send();
-                        throw new Halt();
+                        Notification::make()->title(__('Purchase order not found'))->danger()->send();
+                        throw new Halt;
                     }
 
                     // 2. Overpayment Guard: Cek di bawah lock
                     if ($payAmount > $po->remaining_amount) {
                         Notification::make()
-                            ->title('Pembayaran Melebihi Sisa Hutang')
-                            ->body('Sisa hutang saat ini: Rp ' . number_format($po->remaining_amount, 0, ',', '.'))
+                            ->title(__('Payment Exceeds Remaining Debt'))
+                            ->body(__('Current remaining debt: Rp :amount', ['amount' => number_format($po->remaining_amount, 0, ',', '.')]))
                             ->danger()
                             ->send();
-                        throw new Halt();
+                        throw new Halt;
                     }
 
                     // 3. Idempotency Key unik deterministik
                     $prefix = rtrim(settingTenant('pay_debt_prefix', 'PAY'), '-');
-                    $refNumber = $data['reference_number'] ?? ($prefix . '-' . $po->code . '-' . date('YmdHis') . '-' . Str::random(4));
+                    $refNumber = $data['reference_number'] ?? ($prefix.'-'.$po->code.'-'.date('YmdHis').'-'.Str::random(4));
 
                     // 4. Deduplication Guard: firstOrCreate mencegah dobel insert jika terjadi retry request / double click
                     $expense = FinanceExpense::firstOrCreate(
@@ -117,7 +120,7 @@ class PaySupplierDebtAction
                             'date' => $data['payment_date'],
                             'amount' => $payAmount,
                             'payment_method_id' => $data['payment_method_id'],
-                            'description' => 'Pembayaran Hutang PO ' . $po->code . ' (' . ($po->supplier->name ?? 'Supplier') . ')' . (!empty($data['notes']) ? ' - ' . $data['notes'] : ''),
+                            'description' => 'Pembayaran Hutang PO '.$po->code.' ('.($po->supplier->name ?? 'Supplier').')'.(! empty($data['notes']) ? ' - '.$data['notes'] : ''),
                             'created_by' => Auth::id(),
                         ]
                     );
@@ -136,8 +139,8 @@ class PaySupplierDebtAction
                 });
 
                 Notification::make()
-                    ->title('Pembayaran Hutang Berhasil Dicatat')
-                    ->body('Kas keluar sebesar Rp ' . number_format($payAmount, 0, ',', '.') . ' telah dibukukan dan sisa hutang PO telah diperbarui.')
+                    ->title(__('Debt Payment Recorded Successfully'))
+                    ->body(__('Cash outflow of Rp :amount has been recorded and the PO remaining debt has been updated.', ['amount' => number_format($payAmount, 0, ',', '.')]))
                     ->success()
                     ->send();
             });

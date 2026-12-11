@@ -10,8 +10,8 @@ use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Table;
 use Filament\Tables\Filters\TrashedFilter;
+use Filament\Tables\Table;
 
 class DiscountsTable
 {
@@ -20,16 +20,27 @@ class DiscountsTable
         return $table
             ->columns([
                 TextColumn::make('code')
+                    ->label('Code')
                     ->searchable(),
                 TextColumn::make('name')
+                    ->label('Name')
                     ->searchable(),
                 TextColumn::make('type')
+                    ->label('Type')
+                    ->formatStateUsing(fn (?string $state): string => match ($state) {
+                        'percentage' => __('Percentage'),
+                        'fixed' => __('Fixed Amount'),
+                        default => (string) $state,
+                    })
                     ->searchable(),
                 TextColumn::make('value')
+                    ->label('Value')
                     ->searchable(),
                 TextColumn::make('start_date')
+                    ->label('Start date')
                     ->searchable(),
                 TextColumn::make('end_date')
+                    ->label('End date')
                     ->searchable(),
             ])
             ->filters([

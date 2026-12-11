@@ -2,12 +2,16 @@
 
 namespace App\Services;
 
+use App\Enums\TenantFeature;
+use App\Enums\TransactionCategory;
+use App\Models\Addon;
 use App\Models\Invoice;
 use App\Models\PaymentConfirmation;
-use App\Models\WalletTransaction;
+use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\SubscriptionAddon;
-use Carbon\Carbon;
+use App\Models\Wallet;
+use App\Models\WalletTransaction;
 use Illuminate\Support\Facades\DB;
 
 class BillingService
@@ -21,31 +25,31 @@ class BillingService
             $featuresRelation = $isAddon ? $plan->addonFeatures : $plan->planFeatures->sortBy('sort_order');
             // $featuresRelation = $featuresRelation?;
 
-            $featuresArray = $featuresRelation?->filter(fn($pf) => $pf->feature)
+            $featuresArray = $featuresRelation?->filter(fn ($pf) => $pf->feature)
                 ->mapWithKeys(function ($pf) {
-                    $featureEnum = \App\Enums\TenantFeature::tryFrom($pf->feature->code);
+                    $featureEnum = TenantFeature::tryFrom($pf->feature->code);
 
                     return [
                         $pf->feature->code => [
                             'value' => $pf->value,
-                            'name'  => $pf->feature->name,
-                            'type'  => $pf->feature->type,
+                            'name' => $pf->feature->name,
+                            'type' => $pf->feature->type,
                             'description' => $pf->feature->description ?: $featureEnum?->getDescription(),
                             'service_only' => $featureEnum?->isServiceOnly() ?? false,
-                        ]
+                        ],
                     ];
                 })->toArray() ?? [];
 
-            $humanDuration = \App\Services\TimeConversionService::dayToHuman($plan->duration_in_days);
+            $humanDuration = TimeConversionService::dayToHuman($plan->duration_in_days);
 
             return (object) [
-                'id'            => $plan->id,
-                'name'          => $plan->name,
-                'price'         => $plan->price,
-                'duration'      => $humanDuration['value'],
+                'id' => $plan->id,
+                'name' => $plan->name,
+                'price' => $plan->price,
+                'duration' => $humanDuration['value'],
                 'duration_unit' => $humanDuration['unit'],
-                'features'      => $featuresArray,
-                'is_addon'      => $isAddon
+                'features' => $featuresArray,
+                'is_addon' => $isAddon,
             ];
         });
     }
@@ -116,7 +120,7 @@ class BillingService
     private static function processTopup($user, $amount, $invoiceId)
     {
         $wallet = $user->wallet()->firstOrCreate([]);
-        $wallet = \App\Models\Wallet::where('id', $wallet->id)->lockForUpdate()->first();
+        $wallet = Wallet::where('id', $wallet->id)->lockForUpdate()->first();
 
         // Idempotent: cegah penambahan saldo berulang untuk invoice yang sama
         $existingTx = WalletTransaction::where('wallet_id', $wallet->id)
@@ -135,19 +139,21 @@ class BillingService
         WalletTransaction::create([
             'wallet_id' => $wallet->id,
             'type' => 'in',
-            'category' => \App\Enums\TransactionCategory::TOPUP,
+            'category' => TransactionCategory::TOPUP,
             'amount' => $amount,
             'balance_before' => $balanceBefore,
             'balance_after' => $balanceAfter,
             'reference_id' => $invoiceId,
             'reference_type' => Invoice::class,
-            'description' => 'Top Up Saldo via Invoice #' . $invoiceId,
+            'description' => __('Wallet top-up via Invoice #:id', ['id' => $invoiceId]),
         ]);
     }
 
-    private static function processRefund($user, $amount, $subscriptionId, $description = 'Refund')
+    private static function processRefund($user, $amount, $subscriptionId, $description = null)
     {
-        if ($amount <= 0) return;
+        if ($amount <= 0) {
+            return;
+        }
 
         $wallet = $user->wallet()->firstOrCreate([]);
         $balanceBefore = $wallet->balance ?? 0;
@@ -158,24 +164,26 @@ class BillingService
         WalletTransaction::create([
             'wallet_id' => $wallet->id,
             'type' => 'in',
-            'category' => \App\Enums\TransactionCategory::REFUND,
+            'category' => TransactionCategory::REFUND,
             'amount' => $amount,
             'balance_before' => $balanceBefore,
             'balance_after' => $balanceAfter,
             'reference_id' => $subscriptionId,
             'reference_type' => Subscription::class,
-            'description' => $description,
+            'description' => $description ?? __('Refund'),
         ]);
     }
 
     private static function activatePlan($user, $planId)
     {
-        $plan = \App\Models\Plan::find($planId);
-        if (!$plan) return;
+        $plan = Plan::find($planId);
+        if (! $plan) {
+            return;
+        }
 
         $activeSub = $user->getActiveSubscription();
 
-        if (!$activeSub) {
+        if (! $activeSub) {
             // Tidak ada langganan aktif, langsung buat baru
             $startsAt = now();
             $endsAt = (clone $startsAt)->addDays($plan->duration_in_days);
@@ -203,7 +211,7 @@ class BillingService
                 $scheduledSubs = $user->subscriptions()->where('status', 'scheduled')->get();
                 foreach ($scheduledSubs as $schedSub) {
                     $schedSub->update(['status' => 'cancelled']);
-                    self::processRefund($user, $schedSub->price, $schedSub->id, 'Refund pembatalan otomatis paket ' . ($schedSub->plan->name ?? ''));
+                    self::processRefund($user, $schedSub->price, $schedSub->id, __('Automatic cancellation refund for plan :plan', ['plan' => $schedSub->plan->name ?? '']));
                 }
 
                 $startsAt = now();
@@ -254,10 +262,12 @@ class BillingService
 
     private static function activateAddon($user, $tenantId, $addonId, $qty = 1)
     {
-        $addon = \App\Models\Addon::find($addonId);
+        $addon = Addon::find($addonId);
         $subscription = $user->subscriptions()->where('status', 'active')->first();
 
-        if (!$addon || !$subscription) return;
+        if (! $addon || ! $subscription) {
+            return;
+        }
 
         $startsAt = now();
         $endsAt = (clone $startsAt)->addDays($addon->duration_in_days);

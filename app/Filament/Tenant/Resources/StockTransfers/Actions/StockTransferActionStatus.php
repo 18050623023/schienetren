@@ -2,13 +2,13 @@
 
 namespace App\Filament\Tenant\Resources\StockTransfers\Actions;
 
-use App\Models\Tenant\StockTransfer;
-use App\Models\Tenant\StockMovement;
 use App\Models\Tenant\Stock;
+use App\Models\Tenant\StockMovement;
+use App\Models\Tenant\StockTransfer;
 use App\Models\Tenant\StockTransferItem;
-use Illuminate\Support\Facades\DB;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class StockTransferActionStatus
 {
@@ -16,7 +16,7 @@ class StockTransferActionStatus
     {
         DB::transaction(function () use ($transfer) {
             if ($transfer->status !== 'draft') {
-                abort(403, 'Hanya dokumen draft yang dapat dikirim.');
+                abort(403, __('Only draft documents can be shipped.'));
             }
 
             $transfer->load('items.itemSerials.productSerial');
@@ -29,7 +29,7 @@ class StockTransferActionStatus
                     'product_variant_id' => $item->product_variant_id,
                     'direction' => 'out',
                     'quantity' => $item->qty_sent,
-                    'note' => 'Pengiriman Mutasi #' . $transfer->code,
+                    'note' => __('Stock Transfer Shipment #:code', ['code' => $transfer->code]),
                     'source_type' => 'stock_transfer_ship',
                     'source_id' => $transfer->id,
                 ]);
@@ -43,7 +43,7 @@ class StockTransferActionStatus
                     'stock' => 0,
                 ]);
 
-                if (!$stock->exists) {
+                if (! $stock->exists) {
                     $stock->stock = 0;
                 }
 
@@ -71,7 +71,7 @@ class StockTransferActionStatus
         });
 
         Notification::make()
-            ->title('Barang berhasil dikirim dan stok asal telah dikurangi.')
+            ->title(__('Items shipped successfully and source stock has been deducted.'))
             ->success()
             ->send();
     }
@@ -79,8 +79,8 @@ class StockTransferActionStatus
     public static function receiveAction(StockTransfer $transfer, array $receivedItems): void
     {
         DB::transaction(function () use ($transfer, $receivedItems) {
-            if (!in_array($transfer->status, ['in_transit', 'partial_received'])) {
-                abort(403, 'Mutasi tidak sedang dalam pengiriman atau penerimaan sebagian.');
+            if (! in_array($transfer->status, ['in_transit', 'partial_received'])) {
+                abort(403, __('Transfer is not in transit or partially received.'));
             }
 
             $transfer->load('items.itemSerials.productSerial');
@@ -90,7 +90,7 @@ class StockTransferActionStatus
                 // Cari data penerimaan untuk item ini
                 $receivedData = collect($receivedItems)->firstWhere('item_id', $item->id);
                 $qtyReceived = $receivedData['qty_received'] ?? 0;
-                $receivedSerialIds = collect($receivedData['received_serials'] ?? [])->map(fn($val) => (int)$val)->toArray();
+                $receivedSerialIds = collect($receivedData['received_serials'] ?? [])->map(fn ($val) => (int) $val)->toArray();
 
                 $newTotalReceived = $item->qty_received + $qtyReceived;
 
@@ -102,7 +102,7 @@ class StockTransferActionStatus
                         'product_variant_id' => $item->product_variant_id,
                         'direction' => 'in',
                         'quantity' => $qtyReceived,
-                        'note' => 'Penerimaan Mutasi #' . $transfer->code,
+                        'note' => __('Stock Transfer Receipt #:code', ['code' => $transfer->code]),
                         'source_type' => 'stock_transfer_receive',
                         'source_id' => $transfer->id,
                     ]);
@@ -116,7 +116,7 @@ class StockTransferActionStatus
                         'stock' => 0,
                     ]);
 
-                    if (!$stock->exists) {
+                    if (! $stock->exists) {
                         $stock->stock = 0;
                     }
 
@@ -155,7 +155,7 @@ class StockTransferActionStatus
 
             // Update status mutasi
             $newStatus = $allFullReceived ? 'received' : 'partial_received';
-            
+
             StockTransfer::withoutEvents(function () use ($transfer, $newStatus) {
                 $transfer->update([
                     'status' => $newStatus,
@@ -166,8 +166,64 @@ class StockTransferActionStatus
         });
 
         Notification::make()
-            ->title('Penerimaan berhasil diselesaikan.')
+            ->title(__('Receipt completed successfully.'))
             ->success()
+            ->send();
+    }
+
+    public static function markLostInTransitAction(StockTransfer $transfer, ?string $note = null): void
+    {
+        DB::transaction(function () use ($transfer, $note) {
+            if (! in_array($transfer->status, ['in_transit', 'partial_received'], true)) {
+                abort(403, __('Transfer is not in transit or partially received.'));
+            }
+
+            $transfer->load('items.product', 'items.itemSerials.productSerial');
+            $lostCount = 0;
+
+            foreach ($transfer->items as $item) {
+                if ((bool) $item->product?->has_sn && $item->itemSerials->isNotEmpty()) {
+                    foreach ($item->itemSerials as $serialRecord) {
+                        $productSerial = $serialRecord->productSerial;
+                        if ($productSerial && $productSerial->status === 'transfered') {
+                            $productSerial->update([
+                                'status' => 'lost_in_transit',
+                            ]);
+                            $lostCount++;
+                        }
+                    }
+                }
+            }
+
+            // Tutup transfer tanpa menambah stok cabang tujuan: 'received' jika sudah ada penerimaan parsial,
+            // atau 'canceled' jika belum ada barang yang tiba sama sekali ('in_transit').
+            $closedStatus = $transfer->status === 'partial_received' ? 'received' : 'canceled';
+            $auditNote = __('Closed with :count serial(s) marked as lost in transit.', ['count' => $lostCount]);
+            if (! empty($note)) {
+                $auditNote .= ' '.trim($note);
+            }
+
+            $updateData = [
+                'status' => $closedStatus,
+                'notes' => trim(($transfer->notes ? $transfer->notes."\n" : '')."[Lost In Transit] {$auditNote}"),
+            ];
+
+            if ($closedStatus === 'received') {
+                $updateData['received_by'] = Auth::id();
+                $updateData['received_at'] = now();
+            } else {
+                $updateData['canceled_by'] = Auth::id();
+                $updateData['canceled_at'] = now();
+            }
+
+            StockTransfer::withoutEvents(function () use ($transfer, $updateData) {
+                $transfer->update($updateData);
+            });
+        });
+
+        Notification::make()
+            ->title(__('Transfer closed and remaining in-transit serials marked as lost in transit.'))
+            ->warning()
             ->send();
     }
 }

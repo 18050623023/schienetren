@@ -2,38 +2,34 @@
 
 namespace App\Filament\Tenant\Resources\Repairs\Schemas;
 
-use App\Enums\Color;
 use App\Enums\RepairStatus;
 use App\Filament\Tenant\Resources\Branches\BranchResource;
-use App\Filament\Tenant\Resources\Clients\ClientResource;
+use App\Filament\Tenant\Resources\Clients\Schemas\ClientForm;
+use App\Filament\Tenant\Resources\Repairs\Helpers\RepairFormLogic;
 use App\Models\Tenant\Branch;
-use App\Models\Tenant\ChecklistTemplate;
+use App\Models\Tenant\Repair;
+use App\Models\Tenant\RepairDevice;
 use App\Services\RepairService;
-use emmanpbarrameda\FilamentTakePictureField\Forms\Components\TakePicture;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
-use Filament\Forms\Components\Repeater\TableColumn;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Notifications\Notification;
-use Filament\Schemas\Components\Actions;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
-use Filament\Support\Enums\Width;
-use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\HtmlString;
-use Saade\FilamentAutograph\Forms\Components\SignaturePad;
+use Illuminate\Support\Str;
 use YousefAman\ModalRepeater\Column;
 use YousefAman\ModalRepeater\ModalRepeater;
 
@@ -46,8 +42,8 @@ class RepairForm
     public static function configure(Schema $schema): Schema
     {
         $mutateRepairDeviceData = function (array $data) {
-            if (!empty($data['id'])) {
-                $device = \App\Models\Tenant\RepairDevice::with(['repairPhotos', 'repairItems.productVariant.product.brand', 'repairItems.stockMovement.productSerials'])->find($data['id']);
+            if (! empty($data['id'])) {
+                $device = RepairDevice::with(['repairPhotos', 'repairItems.productVariant.product.brand', 'repairItems.stockMovement.productSerials'])->find($data['id']);
                 if ($device) {
                     $data['repair_photos'] = $device->repairPhotos->mapWithKeys(function ($photo) {
                         $photoArr = $photo->toArray();
@@ -63,11 +59,13 @@ class RepairForm
                                 $photoArr['path'] = array_values($photoArr['path']);
                             }
                         }
-                        return [(string) \Illuminate\Support\Str::uuid() => $photoArr];
+
+                        return [(string) Str::uuid() => $photoArr];
                     })->toArray();
-                    $data['repair_items'] = \App\Filament\Tenant\Resources\Repairs\Helpers\RepairFormLogic::mapRepairItemsForForm($device->repairItems);
+                    $data['repair_items'] = RepairFormLogic::mapRepairItemsForForm($device->repairItems);
                 }
             }
+
             return $data;
         };
 
@@ -78,25 +76,27 @@ class RepairForm
                     ->heading(function (Get $get) {
                         return new HtmlString(
                             '<div class="text-center w-full font-semibold text-lg bg-red-500 rounded-xl p-3">
-                                <span>Informasi Serah Terima</span>
+                                <span>'.e(__('Handover Information')).'</span>
                             </div>'
                         );
                     })
                     ->columnSpanFull()
                     ->collapsible()
                     ->visible(function (?Model $record) {
-                        $repair = $record instanceof \App\Models\Tenant\Repair ? $record : $record?->repair;
+                        $repair = $record instanceof Repair ? $record : $record?->repair;
+
                         return $repair?->status == RepairStatus::Delivered;
                     })
                     // ->collapsed(false)
                     ->columns(2)
                     ->schema([
                         DateTimePicker::make('delivered_at')
-                            ->label('Tanggal Serah Terima'),
+                            ->label('Handover Date'),
                         TextInput::make('recipient_name')
-                            ->label('Nama Penerima')
+                            ->label('Recipient Name')
                             ->formatStateUsing(function (?Model $record) {
-                                $repair = $record instanceof \App\Models\Tenant\Repair ? $record : $record?->repair;
+                                $repair = $record instanceof Repair ? $record : $record?->repair;
+
                                 return $repair?->repairHandover()->where('type', 'pickup')->first()?->recipient_name;
                             }),
                         FileUpload::make('invoice_photo')
@@ -105,9 +105,10 @@ class RepairForm
                             ->openable()
                             ->downloadable()
                             // ->columnSpanFull()
-                            ->label('Foto Bukti Serah Terima / Pengambilan')
+                            ->label('Handover / Pickup Proof Photo')
                             ->formatStateUsing(function (?Model $record) {
-                                $repair = $record instanceof \App\Models\Tenant\Repair ? $record : $record?->repair;
+                                $repair = $record instanceof Repair ? $record : $record?->repair;
+
                                 return $repair?->repairHandover()->where('type', 'pickup')->first()?->photo_path;
                             })
                             // ->multiple([
@@ -115,34 +116,31 @@ class RepairForm
                             // ])
                             // ->collapsed()
                             ->directory(function (?Model $record) {
-                                $code = $record instanceof \App\Models\Tenant\Repair ? $record->code : $record?->repair?->code;
+                                $code = $record instanceof Repair ? $record->code : $record?->repair?->code;
+
                                 return "images/repair_photos/{$code}";
                             })
-                            // ->getUploadedFileNameForStorageUsing(fn($file) => now()->timestamp . '.' . $file->getClientOriginalExtension())
-                            ,
+                        // ->getUploadedFileNameForStorageUsing(fn($file) => now()->timestamp . '.' . $file->getClientOriginalExtension())
+                        ,
 
-                            
-                        \Filament\Infolists\Components\TextEntry::make('signature_preview')
-                            ->label('Tanda Tangan')
+                        TextEntry::make('signature_preview')
+                            ->label('Signature')
                             ->state(function (?Model $record) {
-                                $repair = $record instanceof \App\Models\Tenant\Repair ? $record : $record?->repair;
+                                $repair = $record instanceof Repair ? $record : $record?->repair;
                                 $base64 = $repair?->repairHandover()->where('type', 'pickup')->first()?->signature;
-                                
+
                                 if ($base64) {
-                                    return new \Illuminate\Support\HtmlString('<img src="' . $base64 . '" alt="Signature" class="max-w-xs rounded-lg border border-gray-300 dark:border-gray-700"/>');
+                                    return new HtmlString('<img src="'.$base64.'" alt="Signature" class="max-w-xs rounded-lg border border-gray-300 dark:border-gray-700"/>');
                                 }
-                                
-                                return 'Belum ada tanda tangan';
+
+                                return __('No signature yet');
                             }),
                     ]),
 
                 Grid::make(3)
                     // ->columnSpanFull()
-                    ->columnSpan(fn(Get $get) => $get('add_items') ? 3 : 5)
+                    ->columnSpan(fn (Get $get) => $get('add_items') ? 3 : 5)
                     ->schema([
-                        
-
-
 
                         // DEBUGGING
                         // Select::make('status')
@@ -178,11 +176,11 @@ class RepairForm
                             ->required()
                             ->searchable()
                             ->label('Branch')
-                            ->placeholder('Pilih')
+                            ->placeholder(__('Select'))
                             ->relationship('branch', 'name')
-                            ->visible(fn() => empty(session('current_branch_id')))
+                            ->visible(fn () => empty(session('current_branch_id')))
                             // ->default(fn () => session('current_branch_id'))
-                            ->afterStateUpdated(function (?int $state, Set $set, $component ) {
+                            ->afterStateUpdated(function (?int $state, Set $set, $component) {
                                 // dd($component->getContainer()->getRawState());
 
                                 if (blank($state)) {
@@ -197,7 +195,7 @@ class RepairForm
                                     $set('code', null);
 
                                     return;
-                                };
+                                }
 
                                 $set(
                                     'code',
@@ -209,28 +207,30 @@ class RepairForm
                                     ->icon('heroicon-o-plus')
                                     ->url(BranchResource::getUrl('create'))
                                     ->openUrlInNewTab()
-                                    ->tooltip('Add Branch')
+                                    ->tooltip(__('Add Branch'))
                             ),
 
                         Hidden::make('branch_id')
-                            ->default(fn() => session('current_branch_id'))
-                            ->visible(fn() => filled(session('current_branch_id')))
+                            ->default(fn () => session('current_branch_id'))
+                            ->visible(fn () => filled(session('current_branch_id')))
                             ->dehydrated(true),
 
                         Select::make('client_id')
-                            ->label('Pelanggan')
+                            ->label('Customer')
                             ->live()
                             ->preload()
                             ->optionsLimit(10)
                             ->required()
                             ->searchable(['name', 'phone'])
-                            ->placeholder('Pilih Pelanggan')
+                            ->placeholder(__('Select Customer'))
                             ->relationship('client', 'name')
-                            ->getOptionLabelFromRecordUsing(fn($record) => "{$record->name} - 0{$record->phone}")
-                            ->createOptionForm(\App\Filament\Tenant\Resources\Clients\Schemas\ClientForm::getComponents()),
+                            ->getOptionLabelFromRecordUsing(fn ($record) => "{$record->name} - 0{$record->phone}")
+                            ->createOptionForm(ClientForm::getComponents()),
                         DateTimePicker::make('delivered_at')
+                            ->label('Delivered At')
                             ->default(now()),
                         Select::make('received_by')
+                            ->label('Received By')
                             ->live()
                             ->preload()
                             ->searchable()
@@ -244,7 +244,7 @@ class RepairForm
 
                                 return null;
                             })
-                            ->visible(fn(Get $get) => filled($get('branch_id')))
+                            ->visible(fn (Get $get) => filled($get('branch_id')))
                             ->relationship(
                                 'receivedBy',
                                 'name',
@@ -263,34 +263,42 @@ class RepairForm
                                 },
                             ),
                         Textarea::make('notes')
-                            ->columnSpan(fn(Get $get) => empty(session('current_branch_id')) && filled($get('branch_id'))  ? 1 : 2),
+                            ->label('Notes')
+                            ->columnSpan(fn (Get $get) => empty(session('current_branch_id')) && filled($get('branch_id')) ? 1 : 2),
 
                     ]),
 
-                Section::make('Invoice Details')
-                    ->visible(fn($get) => $get('add_items'))
+                Section::make(__('Invoice Details'))
+                    ->visible(fn ($get) => $get('add_items'))
                     ->columnSpan(2)
                     ->columns(2)
                     ->schema([
                         TextInput::make('invoice_number')
+                            ->label('Invoice Number')
                             ->default(function (Get $get) {
                                 $branchId = session('current_branch_id') ?? $get('branch_id');
-                                if (empty($branchId)) return null;
+                                if (empty($branchId)) {
+                                    return null;
+                                }
                                 $branch = Branch::find($branchId);
-                                if (! $branch) return null;
+                                if (! $branch) {
+                                    return null;
+                                }
+
                                 return app(RepairService::class)->generateInvoiceCode($branch);
                             })
                             ->readOnly()
                             ->dehydrated(false)
-                            ->disabled(fn($record) => $record && $record->repairInvoice && $record->repairInvoice->paid_amount > 0)
-                            ->placeholder('Auto Generated'),
+                            ->disabled(fn ($record) => $record && $record->repairInvoice && $record->repairInvoice->paid_amount > 0)
+                            ->placeholder(__('Auto Generated')),
                         DateTimePicker::make('invoice_date')
+                            ->label('Invoice Date')
                             ->default(now())
                             ->dehydrated(false)
-                            ->disabled(fn($record) => $record && $record->repairInvoice && $record->repairInvoice->paid_amount > 0),
+                            ->disabled(fn ($record) => $record && $record->repairInvoice && $record->repairInvoice->paid_amount > 0),
 
-                        \Filament\Infolists\Components\TextEntry::make('subtotal_display')
-                            ->label('Sub Total Keseluruhan')
+                        TextEntry::make('subtotal_display')
+                            ->label('Overall Subtotal')
                             ->state(function (Get $get) {
                                 $total = 0;
                                 $devices = $get('repair_devices') ?? [];
@@ -302,22 +310,25 @@ class RepairForm
                                     }
                                 }
 
-                                return new \Illuminate\Support\HtmlString('
+                                return new HtmlString('
                                     <div class="text-base font-bold text-primary-600 dark:text-primary-400 text-lg">
-                                        Rp ' . number_format($total, 0, ',', '.') . '
+                                        Rp '.number_format($total, 0, ',', '.').'
                                     </div>
                                 ');
                             }),
                     ]),
                 Toggle::make('multiple_devices')
+                    ->label('Multiple Devices')
                     ->live()
                     ->default(false),
 
                 Toggle::make('add_items')
+                    ->label('Add Items')
                     ->live()
                     ->dehydrated(false),
 
                 Repeater::make('repair_devices')
+                    ->label('Repair Devices')
                     ->live()
                     ->defaultItems(1)
                     ->addable(false)
@@ -326,13 +337,14 @@ class RepairForm
                     // ->columns(1)
                     ->relationship('repairDevices')
                     ->mutateRelationshipDataBeforeFillUsing($mutateRepairDeviceData)
-                    ->dehydrated(fn(Get $get) => !$get('multiple_devices'))
-                    ->visible(fn(Get $get) => !$get('multiple_devices'))
+                    ->dehydrated(fn (Get $get) => ! $get('multiple_devices'))
+                    ->visible(fn (Get $get) => ! $get('multiple_devices'))
                     ->schema(function (Get $get) {
                         return RepairFormDevice::deviceForm($get);
                     }),
 
                 ModalRepeater::make('repair_devices')
+                    ->label('Repair Devices')
                     ->live()
                     ->cloneable()
                     ->modalColumns(1)
@@ -340,17 +352,17 @@ class RepairForm
                     ->modalWidth('7xl')
                     ->relationship('repairDevices')
                     ->mutateRelationshipDataBeforeFillUsing($mutateRepairDeviceData)
-                    ->emptyLabel('No items added yet.')
-                    ->dehydrated(fn(Get $get) => $get('multiple_devices'))
-                    ->visible(fn(Get $get) => $get('multiple_devices'))
+                    ->emptyLabel(__('No items added yet.'))
+                    ->dehydrated(fn (Get $get) => $get('multiple_devices'))
+                    ->visible(fn (Get $get) => $get('multiple_devices'))
                     ->tableColumns([
-                        Column::make('deviceType.name')->label('Name'),
-                        Column::make('brand.name')->label('Brand'),
-                        Column::make('model'),
-                        Column::make('color'),
-                        Column::make('status')->label('Status'),
-                        Column::make('problems'),
-                        Column::make('accessories')
+                        Column::make('deviceType.name')->label(__('Device Type')),
+                        Column::make('brand.name')->label(__('Brand')),
+                        Column::make('model')->label(__('Model')),
+                        Column::make('color')->label(__('Color')),
+                        Column::make('status')->label(__('Status')),
+                        Column::make('problems')->label(__('Problems')),
+                        Column::make('accessories')->label(__('Accessories')),
                     ])
                     ->schema(function (Get $get) {
                         return RepairFormDevice::deviceForm($get);

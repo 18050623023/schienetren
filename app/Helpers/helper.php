@@ -1,6 +1,9 @@
 <?php
 
+use App\Models\Setting;
+use Filament\Support\Colors\Color;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 if (! function_exists('tenant_model')) {
     function tenant_model(string $class, string $guard = 'web')
@@ -16,6 +19,7 @@ if (! function_exists('tenant_model')) {
 
         // Jika tidak aktif tenancy, atau kelas tenant tidak ada
         $centralClass = "App\\Models\\{$class}";
+
         return new $centralClass;
     }
 }
@@ -23,9 +27,9 @@ if (! function_exists('tenant_model')) {
 if (! function_exists('checkTenantDatabase')) {
     function checkTenantDatabase($id)
     {
-        $dbName = 'tenant__' . $id;
+        $dbName = 'tenant__'.$id;
 
-        $databases = DB::select("SHOW DATABASES");
+        $databases = DB::select('SHOW DATABASES');
 
         foreach ($databases as $db) {
             if ($db->Database === $dbName) {
@@ -85,8 +89,8 @@ if (! function_exists('settingTenant')) {
         }
 
         try {
-            $setting = \App\Models\Tenant\Setting::where('key', $key)->first();
-        } catch (\Throwable) {
+            $setting = App\Models\Tenant\Setting::where('key', $key)->first();
+        } catch (Throwable) {
             return $default;
         }
 
@@ -109,10 +113,10 @@ if (! function_exists('tenant_primary_color')) {
         }
 
         try {
-            \Filament\Support\Colors\Color::generatePalette($color);
+            Color::generatePalette($color);
 
             return $color;
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return null;
         }
     }
@@ -127,12 +131,12 @@ if (! function_exists('tenant_primary_palette')) {
         $color = tenant_primary_color();
 
         if ($color !== null) {
-            return \Filament\Support\Colors\Color::generatePalette($color);
+            return Color::generatePalette($color);
         }
 
         return array_map(
-            fn ($shade) => is_string($shade) ? \Filament\Support\Colors\Color::convertToOklch($shade) : $shade,
-            \Filament\Support\Colors\Color::Amber,
+            fn ($shade) => is_string($shade) ? Color::convertToOklch($shade) : $shade,
+            Color::Amber,
         );
     }
 }
@@ -153,7 +157,7 @@ if (! function_exists('tenant_brand_logo_url')) {
             return $logo;
         }
 
-        $disk = \Illuminate\Support\Facades\Storage::disk('public');
+        $disk = Storage::disk('public');
         if (! $disk->exists($logo)) {
             return null;
         }
@@ -162,14 +166,14 @@ if (! function_exists('tenant_brand_logo_url')) {
         try {
             $mtime = $disk->lastModified($logo);
 
-            return $url . (str_contains($url, '?') ? '&' : '?') . 'v=' . $mtime;
-        } catch (\Throwable) {
+            return $url.(str_contains($url, '?') ? '&' : '?').'v='.$mtime;
+        } catch (Throwable) {
             return $url;
         }
     }
 }
 
-if (!function_exists('settingCentral')) {
+if (! function_exists('settingCentral')) {
     function settingCentral($key, $default = null, bool $fresh = false)
     {
         static $settingsCache = [];
@@ -177,12 +181,17 @@ if (!function_exists('settingCentral')) {
         if ($fresh) {
             unset($settingsCache[$key]);
         }
-        
+
         if (array_key_exists($key, $settingsCache)) {
             return $settingsCache[$key] ?? $default;
         }
 
-        $setting = \App\Models\Setting::where('key', $key)->first();
+        try {
+            $setting = Setting::where('key', $key)->first();
+        } catch (Throwable) {
+            return $default;
+        }
+
         $settingsCache[$key] = $setting ? $setting->value : null;
 
         return $settingsCache[$key] ?? $default;

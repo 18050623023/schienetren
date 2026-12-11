@@ -2,10 +2,8 @@
 
 namespace App\Filament\Tenant\Resources\LeaveRequests\Action;
 
-use App\Models\Tenant\Employee;
-use App\Models\Tenant\LeaveRequest;
 use App\Models\Tenant\EmployeeLeaveBalance;
-use App\Models\Tenant\LeaveType;
+use App\Models\Tenant\LeaveRequest;
 use App\Services\LeavePolicyService;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Auth;
@@ -36,10 +34,9 @@ class LeaveRequestActionStatus
                 'approved_at' => now(),
             ]);
 
-            if($leaveType->is_unlimited) {
+            if ($leaveType->is_unlimited) {
                 return;
-            };
-
+            }
 
             // $service = new LeavePolicyService;
             $service = app(LeavePolicyService::class);
@@ -56,7 +53,6 @@ class LeaveRequestActionStatus
                 $periodStart,
                 $periodEnd
             );
-
 
             $balance = EmployeeLeaveBalance::lockForUpdate()
                 ->firstOrCreate(
@@ -83,7 +79,7 @@ class LeaveRequestActionStatus
 
         Notification::make()
             ->success()
-            ->title('Leave Request Approved')
+            ->title(__('Leave Request Approved'))
             ->send();
     }
 }

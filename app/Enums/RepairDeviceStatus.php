@@ -6,7 +6,7 @@ use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasIcon;
 use Filament\Support\Contracts\HasLabel;
 
-enum RepairDeviceStatus: string implements HasLabel, HasColor, HasIcon
+enum RepairDeviceStatus: string implements HasColor, HasIcon, HasLabel
 {
     case Todo = 'todo';
     case Checking = 'checking';
@@ -20,21 +20,20 @@ enum RepairDeviceStatus: string implements HasLabel, HasColor, HasIcon
     case NotPossible = 'not_possible';
     case Cancel = 'cancel';
 
-
     public function label(): string
     {
         return match ($this) {
-            self::Todo => 'Todo',
-            self::Checking => 'Checking',
-            self::WaitingConfirmation => 'Waiting Confirmation',
-            self::InProgress => 'In Progress',
-            self::Escalated => 'Escalated',
-            self::WaitingParts => 'Waiting Parts',
-            self::QC => 'QC',
-            self::ReadyPickup => 'Ready Pickup',
-            self::Done => 'Done',
-            self::NotPossible => 'Not Possible',
-            self::Cancel => 'Cancel',
+            self::Todo => __('To Do'),
+            self::Checking => __('Checking'),
+            self::WaitingConfirmation => __('Waiting Confirmation'),
+            self::InProgress => __('In Progress'),
+            self::Escalated => __('Escalated'),
+            self::WaitingParts => __('Waiting Parts'),
+            self::QC => __('QC'),
+            self::ReadyPickup => __('Ready for Pickup'),
+            self::Done => __('Done'),
+            self::NotPossible => __('Not Possible'),
+            self::Cancel => __('Canceled'),
         };
     }
 
@@ -60,7 +59,7 @@ enum RepairDeviceStatus: string implements HasLabel, HasColor, HasIcon
         return $this->label();
     }
 
-    public function getColor(): string | array | null
+    public function getColor(): string|array|null
     {
         return $this->colors();
     }

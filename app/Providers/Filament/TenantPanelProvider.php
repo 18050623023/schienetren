@@ -2,16 +2,18 @@
 
 namespace App\Providers\Filament;
 
-use App\Filament\Tenant\Pages\Dashboard\Dashboard as PagesDashboard;
 use App\Filament\Tenant\Pages\Auth\CustomEditProfile;
+use App\Filament\Tenant\Pages\Dashboard\Dashboard as PagesDashboard;
 use App\Filament\Tenant\Widgets\WelcomeTenantWidget;
+use App\Http\Middleware\CheckAttendanceMiddleware;
+use App\Http\Middleware\ScopeTenantSessions;
+use App\Http\Middleware\SetLocale;
 use Filament\Actions\Action;
 use Filament\Enums\UserMenuPosition;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use Filament\Navigation\MenuItem;
 use Filament\Notifications\Livewire\Notifications;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
@@ -33,10 +35,10 @@ use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
-use App\Http\Middleware\ScopeTenantSessions;
+use Relaticle\Flowforge\FlowforgePlugin;
+// use Stancl\Tenancy\Middleware\ScopeSessions;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
 use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
-// use Stancl\Tenancy\Middleware\ScopeSessions;
 use YousefAman\ModalRepeater\ModalRepeaterPlugin;
 
 class TenantPanelProvider extends PanelProvider
@@ -56,14 +58,16 @@ class TenantPanelProvider extends PanelProvider
             ->path('admin')
             // ->domain('{tenant}.'.env('TENANCY_CENTRAL_DOMAIN'))
             ->authGuard('tenant')
+            ->databaseNotifications()
             ->login()
             // ->userMenu(position: UserMenuPosition::Sidebar)
-            ->brandName(fn() => settingTenant('brand_name', 'Schienetren'))
-            ->brandLogo(fn() => tenant_brand_logo_url())
+            ->brandName(fn () => settingTenant('brand_name', 'Schienetren'))
+            ->brandLogo(fn () => tenant_brand_logo_url())
             ->brandLogoHeight('2.25rem')
-            ->favicon(fn() => tenant_brand_logo_url())
+            ->favicon(fn () => tenant_brand_logo_url())
             ->userMenuItems([
-                'profile' => fn(Action $action) => $action->label(Auth::user()?->name),
+                'profile' => fn (Action $action) => $action->label(Auth::user()?->name),
+                ...SetLocale::userMenuItems(),
             ])
             ->profile(CustomEditProfile::class, isSimple: false)
             ->colors([
@@ -72,18 +76,29 @@ class TenantPanelProvider extends PanelProvider
             ->assets([
                 // Css::make('component', resource_path('/css/component.css')),
                 Js::make('geofence-map', resource_path('/js/geofence-map.js')),
+                Js::make('html5-qrcode', resource_path('/js/html5-qrcode.min.js')),
+                Js::make('qr-scanner', resource_path('/js/qr-scanner.js')),
             ])
             // ->viteTheme('resources/css/app.css')
             // ->viteTheme('resources/css/filament/tenant/theme.css')
             ->sidebarCollapsibleOnDesktop()
             ->sidebarWidth('18rem')
+            ->globalSearch(false)
             ->renderHook(
                 PanelsRenderHook::GLOBAL_SEARCH_BEFORE,
                 fn () => Blade::render('@livewire(\'branch-switcher\')'),// Filament::renderComponent(BranchSwitcher::class),
             )
             ->renderHook(
+                PanelsRenderHook::SIDEBAR_NAV_START,
+                fn () => Blade::render('@livewire(\'configuration-search\')'),
+            )
+            ->renderHook(
                 PanelsRenderHook::STYLES_AFTER,
                 fn (): string => Blade::render('@vite([\'resources/css/app.css\'])'),
+            )
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn (): string => Blade::render('<x-qr-scanner-modal />'),
             )
             ->discoverResources(in: app_path('Filament/Tenant/Resources'), for: 'App\Filament\Tenant\Resources')
             ->discoverPages(in: app_path('Filament/Tenant/Pages'), for: 'App\Filament\Tenant\Pages')
@@ -107,6 +122,7 @@ class TenantPanelProvider extends PanelProvider
                 // ScopeSessions::class,
                 ScopeTenantSessions::class,
                 AuthenticateSession::class,
+                SetLocale::class,
                 ShareErrorsFromSession::class,
                 VerifyCsrfToken::class,
                 SubstituteBindings::class,
@@ -116,7 +132,7 @@ class TenantPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
-                \App\Http\Middleware\CheckAttendanceMiddleware::class,
+                CheckAttendanceMiddleware::class,
             ])
             ->tenantMiddleware([
                 InitializeTenancyByDomain::class,
@@ -125,17 +141,17 @@ class TenantPanelProvider extends PanelProvider
                 ScopeTenantSessions::class,
             ])
             ->plugin(ModalRepeaterPlugin::make())
-            ->plugin(\Relaticle\Flowforge\FlowforgePlugin::make());
-            // ->plugin(
-            // FilamentFullCalendarPlugin::make()
-            //     // ->schedulerLicenseKey()
-            //     ->selectable()
-            // ->editable()
-            // ->timezone('Asia/Jakarta')
-            // ->locale('')
-            // ->plugins()
-            // ->config()
-            // )
-        ;
+            ->plugin(FlowforgePlugin::make());
+        // ->plugin(
+        // FilamentFullCalendarPlugin::make()
+        //     // ->schedulerLicenseKey()
+        //     ->selectable()
+        // ->editable()
+        // ->timezone('Asia/Jakarta')
+        // ->locale('')
+        // ->plugins()
+        // ->config()
+        // )
+
     }
 }

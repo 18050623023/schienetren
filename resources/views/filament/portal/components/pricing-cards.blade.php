@@ -95,18 +95,18 @@
             @if ($currentPlanId && $plan->id === $currentPlanId)
                 {{-- Tampilkan badge "Current Plan" di card yang sedang aktif --}}
                 <div style="position: absolute; top: 0; left: 50%; transform: translateX(-50%) translateY(-50%);">
-                    <span style="background-color: #10b981; color: white; padding: 0.25rem 0.75rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 700; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); white-space: nowrap;">
-                        CURRENT PLAN
+                    <span style="background-color: #10b981; color: white; padding: 0.25rem 0.75rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); white-space: nowrap;">
+                        {{ __('Current Plan') }}
                     </span>
                 </div>
             @endif
 
             <div class="pricing-header">
                 <h3 class="pricing-title">{{ $plan->name }}</h3>
-                <p class="pricing-desc">Perfect for scaling your business operations.</p>
+                <p class="pricing-desc">{{ __('Perfect for scaling your business operations.') }}</p>
                 <div class="pricing-price">
                     <span class="pricing-price-amount">Rp{{ number_format($plan->price, 0, ',', '.') }}</span>
-                    <span class="pricing-price-duration">/{{ $plan->duration }} {{ $plan->duration_unit }}</span>
+                    <span class="pricing-price-duration">/{{ $plan->duration }} {{ \App\Services\TimeConversionService::translateUnit((string) $plan->duration_unit) }}</span>
                 </div>
             </div>
 
@@ -158,21 +158,21 @@
                             $isServiceOnly = is_array($value) && !empty($value['service_only']);
                         @endphp
                         @if($key === 'addon_key')
-                            <span><span style="font-weight: 500;">Addon:</span> {{ is_string($featureValue) ? Str::headline($featureValue) : $featureValue }}</span>
+                            <span><span style="font-weight: 500;">{{ __('Addon') }}:</span> {{ is_string($featureValue) ? Str::headline($featureValue) : $featureValue }}</span>
                         @else
                             <div style="display: flex; flex-direction: column; gap: 0.125rem;">
                                 <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.375rem;">
                                     <span>
                                         <span style="font-weight: 500;">{{ $featureName }}:</span>
                                         @if(is_bool($featureValue) || $featureType === 'boolean')
-                                            {{ (bool)$featureValue ? 'Yes' : 'No' }}
+                                            {{ (bool)$featureValue ? __('Yes') : __('No') }}
                                         @else
                                             {{ $featureValue }}
                                         @endif
                                     </span>
                                     @if($isServiceOnly)
                                         <span style="display: inline-flex; align-items: center; border-radius: 9999px; background-color: #fef3c7; color: #92400e; padding: 0.0625rem 0.5rem; font-size: 0.6875rem; font-weight: 600; line-height: 1.25;">
-                                            Khusus Servis
+                                            {{ __('Service Only') }}
                                         </span>
                                     @endif
                                 </span>
@@ -184,7 +184,7 @@
                     </li>
                     @endforeach
                 @else
-                    <li style="color: #9ca3af; font-style: italic;">No specific features listed.</li>
+                    <li style="color: #9ca3af; font-style: italic;">{{ __('No specific features listed.') }}</li>
                 @endif
             </ul>
             @if (!$currentPlanId || $plan->id !== $currentPlanId)
@@ -193,13 +193,13 @@
                     color="primary"
                     style="width: 100%; display: flex; justify-content: center; margin-top: auto;"
                 >
-                    Checkout Now
+                    {{ __('Checkout Now') }}
                 </x-filament::button>
             @endif
         </div>
     @empty
         <div style="grid-column: 1 / -1; text-align: center; color: #6b7280; padding: 2.5rem 0;">
-            No plans available at the moment. Please check back later.
+            {{ __('No plans available at the moment. Please check back later.') }}
         </div>
     @endforelse
 </div>

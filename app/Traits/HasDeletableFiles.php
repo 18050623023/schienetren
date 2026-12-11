@@ -16,8 +16,12 @@ trait HasDeletableFiles
      */
     public static function bootHasDeletableFiles()
     {
-        // When a record is deleted, delete its files
+        // When a record is permanently deleted, delete its files (preserve files on soft delete)
         static::deleted(function ($model) {
+            if (method_exists($model, 'isForceDeleting') && ! $model->isForceDeleting()) {
+                return;
+            }
+
             foreach ($model->getDeletableFileColumns() as $column) {
                 if ($model->{$column}) {
                     Storage::disk($model->getDeletableFileDisk())->delete($model->{$column});

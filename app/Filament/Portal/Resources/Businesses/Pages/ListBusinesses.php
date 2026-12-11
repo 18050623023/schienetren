@@ -5,7 +5,6 @@ namespace App\Filament\Portal\Resources\Businesses\Pages;
 use App\Filament\Portal\Resources\Businesses\BusinessResource;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
-use Illuminate\Support\Facades\Auth;
 
 class ListBusinesses extends ListRecords
 {
@@ -15,7 +14,7 @@ class ListBusinesses extends ListRecords
     {
         return [
             CreateAction::make()
-                ->label('Buat Bisnis Baru'),
+                ->label(__('Create New Business')),
         ];
     }
 }

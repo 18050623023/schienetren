@@ -25,13 +25,20 @@ class InventoryReportPage extends Page implements HasForms
     use InteractsWithForms;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArchiveBox;
-    protected static string|UnitEnum|null $navigationGroup = 'Laporan';
-    protected static ?string $navigationLabel = 'Laporan Stok & Gudang';
-    protected static ?string $title = 'Laporan Stok & Gudang';
+
+    protected static string|UnitEnum|null $navigationGroup = 'Reports';
+
+    protected static ?string $navigationLabel = 'Inventory & Warehouse Report';
+
+    public function getTitle(): string
+    {
+        return __('Inventory & Warehouse Report');
+    }
 
     protected string $view = 'filament.tenant.pages.reports.inventory-report-page';
 
     public ?array $data = [];
+
     public string $activeTab = 'valuation'; // 'valuation', 'movements', 'opnames', 'transfers', 'purchases'
 
     /**
@@ -39,12 +46,12 @@ class InventoryReportPage extends Page implements HasForms
      */
     public static function canAccess(): bool
     {
-        if (!tenant()->hasFeatureCode(TenantFeature::ADVANCED_REPORTS)) {
+        if (! tenant()->hasFeatureCode(TenantFeature::ADVANCED_REPORTS)) {
             return false;
         }
 
         $user = Auth::user();
-        if (!$user) {
+        if (! $user) {
             return false;
         }
 
@@ -69,8 +76,8 @@ class InventoryReportPage extends Page implements HasForms
     {
         return $schema
             ->components([
-                Section::make('Filter Inventaris & Periode')
-                    ->description('Saring data berdasarkan cabang, rentang tanggal, produk, atau arah arus barang.')
+                Section::make(__('Inventory & Period Filters'))
+                    ->description(__('Filter data by branch, date range, product, or stock movement direction.'))
                     ->schema([
                         Grid::make([
                             'default' => 1,
@@ -78,30 +85,30 @@ class InventoryReportPage extends Page implements HasForms
                             'lg' => 4,
                         ])->schema([
                             Select::make('branch_id')
-                                ->label('Cabang')
-                                ->placeholder('Semua Cabang')
+                                ->label('Branch')
+                                ->placeholder(__('All Branches'))
                                 ->options(Branch::pluck('name', 'id'))
                                 ->searchable()
                                 ->preload()
                                 ->live(),
 
                             DatePicker::make('date_from')
-                                ->label('Dari Tanggal')
+                                ->label('From Date')
                                 ->default(Carbon::now()->startOfMonth())
                                 ->live(),
 
                             DatePicker::make('date_to')
-                                ->label('Sampai Tanggal')
+                                ->label('To Date')
                                 ->default(Carbon::now()->endOfMonth())
                                 ->live(),
 
                             Select::make('product_id')
-                                ->label('Produk / Sparepart')
-                                ->placeholder('Semua Produk')
+                                ->label('Product / Spare Part')
+                                ->placeholder(__('All Products'))
                                 ->options(function () {
                                     return Product::with('brand')
                                         ->get()
-                                        ->mapWithKeys(fn ($p) => [$p->id => ($p->brand?->name ? $p->brand->name . ' - ' : '') . $p->name]);
+                                        ->mapWithKeys(fn ($p) => [$p->id => ($p->brand?->name ? $p->brand->name.' - ' : '').$p->name]);
                                 })
                                 ->searchable()
                                 ->preload()

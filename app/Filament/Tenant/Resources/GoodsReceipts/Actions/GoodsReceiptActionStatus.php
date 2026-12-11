@@ -5,31 +5,29 @@ namespace App\Filament\Tenant\Resources\GoodsReceipts\Actions;
 use App\Enums\TenantFeature;
 use App\Models\Tenant\GoodsReceipts;
 use App\Models\Tenant\GoodsReceiptsItem;
-use App\Models\Tenant\PurchaseOrder;
 use App\Models\Tenant\Stock;
 use App\Models\Tenant\StockMovement;
-use Illuminate\Support\Facades\DB;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class GoodsReceiptActionStatus
 {
-
     public static function confirmAction(GoodsReceipts $gr): void
     {
-        abort_unless(tenant()->hasFeatureCode(TenantFeature::PURCHASE_ORDER), 403, 'Fitur Purchase Order tidak aktif pada paket langganan Anda.');
+        abort_unless(tenant()->hasFeatureCode(TenantFeature::PURCHASE_ORDER), 403, __('Purchase Order feature is not active on your subscription plan.'));
 
         DB::transaction(function () use ($gr) {
 
             if ($gr->status === 'posted') {
-                abort(403, 'dokumen sudah dipost');
+                abort(403, __('Document has already been posted.'));
             }
 
             $gr->load([
                 'items.purchaseOrderItem',
                 // 'items.productVariant',
-                'purchaseOrder.items'
+                'purchaseOrder.items',
             ]);
 
             foreach ($gr->items as $item) {
@@ -43,7 +41,7 @@ class GoodsReceiptActionStatus
                     ->sum('qty_received');
 
                 if (($realReceived + $item->qty_received) > $poItem->qty) {
-                    abort(403, 'qty received melebihi qty po');
+                    abort(403, __('Received quantity exceeds PO quantity.'));
                 }
 
                 // 💾 update PO item
@@ -58,7 +56,7 @@ class GoodsReceiptActionStatus
                     'product_variant_id' => $item->purchaseOrderItem->product_variant_id,
                     'direction' => 'in',
                     'quantity' => $item->qty_received,
-                    'note' => 'GR #' . $gr->code,
+                    'note' => 'GR #'.$gr->code,
                     'source_type' => 'purchase',
                     'source_id' => $gr->id,
                 ]);
@@ -69,12 +67,11 @@ class GoodsReceiptActionStatus
                     'product_id' => $item->purchaseOrderItem->product_id,
                     'product_variant_id' => $item->purchaseOrderItem->product_variant_id,
                 ],
-                [
-                    'stock' => 0,
-                ]);
+                    [
+                        'stock' => 0,
+                    ]);
 
-
-                if (!$stock->exists) {
+                if (! $stock->exists) {
                     $stock->stock = 0;
                 }
 
@@ -103,7 +100,7 @@ class GoodsReceiptActionStatus
         });
 
         Notification::make()
-            ->title('Goods Receipt berhasil diposting')
+            ->title(__('Goods Receipt posted successfully'))
             ->success()
             ->send();
 
@@ -130,7 +127,7 @@ class GoodsReceiptActionStatus
 
     public static function cancelAction(GoodsReceipts $gr): void
     {
-        abort_unless(tenant()->hasFeatureCode(TenantFeature::PURCHASE_ORDER), 403, 'Fitur Purchase Order tidak aktif pada paket langganan Anda.');
+        abort_unless(tenant()->hasFeatureCode(TenantFeature::PURCHASE_ORDER), 403, __('Purchase Order feature is not active on your subscription plan.'));
 
         $gr->status = 'canceled';
         $gr->canceled_at = now();
@@ -138,7 +135,7 @@ class GoodsReceiptActionStatus
         $gr->save();
 
         Notification::make()
-            ->title('Status Goods Receipt diubah menjadi CANCELED')
+            ->title(__('Goods Receipt status changed to CANCELED'))
             ->success()
             ->send();
     }

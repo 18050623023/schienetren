@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-require __DIR__ . '/../vendor/autoload.php';
+require __DIR__.'/../vendor/autoload.php';
 
-$app = require_once __DIR__ . '/../bootstrap/app.php';
-$app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$app = require_once __DIR__.'/../bootstrap/app.php';
+$app->make(Kernel::class)->bootstrap();
 
 use App\Enums\TenantFeature;
 use App\Filament\Admin\Resources\Tenants\Schemas\TenantForm;
@@ -37,6 +37,7 @@ use App\Models\Tenant\FeatureToggle;
 use App\Models\Tenant\User;
 use Filament\Facades\Filament;
 use Filament\Schemas\Schema;
+use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
@@ -45,10 +46,9 @@ use Illuminate\Support\Facades\DB;
 function check(bool $condition, string $message): void
 {
     if (! $condition) {
-        fwrite(STDERR, "FAIL: {$message}" . PHP_EOL);
-        exit(1);
+        throw new RuntimeException("FAIL: {$message}");
     }
-    echo "PASS: {$message}" . PHP_EOL;
+    echo "PASS: {$message}".PHP_EOL;
 }
 
 // 1. Enum metadata & grouping checks
@@ -57,7 +57,7 @@ foreach (TenantFeature::cases() as $case) {
     check(array_key_exists($case->moduleGroup(), $groups), "TenantFeature::{$case->name} maps to valid moduleGroup '{$case->moduleGroup()}'");
 }
 check(
-    TenantFeature::PURCHASE_ORDER->defaultLabel() === 'Pembelian & Penerimaan Barang (PO, GR, Supplier)',
+    TenantFeature::PURCHASE_ORDER->defaultLabel() === 'Purchasing & Goods Receiving (PO, GR, Suppliers)',
     'PURCHASE_ORDER default label reflects PO, GR, Supplier bundle'
 );
 check(TenantFeature::ATTENDANCE->parentFeature() === TenantFeature::EMPLOYEE, 'ATTENDANCE parent is EMPLOYEE');
@@ -180,7 +180,7 @@ try {
     if ($nonBypassUser) {
         Auth::setUser($nonBypassUser);
         session()->forget('current_branch_id');
-        $middleware = new CheckAttendanceMiddleware();
+        $middleware = new CheckAttendanceMiddleware;
         $request = Request::create('/admin', 'GET');
         $response = $middleware->handle($request, fn () => new Response('OK', 200));
         check($response->getStatusCode() === 200 && $response->getContent() === 'OK', 'CheckAttendanceMiddleware bypasses redirect when ATTENDANCE is OFF');
@@ -199,15 +199,15 @@ try {
     check(! in_array('payables', FinanceReportPage::availableTabs(), true), 'Purchasing OFF: FinanceReportPage hides payables tab');
 
     // 5. Grouped FeatureModuleForm & Central TenantForm build cleanly
-    $limits = (new ResolveAvailableFeatures())->execute();
+    $limits = (new ResolveAvailableFeatures)->execute();
     $featureTab = FeatureModuleForm::make($limits);
     check($featureTab !== null, 'FeatureModuleForm::make() builds grouped module tab cleanly');
 
-    $settingsPage = new SettingsPage();
+    $settingsPage = new SettingsPage;
     $settingsSchema = $settingsPage->form(Schema::make($settingsPage));
     check(count($settingsSchema->getComponents()) === 1, 'SettingsPage::form() builds cleanly under retail minimalist state');
 
-    echo "ALL MODULAR FEATURE SELF-CHECKS PASSED!" . PHP_EOL;
+    echo 'ALL MODULAR FEATURE SELF-CHECKS PASSED!'.PHP_EOL;
 } finally {
     $tenant->store_mode = $originalStoreMode;
     if (tenancy()->initialized) {

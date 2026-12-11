@@ -2,13 +2,9 @@
 
 namespace App\Filament\Tenant\Widgets;
 
-use Filament\Actions\BulkActionGroup;
-use Filament\Tables\Table;
-use Filament\Widgets\TableWidget;
-use Illuminate\Database\Eloquent\Builder;
 use App\Enums\TenantFeature;
 use App\Models\Tenant\LeaveRequest;
-use App\Models\Tenant\LeaveType;
+use Filament\Actions\BulkActionGroup;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
@@ -16,10 +12,11 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Utilities\Get;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+use Filament\Widgets\TableWidget;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
-use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class RecentLeaveRequestsWidget extends TableWidget
 {
@@ -30,7 +27,7 @@ class RecentLeaveRequestsWidget extends TableWidget
         return tenant()->hasFeatureCode(TenantFeature::LEAVE);
     }
 
-    public function mount( $employeeId = null): void
+    public function mount($employeeId = null): void
     {
         $this->employeeId = $employeeId
             ? (int) $employeeId
@@ -80,8 +77,8 @@ class RecentLeaveRequestsWidget extends TableWidget
                             ->getOptionLabelFromRecordUsing(fn ($record) => $record->user->name)
                             ->default(Auth::user()->employees?->id),
                         Textarea::make('notes')
-                            ->label('Reason Reject'),
-                        Section::make('Informasi Cuti')
+                            ->label('Rejection Reason'),
+                        Section::make(__('Leave Information'))
                             ->columnSpan(2)
                             ->columns(2)
                             ->schema([
@@ -98,7 +95,7 @@ class RecentLeaveRequestsWidget extends TableWidget
                                     ->columnSpan(2),
                             ]),
                         FileUpload::make('attachments')
-                            ->label('File Bukti')
+                            ->label('Supporting Files')
                             ->multiple()
                             ->columnSpan(2)
                             ->afterStateHydrated(function ($component, $record, $state) {
