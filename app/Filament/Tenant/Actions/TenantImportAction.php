@@ -28,6 +28,8 @@ class TenantImportAction extends ImportAction
 
     protected int|Closure|null $lockedBranchId = null;
 
+    protected array|Closure $extraOptions = [];
+
     protected function isImportFeatureEnabled(): bool
     {
         return (bool) tenant()?->hasFeatureCode(TenantFeature::DATA_IMPORT);
@@ -63,6 +65,16 @@ class TenantImportAction extends ImportAction
     }
 
     /**
+     * Tambahkan opsi konteks dokumen (mis. goods_receipt_id) tanpa menimpa opsi inti tenant_key & locked_branch_id.
+     */
+    public function extraOptions(array|Closure $options): static
+    {
+        $this->extraOptions = $options;
+
+        return $this;
+    }
+
+    /**
      * Ambil ID cabang yang dikunci secara eksplisit (mis. dari halaman Review Draft)
      * atau fallback ke cabang aktif pada session BranchSwitcher.
      */
@@ -81,10 +93,15 @@ class TenantImportAction extends ImportAction
         parent::setUp();
 
         $this->authGuard('tenant');
-        $this->options(fn (): array => [
-            'tenant_key' => (string) tenant()->getTenantKey(),
-            'locked_branch_id' => $this->getLockedBranchId(),
-        ]);
+        $this->options(function (): array {
+            $extra = $this->evaluate($this->extraOptions);
+
+            return [
+                ...(is_array($extra) ? $extra : []),
+                'tenant_key' => (string) tenant()->getTenantKey(),
+                'locked_branch_id' => $this->getLockedBranchId(),
+            ];
+        });
         $this->maxRows(10000);
 
         $parentSchema = $this->schema;

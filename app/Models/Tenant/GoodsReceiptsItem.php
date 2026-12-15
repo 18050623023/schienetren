@@ -16,12 +16,17 @@ class GoodsReceiptsItem extends Model
 
     public function goodsReceipt()
     {
-        return $this->belongsTo(GoodsReceipts::class);
+        return $this->belongsTo(GoodsReceipts::class, 'goods_receipt_id');
     }
 
     public function purchaseOrderItem()
     {
         return $this->belongsTo(PurchaseOrderItem::class, 'purchase_order_item_id');
+    }
+
+    public function serials()
+    {
+        return $this->hasMany(GoodsReceiptItemSerial::class, 'goods_receipt_item_id');
     }
 
 }
