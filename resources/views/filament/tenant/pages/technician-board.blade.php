@@ -19,7 +19,7 @@
         </x-filament::tabs>
     </div>
 
-    <div x-show="$wire.activeTab === 'board'" class="h-[calc(100vh-14rem)]">
+    <div x-show="$wire.activeTab === 'board'" class="min-h-[26rem] h-[calc(100dvh-14rem)]">
         {{ $this->board }}
     </div>
 

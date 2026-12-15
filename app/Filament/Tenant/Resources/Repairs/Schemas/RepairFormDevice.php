@@ -100,11 +100,18 @@ class RepairFormDevice
                 // ->columnSpan(1)
                 ->schema([
                     Grid::make(12)
-                        ->columnSpan(fn (Get $get, $livewire) => $checkAddItems($get, $livewire) ? 5 : 12)
+                        // Gunakan breakpoint array agar di mobile (< lg) otomatis bertumpuk 1 kolom penuh
+                        ->columnSpan(fn (Get $get, $livewire) => [
+                            'default' => 1,
+                            'lg' => $checkAddItems($get, $livewire) ? 5 : 12,
+                        ])
                         ->schema([
                             Grid::make(3)
                                 ->live()
-                                ->columnSpan(fn (Get $get, $livewire) => $checkAddItems($get, $livewire) ? 12 : 6)
+                                ->columnSpan(fn (Get $get, $livewire) => [
+                                    'default' => 1,
+                                    'lg' => $checkAddItems($get, $livewire) ? 12 : 6,
+                                ])
                                 ->schema([
 
                                     Text::make(function (Get $get) {
@@ -303,17 +310,23 @@ class RepairFormDevice
                                     Hidden::make('repair_photos')->default([]),
                                 ]),
                             RepairFormLogic::getChecklistRepeater()
-                                ->columnSpan(fn (Get $get, $livewire) => $checkAddItems($get, $livewire) ? 12 : 6),
+                                ->columnSpan(fn (Get $get, $livewire) => [
+                                    'default' => 1,
+                                    'lg' => $checkAddItems($get, $livewire) ? 12 : 6,
+                                ]),
                         ]),
 
                     Grid::make(7)
-                        ->columnSpan(7)
+                        ->columnSpan(['default' => 1, 'lg' => 7])
                         ->schema([
 
                             RepairFormItem::schema($parentGet, $checkAddItems)
                                 ->columnSpanFull(),
                             RepairFormLogic::getTechniciansRepeater($parentGet, false)
-                                ->columnSpan(fn (Get $get, $livewire) => $checkAddItems($get, $livewire) ? 7 : 6),
+                                ->columnSpan(fn (Get $get, $livewire) => [
+                                    'default' => 1,
+                                    'lg' => $checkAddItems($get, $livewire) ? 7 : 6,
+                                ]),
                         ]),
                 ]),
             Grid::make()

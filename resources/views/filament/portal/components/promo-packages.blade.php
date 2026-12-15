@@ -4,7 +4,7 @@
         grid-template-columns: repeat(1, minmax(0, 1fr));
         gap: 2rem;
         padding-top: 1rem;
-        padding-right: 1rem;
+        padding-right: 0.5rem;
     }
     @media (min-width: 768px) {
         .pricing-grid {
@@ -72,12 +72,12 @@
     }
     .promo-badge {
         position: absolute;
-        top: -1rem;
-        right: -1rem;
+        top: -0.875rem;
+        right: -0.5rem;
         background: linear-gradient(135deg, #10b981 0%, #059669 100%);
         color: #ffffff;
         font-weight: 800;
-        padding: 0.5rem 1.25rem;
+        padding: 0.375rem 1rem;
         border-radius: 9999px;
         box-shadow: 0 10px 15px -3px rgba(16, 185, 129, 0.4), 0 4px 6px -2px rgba(16, 185, 129, 0.2);
         font-size: 1.125rem;

@@ -5,3 +5,9 @@
 @source '../../../../resources/views/filament/tenant/**/*';
 @source '../../../../resources/views/filament/forms/**/*';
 @source '../../../../vendor/relaticle/flowforge/resources/views/**/*';
+
+/* Agar tabel ModalRepeater (Checklist & Multiple Devices) dapat digeser horizontal di layar HP tanpa memotong form */
+.fi-fo-modal-repeater {
+    overflow-x: auto;
+    max-width: 100%;
+}

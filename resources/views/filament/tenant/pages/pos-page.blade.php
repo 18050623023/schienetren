@@ -14,6 +14,7 @@
     <div 
         x-data="{
             isFullscreen: false,
+            mobileTab: 'catalog',
             toggleFullscreen() {
                 if (!document.fullscreenElement) {
                     if (document.documentElement.requestFullscreen) {
@@ -38,30 +39,68 @@
             }
         }"
         :class="isFullscreen 
-            ? 'fixed inset-0 z-50 bg-gray-100 dark:bg-gray-950 p-3 h-screen w-screen overflow-hidden flex flex-col' 
-            : 'h-[calc(100vh-8.5rem)] flex flex-col overflow-hidden'"
+            ? 'fixed inset-0 z-50 bg-gray-100 dark:bg-gray-950 p-3 h-dvh w-screen overflow-hidden flex flex-col' 
+            : 'h-[calc(100dvh-8.5rem)] flex flex-col overflow-hidden'"
     >
-        {{-- Flex 2 Kolom: Selalu Side-by-Side di Desktop/Tablet --}}
-        <div class="flex-1 flex flex-row gap-3.5 overflow-hidden min-h-0">
+        {{-- Switcher Tab Mobile/Tablet (< lg): Memudahkan kasir berpindah antara Katalog & Keranjang tanpa scroll panjang --}}
+        @php
+            $cartItemsCount = collect($cart ?? [])->sum(fn ($c) => (int) ($c['qty'] ?? 1));
+        @endphp
+        <div class="flex lg:hidden items-center gap-2 mb-2.5 shrink-0">
+            <button
+                type="button"
+                @click="mobileTab = 'catalog'"
+                :class="mobileTab === 'catalog'
+                    ? 'bg-primary-600 text-white shadow-xs'
+                    : 'bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 ring-1 ring-gray-950/5 dark:ring-white/10'"
+                class="flex-1 py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
+            >
+                <x-filament::icon icon="heroicon-m-squares-2x2" class="w-4 h-4" />
+                <span>{{ __('Product Catalog') }}</span>
+            </button>
+            <button
+                type="button"
+                @click="mobileTab = 'cart'"
+                :class="mobileTab === 'cart'
+                    ? 'bg-primary-600 text-white shadow-xs'
+                    : 'bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 ring-1 ring-gray-950/5 dark:ring-white/10'"
+                class="flex-1 py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
+            >
+                <x-filament::icon icon="heroicon-m-shopping-cart" class="w-4 h-4" />
+                <span>{{ __('Cart') }}</span>
+                <span
+                    :class="mobileTab === 'cart' ? 'bg-white/20 text-white' : 'bg-primary-500/10 text-primary-600 dark:text-primary-400'"
+                    class="px-1.5 py-0.5 rounded-full text-[11px] font-extrabold"
+                >
+                    {{ $cartItemsCount }}
+                </span>
+            </button>
+        </div>
+
+        {{-- Flex 2 Kolom: Side-by-Side di Desktop (lg+), Tab Adaptif di Mobile/Tablet (< lg) --}}
+        <div class="flex-1 flex flex-col lg:flex-row gap-3.5 overflow-hidden min-h-0">
 
             {{-- ==================== KOLOM KIRI: KATALOG PRODUK ==================== --}}
-            <div class="flex-1 min-w-0 flex flex-col overflow-hidden min-h-0 bg-white dark:bg-gray-900 ring-1 ring-gray-950/5 dark:ring-white/10 rounded-xl shadow-xs px-3.5 py-2.5">
+            <div
+                :class="mobileTab === 'catalog' ? 'flex' : 'hidden lg:flex'"
+                class="flex-1 min-w-0 flex-col overflow-hidden min-h-0 bg-white dark:bg-gray-900 ring-1 ring-gray-950/5 dark:ring-white/10 rounded-xl shadow-xs px-2.5 sm:px-3.5 py-2.5"
+            >
                 
                 {{-- Header Katalog & Cabang & Fullscreen Toggle --}}
-                <div class="px-3.5 py-2.5 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between gap-3 shrink-0">
-                    <div class="flex items-center gap-2">
-                        <div class="p-1.5 rounded-lg bg-primary-500/10 text-primary-500">
+                <div class="px-2 sm:px-3.5 py-2.5 border-b border-gray-100 dark:border-gray-800 flex flex-wrap items-center justify-between gap-2 sm:gap-3 shrink-0">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <div class="p-1.5 rounded-lg bg-primary-500/10 text-primary-500 shrink-0">
                             <x-filament::icon icon="heroicon-m-shopping-bag" class="w-5 h-5" />
                         </div>
-                        <div>
-                            <h2 class="font-bold text-sm text-gray-900 dark:text-white leading-tight">{{ __('Point of Sale (POS)') }}</h2>
+                        <div class="min-w-0">
+                            <h2 class="font-bold text-sm text-gray-900 dark:text-white leading-tight truncate">{{ __('Point of Sale (POS)') }}</h2>
                             <p class="text-[11px] text-gray-500 hidden sm:block">{{ __('Select items or scan barcode to add to transaction') }}</p>
                         </div>
                     </div>
 
-                    <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-2 ms-auto">
                         {{-- Selektor Lokasi Cabang --}}
-                        <div class="w-40 sm:w-48">
+                        <div class="w-36 sm:w-48">
                             <x-filament::input.wrapper>
                                 <x-filament::input.select wire:model.live="branchId">
                                     @foreach(\App\Models\Tenant\Branch::all() as $b)
@@ -152,7 +191,7 @@
                             <p class="text-[11px] text-gray-500">{{ __('Adjust your search keywords or switch branch.') }}</p>
                         </div>
                     @else
-                        <div class="grid gap-3" style="grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));">
+                        <div class="grid gap-2.5 sm:gap-3 grid-cols-2 sm:[grid-template-columns:repeat(auto-fill,minmax(170px,1fr))]">
                             @foreach($products as $variant)
                                 @php
                                     $stock = $variant->current_branch_stock;
@@ -200,10 +239,32 @@
                         </div>
                     @endif
                 </div>
+
+                {{-- Floating Summary Bar di Mobile (< lg) saat keranjang terisi agar kasir bisa langsung lanjut bayar --}}
+                @if(!empty($cart))
+                    <div class="lg:hidden pt-2 mt-1 border-t border-gray-100 dark:border-gray-800 shrink-0">
+                        <button
+                            type="button"
+                            @click="mobileTab = 'cart'"
+                            class="w-full py-2.5 px-3.5 rounded-xl bg-primary-600 hover:bg-primary-500 text-white flex items-center justify-between text-xs font-bold shadow-sm transition cursor-pointer"
+                        >
+                            <span class="flex items-center gap-2">
+                                <x-filament::icon icon="heroicon-m-shopping-cart" class="w-4 h-4" />
+                                <span>{{ __(':count Items in Cart', ['count' => $cartItemsCount]) }}</span>
+                            </span>
+                            <span class="font-extrabold">
+                                Rp {{ number_format($this->grandTotal, 0, ',', '.') }} &rarr;
+                            </span>
+                        </button>
+                    </div>
+                @endif
             </div>
 
             {{-- ==================== KOLOM KANAN: KERANJANG KASIR ==================== --}}
-            <div class="w-[360px] lg:w-[400px] shrink-0 flex flex-col overflow-hidden min-h-0 bg-white dark:bg-gray-900 ring-1 ring-gray-950/5 dark:ring-white/10 rounded-xl shadow-xs">
+            <div
+                :class="mobileTab === 'cart' ? 'flex' : 'hidden lg:flex'"
+                class="w-full lg:w-[400px] flex-1 lg:flex-none shrink-0 flex-col overflow-hidden min-h-0 bg-white dark:bg-gray-900 ring-1 ring-gray-950/5 dark:ring-white/10 rounded-xl shadow-xs"
+            >
                 
                 {{-- Header Keranjang & Pelanggan --}}
                 <div class="px-3.5 py-2.5 border-b border-gray-100 dark:border-gray-800 shrink-0">
@@ -349,7 +410,7 @@
                     <div class="space-y-1.5 pt-1">
                         <div class="flex items-center justify-between gap-2">
                             <span class="text-gray-600 dark:text-gray-400 font-medium">{{ __('Discount') }}</span>
-                            <div class="w-52 shrink-0">
+                            <div class="w-44 sm:w-52 shrink-0">
                                 <x-filament::input.wrapper>
                                     <x-filament::input.select wire:model.live="discountSelection" class="text-xs">
                                         <option value="">{{ __('No Discount') }}</option>
@@ -366,7 +427,7 @@
 
                         @if($discountSelection === 'manual')
                             <div class="flex justify-end">
-                                <div class="w-52">
+                                <div class="w-44 sm:w-52">
                                     <x-filament::input.wrapper>
                                         <x-slot name="prefix">
                                             <button 
@@ -415,7 +476,7 @@
                     <div class="space-y-1.5 pt-1">
                         <div class="flex items-center justify-between gap-2">
                             <span class="text-gray-600 dark:text-gray-400 font-medium">{{ __('Tax') }}</span>
-                            <div class="w-52 shrink-0">
+                            <div class="w-44 sm:w-52 shrink-0">
                                 <x-filament::input.wrapper>
                                     <x-filament::input.select wire:model.live="taxSelection" class="text-xs">
                                         <option value="">{{ __('No Tax') }}</option>
@@ -432,7 +493,7 @@
 
                         @if($taxSelection === 'manual')
                             <div class="flex justify-end">
-                                <div class="w-52">
+                                <div class="w-44 sm:w-52">
                                     <x-filament::input.wrapper prefix="Rp">
                                         <x-filament::input 
                                             type="number" 
@@ -501,7 +562,7 @@
             {{-- Pilihan Metode Pembayaran --}}
             <div>
                 <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-2">{{ __('Payment Method') }}:</label>
-                <div class="grid grid-cols-3 gap-2">
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     @foreach(\App\Models\Tenant\PaymentMethod::where('is_active', true)->get() as $pm)
                         <button 
                             type="button" 

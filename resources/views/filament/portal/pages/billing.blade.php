@@ -4,7 +4,7 @@
     <x-filament::section collapsible>
         <x-slot name="heading">
             {{-- Status Langganan Saat Ini --}}
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 {{ __('Current Subscription Status') }}
                 
                 {{-- Logika untuk menampilkan badge sesuai status --}}
@@ -12,7 +12,7 @@
                     <x-filament::badge color="success">{{ __('Active') }}</x-filament::badge>
                     
                     {{-- Toggle Auto-Renew --}}
-                    <div class="ml-auto flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+                    <div class="sm:ml-auto flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
                         <span class="font-medium z-10 relative">{{ __('Auto-Renew') }}:</span>
                         <button 
                             wire:click.prevent.stop="toggleAutoRenew"
@@ -34,7 +34,7 @@
         </x-slot>
 
         @if($this->activeSubscription)
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 1.5rem;">
                 <div style="display: flex; flex-direction: column; gap: 1rem;">
                     <div class="flex flex-wrap items-center justify-between gap-4">
                         <div>
@@ -149,7 +149,7 @@
     </x-filament::section>
 
 {{-- Wallet Top Bar --}}
-    <div class="mb-3 flex items-center justify-between rounded-xl bg-white p-3 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
+    <div class="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white p-3 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
         <div class="flex items-center gap-x-3">
             <x-filament::icon icon="heroicon-o-wallet" class="h-5 w-5 text-primary-500" />
             <span class="text-sm font-medium text-gray-700 dark:text-gray-200">{{ __('Wallet Balance') }}:</span>

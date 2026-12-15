@@ -137,23 +137,24 @@ class RepairFormItem
                         Hidden::make('max_stock'),
 
                         Textarea::make('name')
+                            ->label('Name')
                             ->columnSpan(2)
                             ->autosize()
                             ->rows(1)
                             ->readOnly(),
 
                         TextInput::make('price')
-                            // ->label('Harga Jual')
+                            ->label('Price')
                             ->prefix('Rp')
                             ->numeric()
                             ->readOnly(),
 
                         TextInput::make('warranty')
-                            // ->label('Garansi')
+                            ->label('Warranty')
                             ->readOnly(),
 
                         TextInput::make('qty')
-                            // ->label('Qty')
+                            ->label('Qty')
                             ->numeric()
                             ->default(1)
                             ->minValue(1)
@@ -169,7 +170,7 @@ class RepairFormItem
                             }),
 
                         TextInput::make('sn')
-                            // ->label('No. SN')
+                            ->label('SN')
                             ->readOnly()
                             ->required(fn (Get $get) => (bool) $get('has_sn'))
                             ->placeholder(fn (Get $get) => $get('has_sn') ? __('Select Serial Number') : 'Non-SN')
@@ -202,7 +203,7 @@ class RepairFormItem
                             ),
 
                         TextInput::make('subtotal')
-                            // ->label('Sub Total')
+                            ->label('Subtotal')
                             ->prefix('Rp')
                             ->numeric()
                             ->readOnly(),

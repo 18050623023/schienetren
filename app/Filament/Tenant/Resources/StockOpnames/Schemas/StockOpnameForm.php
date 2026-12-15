@@ -200,12 +200,15 @@ class StockOpnameForm
                                     })
                                     ->columns(4)
                                     ->columnSpanFull()
-                                    ->grid(3)
+                                    ->grid(['default' => 1, 'sm' => 2, 'lg' => 3])
                                     ->schema([
                                         Forms\Components\TextInput::make('serial_number')
                                             ->label('Serial')
                                             ->required()
-                                            ->columnSpan(fn ($record, $livewire) => ($record?->type == 'regular' && $livewire instanceof ViewRecord) ? 2 : 4)
+                                            ->columnSpan(fn ($record, $livewire) => [
+                                                'default' => 1,
+                                                'lg' => ($record?->type == 'regular' && $livewire instanceof ViewRecord) ? 2 : 4,
+                                            ])
                                             ->maxLength(255)
                                             ->rule(function ($get) {
 

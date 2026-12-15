@@ -17,7 +17,7 @@
     @dragenter="isCollapsed = false"
     @dragover="isCollapsed = false"
     :class="isCollapsed ? 'self-start opacity-75 hover:opacity-100 cursor-pointer' : ''"
-    class="flowforge-column w-[300px] min-w-[300px] flex-shrink-0 border border-gray-200 dark:border-gray-700 shadow-sm dark:shadow-md rounded-xl flex flex-col max-h-full overflow-hidden transition-all duration-300">
+    class="flowforge-column w-[280px] min-w-[280px] sm:w-[300px] sm:min-w-[300px] flex-shrink-0 border border-gray-200 dark:border-gray-700 shadow-sm dark:shadow-md rounded-xl flex flex-col max-h-full overflow-hidden transition-all duration-300">
     <!-- Column Header -->
     <div 
         @click="isCollapsed = !isCollapsed"

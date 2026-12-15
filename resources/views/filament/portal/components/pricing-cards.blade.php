@@ -20,9 +20,14 @@
         border-radius: 1.5rem;
         border: 1px solid #e5e7eb;
         background-color: #ffffff;
-        padding: 2rem;
+        padding: 1.5rem;
         transition: box-shadow 0.2s ease-in-out;
         box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    }
+    @media (min-width: 640px) {
+        .pricing-card {
+            padding: 2rem;
+        }
     }
     .pricing-card:hover {
         box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
@@ -44,16 +49,23 @@
     }
     .pricing-price {
         display: flex;
+        flex-wrap: wrap;
         align-items: baseline;
         gap: 0.25rem;
         margin-top: 1.5rem;
     }
     .pricing-price-amount {
-        font-size: 2.25rem;
-        line-height: 2.5rem;
+        font-size: 1.875rem;
+        line-height: 2.25rem;
         font-weight: 700;
         letter-spacing: -0.025em;
         color: #111827;
+    }
+    @media (min-width: 640px) {
+        .pricing-price-amount {
+            font-size: 2.25rem;
+            line-height: 2.5rem;
+        }
     }
     .pricing-price-duration {
         font-size: 0.875rem;

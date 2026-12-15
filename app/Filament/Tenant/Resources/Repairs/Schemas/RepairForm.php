@@ -139,7 +139,11 @@ class RepairForm
 
                 Grid::make(3)
                     // ->columnSpanFull()
-                    ->columnSpan(fn (Get $get) => $get('add_items') ? 3 : 5)
+                    // Kembalikan array breakpoint agar Filament tidak memaksa multi-kolom di layar mobile (< lg)
+                    ->columnSpan(fn (Get $get) => [
+                        'default' => 1,
+                        'lg' => $get('add_items') ? 3 : 5,
+                    ])
                     ->schema([
 
                         // DEBUGGING
@@ -264,7 +268,10 @@ class RepairForm
                             ),
                         Textarea::make('notes')
                             ->label('Notes')
-                            ->columnSpan(fn (Get $get) => empty(session('current_branch_id')) && filled($get('branch_id')) ? 1 : 2),
+                            ->columnSpan(fn (Get $get) => [
+                                'default' => 1,
+                                'lg' => empty(session('current_branch_id')) && filled($get('branch_id')) ? 1 : 2,
+                            ]),
 
                     ]),
 

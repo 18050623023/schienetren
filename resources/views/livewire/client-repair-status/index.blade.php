@@ -20,7 +20,7 @@
     </div>
 
     @if(!$searched || !$repair)
-        <div class="max-w-md mx-auto w-full space-y-8 bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-xl">
+        <div class="max-w-md mx-auto w-full space-y-8 bg-white dark:bg-gray-800 p-5 sm:p-8 rounded-2xl shadow-xl">
             <div class="text-center">
                 @if ($brandLogoUrl)
                     <img src="{{ $brandLogoUrl }}" alt="{{ $brandName }}" class="mx-auto h-12 w-auto max-w-[180px] object-contain">
@@ -86,9 +86,9 @@
             </div>
         </div>
 
-        <div class="max-w-6xl mx-auto flex justify-between items-center mb-4 px-2">
-            <h4 class="text-xl font-bold text-gray-900 dark:text-white">{{ __('Repair Progress Tracking') }}</h4>
-            <span class="bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 text-sm px-3 py-1.5 rounded-full font-semibold">{{ __('Receipt ID:') }} <b>{{ $repair->code }}</b></span>
+        <div class="max-w-6xl mx-auto flex flex-wrap justify-between items-center gap-2 mb-4 px-2">
+            <h4 class="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">{{ __('Repair Progress Tracking') }}</h4>
+            <span class="bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 text-xs sm:text-sm px-3 py-1.5 rounded-full font-semibold">{{ __('Receipt ID:') }} <b>{{ $repair->code }}</b></span>
         </div>
 
         <!-- Render Infolist -->
