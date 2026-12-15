@@ -1,4 +1,4 @@
-# Schienetren � Vertical SaaS ERP Service & Retail Multi-Branch
+# Schienetren — Vertical SaaS ERP Service & Retail Multi-Branch
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="220" alt="Laravel Logo">
@@ -15,20 +15,21 @@
 
 ---
 
-## ?? 1. Tentang Aplikasi (Overview)
+## 📌 1. Tentang Aplikasi (Overview)
 
 **Schienetren** adalah platform **Vertical SaaS ERP** yang dikembangkan khusus untuk **Jasa Reparasi Elektronik** (Laptop, Komputer, Smartphone, Konsol/Gadget) dan **Toko Retail Komputer Multi-Cabang**.
 
-Berbeda dari ERP horizontal generik yang memerlukan penyesuaian rumit, Schienetren dirancang *out-of-the-box* untuk alur kerja nyata bisnis servis teknis:
+Berbeda dari ERP horizontal generik yang memerlukan penyesuaian rumit, Schienetren dirancang *out-of-the-box* untuk alur kerja nyata bisnis servis teknis maupun toko ritel suku cadang:
+- **Dual Store Mode (*Service & Repair* vs *Retail Store*):** Saat registrasi bisnis, tenant dapat memilih mode toko servis teknis atau murni toko ritel; navigasi, *role seeder*, widget dasbor, dan formulir operasional otomatis menyesuaikan diri.
 - Penerimaan unit fisik (*intake*) dengan checklist kondisi dan dokumentasi foto.
-- Pembagian kerja teknisi berbasis **Kanban Board** drag-and-drop.
+- Pembagian kerja teknisi berbasis **Kanban Board** drag-and-drop yang responsif di desktop maupun layar sentuh.
 - **Gerbang Quality Control (QC Gate)** wajib sebelum unit dapat diserahkan.
 - **Berita acara serah terima dengan Tanda Tangan Digital** langsung dari layar sentuh/mouse.
 - Otomatisasi **komisi teknisi** terhubung langsung ke modul penggajian.
-- Penanganan **Garansi, Retur Suku Cadang, dan Klaim RMA**.
-- Pelacakan status pengerjaan transparan tanpa login oleh pelanggan.
+- Penanganan **Garansi, Retur Suku Cadang, Reaktivasi Serial Number, dan Klaim RMA**.
+- Pelacakan status pengerjaan transparan tanpa login oleh pelanggan (*live warranty countdown* & riwayat progres).
 
-### ??? Arsitektur Multi-Tenancy (Database-per-Tenant)
+### 🏗️ Arsitektur Multi-Tenancy (Database-per-Tenant)
 
 Menggunakan paket `stancl/tenancy` dengan pendekatan **Database-per-Tenant**:
 
@@ -38,103 +39,107 @@ Menggunakan paket `stancl/tenancy` dengan pendekatan **Database-per-Tenant**:
    - **Performa Tinggi:** Ukuran tabel tidak membengkak karena dibagi per tenant.
    - **Kemudahan Backup & Restore:** Per entitas bisnis, tanpa mengganggu tenant lain.
 
-### ??? Struktur 3 Panel Filament + 1 Portal Publik
+### 🖥️ Struktur 3 Panel Filament + 1 Portal Publik
 
-1. **Central Admin Panel** (`schienetren.test/admin`): Pengelolaan paket, fitur, addon, promo/kupon, verifikasi pembayaran, dan aktivasi tenant.
-2. **Customer Portal Panel** (`schienetren.test/portal`): Self-service pemilik bisnis untuk registrasi, pilih paket, checkout dengan kode promo, dan upload bukti transfer.
-3. **Tenant Operations Panel** (`lalacom.schienetren.test/admin`): Ruang kerja harian tim operasional toko dengan **Branch Switcher** dan **Dashboard per Peran** (Owner, CS/Kasir, Teknisi).
-4. **Public Repair Tracking** (`lalacom.schienetren.test/cek-status`): Halaman publik dilindungi *rate limiter* untuk pelanggan melacak progres servis.
+1. **Central Admin Panel** (`schienetren.test/admin`): Pengelolaan paket, fitur, addon, promo/kupon, konfigurasi landing page, verifikasi pembayaran, dan aktivasi tenant.
+2. **Customer Portal Panel** (`schienetren.test/portal`): Self-service pemilik bisnis untuk registrasi, pilih mode toko & paket, checkout dengan kode promo, dan upload bukti transfer.
+3. **Tenant Operations Panel** (`lalacom.schienetren.test/admin`): Ruang kerja harian tim operasional toko dengan **Branch Switcher**, layout adaptif mobile/desktop, dan **Dashboard per Peran** (Owner, CS/Kasir, Teknisi).
+4. **Public Repair Tracking** (`lalacom.schienetren.test/cek-status`): Halaman publik multi-bahasa (ID/EN) dilindungi *rate limiter* untuk pelanggan melacak progres servis dan masa garansi aktif.
 
 ---
 
-## ? 2. Fitur-Fitur Sistem
+## ✨ 2. Fitur-Fitur Sistem
 
-### ??? A. Manajemen Servis & Reparasi
-- **Intake & Diagnosa:** Pencatatan keluhan, estimasi biaya, checklist kondisi fisik, dan dokumentasi foto sebelum unit dikerjakan.
-- **Papan Kanban Teknisi:** Visualisasi alur reparasi drag-and-drop (Antrian ? Diagnosa ? Menunggu Konfirmasi/Sparepart ? Pengerjaan ? QC ? Selesai).
+### 🛠️ A. Manajemen Servis & Reparasi
+- **Intake & Diagnosa:** Pencatatan keluhan, multi-unit perangkat, estimasi biaya, checklist kondisi fisik, dan dokumentasi foto sebelum unit dikerjakan.
+- **Papan Kanban Teknisi:** Visualisasi alur reparasi drag-and-drop (Antrian $\rightarrow$ Diagnosa $\rightarrow$ Menunggu Konfirmasi/Sparepart $\rightarrow$ Pengerjaan $\rightarrow$ QC $\rightarrow$ Selesai).
 - **QC Gate:** Checklist pengujian wajib lolos sebelum status bisa diubah ke "siap diambil".
-- **Serah Terima & Digital Signature:** Tanda tangan digital pelanggan via `filament-autograph`.
+- **Serah Terima & Digital Signature:** Tanda tangan digital pelanggan via `filament-autograph` beserta bukti foto penyerahan.
 - **Cetak Dokumen:** Nota Tanda Terima Masuk dan Nota Pengambilan/Faktur Servis.
-- **Garansi & Klaim RMA:** Pelacakan masa garansi jasa & suku cadang, klaim ulang, retur sparepart cacat, hingga refund.
+- **Garansi & Klaim RMA:** Pelacakan masa garansi jasa & suku cadang, klaim pengerjaan ulang, penggantian unit, hingga *Return & Refund* dengan pemulihan otomatis status `ProductSerial` (*restock* atau *damaged/scrap*).
 - **Komisi Teknisi:** Kalkulasi bagi hasil otomatis saat servis selesai/lunas, terhubung ke payroll.
 
-### ?? B. Manajemen Inventaris & Rantai Pasok
-- **Master Data:** Kategori, Brand, Unit satuan, Master Produk, dan Varian.
-- **Pelacakan Serial Number (SN):** Manajemen nomor serial unik untuk pelacakan garansi dan riwayat perpindahan.
-- **Purchase Order (PO) & Goods Receipt:** Siklus pengadaan ke supplier dengan auto-input SN ke stok cabang.
-- **Transfer Stok Antar-Cabang:** Distribusi barang dengan validasi SN keluar dan verifikasi terima di cabang tujuan.
-- **Stock Opname & Audit Fisik:** Audit berkala (Draft ? In-Progress ? Verified) dengan rekonsiliasi otomatis ke riwayat stok.
-- **Kasir POS Ritel:** Penjualan sparepart/aksesori, cetak struk, pelacakan stok real-time.
+### 📦 B. Manajemen Inventaris & Rantai Pasok
+- **Master Data & Import Massal:** Kategori, Brand, Unit satuan, Master Produk, Varian, Pajak, dan Diskon/Promo, dilengkapi import CSV/XLSX untuk katalog & stok awal.
+- **Pelacakan Serial Number (SN):** Manajemen nomor serial/IMEI unik lintas siklus beli $\rightarrow$ mutasi cabang $\rightarrow$ pemakaian servis/POS $\rightarrow$ klaim garansi.
+- **Purchase Order (PO) & Goods Receipt (GR):** Siklus pengadaan ke supplier (termasuk DP & pelunasan bertahap) dengan pencatatan maupun import massal CSV/XLSX Serial Number langsung pada dokumen GR.
+- **Transfer Stok Antar-Cabang:** Distribusi barang dengan validasi SN keluar, penerimaan penuh/parsial di cabang tujuan, serta penanganan status `lost_in_transit`.
+- **Stock Opname & Audit Fisik:** Pencatatan stok awal (*Initial Stock*) dan audit berkala (Draft $\rightarrow$ In-Progress $\rightarrow$ Posted/Verified) dengan rekonsiliasi selisih stok & SN otomatis.
+- **Kasir POS Ritel:** Antarmuka kasir responsif (mode *side-by-side* di desktop & tab switcher *Katalog/Keranjang* di layar mobile), dukungan scan barcode, pilih SN, diskon/pajak master maupun manual, dan cetak struk termal.
 
-### ?? C. SDM & Presensi
-- **Penugasan Multi-Cabang:** Satu karyawan dapat ditugaskan ke beberapa cabang dengan peran dan shift berbeda.
-- **Presensi Geofencing GPS & Selfie:** Absensi berbasis radius koordinat peta Leaflet dan verifikasi swafoto kamera live.
-- **Manajemen Jadwal & Shift:** Shift fleksibel, jadwal libur nasional, lembur, dan override shift.
+### 👥 C. SDM & Presensi (HR Lifecycle)
+- **Penugasan Multi-Cabang:** Satu karyawan dapat ditugaskan ke beberapa cabang dengan peran dan paket kompensasi tersendiri.
+- **Presensi Geofencing GPS & Selfie:** Absensi clock-in/clock-out berbasis radius koordinat peta Leaflet, verifikasi swafoto kamera live, serta pengajuan koreksi absensi (*Attendance Correction*).
+- **Manajemen Jadwal & Shift:** Shift kerja fleksibel, kalender libur nasional/toko, lembur hari libur dengan persetujuan, dan override jadwal harian.
 - **Cuti & Izin:** Pengajuan cuti dengan kuota saldo tahunan dan upload bukti lampiran.
 - **Payroll Otomatis:** Slip gaji bulanan: `Gaji Pokok + Tunjangan/Kompensasi + Komisi Riil Servis - Potongan Keterlambatan/Absen`.
 
-### ?? D. Keuangan & Akuntansi (Dual-Mode)
-- **Finance Simple:**
-  - Kas kecil & pengeluaran operasional harian.
-  - Pembayaran hutang invoice pembelian ke supplier.
-  - Monitoring piutang servis pelanggan yang belum lunas.
-  - Ringkasan pemasukan, pengeluaran, dan estimasi laba kotor harian.
-- **Finance Advance (Double-Entry):**
-  - Chart of Accounts (CoA) standar akuntansi.
-  - Jurnal otomatis dari setiap transaksi (kasir, servis, PO) + entri manual Debit/Kredit.
-  - Shifting kasir (buka & tutup laci) dengan pencatatan selisih kas fisik.
-  - Laporan: Buku Besar, Neraca Saldo, Laba/Rugi, dan Neraca Keuangan.
+### 💰 D. Keuangan & Akuntansi (Dual-Mode)
+- **Finance Simple (Aktif Penuh untuk Operasional Harian):**
+  - Pencatatan pengeluaran kas operasional harian per cabang (`finance_expenses`).
+  - Integrasi arus kas otomatis dari pembayaran uang muka (DP) & pelunasan hutang Purchase Order ke supplier, pencairan slip gaji payroll, serta refund klaim garansi.
+  - Monitoring piutang servis pelanggan (*Customer Receivables*) dan hutang pembelian (*Supplier Payables*).
+  - Laporan Arus Kas (*Cash Flow*) dan Laba/Rugi Operasional (*Simple P&L* mencakup HPP servis & POS, diskon, dan pajak).
+- **Finance Advance — Double-Entry *(Arsitektur Dasar Siap, Pengembangan Lanjutan)*:**
+  - Fondasi skema `finance_account_categories`, `finance_accounts` (COA), `finance_journals`, `finance_journal_items`, `finance_account_balances`, dan `finance_cash_shifts` sudah tersedia dengan kendali sakelar `FINANCE_ADVANCE`.
+  - CRUD Bagan Akun (COA), Jurnal Umum Manual, konfigurasi pemetaan akun di Settings, `FinanceAccountingService` (validasi keseimbangan Debit/Kredit & fungsi tutup buku), serta observer dasar pembayaran servis/pengeluaran/payroll telah terpasang.
+  - *Roadmap tahap lanjutan:* Penyelesaian integrasi siklus jurnal penuh (POS, edit/void transaksi), antarmuka Buka/Tutup Kasir (*Cash Shift*), serta laporan Buku Besar & Neraca Keuangan.
 
-### ?? E. Tata Kelola Multi-Cabang & RBAC
+### 🏢 E. Tata Kelola Multi-Cabang & RBAC
 - **Branch Switcher:** Ganti cabang aktif via header tanpa relogin.
-- **Dashboard per Peran:** Dasbor berbeda untuk Owner (revenue chart, financial overview), CS/Kasir (daftar servis aktif), dan Teknisi (antrian pekerjaan).
-- **RBAC Granular:** Berbasis `spatie/laravel-permission` (Owner, Branch Manager, Kasir/CS, Teknisi Senior, Teknisi Junior, Finance, Gudang).
+- **Dashboard per Peran:** Dasbor berbeda untuk Owner (revenue chart, financial overview), CS/Kasir (daftar servis aktif & transaksi harian), dan Teknisi (antrian pekerjaan).
+- **RBAC Granular:** Berbasis `spatie/laravel-permission` dan sinkronisasi izin otomatis sesuai mode toko (Servis vs Ritel) serta fitur aktif.
 
-### ?? F. Platform SaaS (Central & Portal)
-- **Paket Langganan:** Konfigurasi batas pengguna, cabang, produk, dan fitur aktif per paket.
-- **Addon & Topup:** Penambahan kuota cabang atau fitur secara fleksibel di luar paket.
-- **Promo & Kode Kupon:** Kode promo (fixed/persentase, target servis/ritel, batas penggunaan) yang dapat dipakai tenant saat checkout.
-- **Wallet Tenant:** Saldo internal tenant; topup via transfer manual yang diverifikasi admin.
-- **Checkout & Konfirmasi Pembayaran:** Registrasi bisnis, pilih paket, upload bukti transfer, verifikasi admin.
+### 🌐 F. Platform SaaS (Central & Portal)
+- **Paket Langganan:** Konfigurasi batas pengguna, cabang, produk, kuota servis bulanan, dan fitur aktif per paket.
+- **Addon & Topup:** Penambahan kuota atau fitur secara fleksibel di luar paket utama.
+- **Promo & Kode Kupon:** Kode promo (fixed/persentase, target paket, batas penggunaan) saat checkout portal.
+- **Wallet Tenant:** Saldo internal tenant; topup via transfer manual yang diverifikasi Super Admin.
+- **Checkout & Provisioning Otomatis:** Registrasi bisnis, pilih paket, verifikasi pembayaran, dan pembuatan database tenant terisolasi secara *asynchronous* lewat queue job.
 
-### ?? G. Laporan Lanjutan (Advanced Reports)
-Empat modul laporan dengan filter tanggal, cabang, dan ekspor data:
+### 📊 G. Laporan Lanjutan (Advanced Reports)
+Empat modul laporan terpusat dengan filter rentang tanggal, cabang, cetak dokumen rapi, dan ekspor CSV:
 - **Laporan Servis:** Performa teknisi, tren pendapatan servis, distribusi status reparasi.
-- **Laporan Keuangan:** Arus kas, jurnal, saldo akun, laba/rugi per periode.
-- **Laporan SDM:** Rekap absensi, kinerja cuti, distribusi shift karyawan.
-- **Laporan Inventaris:** Pergerakan stok, produk terlaris, nilai inventaris, audit opname.
+- **Laporan Keuangan:** Arus kas masuk/keluar per metode bayar, laba/rugi operasional, rincian piutang pelanggan, hutang supplier, dan pengeluaran cabang.
+- **Laporan SDM:** Rekap kehadiran, keterlambatan, pemakaian cuti, dan realisasi gaji.
+- **Laporan Inventaris:** Pergerakan stok masuk/keluar, produk terlaris, valuasi nilai aset stok, dan riwayat audit opname.
 
-### ??? H. Feature Gating & Graceful Degradation
+### 🛡️ H. Feature Gating & Graceful Degradation
 
-Schienetren mengadopsi **Feature Gating** berbasis paket langganan dan sakelar mandiri tenant (`tenant()->hasFeatureCode(...)`). Ketika fitur dinonaktifkan, sistem menerapkan **Graceful Degradation** agar operasional dasar tetap berjalan tanpa *crash*.
+Schienetren mengadopsi **Feature Gating** dua lapis berbasis paket langganan pusat dan sakelar mandiri tenant (`tenant()->hasFeatureCode(...)`), lengkap dengan dukungan **hierarki fitur induk-anak** (misalnya `EMPLOYEE` menjadi induk seluruh fitur SDM, dan `ATTENDANCE` menjadi induk `ATTENDANCE_GEOFENCE`) serta penyesuaian **Store Mode** (*Service* vs *Retail*). Ketika fitur dinonaktifkan, sistem menerapkan **Graceful Degradation** agar operasional dasar tetap berjalan aman tanpa *crash*.
 
 | No | Kode Fitur | Tipe | Nama Fitur | Perilaku Saat Nonaktif (Fallback) |
 |:--:| :--- | :---: | :--- | :--- |
-| 1 | `TENANT` | limit | Maksimal Bisnis Toko | Pembuatan toko baru diblokir jika kuota habis. |
-| 2 | `MAX_USER` | limit | Kuota Staf / Pengguna | Tombol tambah user dinonaktifkan jika mencapai kuota. |
-| 3 | `MAX_BRANCH` | limit | Kuota Cabang Toko | Pembuatan cabang baru diblokir saat batas tercapai. |
-| 4 | `MAX_PRODUCT` | limit | Kuota Katalog Produk | Tambah produk/sparepart baru diblokir saat batas tercapai. |
-| 5 | `MAX_MONTHLY_REPAIR` | limit | Kuota Servis / Bulan | Form penerimaan unit baru terkunci hingga pergantian bulan. |
-| 6 | `KANBAN_TECHNICIAN` | boolean | Papan Kanban Teknisi | Menu Kanban disembunyikan; progres dikelola lewat tabel antrian. |
-| 7 | `POS` | boolean | Kasir Penjualan Ritel | Menu POS & Penjualan Ritel disembunyikan. |
-| 8 | `PURCHASE_ORDER` | boolean | Pengadaan & PO | Menu Purchase Order & Goods Receipt disembunyikan. |
-| 9 | `STOCK_TRANSFER` | boolean | Mutasi Stok Antar Cabang | Menu transfer stok disembunyikan. |
-| 10 | `STOCK_OPNAME` | boolean | Audit & Penyesuaian Stok | Menu Stock Opname disembunyikan. |
-| 11 | `FINANCE_ADVANCE` | boolean | Keuangan Double-Entry | Menu Jurnal, CoA, & Laporan disembunyikan; fallback ke Finance Simple. |
-| 12 | `LEAVE` | boolean | Pengajuan Cuti | Menu Cuti disembunyikan; absensi murni evaluasi jam hadir/alpa. |
-| 13 | `HOLIDAY` | boolean | Kalender Libur Nasional | Menu Hari Libur disembunyikan; libur mengikuti shift reguler. |
-| 14 | `SHIFT_MANAGEMENT` | boolean | Manajemen Shift Kerja | Menu Shift disembunyikan; absensi fallback ke jadwal standar Senin�Sabtu 08:00�17:00. |
-| 15 | `PAYROLL` | boolean | Penggajian Otomatis | Menu Payroll disembunyikan; kalkulasi bulanan dinonaktifkan. |
-| 16 | `ATTENDANCE_GEOFENCE` | boolean | Presensi Geofencing GPS | Presensi berjalan tanpa pengecekan radius koordinat. |
-| 17 | `SKILL_MANAGEMENT` | boolean | Matriks Skill Teknisi | Menu Skill & Spesialisasi disembunyikan. |
-| 18 | `ADVANCED_REPORTS` | boolean | Laporan Lanjutan | Menu laporan lanjutan disembunyikan; tenant hanya dapat ringkasan dasbor bawaan. |
+| 1 | `TENANT` | limit | Maksimal Bisnis Toko | Pembuatan bisnis/toko baru di portal diblokir saat kuota paket habis. |
+| 2 | `MAX_USER` | limit | Kuota Staf / Pengguna | Pembuatan akun staf baru diblokir saat batas pengguna tercapai. |
+| 3 | `MAX_BRANCH` | limit | Kuota Cabang Toko | Pembuatan cabang baru diblokir saat batas cabang tercapai. |
+| 4 | `MAX_PRODUCT` | limit | Kuota Katalog Produk | Tambah produk/sparepart baru diblokir saat batas katalog tercapai. |
+| 5 | `MAX_MONTHLY_REPAIR` | limit | Kuota Servis / Bulan | *(Khusus mode Servis)* Penerimaan tiket servis baru dikunci hingga bulan berikutnya. |
+| 6 | `KANBAN_TECHNICIAN` | boolean | Papan Kanban Teknisi | *(Khusus mode Servis)* Menu Kanban disembunyikan; progres dikelola lewat tabel reparasi. |
+| 7 | `POS` | boolean | Kasir Penjualan Ritel | Menu POS & riwayat penjualan langsung disembunyikan. |
+| 8 | `CLIENT` | boolean | Manajemen Pelanggan (CRM) | *(Toggle khusus mode Ritel; selalu aktif di mode Servis)* Menu pelanggan disembunyikan & POS otomatis memakai *Walk-in Customer*. |
+| 9 | `PURCHASE_ORDER` | boolean | Pengadaan & PO | Menu Supplier, Purchase Order, & Goods Receipt disembunyikan. |
+| 10 | `STOCK_TRANSFER` | boolean | Mutasi Stok Antar Cabang | Menu transfer stok antar-cabang disembunyikan. |
+| 11 | `STOCK_OPNAME` | boolean | Audit & Penyesuaian Stok | Menu Stock Opname & Initial Stock disembunyikan. |
+| 12 | `DATA_IMPORT` | boolean | Import Data (CSV / XLSX) | Tombol import spreadsheet pada produk, stok awal, & SN Goods Receipt disembunyikan. |
+| 13 | `FINANCE_EXPENSE` | boolean | Pencatatan Pengeluaran Kas | Menu pengeluaran kas operasional & tab laporan beban disembunyikan. |
+| 14 | `FINANCE_ADVANCE` | boolean | Keuangan Double-Entry | Menu CoA, Jurnal Umum, & tab pemetaan akun disembunyikan; sistem berjalan di mode Finance Simple. |
+| 15 | `EMPLOYEE` | boolean | Data Karyawan & Penugasan | *(Induk HR Lifecycle)* Menonaktifkan direktori karyawan sekaligus seluruh fitur turunan SDM di bawahnya. |
+| 16 | `ATTENDANCE` | boolean | Presensi & Koreksi Absen | *(Turunan `EMPLOYEE`)* Menu clock-in/out harian & pengajuan koreksi absensi disembunyikan. |
+| 17 | `ATTENDANCE_GEOFENCE` | boolean | Presensi Geofencing GPS | *(Turunan `ATTENDANCE`)* Presensi berjalan tanpa validasi radius koordinat cabang. |
+| 18 | `SHIFT_MANAGEMENT` | boolean | Manajemen Shift Kerja | *(Turunan `EMPLOYEE`)* Menu Shift disembunyikan; jadwal mengikuti jam operasional standar. |
+| 19 | `HOLIDAY` | boolean | Kalender Libur Nasional | *(Turunan `EMPLOYEE`)* Menu Hari Libur disembunyikan; hari kerja dievaluasi dari jadwal reguler. |
+| 20 | `LEAVE` | boolean | Pengajuan Cuti | *(Turunan `EMPLOYEE`)* Menu Cuti & saldo cuti disembunyikan. |
+| 21 | `PAYROLL` | boolean | Penggajian Otomatis | *(Turunan `EMPLOYEE`)* Menu Payroll & paket kompensasi disembunyikan; auto-generate gaji dilewati. |
+| 22 | `SKILL_MANAGEMENT` | boolean | Matriks Skill Teknisi | *(Turunan `EMPLOYEE`, khusus mode Servis)* Menu level skill & spesialisasi teknisi disembunyikan. |
+| 23 | `ADVANCED_REPORTS` | boolean | Laporan Lanjutan & Ekspor | Menu 4 laporan analitik terpusat (cetak & ekspor CSV) disembunyikan. |
 
 > [!NOTE]
 > Untuk dokumentasi checklist teknis implementasi (Policy, Model Hook, Observers, Form Schema), lihat [tenant_features_master_plan.md](docs/tenant_features_master_plan.md).
 
 ---
 
-## ?? 3. Kebutuhan Sistem
+## 💻 3. Kebutuhan Sistem
 
 | Kebutuhan | Versi Minimal | Keterangan |
 | :--- | :--- | :--- |
@@ -147,7 +152,7 @@ Schienetren mengadopsi **Feature Gating** berbasis paket langganan dan sakelar m
 
 ---
 
-## ?? 4. Instalasi
+## ⚙️ 4. Instalasi
 
 ### Langkah 1: Clone Repository
 ```bash
@@ -187,7 +192,7 @@ Tambahkan ke `C:\Windows\System32\drivers\etc\hosts` (Run as Administrator):
 127.0.0.1 lalacom.schienetren.test
 ```
 
-### Langkah 4�10: Instalasi Lengkap
+### Langkah 4–10: Instalasi Lengkap
 ```bash
 # 4. Install dependensi PHP
 composer install
@@ -217,66 +222,69 @@ php artisan storage:link
 
 ---
 
-## ?? 5. Akun Default
+## 🔑 5. Akun Default
 
 | Panel | URL | Email | Password | Role |
 | :--- | :--- | :--- | :--- | :--- |
 | **Central Admin** | `http://schienetren.test/admin` | `admin@admin.com` | `password` | Super Administrator |
-| **Customer Portal** | `http://schienetren.test/portal` | *(registrasi mandiri)* | � | Pemilik Bisnis Mitra |
+| **Customer Portal** | `http://schienetren.test/portal` | *(registrasi mandiri)* | — | Pemilik Bisnis Mitra |
 | **Tenant Operations** | `http://lalacom.schienetren.test/admin` | `admin@tenant.com` | `password` | Owner Tenant |
-| **Tracking Publik** | `http://lalacom.schienetren.test/cek-status` | *(tanpa login)* | � | Pelanggan |
+| **Tracking Publik** | `http://lalacom.schienetren.test/cek-status` | *(tanpa login)* | — | Pelanggan |
 
 ---
 
-## ?? 6. Struktur Direktori Utama
+## 📂 6. Struktur Direktori Utama
 
 ```text
 schienetren/
-+-- app/
-�   +-- Console/Commands/    # Artisan commands: payroll, auto-renew, storage cleaner, dll.
-�   +-- Enums/               # TenantFeature, RepairStatus, RepairDeviceStatus, dll.
-�   +-- Filament/
-�   �   +-- Admin/           # Resource & Widget Central Admin Panel
-�   �   +-- Portal/          # Halaman Checkout, Billing Portal Mitra
-�   �   +-- Tenant/
-�   �       +-- Pages/       # Dashboard (per-role), POS, Kanban, Absensi, Laporan, Settings
-�   �       +-- Resources/   # 44 resource: Repair, Inventory, HR, Finance, dll.
-�   �       +-- Widgets/     # Owner charts, Daily Operations, Leave Balance, dll.
-�   +-- Jobs/                # SetupTenant (async provisioning database tenant baru)
-�   +-- Livewire/            # BranchSwitcher, ClientRepairStatus, InventoryStockPicker, dll.
-�   +-- Models/
-�   �   +-- *.php            # Central Models (Tenant, User, Plan, Subscription, Wallet, Promo, dll.)
-�   �   +-- Tenant/          # 78 Tenant Models (Repair, Product, Stock, Employee, Finance, dll.)
-�   +-- Observers/Tenant/    # RepairPaymentObserver, PurchaseOrderObserver, dll.
-�   +-- Policies/            # Policy RBAC per resource
-�   +-- Providers/
-�   �   +-- Filament/        # AdminPanelProvider, PortalPanelProvider, TenantPanelProvider
-�   �   +-- TenancyServiceProvider.php
-�   +-- Services/
-�       +-- AttendanceService.php
-�       +-- BillingService.php
-�       +-- FinanceAccountingService.php
-�       +-- PayrollCalculationService.php
-�       +-- Stock/           # StockAdjustmentService, StockMovementService
-�       +-- Pos/             # PosCheckoutService
-�       +-- Reports/         # FinanceReport, HrReport, InventoryReport, ServiceReport
-�       +-- Payment/         # ManualTransferService (aktif), MidtransService (planned)
-+-- config/
-�   +-- tenancy.php          # Konfigurasi stancl/tenancy & database isolation
-+-- database/
-�   +-- migrations/          # 23 migrasi central
-�   �   +-- tenant/          # 72 migrasi skema database tenant
-�   +-- seeders/             # Seeder central & TenantDatabaseSeeder
-+-- routes/
-�   +-- web.php              # Domain central
-�   +-- tenant.php           # Subdomain tenant (cek-status, cetak nota)
-�   +-- console.php          # Cron: storage cleaner (02:00), auto-renew (00:05), payroll (28 tiap bulan 23:00)
-+-- resources/views/         # Blade (nota cetak, komponen tracking, dll.)
+├── app/
+│   ├── Console/Commands/    # Artisan commands: payroll, auto-renew, storage cleaner, dll.
+│   ├── Enums/               # TenantFeature (23 fitur), RepairStatus, RepairDeviceStatus, dll.
+│   ├── Filament/
+│   │   ├── Admin/           # Resource, Landing Designer, & Widget Central Admin Panel
+│   │   ├── Portal/          # Halaman Checkout, Billing, & Wallet Portal Mitra
+│   │   └── Tenant/
+│   │       ├── Imports/     # Importer CSV/XLSX (Produk, Stok Awal, SN Goods Receipt)
+│   │       ├── Pages/       # Dashboard (per-role), POS, Kanban, Absensi, Laporan, Settings
+│   │       ├── Resources/   # 44 resource: Repair, Inventory, HR, Finance, dll.
+│   │       └── Widgets/     # Owner charts, Daily Operations, Leave Balance, dll.
+│   ├── Jobs/                # SetupTenant (async provisioning database tenant baru)
+│   ├── Livewire/            # BranchSwitcher, ClientRepairStatus, InventoryStockPicker, dll.
+│   ├── Models/
+│   │   ├── *.php            # Central Models (Tenant, User, Plan, Subscription, Wallet, Promo, dll.)
+│   │   └── Tenant/          # 80 Tenant Models (Repair, Product, Stock, Sale, Employee, Finance, dll.)
+│   ├── Observers/Tenant/    # RepairPayment, PurchaseOrder, GoodsReceipts, FinanceExpense, HrPayroll
+│   ├── Policies/            # Policy RBAC & Feature Gating per resource
+│   ├── Providers/
+│   │   ├── Filament/        # AdminPanelProvider, PortalPanelProvider, TenantPanelProvider
+│   │   └── TenancyServiceProvider.php
+│   └── Services/
+│       ├── AttendanceService.php
+│       ├── BillingService.php
+│       ├── FinanceAccountingService.php
+│       ├── PayrollCalculationService.php
+│       ├── PermissionService.php
+│       ├── Stock/           # StockAdjustmentService, StockMovementService
+│       ├── Pos/             # PosCheckoutService
+│       ├── Reports/         # FinanceReport, HrReport, InventoryReport, ServiceReport
+│       └── Payment/         # ManualTransferService (aktif), MidtransService (planned)
+├── config/
+│   └── tenancy.php          # Konfigurasi stancl/tenancy & database isolation
+├── database/
+│   ├── migrations/          # 23 migrasi central
+│   │   └── tenant/          # 78 migrasi skema database tenant
+│   └── seeders/             # Seeder central, TenantDatabaseSeeder, & TenantRetailRolesSeeder
+├── docs/                    # Dokumentasi arsitektur, skema DBML, panduan modul, & backlog
+├── routes/
+│   ├── web.php              # Domain central
+│   ├── tenant.php           # Subdomain tenant (cek-status, cetak nota & laporan)
+│   └── console.php          # Cron: storage cleaner (02:00), auto-renew (00:05), payroll (28 tiap bulan 23:00)
+└── resources/views/         # Blade (POS, Kanban, laporan, nota cetak, komponen tracking, dll.)
 ```
 
 ---
 
-## ? 7. Perintah Artisan Pendukung
+## ⚡ 7. Perintah Artisan Pendukung
 
 ```bash
 # Migrasi & seeder tenant
@@ -299,11 +307,9 @@ php artisan sync-permissions-to-tenants              # Sinkronisasi permission k
 
 ---
 
-## ?? 8. Lisensi
+## 📄 8. Lisensi
 
 Proyek Schienetren dilisensikan di bawah [MIT License](https://opensource.org/licenses/MIT).
-
-
 
 ---
 
