@@ -68,7 +68,7 @@ class PosCheckoutServiceTest extends TestCase
     public function test_pos_page_class_configuration(): void
     {
         $this->assertEquals('Point of Sale (POS)', \App\Filament\Tenant\Pages\PosPage::getNavigationLabel());
-        $this->assertEquals('Penjualan', \App\Filament\Tenant\Pages\PosPage::getNavigationGroup());
+        $this->assertEquals('Sales', \App\Filament\Tenant\Pages\PosPage::getNavigationGroup());
     }
 
     /**

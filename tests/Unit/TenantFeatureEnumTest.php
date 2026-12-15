@@ -94,8 +94,8 @@ class TenantFeatureEnumTest extends TestCase
             $this->assertIsString($label);
         }
 
-        $this->assertEquals('Keuangan Lanjutan (Double-Entry & Jurnal)', TenantFeature::FINANCE_ADVANCE->getLabel());
-        $this->assertEquals('Kasir Penjualan Ritel (POS)', TenantFeature::POS->getLabel());
-        $this->assertEquals('Penggajian & Kompensasi (Payroll)', TenantFeature::PAYROLL->getLabel());
+        $this->assertEquals(__('Advanced Finance (Double-Entry & Journals)'), TenantFeature::FINANCE_ADVANCE->getLabel());
+        $this->assertEquals(__('Retail POS Cashier'), TenantFeature::POS->getLabel());
+        $this->assertEquals(__('Payroll & Compensation'), TenantFeature::PAYROLL->getLabel());
     }
 }
