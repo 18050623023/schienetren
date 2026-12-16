@@ -20,6 +20,7 @@ use Filament\Actions\ImportAction;
 use Filament\Actions\Imports\Exceptions\RowImportFailedException;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
@@ -138,7 +139,7 @@ class InitialStockImportTest extends TestCase
                 } finally {
                     $upload->delete();
                 }
-                auth()->forgetGuards();
+                Auth::forgetGuards();
                 tenancy()->end();
             }
 
@@ -222,7 +223,7 @@ class InitialStockImportTest extends TestCase
                 } finally {
                     $batch2->delete();
                 }
-                auth()->forgetGuards();
+                Auth::forgetGuards();
                 tenancy()->end();
             }
 
@@ -258,7 +259,7 @@ class InitialStockImportTest extends TestCase
             } finally {
                 $reupload->delete();
             }
-            auth()->forgetGuards();
+            Auth::forgetGuards();
             tenancy()->end();
 
             Artisan::call('queue:work', ['connection' => 'database', '--stop-when-empty' => true, '--sleep' => 0, '--tries' => 1]);

@@ -16,6 +16,7 @@ use Filament\Actions\ImportAction;
 use Filament\Actions\Imports\Exceptions\RowImportFailedException;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
@@ -129,7 +130,7 @@ class ProductImportTest extends TestCase
                 } finally {
                     $upload->delete();
                 }
-                auth()->forgetGuards();
+                Auth::forgetGuards();
                 tenancy()->end();
             }
             $this->assertSame(2, DB::table('jobs')->count());
@@ -402,7 +403,7 @@ class ProductImportTest extends TestCase
                 } finally {
                     $upload->delete();
                 }
-                auth()->forgetGuards();
+                Auth::forgetGuards();
                 tenancy()->end();
             }
 
@@ -462,6 +463,155 @@ class ProductImportTest extends TestCase
         Storage::disk('import-test')->put(FileUploadConfiguration::path($filename, false), $contents);
 
         return new TemporaryUploadedFile($filename, 'import-test');
+    }
+
+    public function test_retail_mode_rejects_service_rows_and_upsert_locks_type_and_has_sn_after_inventory_history(): void
+    {
+        $this->app->setLocale('en');
+        (require database_path('migrations/0001_01_01_000000_create_users_table.php'))->up();
+        require_once database_path('migrations/2019_09_15_000010_create_tenants_table.php');
+        (new \CreateTenantsTable)->up();
+        DB::table('users')->insert(['id' => 1, 'name' => 'Owner', 'email' => 'owner@example.test', 'password' => 'unused']);
+
+        $baseRow = [
+            'product_code' => 'P-1', 'product_name' => 'Item 1', 'type' => 'product', 'brand' => '', 'unit' => '',
+            'categories' => '', 'has_sn' => 'false', 'warranty_value' => '', 'warranty_unit' => '',
+            'variant_name' => '', 'sku' => 'SKU-1', 'purchase_price' => '100', 'sale_price' => '200',
+        ];
+        $columnMap = array_combine(array_keys($baseRow), array_keys($baseRow));
+
+        $files = [];
+        try {
+            // 1. Tenant mode retail menolak baris bertipe service, sementara product lolos.
+            $files[] = $retailFile = tempnam(database_path(), 'import-retail-');
+            DB::table('tenants')->insert([
+                'id' => 'import-rtl', 'user_id' => 1, 'store_mode' => 'retail',
+                'data' => json_encode(['tenancy_db_name' => basename($retailFile)]),
+            ]);
+            tenancy()->initialize('import-rtl');
+            foreach ([
+                '0001_01_01_000000_create_users_table', '2025_11_24_003140_create_permission_tables',
+                '2025_12_10_043540_create_units_table', '2025_12_10_080126_create_brands_table',
+                '2025_12_10_091521_create_products_table', '2025_12_10_095632_create_categories_table',
+                '2025_12_10_125944_create_product_variants_table', '2026_09_03_122153_create_tenant_feature_limits_table',
+                '2026_09_03_122159_create_tenant_feature_toggles_table',
+                '2026_12_05_000001_create_imports_table', '2026_12_05_000002_create_failed_import_rows_table',
+            ] as $migration) {
+                (require database_path("migrations/tenant/{$migration}.php"))->up();
+            }
+            DB::table('tenant_feature_limits')->insert([
+                ['feature_code' => 'max_product', 'feature_type' => 'limit', 'max_value' => 10, 'synced_at' => now()],
+                ['feature_code' => 'data_import', 'feature_type' => 'boolean', 'max_value' => '1', 'synced_at' => now()],
+            ]);
+            DB::table('users')->insert(['name' => 'Admin', 'email' => 'admin@example.test', 'password' => 'unused']);
+            $retailAdmin = User::firstOrFail();
+            $retailAdmin->givePermissionTo([
+                Permission::findOrCreate('create:product', 'tenant'),
+                Permission::findOrCreate('update:product', 'tenant'),
+            ]);
+            $retailImport = Import::create([
+                'file_name' => 'retail.csv', 'file_path' => 'retail.csv',
+                'importer' => ProductImporter::class, 'total_rows' => 2, 'user_id' => $retailAdmin->id,
+            ]);
+            $retailImporter = new ProductImporter($retailImport, $columnMap, ['tenant_key' => 'import-rtl']);
+
+            $serviceRejected = null;
+            try {
+                $retailImporter(['product_code' => 'SVC-1', 'type' => 'service', 'sku' => 'SKU-SVC'] + $baseRow);
+            } catch (RowImportFailedException $e) {
+                $serviceRejected = $e->getMessage();
+            }
+            $this->assertSame('Service items are not allowed in Retail Store mode.', $serviceRejected);
+            $this->assertFalse(Product::where('code', 'SVC-1')->exists());
+
+            $retailImporter($baseRow);
+            $this->assertTrue(Product::where('code', 'P-1')->exists());
+            tenancy()->end();
+
+            // 2. Produk yang sudah punya riwayat stok/serial mengunci perubahan type & has_sn saat upsert,
+            // tetapi tetap mengizinkan update metadata/harga & produk tanpa riwayat masih boleh ubah has_sn.
+            $files[] = $svcFile = tempnam(database_path(), 'import-lock-');
+            DB::table('tenants')->insert([
+                'id' => 'import-lck', 'user_id' => 1, 'store_mode' => 'service',
+                'data' => json_encode(['tenancy_db_name' => basename($svcFile)]),
+            ]);
+            tenancy()->initialize('import-lck');
+            foreach ([
+                '0001_01_01_000000_create_users_table', '2025_11_24_003140_create_permission_tables',
+                '2025_12_03_015708_create_branches_table', '2025_12_10_043540_create_units_table',
+                '2025_12_10_080126_create_brands_table', '2025_12_10_091521_create_products_table',
+                '2025_12_10_095632_create_categories_table', '2025_12_10_125944_create_product_variants_table',
+                '2025_12_11_072644_create_stocks_table', '2025_12_11_082515_create_product_serials_table',
+                '2025_12_11_091602_create_stock_movements_table', '2025_12_11_151157_create_stock_opnames_table',
+                '2025_12_11_151218_create_stock_opname_items_table', '2026_09_03_122153_create_tenant_feature_limits_table',
+                '2026_09_03_122159_create_tenant_feature_toggles_table',
+                '2026_12_05_000001_create_imports_table', '2026_12_05_000002_create_failed_import_rows_table',
+            ] as $migration) {
+                (require database_path("migrations/tenant/{$migration}.php"))->up();
+            }
+            DB::table('tenant_feature_limits')->insert([
+                ['feature_code' => 'max_product', 'feature_type' => 'limit', 'max_value' => 10, 'synced_at' => now()],
+                ['feature_code' => 'data_import', 'feature_type' => 'boolean', 'max_value' => '1', 'synced_at' => now()],
+            ]);
+            DB::table('users')->insert(['name' => 'Admin', 'email' => 'admin@example.test', 'password' => 'unused']);
+            $svcAdmin = User::firstOrFail();
+            $svcAdmin->givePermissionTo([
+                Permission::findOrCreate('create:product', 'tenant'),
+                Permission::findOrCreate('update:product', 'tenant'),
+            ]);
+            $branchId = DB::table('branches')->insertGetId([
+                'name' => 'Main', 'code' => 'MAIN', 'phone' => '0811', 'address' => 'HQ', 'is_active' => 1,
+            ]);
+
+            $svcImport = Import::create([
+                'file_name' => 'lock.csv', 'file_path' => 'lock.csv',
+                'importer' => ProductImporter::class, 'total_rows' => 5, 'user_id' => $svcAdmin->id,
+            ]);
+            $svcImporter = new ProductImporter($svcImport, $columnMap, ['tenant_key' => 'import-lck']);
+
+            // Buat 2 produk awal: P-TRACK (has_sn=true) & P-FRESH (has_sn=false)
+            $svcImporter(['product_code' => 'P-TRACK', 'product_name' => 'Phone', 'has_sn' => 'true', 'sku' => 'SKU-TRACK'] + $baseRow);
+            $svcImporter(['product_code' => 'P-FRESH', 'product_name' => 'Adapter', 'has_sn' => 'false', 'sku' => 'SKU-FRESH'] + $baseRow);
+
+            $tracked = Product::where('code', 'P-TRACK')->sole();
+            $trackedVariant = $tracked->variants()->sole();
+            DB::table('stocks')->insert([
+                'branch_id' => $branchId, 'product_id' => $tracked->id, 'product_variant_id' => $trackedVariant->id, 'stock' => 2,
+            ]);
+
+            // Update nama & harga pada P-TRACK tanpa mengubah type/has_sn -> lolos.
+            $svcImporter(['product_code' => 'P-TRACK', 'product_name' => 'Phone v2', 'has_sn' => 'true', 'sku' => 'SKU-TRACK', 'sale_price' => '350'] + $baseRow);
+            $this->assertSame('Phone v2', $tracked->fresh()->name);
+            $this->assertEquals(350, $trackedVariant->fresh()->sale_price);
+
+            // Upaya mengganti has_sn atau type pada P-TRACK -> wajib ditolak.
+            foreach ([
+                ['product_code' => 'P-TRACK', 'has_sn' => 'false', 'sku' => 'SKU-TRACK'] + $baseRow,
+                ['product_code' => 'P-TRACK', 'type' => 'service', 'has_sn' => 'false', 'sku' => 'SKU-TRACK'] + $baseRow,
+            ] as $mutatingRow) {
+                $blocked = null;
+                try {
+                    $svcImporter($mutatingRow);
+                } catch (RowImportFailedException $e) {
+                    $blocked = $e->getMessage();
+                }
+                $this->assertSame('Cannot change product type or serial tracking after stock, movements, or serial numbers exist.', $blocked);
+            }
+            $this->assertSame('product', $tracked->fresh()->type);
+            $this->assertTrue((bool) $tracked->fresh()->has_sn);
+
+            // P-FRESH (belum punya riwayat stok/serial) masih boleh mengubah has_sn dari false -> true.
+            $svcImporter(['product_code' => 'P-FRESH', 'has_sn' => 'true', 'sku' => 'SKU-FRESH'] + $baseRow);
+            $this->assertTrue((bool) Product::where('code', 'P-FRESH')->sole()->has_sn);
+
+            tenancy()->end();
+        } finally {
+            tenancy()->end();
+            Tenant::flushFeatureCache();
+            foreach ($files as $file) {
+                @unlink($file);
+            }
+        }
     }
 
     /**

@@ -74,6 +74,11 @@ class ProductImporter extends TenantImporter
             'warranty_unit' => 'nullable|required_with:warranty_value|in:day,month,year',
         ]);
 
+        // Selaras dengan ProductForm: tenant mode toko ritel tidak mengizinkan item bertipe service.
+        if (tenant_is_retail() && $row['type'] === 'service') {
+            throw new RowImportFailedException(__('Service items are not allowed in Retail Store mode.'));
+        }
+
         // Filament catches row failures inside its chunk transaction. Use a savepoint per row.
         DB::transaction(fn () => $this->saveCatalogRow($row));
     }
@@ -109,9 +114,21 @@ class ProductImporter extends TenantImporter
         }
 
         $service = $row['type'] === 'service';
+        $newHasSn = ! $service && $row['has_sn'] === 'true';
+
+        // Cegah perubahan type atau has_sn pada produk yang sudah memiliki riwayat stok/mutasi/opname/serial.
+        if ($product->exists) {
+            $typeChanged = $product->type !== $row['type'];
+            $hasSnChanged = (bool) $product->has_sn !== $newHasSn;
+
+            if (($typeChanged || $hasSnChanged) && $product->hasInventoryTrackingHistory()) {
+                throw new RowImportFailedException(__('Cannot change product type or serial tracking after stock, movements, or serial numbers exist.'));
+            }
+        }
+
         $product->fill([
             'name' => $row['product_name'], 'type' => $row['type'],
-            'has_sn' => ! $service && $row['has_sn'] === 'true',
+            'has_sn' => $newHasSn,
             'has_variant' => filled($variant->name),
         ]);
         if ($service || array_key_exists('brand', $row)) {

@@ -19,6 +19,7 @@ use Filament\Actions\ImportAction;
 use Filament\Actions\Imports\Exceptions\RowImportFailedException;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
@@ -131,7 +132,7 @@ class StockAdjustmentSerialImportTest extends TestCase
                 }
 
                 session()->forget('current_branch_id');
-                auth()->forgetGuards();
+                Auth::forgetGuards();
                 tenancy()->end();
             }
 
