@@ -70,7 +70,7 @@
                 x-transition:leave-end="fi-opacity-0"
                 x-bind:class="{ 'fi-open': areFiltersOpen }"
                 @class([
-                    'fi-ta-filters-before-content-ctn rounded-xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 mr-4',
+                    'fi-ta-filters-before-content-ctn glass-surface mr-4',
                     'lg:fi-open' => ! $hasCollapsibleFilters,
                     (($filtersFormWidth ??= Width::ExtraSmall) instanceof Width) ? "fi-width-{$filtersFormWidth->value}" : (is_string($filtersFormWidth) ? $filtersFormWidth : null),
                 ])
@@ -94,7 +94,7 @@
                     @endif
                     @class([
                         'fi-ta-filters-above-content-ctn',
-                        '!border-b-0 rounded-xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 mb-4',
+                        '!border-b-0 glass-surface mb-4',
                     ])
                 >
                     <x-filament-tables::filters
@@ -225,7 +225,7 @@
                 <div
                     @class([
                         'fi-ta-filters-below-content-ctn',
-                        'rounded-xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 mt-4',
+                        'glass-surface mt-4',
                     ])
                 >
                     <x-filament-tables::filters
@@ -303,7 +303,7 @@
                 x-transition:leave-end="fi-opacity-0"
                 x-bind:class="{ 'fi-open': areFiltersOpen }"
                 @class([
-                    'fi-ta-filters-after-content-ctn rounded-xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 ml-4',
+                    'fi-ta-filters-after-content-ctn glass-surface ml-4',
                     'lg:fi-open' => ! $hasCollapsibleFilters,
                     (($filtersFormWidth ??= Width::ExtraSmall) instanceof Width) ? "fi-width-{$filtersFormWidth->value}" : (is_string($filtersFormWidth) ? $filtersFormWidth : null),
                 ])

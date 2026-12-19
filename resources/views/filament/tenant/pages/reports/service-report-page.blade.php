@@ -7,11 +7,11 @@
     {{-- Navigasi Tab & Tombol Aksi (Export / Print) --}}
     <div class="flex flex-col lg:flex-row items-center justify-between gap-4 border-b border-gray-200 dark:border-gray-800 pb-3">
         {{-- Tab Switcher --}}
-        <div class="flex flex-wrap items-center gap-1 bg-gray-100 dark:bg-gray-800 p-1 rounded-xl">
+        <div class="flex flex-wrap items-center gap-1 glass-surface p-1">
             <button
                 type="button"
                 wire:click="setTab('operations')"
-                class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all {{ $activeTab === 'operations' ? 'bg-white dark:bg-gray-900 text-primary-600 dark:text-primary-400 shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white' }}"
+                class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all {{ $activeTab === 'operations' ? 'bg-white/90 dark:bg-white/10 text-primary-600 dark:text-primary-400 shadow-xs' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white' }}"
             >
                 <div class="flex items-center gap-1.5">
                     <x-filament::icon icon="heroicon-o-wrench-screwdriver" class="w-4 h-4" />
@@ -22,7 +22,7 @@
             <button
                 type="button"
                 wire:click="setTab('technicians')"
-                class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all {{ $activeTab === 'technicians' ? 'bg-white dark:bg-gray-900 text-primary-600 dark:text-primary-400 shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white' }}"
+                class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all {{ $activeTab === 'technicians' ? 'bg-white/90 dark:bg-white/10 text-primary-600 dark:text-primary-400 shadow-xs' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white' }}"
             >
                 <div class="flex items-center gap-1.5">
                     <x-filament::icon icon="heroicon-o-user-group" class="w-4 h-4" />
@@ -33,7 +33,7 @@
             <button
                 type="button"
                 wire:click="setTab('fault_trends')"
-                class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all {{ $activeTab === 'fault_trends' ? 'bg-white dark:bg-gray-900 text-primary-600 dark:text-primary-400 shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white' }}"
+                class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all {{ $activeTab === 'fault_trends' ? 'bg-white/90 dark:bg-white/10 text-primary-600 dark:text-primary-400 shadow-xs' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white' }}"
             >
                 <div class="flex items-center gap-1.5">
                     <x-filament::icon icon="heroicon-o-chart-bar" class="w-4 h-4" />
@@ -44,7 +44,7 @@
             <button
                 type="button"
                 wire:click="setTab('crm')"
-                class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all {{ $activeTab === 'crm' ? 'bg-white dark:bg-gray-900 text-primary-600 dark:text-primary-400 shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white' }}"
+                class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all {{ $activeTab === 'crm' ? 'bg-white/90 dark:bg-white/10 text-primary-600 dark:text-primary-400 shadow-xs' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white' }}"
             >
                 <div class="flex items-center gap-1.5">
                     <x-filament::icon icon="heroicon-o-users" class="w-4 h-4" />
@@ -55,7 +55,7 @@
             <button
                 type="button"
                 wire:click="setTab('warranty')"
-                class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all {{ $activeTab === 'warranty' ? 'bg-white dark:bg-gray-900 text-primary-600 dark:text-primary-400 shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white' }}"
+                class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all {{ $activeTab === 'warranty' ? 'bg-white/90 dark:bg-white/10 text-primary-600 dark:text-primary-400 shadow-xs' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white' }}"
             >
                 <div class="flex items-center gap-1.5">
                     <x-filament::icon icon="heroicon-o-shield-check" class="w-4 h-4" />
@@ -96,25 +96,25 @@
         <div class="space-y-6">
             {{-- Summary Cards --}}
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">{{ __('Total Incoming Tickets') }}</div>
                     <div class="text-2xl font-bold text-gray-900 dark:text-white mt-1">{{ number_format($summary['total_tickets'] ?? 0) }}</div>
                     <div class="text-xs text-gray-500 mt-0.5">{{ __(':count total devices', ['count' => number_format($summary['total_devices'] ?? 0)]) }}</div>
                 </div>
 
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">{{ __('Delivered') }}</div>
                     <div class="text-2xl font-bold text-success-600 dark:text-success-400 mt-1">{{ number_format($summary['delivered_count'] ?? 0) }}</div>
                     <div class="text-xs text-success-600 mt-0.5">{{ __(':rate% completion rate', ['rate' => $summary['completion_rate'] ?? 0]) }}</div>
                 </div>
 
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">{{ __('Average Turnaround Time (TAT)') }}</div>
                     <div class="text-2xl font-bold text-primary-600 dark:text-primary-400 mt-1">{{ $summary['avg_tat_days'] ?? 0 }} <span class="text-sm font-normal text-gray-500">{{ __('Days') }}</span></div>
                     <div class="text-xs text-gray-500 mt-0.5">{{ __(':count tickets in progress', ['count' => $summary['in_service_count'] ?? 0]) }}</div>
                 </div>
 
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">{{ __('Total Service Revenue') }}</div>
                     <div class="text-2xl font-bold text-gray-900 dark:text-white mt-1">Rp {{ number_format($summary['total_revenue'] ?? 0, 0, ',', '.') }}</div>
                     <div class="text-xs text-gray-500 mt-0.5">{{ __('Paid: Rp :amount', ['amount' => number_format($summary['total_paid'] ?? 0, 0, ',', '.')]) }}</div>
@@ -122,14 +122,14 @@
             </div>
 
             {{-- Table --}}
-            <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden shadow-sm">
+            <div class="glass-surface overflow-hidden">
                 <div class="px-4 py-3 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
                     <h3 class="text-sm font-semibold text-gray-900 dark:text-white">{{ __('Service Ticket Details') }}</h3>
                     <span class="text-xs text-gray-500">{{ __(':count Tickets Found', ['count' => count($reportData['rows'] ?? [])]) }}</span>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-xs text-left">
-                        <thead class="bg-gray-50 dark:bg-gray-800/50 text-gray-600 dark:text-gray-400 uppercase font-semibold">
+                        <thead class="bg-slate-900/[0.03] dark:bg-white/[0.04] text-gray-600 dark:text-gray-400 uppercase font-semibold">
                             <tr>
                                 <th class="px-4 py-3">{{ __('Ticket No.') }}</th>
                                 <th class="px-4 py-3">{{ __('Entry Date') }}</th>
@@ -187,25 +187,25 @@
         <div class="space-y-6">
             {{-- Summary Cards --}}
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">{{ __('Total Active Technicians') }}</div>
                     <div class="text-2xl font-bold text-gray-900 dark:text-white mt-1">{{ number_format($summary['total_technicians'] ?? 0) }}</div>
                     <div class="text-xs text-gray-500 mt-0.5">{{ __('Assignments in this period') }}</div>
                 </div>
 
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">{{ __('Total Units Handled') }}</div>
                     <div class="text-2xl font-bold text-primary-600 dark:text-primary-400 mt-1">{{ number_format($summary['total_jobs_assigned'] ?? 0) }}</div>
                     <div class="text-xs text-gray-500 mt-0.5">{{ __(':count units completed successfully', ['count' => number_format($summary['total_completed'] ?? 0)]) }}</div>
                 </div>
 
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">{{ __('Success Rate') }}</div>
                     <div class="text-2xl font-bold text-success-600 dark:text-success-400 mt-1">{{ $summary['overall_success_rate'] ?? 0 }}%</div>
                     <div class="text-xs text-success-600 mt-0.5">{{ __('Successful completion ratio') }}</div>
                 </div>
 
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">{{ __('Total Technician Commissions') }}</div>
                     <div class="text-2xl font-bold text-gray-900 dark:text-white mt-1">Rp {{ number_format($summary['total_commission_paid'] ?? 0, 0, ',', '.') }}</div>
                     <div class="text-xs text-gray-500 mt-0.5">{{ __('Accumulated commissions this period') }}</div>
@@ -213,14 +213,14 @@
             </div>
 
             {{-- Table --}}
-            <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden shadow-sm">
+            <div class="glass-surface overflow-hidden">
                 <div class="px-4 py-3 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
                     <h3 class="text-sm font-semibold text-gray-900 dark:text-white">{{ __('Technician Productivity & Commission List') }}</h3>
                     <span class="text-xs text-gray-500">{{ __(':count Technicians', ['count' => count($reportData['rows'] ?? [])]) }}</span>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-xs text-left">
-                        <thead class="bg-gray-50 dark:bg-gray-800/50 text-gray-600 dark:text-gray-400 uppercase font-semibold">
+                        <thead class="bg-slate-900/[0.03] dark:bg-white/[0.04] text-gray-600 dark:text-gray-400 uppercase font-semibold">
                             <tr>
                                 <th class="px-4 py-3">{{ __('Technician Name') }}</th>
                                 <th class="px-4 py-3">{{ __('Branch') }}</th>
@@ -271,25 +271,25 @@
         <div class="space-y-6">
             {{-- Summary Cards --}}
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">{{ __('Total Units Analyzed') }}</div>
                     <div class="text-2xl font-bold text-gray-900 dark:text-white mt-1">{{ number_format($summary['total_devices'] ?? 0) }}</div>
                     <div class="text-xs text-gray-500 mt-0.5">{{ __(':count different brands', ['count' => $summary['total_brands'] ?? 0]) }}</div>
                 </div>
 
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">{{ __('Top Brand') }}</div>
                     <div class="text-2xl font-bold text-primary-600 dark:text-primary-400 mt-1">{{ $summary['top_brand'] ?? '-' }}</div>
                     <div class="text-xs text-gray-500 mt-0.5">{{ __(':pct% of total units', ['pct' => $summary['top_brand_pct'] ?? 0]) }}</div>
                 </div>
 
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">{{ __('Top Device Type') }}</div>
                     <div class="text-2xl font-bold text-success-600 dark:text-success-400 mt-1">{{ $summary['top_device_type'] ?? '-' }}</div>
                     <div class="text-xs text-gray-500 mt-0.5">{{ __('Dominant device category') }}</div>
                 </div>
 
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">{{ __('Top Model') }}</div>
                     <div class="text-lg font-bold text-gray-900 dark:text-white mt-1 truncate" title="{{ $summary['top_model'] ?? '-' }}">
                         {{ $summary['top_model'] ?? '-' }}
@@ -301,7 +301,7 @@
             {{-- 2-Column Grid: Brand Distribution & Device Type Distribution --}}
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {{-- Distribusi Brand --}}
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm space-y-3">
+                <div class="glass-surface p-4 space-y-3">
                     <h3 class="text-sm font-semibold text-gray-900 dark:text-white flex items-center justify-between">
                         <span>{{ __('Distribution by Brand') }}</span>
                         <span class="text-xs text-gray-500">{{ __(':count Brands', ['count' => count($reportData['brands'] ?? [])]) }}</span>
@@ -324,7 +324,7 @@
                 </div>
 
                 {{-- Distribusi Tipe Perangkat --}}
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm space-y-3">
+                <div class="glass-surface p-4 space-y-3">
                     <h3 class="text-sm font-semibold text-gray-900 dark:text-white flex items-center justify-between">
                         <span>{{ __('Distribution by Device Type') }}</span>
                         <span class="text-xs text-gray-500">{{ __(':count Types', ['count' => count($reportData['types'] ?? [])]) }}</span>
@@ -348,14 +348,14 @@
             </div>
 
             {{-- Table: Top Models --}}
-            <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden shadow-sm">
+            <div class="glass-surface overflow-hidden">
                 <div class="px-4 py-3 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
                     <h3 class="text-sm font-semibold text-gray-900 dark:text-white">{{ __('Top 15 Most Frequently Serviced Device Models') }}</h3>
                     <span class="text-xs text-gray-500">{{ __('Fault Frequency Ranking') }}</span>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-xs text-left">
-                        <thead class="bg-gray-50 dark:bg-gray-800/50 text-gray-600 dark:text-gray-400 uppercase font-semibold">
+                        <thead class="bg-slate-900/[0.03] dark:bg-white/[0.04] text-gray-600 dark:text-gray-400 uppercase font-semibold">
                             <tr>
                                 <th class="px-4 py-3">#</th>
                                 <th class="px-4 py-3">{{ __('Device Model / Series') }}</th>
@@ -394,25 +394,25 @@
         <div class="space-y-6">
             {{-- Summary Cards --}}
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">{{ __('Total Unique Customers') }}</div>
                     <div class="text-2xl font-bold text-gray-900 dark:text-white mt-1">{{ number_format($summary['total_unique_clients'] ?? 0) }}</div>
                     <div class="text-xs text-gray-500 mt-0.5">{{ __('Customers served this period') }}</div>
                 </div>
 
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">{{ __('Repeat Customers') }}</div>
                     <div class="text-2xl font-bold text-success-600 dark:text-success-400 mt-1">{{ number_format($summary['repeat_clients_count'] ?? 0) }}</div>
                     <div class="text-xs text-success-600 mt-0.5">{{ __(':rate% Repeat Rate (Loyalty)', ['rate' => $summary['repeat_rate'] ?? 0]) }}</div>
                 </div>
 
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">{{ __('Avg. Spend / Customer') }}</div>
                     <div class="text-2xl font-bold text-primary-600 dark:text-primary-400 mt-1">Rp {{ number_format($summary['avg_spend_per_client'] ?? 0, 0, ',', '.') }}</div>
                     <div class="text-xs text-gray-500 mt-0.5">{{ __('Average Customer LTV') }}</div>
                 </div>
 
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">{{ __('Total CRM Service Revenue') }}</div>
                     <div class="text-2xl font-bold text-gray-900 dark:text-white mt-1">Rp {{ number_format($summary['total_revenue'] ?? 0, 0, ',', '.') }}</div>
                     <div class="text-xs text-gray-500 mt-0.5">{{ __('Transaction value contribution') }}</div>
@@ -420,14 +420,14 @@
             </div>
 
             {{-- Table --}}
-            <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden shadow-sm">
+            <div class="glass-surface overflow-hidden">
                 <div class="px-4 py-3 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
                     <h3 class="text-sm font-semibold text-gray-900 dark:text-white">{{ __('Customer List & Retention Analytics (CRM)') }}</h3>
                     <span class="text-xs text-gray-500">{{ __('Sorted by Highest Spend') }}</span>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-xs text-left">
-                        <thead class="bg-gray-50 dark:bg-gray-800/50 text-gray-600 dark:text-gray-400 uppercase font-semibold">
+                        <thead class="bg-slate-900/[0.03] dark:bg-white/[0.04] text-gray-600 dark:text-gray-400 uppercase font-semibold">
                             <tr>
                                 <th class="px-4 py-3">{{ __('Customer Name') }}</th>
                                 <th class="px-4 py-3">{{ __('WhatsApp Contact') }}</th>
@@ -491,19 +491,19 @@
         <div class="space-y-6">
             {{-- Summary Cards --}}
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">{{ __('Total Incoming Warranty Claims') }}</div>
                     <div class="text-2xl font-bold text-gray-900 dark:text-white mt-1">{{ number_format($summary['total_claims'] ?? 0) }}</div>
                     <div class="text-xs text-gray-500 mt-0.5">{{ __('Warranty claims submitted this period') }}</div>
                 </div>
 
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">{{ __('Service Return Rate (RMA Rate)') }}</div>
                     <div class="text-2xl font-bold text-warning-600 dark:text-warning-400 mt-1">{{ $summary['rma_rate'] ?? 0 }}%</div>
                     <div class="text-xs text-gray-500 mt-0.5">{{ __('From :count completed repairs', ['count' => number_format($summary['delivered_repairs_count'] ?? 0)]) }}</div>
                 </div>
 
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">{{ __('Completed vs Rejected Claims') }}</div>
                     <div class="text-2xl font-bold text-gray-900 dark:text-white mt-1">
                         <span class="text-success-600">{{ $summary['completed_count'] ?? 0 }}</span> / <span class="text-danger-600">{{ $summary['rejected_count'] ?? 0 }}</span>
@@ -511,7 +511,7 @@
                     <div class="text-xs text-gray-500 mt-0.5">{{ __(':count still in progress', ['count' => $summary['pending_count'] ?? 0]) }}</div>
                 </div>
 
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">{{ __('Total Refunds') }}</div>
                     <div class="text-2xl font-bold text-danger-600 dark:text-danger-400 mt-1">Rp {{ number_format($summary['total_refund'] ?? 0, 0, ',', '.') }}</div>
                     <div class="text-xs text-gray-500 mt-0.5">{{ __('Warranty refund compensation') }}</div>
@@ -519,14 +519,14 @@
             </div>
 
             {{-- Table --}}
-            <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden shadow-sm">
+            <div class="glass-surface overflow-hidden">
                 <div class="px-4 py-3 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
                     <h3 class="text-sm font-semibold text-gray-900 dark:text-white">{{ __('Warranty Claims & Return (RMA) List') }}</h3>
                     <span class="text-xs text-gray-500">{{ __(':count Claims', ['count' => count($reportData['rows'] ?? [])]) }}</span>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-xs text-left">
-                        <thead class="bg-gray-50 dark:bg-gray-800/50 text-gray-600 dark:text-gray-400 uppercase font-semibold">
+                        <thead class="bg-slate-900/[0.03] dark:bg-white/[0.04] text-gray-600 dark:text-gray-400 uppercase font-semibold">
                             <tr>
                                 <th class="px-4 py-3">{{ __('Claim Date') }}</th>
                                 <th class="px-4 py-3">{{ __('Original Ticket') }}</th>

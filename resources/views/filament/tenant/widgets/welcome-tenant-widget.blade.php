@@ -7,7 +7,7 @@
     </div>
 
 
-    <div class="text-xl font-medium text-black dark:text-white">
+    <div class="text-xl font-medium text-gray-950 dark:text-white">
         {{ tenancy()->tenant?->business_name }}
     </div>
 

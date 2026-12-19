@@ -42,7 +42,7 @@
         x-show="isOpen"
         x-transition
         @click.stop
-        class="relative z-10 w-full max-w-md overflow-hidden rounded-xl bg-white shadow-xl ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10"
+        class="relative z-10 w-full max-w-md overflow-hidden glass-panel"
     >
         {{-- Header --}}
         <div class="flex items-center justify-between border-b border-gray-200 px-5 py-3.5 dark:border-white/10">

@@ -1,4 +1,7 @@
 @import '../../../../vendor/filament/filament/resources/css/theme.css';
+@import '../glassmorphism.css';
 
 @source '../../../../app/Filament/Portal/**/*';
+@source '../../../../app/Filament/Pages/**/*';
 @source '../../../../resources/views/filament/portal/**/*';
+@source '../../../../resources/views/filament/components/**/*';

@@ -1,10 +1,22 @@
 @import '../../../../vendor/filament/filament/resources/css/theme.css';
+@import '../glassmorphism.css';
 
 @source '../../../../app/Filament/Tenant/**/*';
 @source '../../../../app/Filament/Forms/**/*';
+@source '../../../../app/Filament/Actions/**/*';
+@source '../../../../app/Filament/Clusters/**/*';
+@source '../../../../app/Filament/Pages/**/*';
 @source '../../../../resources/views/filament/tenant/**/*';
 @source '../../../../resources/views/filament/forms/**/*';
+@source '../../../../resources/views/filament/components/**/*';
+@source '../../../../resources/views/livewire/**/*';
+@source '../../../../resources/views/components/qr-scanner-modal.blade.php';
+@source '../../../../resources/views/vendor/**/*';
 @source '../../../../vendor/relaticle/flowforge/resources/views/**/*';
+@source '../../../../vendor/saade/filament-autograph/resources/views/**/*';
+@source '../../../../vendor/yousefaman/filament-modal-repeater/resources/views/**/*';
+@source '../../../../vendor/emmanpbarrameda/filament-take-picture-field/resources/views/**/*';
+@source '../../../../vendor/eduardoribeirodev/filament-leaflet/resources/views/**/*';
 
 /* Agar tabel ModalRepeater (Checklist & Multiple Devices) dapat digeser horizontal di layar HP tanpa memotong form */
 .fi-fo-modal-repeater {

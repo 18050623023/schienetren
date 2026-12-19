@@ -39,8 +39,10 @@
             }
         }"
         :class="isFullscreen 
-            ? 'fixed inset-0 z-50 bg-gray-100 dark:bg-gray-950 p-3 h-dvh w-screen overflow-hidden flex flex-col' 
+            ? 'fixed inset-0 bg-[var(--glass-canvas-base)] p-3 h-dvh w-screen overflow-hidden flex flex-col' 
             : 'h-[calc(100dvh-8.5rem)] flex flex-col overflow-hidden'"
+        {{-- z-index 35: di atas topbar/sidebar (z-30), tetapi di bawah modal Filament (z-40) dan notifikasi (z-50) --}}
+        :style="isFullscreen ? 'z-index: 35;' : ''"
     >
         {{-- Switcher Tab Mobile/Tablet (< lg): Memudahkan kasir berpindah antara Katalog & Keranjang tanpa scroll panjang --}}
         @php
@@ -52,7 +54,7 @@
                 @click="mobileTab = 'catalog'"
                 :class="mobileTab === 'catalog'
                     ? 'bg-primary-600 text-white shadow-xs'
-                    : 'bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 ring-1 ring-gray-950/5 dark:ring-white/10'"
+                    : 'glass-surface text-gray-700 dark:text-gray-300'"
                 class="flex-1 py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
             >
                 <x-filament::icon icon="heroicon-m-squares-2x2" class="w-4 h-4" />
@@ -63,7 +65,7 @@
                 @click="mobileTab = 'cart'"
                 :class="mobileTab === 'cart'
                     ? 'bg-primary-600 text-white shadow-xs'
-                    : 'bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 ring-1 ring-gray-950/5 dark:ring-white/10'"
+                    : 'glass-surface text-gray-700 dark:text-gray-300'"
                 class="flex-1 py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
             >
                 <x-filament::icon icon="heroicon-m-shopping-cart" class="w-4 h-4" />
@@ -83,7 +85,7 @@
             {{-- ==================== KOLOM KIRI: KATALOG PRODUK ==================== --}}
             <div
                 :class="mobileTab === 'catalog' ? 'flex' : 'hidden lg:flex'"
-                class="flex-1 min-w-0 flex-col overflow-hidden min-h-0 bg-white dark:bg-gray-900 ring-1 ring-gray-950/5 dark:ring-white/10 rounded-xl shadow-xs px-2.5 sm:px-3.5 py-2.5"
+                class="flex-1 min-w-0 flex-col overflow-hidden min-h-0 glass-surface px-2.5 sm:px-3.5 py-2.5"
             >
                 
                 {{-- Header Katalog & Cabang & Fullscreen Toggle --}}
@@ -132,7 +134,7 @@
                 </div>
 
                 {{-- Bar Pencarian & Filter Kategori --}}
-                <div class="border-b border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/50 shrink-0">
+                <div class="border-b border-slate-900/10 dark:border-white/10 bg-slate-900/[0.03] dark:bg-white/[0.03] shrink-0">
                     {{-- Input Pencarian --}}
                     <div class="px-3.5 py-3">
                         <div class="flex items-center gap-2">
@@ -164,7 +166,7 @@
                             <button
                                 type="button"
                                 wire:click="selectCategory(null)"
-                                class="px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer {{ is_null($selectedCategoryId) ? 'bg-primary-600 text-white shadow-xs' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-750' }}"
+                                class="px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer {{ is_null($selectedCategoryId) ? 'bg-primary-600 text-white shadow-xs' : 'bg-white/70 dark:bg-white/[0.06] text-gray-700 dark:text-gray-300 border border-slate-900/10 dark:border-white/10 hover:bg-white dark:hover:bg-white/10' }}"
                             >
                                 {{ __('All Categories') }}
                             </button>
@@ -172,7 +174,7 @@
                                 <button
                                     type="button"
                                     wire:click="selectCategory({{ $cat->id }})"
-                                    class="px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer {{ $selectedCategoryId === $cat->id ? 'bg-primary-600 text-white shadow-xs' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-750' }}"
+                                    class="px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer {{ $selectedCategoryId === $cat->id ? 'bg-primary-600 text-white shadow-xs' : 'bg-white/70 dark:bg-white/[0.06] text-gray-700 dark:text-gray-300 border border-slate-900/10 dark:border-white/10 hover:bg-white dark:hover:bg-white/10' }}"
                                 >
                                     {{ $cat->name }}
                                 </button>
@@ -196,30 +198,42 @@
                                 @php
                                     $stock = $variant->current_branch_stock;
                                     $isOutOfStock = $stock <= 0;
+                                    $warrantyDays = \App\Services\TimeConversionService::humanToDay(
+                                        $variant->product?->warranty_value ?? 0,
+                                        $variant->product?->warranty_unit ?? 'day',
+                                    );
+                                    $warrantyLabel = \App\Services\TimeConversionService::formatDays($warrantyDays);
                                 @endphp
                                 <div 
                                     wire:key="prod-{{ $variant->id }}"
                                     @if(!$isOutOfStock) wire:click="addToCart({{ $variant->id }})" @endif
-                                    class="relative flex flex-col justify-between p-3 rounded-xl border transition select-none h-full {{ $isOutOfStock ? 'opacity-50 cursor-not-allowed bg-gray-50 dark:bg-gray-900 border-gray-200 dark:border-gray-800' : 'cursor-pointer bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 hover:border-primary-500 dark:hover:border-primary-400 hover:shadow-xs' }}"
+                                    class="relative flex flex-col justify-between p-3 rounded-xl border transition select-none h-full {{ $isOutOfStock ? 'opacity-50 cursor-not-allowed bg-slate-900/[0.03] dark:bg-white/[0.03] border-slate-900/10 dark:border-white/10' : 'cursor-pointer bg-white/70 dark:bg-white/[0.06] border-slate-900/10 dark:border-white/10 hover:border-primary-500 dark:hover:border-primary-400 hover:shadow-xs' }}"
                                 >
                                     <div>
                                         <div class="flex items-start justify-between gap-1 mb-1.5">
                                             <x-filament::badge :color="$stock > 5 ? 'success' : ($stock > 0 ? 'warning' : 'danger')" size="sm">
                                                 {{ $stock > 0 ? __('Stock: :count', ['count' => $stock]) : __('Out of Stock') }}
                                             </x-filament::badge>
-                                            @if($variant->product?->has_sn)
-                                                <x-filament::badge color="info" size="sm" :title="__('Item requires serial/IMEI number')">
-                                                    SN/IMEI
-                                                </x-filament::badge>
-                                            @endif
+                                            {{-- Ganti badge SN/IMEI dengan info garansi untuk semua produk --}}
+                                            <x-filament::badge :color="$warrantyLabel ? 'info' : 'gray'" size="sm" :title="__('Warranty')">
+                                                {{ $warrantyLabel ?? __('No Warranty') }}
+                                            </x-filament::badge>
                                         </div>
 
-                                        <h4 class="font-bold text-xs text-gray-900 dark:text-white line-clamp-2 leading-snug">
-                                            {{ $variant->product?->name }}
-                                            @if($variant->name)
-                                                <span class="text-gray-500 dark:text-gray-400 font-normal">({{ $variant->name }})</span>
+                                        <div class="flex items-start justify-between gap-2">
+                                            <h4 class="font-bold text-xs text-gray-900 dark:text-white line-clamp-2 leading-snug min-w-0">
+                                                {{ $variant->product?->name }}
+                                                @if($variant->name)
+                                                    <span class="text-gray-500 dark:text-gray-400 font-normal">({{ $variant->name }})</span>
+                                                @endif
+                                            </h4>
+
+                                            @if($variant->product?->brand?->name)
+                                                <span class="text-[10px] font-semibold uppercase tracking-wide text-primary-600 dark:text-primary-400 shrink-0 text-right leading-snug">
+                                                    {{ $variant->product->brand->name }}
+                                                </span>
                                             @endif
-                                        </h4>
+                                        </div>
 
                                         <div class="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5 font-mono">
                                             {{ $variant->sku ?: __('No SKU') }}
@@ -263,7 +277,7 @@
             {{-- ==================== KOLOM KANAN: KERANJANG KASIR ==================== --}}
             <div
                 :class="mobileTab === 'cart' ? 'flex' : 'hidden lg:flex'"
-                class="w-full lg:w-[400px] flex-1 lg:flex-none shrink-0 flex-col overflow-hidden min-h-0 bg-white dark:bg-gray-900 ring-1 ring-gray-950/5 dark:ring-white/10 rounded-xl shadow-xs"
+                class="w-full lg:w-[400px] flex-1 lg:flex-none shrink-0 flex-col overflow-hidden min-h-0 glass-surface"
             >
                 
                 {{-- Header Keranjang & Pelanggan --}}
@@ -346,7 +360,7 @@
                                         </div>
                                         <x-filament::input.wrapper>
                                             <x-filament::input.select 
-                                                wire:change="$set('cart.{{ $idx }}.selected_serials', [$event.target.value])" 
+                                                wire:change="$set('cart.{{ $idx }}.selected_serials', $event.target.value ? [$event.target.value] : [])" 
                                             >
                                                 <option value="">-- {{ __('Select Serial Number') }} --</option>
                                                 @foreach($item['available_serials'] as $snId => $snVal)
@@ -400,7 +414,7 @@
                 </div>
 
                 {{-- Footer Keranjang & Kalkulasi (Sticky di Bawah) --}}
-                <div class="p-3 border-t border-gray-100 dark:border-gray-800 space-y-1.5 text-xs bg-gray-50/70 dark:bg-gray-900/70 shrink-0">
+                <div class="p-3 border-t border-slate-900/10 dark:border-white/10 space-y-1.5 text-xs bg-slate-900/[0.03] dark:bg-white/[0.03] shrink-0">
                     <div class="flex items-center justify-between text-gray-600 dark:text-gray-400">
                         <span class="font-medium">Subtotal</span>
                         <span class="font-bold text-gray-900 dark:text-white">Rp {{ number_format($this->subtotal, 0, ',', '.') }}</span>
@@ -756,5 +770,43 @@
         </x-slot>
     </x-filament::modal>
     @endif
+
+    {{-- ==================== MODAL 4: PERINGATAN SN BELUM DIPILIH ==================== --}}
+    <x-filament::modal id="pos-sn-warning-modal" width="md" alignment="center">
+        <x-slot name="heading">
+            <div class="text-center w-full">
+                <div class="w-14 h-14 bg-warning-500/15 text-warning-500 rounded-full flex items-center justify-center mx-auto mb-3">
+                    <x-filament::icon icon="heroicon-o-exclamation-triangle" class="w-8 h-8" />
+                </div>
+                <h3 class="font-extrabold text-lg text-gray-900 dark:text-white">{{ __('Serial Number Required') }}</h3>
+                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">{{ __('Please complete the Serial / IMEI number before proceeding to payment.') }}</p>
+            </div>
+        </x-slot>
+
+        @if(!empty($snWarningItems))
+            <div class="p-3.5 bg-warning-50 dark:bg-warning-950/30 rounded-xl border border-warning-200 dark:border-warning-900/50 space-y-2 text-xs text-warning-800 dark:text-warning-200">
+                @foreach($snWarningItems as $warningMessage)
+                    <div class="flex items-start gap-2">
+                        <x-filament::icon icon="heroicon-m-qr-code" class="w-4 h-4 shrink-0 mt-0.5 text-warning-600 dark:text-warning-400" />
+                        <span class="font-semibold">{{ $warningMessage }}</span>
+                    </div>
+                @endforeach
+            </div>
+        @endif
+
+        <x-slot name="footer">
+            <div class="w-full">
+                <x-filament::button
+                    type="button"
+                    color="warning"
+                    size="lg"
+                    wire:click="$dispatch('close-modal', { id: 'pos-sn-warning-modal' })"
+                    class="w-full justify-center font-bold"
+                >
+                    {{ __('OK, Select Serial Number') }}
+                </x-filament::button>
+            </div>
+        </x-slot>
+    </x-filament::modal>
 
 </x-filament-panels::page>
