@@ -69,17 +69,20 @@ class TenantPanelProvider extends PanelProvider
             ->databaseNotifications()
             ->login()
             // ->userMenu(position: UserMenuPosition::Sidebar)
-            ->brandName(fn () => settingTenant('brand_name', 'Schienetren'))
-            ->brandLogo(fn () => tenant_brand_logo_url())
+            ->brandName(fn() => settingTenant('brand_name', 'Schienetren'))
+            ->brandLogo(fn() => tenant_brand_logo_url())
             ->brandLogoHeight('2.25rem')
-            ->favicon(fn () => tenant_brand_logo_url())
+            ->favicon(fn() => tenant_brand_logo_url())
             ->userMenuItems([
-                'profile' => fn (Action $action) => $action->label(Auth::user()?->name),
+                'profile' => fn(Action $action) => $action->label(Auth::user()?->name),
                 ...SetLocale::userMenuItems(),
             ])
             ->profile(CustomEditProfile::class, isSimple: false)
-            ->colors([
-                'primary' => Color::Amber,
+            // ->colors([
+            //     'primary' => Color::Amber,
+            // ])
+            ->colors(fn(): array => [
+                'primary' => tenant_primary_color() ?? Color::Amber,
             ])
             ->assets([
                 // Css::make('component', resource_path('/css/component.css')),
@@ -93,18 +96,18 @@ class TenantPanelProvider extends PanelProvider
             ->globalSearch(false)
             ->renderHook(
                 PanelsRenderHook::GLOBAL_SEARCH_BEFORE,
-                fn () => Blade::render('@livewire(\'branch-switcher\')'),// Filament::renderComponent(BranchSwitcher::class),
+                fn() => Blade::render('@livewire(\'branch-switcher\')'), // Filament::renderComponent(BranchSwitcher::class),
             )
             ->renderHook(
                 PanelsRenderHook::SIDEBAR_NAV_START,
                 // Hanya render search jika user punya akses halaman konfigurasi agar tidak menyisakan space kosong di sidebar
-                fn (): string => app(ConfigurationSearchIndex::class)->hasAccessiblePages()
+                fn(): string => app(ConfigurationSearchIndex::class)->hasAccessiblePages()
                     ? Blade::render('@livewire(\'configuration-search\')')
                     : '',
             )
             ->renderHook(
                 PanelsRenderHook::BODY_END,
-                fn (): string => Blade::render('<x-qr-scanner-modal />'),
+                fn(): string => Blade::render('<x-qr-scanner-modal />'),
             )
             ->discoverResources(in: app_path('Filament/Tenant/Resources'), for: 'App\Filament\Tenant\Resources')
             ->discoverPages(in: app_path('Filament/Tenant/Pages'), for: 'App\Filament\Tenant\Pages')
