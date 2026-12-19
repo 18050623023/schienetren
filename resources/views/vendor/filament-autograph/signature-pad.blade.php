@@ -25,11 +25,8 @@
 
     <div
         wire:ignore
-        @if (FilamentView::hasSpaMode())
-            {{-- format-ignore-start --}}x-load="visible || event (ax-modal-opened)"{{-- format-ignore-end --}}
-        @else
-            x-load
-        @endif
+        {{-- Gunakan x-load langsung (bukan "visible || event (ax-modal-opened)") agar SignaturePad tetap terinisialisasi di dalam modal saat Filament SPA mode aktif --}}
+        x-load
         x-load-src="{{ \Filament\Support\Facades\FilamentAsset::getAlpineComponentSrc('filament-autograph-alpine', 'saade/filament-autograph') }}"
         x-data="signaturePadFormComponent({
             backgroundColor: @js($getBackgroundColor()),

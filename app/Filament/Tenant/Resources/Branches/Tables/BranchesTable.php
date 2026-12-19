@@ -42,8 +42,9 @@ class BranchesTable
                     ->height(100)
                     ->zoom(14)
                     ->state(function ($record) {
+                        // Kembalikan array kosong (bukan null) agar Object.values() di filament-leaflet tidak melempar TypeError
                         if ($record->latitude === null || $record->longitude === null) {
-                            return null;
+                            return [];
                         }
 
                         return [

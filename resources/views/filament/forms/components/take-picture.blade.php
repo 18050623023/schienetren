@@ -167,7 +167,7 @@
 
 
         <template x-if="photoData ">
-            <div class="relative w-full rounded-lg bg-white dark:bg-gray-900 ring-1 ring-gray-950/5 dark:ring-white/10 shadow-sm overflow-hidden"
+            <div class="relative w-full glass-surface overflow-hidden"
                 @mouseenter="isHovering = true" @mouseleave="isHovering = false">
 
                 <div class="flex flex-col items-center gap-3 p-4 text-center">
@@ -214,9 +214,14 @@
 
 
 <script>
+    (function () {
+        const registerCameraField = () => {
+            if (!window.Alpine || window.__cameraFieldRegistered) {
+                return;
+            }
+            window.__cameraFieldRegistered = true;
 
-    document.addEventListener('alpine:init', () => {
-        Alpine.data('cameraField', ({statePath, config, id, isDisabled }) => ({
+            window.Alpine.data('cameraField', ({statePath, config, id, isDisabled }) => ({
             statePath,
             config,
             id,
@@ -235,6 +240,23 @@
 
             cameraStream: null,
             loading: false,
+            _onNavigating: null,
+
+            // Pastikan stream kamera selalu dimatikan saat pindah halaman di Filament SPA mode atau tab ditutup
+            init() {
+                this._onNavigating = () => this.stopCamera();
+                document.addEventListener('livewire:navigating', this._onNavigating);
+                window.addEventListener('pagehide', this._onNavigating);
+            },
+
+            destroy() {
+                this.stopCamera();
+                if (this._onNavigating) {
+                    document.removeEventListener('livewire:navigating', this._onNavigating);
+                    window.removeEventListener('pagehide', this._onNavigating);
+                    this._onNavigating = null;
+                }
+            },
 
 
             // ... (state dan variabel awal tetap sama)
@@ -389,7 +411,10 @@
                     this.cameraStream.getTracks().forEach(track => track.stop());
                     this.cameraStream = null;
                 }
-
+                const videoElement = this.$refs.video || document.getElementById('video-' + this.id);
+                if (videoElement) {
+                    videoElement.srcObject = null;
+                }
             },
 
 
@@ -556,8 +581,13 @@
             },
 
         }));
+        };
 
-    });
-
+        if (window.Alpine) {
+            registerCameraField();
+        } else {
+            document.addEventListener('alpine:init', registerCameraField);
+        }
+    })();
 </script>
 

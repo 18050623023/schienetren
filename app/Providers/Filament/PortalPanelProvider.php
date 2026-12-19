@@ -39,6 +39,8 @@ class PortalPanelProvider extends PanelProvider
         return $panel
             ->id('portal')
             ->path('portal')
+            ->spa()
+            ->brandName(fn (): string => settingCentral('brand_name') ?: config('app.name', 'Schienetren'))
             ->viteTheme('resources/css/filament/portal/theme.css')
             ->domain(config('tenancy.main_domain'))
             ->login()
@@ -49,8 +51,8 @@ class PortalPanelProvider extends PanelProvider
                 'profile' => fn (Action $action) => $action->label(fn () => filament()->auth()->user()->name),
                 ...SetLocale::userMenuItems(),
             ])
-            ->colors([
-                'primary' => Color::Purple,
+            ->colors(fn (): array => [
+                'primary' => portal_primary_color(),
             ])
             ->globalSearch(false)
             ->discoverResources(in: app_path('Filament/Portal/Resources'), for: 'App\Filament\Portal\Resources')

@@ -44,9 +44,24 @@
         ttsLang: '{{ $field->getTTSLang() }}',
         isSpeaking: false,
 
+        _onNavigating: null,
+
         init() {
             this.initMultipleMode();
             this.checkVisibilityAndAutoStart();
+            // Matikan stream kamera saat navigasi SPA (wire:navigate) atau halaman ditutup
+            this._onNavigating = () => this.stopCamera();
+            document.addEventListener('livewire:navigating', this._onNavigating);
+            window.addEventListener('pagehide', this._onNavigating);
+        },
+
+        destroy() {
+            this.stopCamera();
+            if (this._onNavigating) {
+                document.removeEventListener('livewire:navigating', this._onNavigating);
+                window.removeEventListener('pagehide', this._onNavigating);
+                this._onNavigating = null;
+            }
         },
     
         speak(text) {
@@ -752,7 +767,7 @@
 
             {{-- MARK: Photo preview (Single) --}}
             <template x-if="photoData && !isMultiple">
-                <div class="relative w-full rounded-lg bg-white dark:bg-gray-900 ring-1 ring-gray-950/5 dark:ring-white/10 shadow-sm overflow-hidden"
+                <div class="relative w-full glass-surface overflow-hidden"
                     @mouseenter="isHovering = true" @mouseleave="isHovering = false">
                     
                     <div class="flex items-center gap-4 p-3">
@@ -807,7 +822,7 @@
             {{-- MARK: Photo preview (Multiple) --}}
             <template x-if="photoData && isMultiple && typeof photoData === 'object'">
                 <div
-                    class="w-full rounded-lg bg-white dark:bg-gray-900 ring-1 ring-gray-950/5 dark:ring-white/10 shadow-sm p-3">
+                    class="w-full glass-surface p-3">
 
                     {{-- Header --}}
                     <div class="flex items-start justify-between gap-3 mb-3">
@@ -942,7 +957,7 @@
                     x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
                     x-transition:leave="transition ease-in duration-150"
                     x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95"
-                    class="w-full max-w-xl rounded-xl bg-white dark:bg-gray-900 shadow-xl ring-1 ring-gray-950/5 dark:ring-white/10">
+                    class="w-full max-w-xl glass-panel">
                     
                     {{-- Modal header --}}
                     <div class="border-b border-gray-200 dark:border-white/10 px-6 py-4">
