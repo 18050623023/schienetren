@@ -23,3 +23,15 @@
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
 </IfModule>
+
+# Kompresi Gzip untuk teks, CSS, JS, JSON, dan SVG agar transfer aset Vite jauh lebih ringan
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/plain text/html text/xml text/css text/javascript application/javascript application/x-javascript application/json image/svg+xml font/ttf font/otf application/font-woff application/font-woff2
+</IfModule>
+
+# Cache agresif (1 tahun immutable) khusus aset ber-hash milik Vite di /build/assets/
+<IfModule mod_headers.c>
+    <If "%{REQUEST_URI} =~ m#^/build/assets/#">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </If>
+</IfModule>

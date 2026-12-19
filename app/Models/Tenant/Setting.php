@@ -11,4 +11,17 @@ class Setting extends Model
     protected $casts = [
         'value' => 'json',
     ];
+
+    protected static function booted(): void
+    {
+        // Bersihkan cache tenant settings setiap kali ada perubahan agar nilai selalu sinkron
+        $flush = static function (): void {
+            if (function_exists('settingTenant')) {
+                settingTenant(null, null, true);
+            }
+        };
+
+        static::saved($flush);
+        static::deleted($flush);
+    }
 }

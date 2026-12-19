@@ -14,6 +14,7 @@ use Filament\Widgets\TableWidget;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\On;
 
 class CompletedRepairsTableWidget extends TableWidget
 {
@@ -21,24 +22,55 @@ class CompletedRepairsTableWidget extends TableWidget
 
     protected function getTableHeading(): ?string
     {
-        return __('Completed & Canceled Device History');
+        return null;
+    }
+
+    /**
+     * Terima kata kunci pencarian dari search bar terpadu pada TechnicianBoard saat tab History aktif.
+     */
+    #[On('technician-history-search')]
+    public function syncHistorySearch(string $search = ''): void
+    {
+        $this->tableSearch = $search;
+        $this->resetPage();
     }
 
     public string $statusTab = 'all';
 
-    public function getDeviceCount(string $tab = 'all'): int
-    {
-        $query = $this->getBaseQuery();
+    /** @var array<string, int>|null */
+    protected ?array $deviceCountsCache = null;
 
-        if ($tab === 'done') {
-            $query->where('status', RepairDeviceStatus::Done->value);
-        } elseif ($tab === 'not_possible') {
-            $query->where('status', RepairDeviceStatus::NotPossible->value);
-        } elseif ($tab === 'cancel') {
-            $query->where('status', RepairDeviceStatus::Cancel->value);
+    /**
+     * Hitung seluruh badge status dalam 1 query GROUP BY (menggantikan 4 query COUNT terpisah).
+     *
+     * @return array{all: int, done: int, not_possible: int, cancel: int}
+     */
+    public function getDeviceCounts(): array
+    {
+        if ($this->deviceCountsCache !== null) {
+            return $this->deviceCountsCache;
         }
 
-        return $query->count();
+        $rows = $this->getBaseQuery()
+            ->selectRaw('status, COUNT(*) as aggregate')
+            ->groupBy('status')
+            ->pluck('aggregate', 'status');
+
+        $done = (int) ($rows[RepairDeviceStatus::Done->value] ?? 0);
+        $notPossible = (int) ($rows[RepairDeviceStatus::NotPossible->value] ?? 0);
+        $cancel = (int) ($rows[RepairDeviceStatus::Cancel->value] ?? 0);
+
+        return $this->deviceCountsCache = [
+            'all' => $done + $notPossible + $cancel,
+            'done' => $done,
+            'not_possible' => $notPossible,
+            'cancel' => $cancel,
+        ];
+    }
+
+    public function getDeviceCount(string $tab = 'all'): int
+    {
+        return $this->getDeviceCounts()[$tab] ?? 0;
     }
 
     protected function getBaseQuery(): Builder
@@ -73,7 +105,13 @@ class CompletedRepairsTableWidget extends TableWidget
     {
         return $table
             ->query(function (): Builder {
-                $query = $this->getBaseQuery();
+                // Eager load relasi kolom untuk mencegah N+1 query saat jumlah baris bertambah
+                $query = $this->getBaseQuery()->with([
+                    'repair.client',
+                    'deviceType',
+                    'brand',
+                    'technicians.employeeAssignment.employee',
+                ]);
 
                 if ($this->statusTab === 'done') {
                     $query->where('status', RepairDeviceStatus::Done->value);

@@ -2,6 +2,7 @@
 
 use App\Models\Setting;
 use Filament\Support\Colors\Color;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -68,7 +69,7 @@ if (! function_exists('tenant_has_service_module')) {
     }
 }
 
-// get tenant settings
+// get tenant settings (L1 static per-request + L2 Laravel Cache per-tenant)
 if (! function_exists('settingTenant')) {
     function settingTenant($key, $default = null, bool $fresh = false)
     {
@@ -79,35 +80,47 @@ if (! function_exists('settingTenant')) {
         }
 
         $tenantId = (string) tenant('id');
+        $cacheKey = 'tenant_settings_map:'.$tenantId;
 
         if ($fresh) {
             unset($settingsCache[$tenantId]);
+            try {
+                Cache::forget($cacheKey);
+            } catch (Throwable) {
+            }
+
+            if ($key === null || $key === '') {
+                return $default;
+            }
         }
 
-        if (isset($settingsCache[$tenantId]) && array_key_exists($key, $settingsCache[$tenantId])) {
-            return $settingsCache[$tenantId][$key] ?? $default;
+        if (! isset($settingsCache[$tenantId])) {
+            try {
+                $settingsCache[$tenantId] = Cache::remember($cacheKey, 3600, function (): array {
+                    return App\Models\Tenant\Setting::query()->pluck('value', 'key')->all();
+                });
+            } catch (Throwable) {
+                try {
+                    $settingsCache[$tenantId] = App\Models\Tenant\Setting::query()->pluck('value', 'key')->all();
+                } catch (Throwable) {
+                    return $default;
+                }
+            }
         }
 
-        try {
-            $setting = App\Models\Tenant\Setting::where('key', $key)->first();
-        } catch (Throwable) {
-            return $default;
-        }
-
-        $settingsCache[$tenantId][$key] = $setting ? $setting->value : null;
-
-        return $settingsCache[$tenantId][$key] ?? $default;
+        return array_key_exists($key, $settingsCache[$tenantId])
+            ? ($settingsCache[$tenantId][$key] ?? $default)
+            : $default;
     }
 }
 
-if (! function_exists('tenant_primary_color')) {
-    function tenant_primary_color(): ?string
+if (! function_exists('normalize_filament_color')) {
+    /**
+     * Validasi nilai warna CSS (hex/rgb/hsl/oklch) agar aman dipakai Filament::generatePalette().
+     */
+    function normalize_filament_color(?string $rawColor): ?string
     {
-        if (! tenant()) {
-            return null;
-        }
-
-        $color = trim((string) settingTenant('color_primary', ''));
+        $color = trim((string) $rawColor);
         if ($color === '' || ! preg_match('/^(#[0-9a-fA-F]{3,8}|(rgb|rgba|hsl|hsla|oklch)\([0-9.,%\s\/-]+\))$/', $color)) {
             return null;
         }
@@ -119,6 +132,41 @@ if (! function_exists('tenant_primary_color')) {
         } catch (Throwable) {
             return null;
         }
+    }
+}
+
+if (! function_exists('tenant_primary_color')) {
+    function tenant_primary_color(): ?string
+    {
+        if (! tenant()) {
+            return null;
+        }
+
+        return normalize_filament_color(settingTenant('color_primary', ''));
+    }
+}
+
+if (! function_exists('portal_primary_color')) {
+    /**
+     * Warna utama Panel Portal dari General Settings Central (fallback ke Color::Purple).
+     *
+     * @return string|array<int, string>
+     */
+    function portal_primary_color(): string|array
+    {
+        return normalize_filament_color(settingCentral('portal_primary_color', '')) ?? Color::Purple;
+    }
+}
+
+if (! function_exists('admin_primary_color')) {
+    /**
+     * Warna utama Panel Admin Central dari General Settings Central (fallback ke Color::Green).
+     *
+     * @return string|array<int, string>
+     */
+    function admin_primary_color(): string|array
+    {
+        return normalize_filament_color(settingCentral('admin_primary_color', '')) ?? Color::Green;
     }
 }
 
@@ -173,27 +221,41 @@ if (! function_exists('tenant_brand_logo_url')) {
     }
 }
 
+// get central settings (L1 static per-request + L2 Laravel Cache)
 if (! function_exists('settingCentral')) {
     function settingCentral($key, $default = null, bool $fresh = false)
     {
-        static $settingsCache = [];
+        static $settingsCache = null;
+        $cacheKey = 'central_settings_map';
 
         if ($fresh) {
-            unset($settingsCache[$key]);
+            $settingsCache = null;
+            try {
+                Cache::forget($cacheKey);
+            } catch (Throwable) {
+            }
+
+            if ($key === null || $key === '') {
+                return $default;
+            }
         }
 
-        if (array_key_exists($key, $settingsCache)) {
-            return $settingsCache[$key] ?? $default;
+        if ($settingsCache === null) {
+            try {
+                $settingsCache = Cache::remember($cacheKey, 3600, function (): array {
+                    return Setting::query()->pluck('value', 'key')->all();
+                });
+            } catch (Throwable) {
+                try {
+                    $settingsCache = Setting::query()->pluck('value', 'key')->all();
+                } catch (Throwable) {
+                    return $default;
+                }
+            }
         }
 
-        try {
-            $setting = Setting::where('key', $key)->first();
-        } catch (Throwable) {
-            return $default;
-        }
-
-        $settingsCache[$key] = $setting ? $setting->value : null;
-
-        return $settingsCache[$key] ?? $default;
+        return array_key_exists($key, $settingsCache)
+            ? ($settingsCache[$key] ?? $default)
+            : $default;
     }
 }
