@@ -3,6 +3,7 @@
 namespace App\Filament\Tenant\Pages\Reports;
 
 use App\Enums\TenantFeature;
+use App\Filament\Tenant\Pages\Reports\Concerns\InteractsWithReportBranch;
 use App\Models\Tenant\Branch;
 use App\Models\Tenant\PaymentMethod;
 use App\Services\Reports\FinanceReportService;
@@ -23,6 +24,7 @@ use UnitEnum;
 class FinanceReportPage extends Page implements HasForms
 {
     use InteractsWithForms;
+    use InteractsWithReportBranch;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBanknotes;
 
@@ -91,6 +93,8 @@ class FinanceReportPage extends Page implements HasForms
                                 ->options(Branch::pluck('name', 'id'))
                                 ->searchable()
                                 ->preload()
+                                ->disabled(fn (): bool => ! $this->canSwitchBranch())
+                                ->dehydrated()
                                 ->live(),
 
                             DatePicker::make('date_from')
@@ -150,7 +154,7 @@ class FinanceReportPage extends Page implements HasForms
     public function getReportDataProperty(): array
     {
         $service = app(FinanceReportService::class);
-        $filters = $this->data ?? [];
+        $filters = $this->resolvedFilters();
 
         return match ($this->activeTab) {
             'profit_loss' => $service->getProfitLossReport($filters),
@@ -164,14 +168,14 @@ class FinanceReportPage extends Page implements HasForms
     public function exportCsv()
     {
         $service = app(FinanceReportService::class);
-        $filters = $this->data ?? [];
+        $filters = $this->resolvedFilters();
 
         return $service->exportCsv($this->activeTab, $filters);
     }
 
     public function printReport(): void
     {
-        $params = array_merge($this->data ?? [], [
+        $params = array_merge($this->resolvedFilters(), [
             'tab' => $this->activeTab,
         ]);
 

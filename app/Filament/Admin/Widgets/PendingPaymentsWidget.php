@@ -33,7 +33,7 @@ class PendingPaymentsWidget extends BaseWidget
                     ->label('User'),
                 Tables\Columns\TextColumn::make('transfer_amount')
                     ->label('Amount')
-                    ->money('IDR')
+                    ->money('IDR', locale: 'id', decimalPlaces: 0)
                     ->sortable(),
                 Tables\Columns\TextColumn::make('bankAccount.bank_name')
                     ->label('To Bank'),

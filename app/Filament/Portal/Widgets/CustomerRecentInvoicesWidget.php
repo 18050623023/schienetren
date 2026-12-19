@@ -50,7 +50,7 @@ class CustomerRecentInvoicesWidget extends BaseWidget
                     }),
                 Tables\Columns\TextColumn::make('total_amount')
                     ->label('Amount')
-                    ->money('IDR'),
+                    ->money('IDR', locale: 'id', decimalPlaces: 0),
                 Tables\Columns\TextColumn::make('status')
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => __(ucwords(str_replace('_', ' ', $state))))

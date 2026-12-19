@@ -71,17 +71,17 @@ class CustomerReceivablesTable
 
                 TextColumn::make('grand_total')
                     ->label('Total Bill')
-                    ->money('IDR', locale: 'id')
+                    ->money('IDR', locale: 'id', decimalPlaces: 0)
                     ->sortable(),
 
                 TextColumn::make('paid_amount')
                     ->label('Paid Amount')
-                    ->money('IDR', locale: 'id')
+                    ->money('IDR', locale: 'id', decimalPlaces: 0)
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('remaining_amount')
                     ->label('Remaining Receivable')
-                    ->money('IDR', locale: 'id')
+                    ->money('IDR', locale: 'id', decimalPlaces: 0)
                     ->badge()
                     ->color('danger')
                     ->weight('bold')

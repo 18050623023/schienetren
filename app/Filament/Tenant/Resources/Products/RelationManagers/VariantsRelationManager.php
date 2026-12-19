@@ -52,7 +52,7 @@ class VariantsRelationManager extends RelationManager
          return $table->columns([
             TextColumn::make('variant_name')->label('Variant'),
             TextColumn::make('sku'),
-            TextColumn::make('price')->money('IDR'),
+            TextColumn::make('price')->money('IDR', locale: 'id', decimalPlaces: 0),
             TextColumn::make('stock'),
         ])
         ->headerActions([

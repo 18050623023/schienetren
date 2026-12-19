@@ -182,7 +182,7 @@ class Billing extends Page implements HasTable
 
                         return ucwords(str_replace('_', ' ', $item->item_type));
                     }),
-                TextColumn::make('total_amount')->label(__('Amount'))->money('IDR'),
+                TextColumn::make('total_amount')->label(__('Amount'))->money('IDR', locale: 'id', decimalPlaces: 0),
                 TextColumn::make('status')
                     ->label(__('Status'))
                     ->badge()
@@ -246,7 +246,7 @@ class Billing extends Page implements HasTable
                                     }),
                                 TextEntry::make('total_amount')
                                     ->label(__('Total'))
-                                    ->money('IDR'),
+                                    ->money('IDR', locale: 'id', decimalPlaces: 0),
                                 TextEntry::make('items_description')
                                     ->label(__('Payment For'))
                                     ->formatStateUsing(function ($record) {
@@ -299,7 +299,7 @@ class Billing extends Page implements HasTable
                                 ->schema([
                                     TextEntry::make('sender_bank_name')->label(__('Sender Bank')),
                                     TextEntry::make('sender_account_name')->label(__('Sender Name')),
-                                    TextEntry::make('transfer_amount')->label(__('Transfer Amount'))->money('IDR'),
+                                    TextEntry::make('transfer_amount')->label(__('Transfer Amount'))->money('IDR', locale: 'id', decimalPlaces: 0),
                                     TextEntry::make('status')
                                         ->label(__('Validation Status'))
                                         ->badge()

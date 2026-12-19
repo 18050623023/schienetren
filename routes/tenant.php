@@ -41,18 +41,20 @@ Route::middleware([
 
     Route::get('/pos/sales/{sale}/print', function (\App\Models\Tenant\Sale $sale) {
         abort_unless(auth('tenant')->user()?->can('view', $sale), 403);
-        $sale->load(['client', 'branch', 'cashier', 'paymentMethod', 'discount', 'tax', 'items.productVariant.product', 'items.serials']);
+        $sale->load(['client', 'branch', 'cashier', 'paymentMethod', 'discount', 'tax', 'items.productVariant.product.brand', 'items.serials']);
         return view('print.pos-receipt', compact('sale'));
     })->name('tenant.pos.sales.print')->middleware(['auth:tenant']);
 
     Route::get('/reports/hr/print', function (\Illuminate\Http\Request $request, \App\Services\Reports\HrReportService $service) {
         $availableTabs = \App\Filament\Tenant\Pages\Reports\HrReportPage::availableTabs();
         abort_unless(tenant()->hasFeatureCode(TenantFeature::ADVANCED_REPORTS) && ! empty($availableTabs), 403);
+        /** @var \App\Models\Tenant\User|null $user */
         $user = auth('tenant')->user();
-        abort_unless($user && ($user->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin'])) || $user->hasRole(['hr', 'manager'])), 403);
+        abort_unless($user && (\App\Filament\Tenant\Pages\Reports\HrReportPage::userCanSwitchBranch($user) || $user->hasRole(['hr', 'manager'])), 403);
 
         $filters = [
-            'branch_id' => $request->get('branch_id') ?: session('current_branch_id'),
+            // Kunci branch_id ke session cabang aktif untuk role non-bypass agar parameter URL tidak bisa dimanipulasi
+            'branch_id' => \App\Filament\Tenant\Pages\Reports\HrReportPage::resolveBranchId($user, $request->get('branch_id')),
             'date_from' => $request->get('date_from'),
             'date_to' => $request->get('date_to'),
             'period' => $request->get('period'),
@@ -75,11 +77,13 @@ Route::middleware([
 
     Route::get('/reports/inventory/print', function (\Illuminate\Http\Request $request, \App\Services\Reports\InventoryReportService $service) {
         abort_unless(tenant()->hasFeatureCode(TenantFeature::ADVANCED_REPORTS), 403);
+        /** @var \App\Models\Tenant\User|null $user */
         $user = auth('tenant')->user();
-        abort_unless($user && ($user->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin'])) || $user->hasRole(['warehouse', 'logistic', 'manager'])), 403);
+        abort_unless($user && (\App\Filament\Tenant\Pages\Reports\InventoryReportPage::userCanSwitchBranch($user) || $user->hasRole(['warehouse', 'logistic', 'manager'])), 403);
 
         $filters = [
-            'branch_id' => $request->get('branch_id') ?: session('current_branch_id'),
+            // Kunci branch_id ke session cabang aktif untuk role non-bypass agar parameter URL tidak bisa dimanipulasi
+            'branch_id' => \App\Filament\Tenant\Pages\Reports\InventoryReportPage::resolveBranchId($user, $request->get('branch_id')),
             'date_from' => $request->get('date_from'),
             'date_to' => $request->get('date_to'),
             'product_id' => $request->get('product_id'),
@@ -106,21 +110,29 @@ Route::middleware([
 
     Route::get('/reports/service/print', function (\Illuminate\Http\Request $request, \App\Services\Reports\ServiceReportService $service) {
         abort_unless(tenant_has_service_module() && tenant()->hasFeatureCode(TenantFeature::ADVANCED_REPORTS), 403);
+        /** @var \App\Models\Tenant\User|null $user */
         $user = auth('tenant')->user();
         $allowedRoles = array_merge(
-            (array) settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin']),
             (array) settingTenant('tenant_cs_roles', ['customer_service']),
             (array) settingTenant('tenant_technical_roles', ['teknisi', 'technician']),
             ['manager', 'head_technician']
         );
-        abort_unless($user && $user->hasRole($allowedRoles), 403);
+        abort_unless($user && (\App\Filament\Tenant\Pages\Reports\ServiceReportPage::userCanSwitchBranch($user) || $user->hasRole($allowedRoles)), 403);
+
+        $branchId = \App\Filament\Tenant\Pages\Reports\ServiceReportPage::resolveBranchId($user, $request->get('branch_id'));
 
         $filters = [
-            'branch_id' => $request->get('branch_id') ?: session('current_branch_id'),
+            // Kunci branch_id, received_by, dan technician_id sesuai hak akses role agar parameter URL tidak bisa dimanipulasi
+            'branch_id' => $branchId,
             'date_from' => $request->get('date_from'),
             'date_to' => $request->get('date_to'),
             'status' => $request->get('status'),
-            'technician_id' => $request->get('technician_id'),
+            'received_by' => \App\Filament\Tenant\Pages\Reports\ServiceReportPage::isLockedToOwnReceiver($user)
+                ? $user->id
+                : $request->get('received_by'),
+            'technician_id' => \App\Filament\Tenant\Pages\Reports\ServiceReportPage::isLockedToOwnTechnician($user)
+                ? (\App\Filament\Tenant\Pages\Reports\ServiceReportPage::currentUserTechnicianAssignmentId($user, $branchId) ?? -1)
+                : $request->get('technician_id'),
             'brand_id' => $request->get('brand_id'),
             'device_type_id' => $request->get('device_type_id'),
         ];
@@ -135,24 +147,23 @@ Route::middleware([
         };
 
         $branch = $filters['branch_id'] ? \App\Models\Tenant\Branch::find($filters['branch_id']) : null;
+        $receivedBy = $filters['received_by'] ? \App\Models\Tenant\User::find($filters['received_by']) : null;
         $technician = $filters['technician_id'] ? \App\Models\Tenant\EmployeeAssignment::with('employee.user')->find($filters['technician_id']) : null;
         $brand = $filters['brand_id'] ? \App\Models\Tenant\Brand::find($filters['brand_id']) : null;
         $deviceType = $filters['device_type_id'] ? \App\Models\Tenant\DeviceType::find($filters['device_type_id']) : null;
 
-        return view('print.reports.service-report', compact('reportData', 'filters', 'tab', 'branch', 'technician', 'brand', 'deviceType'));
+        return view('print.reports.service-report', compact('reportData', 'filters', 'tab', 'branch', 'receivedBy', 'technician', 'brand', 'deviceType'));
     })->name('tenant.reports.service.print')->middleware(['auth:tenant']);
 
     Route::get('/reports/finance/print', function (\Illuminate\Http\Request $request, \App\Services\Reports\FinanceReportService $service) {
         abort_unless(tenant()->hasFeatureCode(TenantFeature::ADVANCED_REPORTS), 403);
+        /** @var \App\Models\Tenant\User|null $user */
         $user = auth('tenant')->user();
-        $allowedRoles = array_merge(
-            (array) settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin']),
-            ['manager', 'finance', 'head_finance']
-        );
-        abort_unless($user && $user->hasRole($allowedRoles), 403);
+        abort_unless($user && (\App\Filament\Tenant\Pages\Reports\FinanceReportPage::userCanSwitchBranch($user) || $user->hasRole(['manager', 'finance', 'head_finance'])), 403);
 
         $filters = [
-            'branch_id' => $request->get('branch_id') ?: session('current_branch_id'),
+            // Kunci branch_id ke session cabang aktif untuk role non-bypass agar parameter URL tidak bisa dimanipulasi
+            'branch_id' => \App\Filament\Tenant\Pages\Reports\FinanceReportPage::resolveBranchId($user, $request->get('branch_id')),
             'date_from' => $request->get('date_from'),
             'date_to' => $request->get('date_to'),
             'payment_method_id' => $request->get('payment_method_id'),

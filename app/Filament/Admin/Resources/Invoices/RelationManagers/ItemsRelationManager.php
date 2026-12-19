@@ -58,7 +58,7 @@ class ItemsRelationManager extends RelationManager
                     ->numeric(),
                 Tables\Columns\TextColumn::make('price')
                     ->label('Price')
-                    ->money('idr'),
+                    ->money('IDR', locale: 'id', decimalPlaces: 0),
             ])
             ->filters([
                 //

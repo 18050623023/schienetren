@@ -26,7 +26,7 @@ class InvoicesTable
                     ->label('Subtotal')
                     ->numeric()
                     ->sortable()
-                    ->money('IDR'),
+                    ->money('IDR', locale: 'id', decimalPlaces: 0),
                 // TextColumn::make('discount_amount')
                 //     ->numeric()
                 //     ->sortable(),

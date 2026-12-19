@@ -22,17 +22,12 @@ class TimeConversionService
     {
         $value = (int) $value;
 
-        switch ($unit) {
-            case 'minggu':
-                return $value * 7;
-            case 'bulan':
-                return $value * 30;
-            case 'tahun':
-                return $value * 360;
-            case 'hari':
-            default:
-                return $value;
-        }
+        return match (strtolower(trim((string) $unit))) {
+            'minggu', 'week', 'weeks' => $value * 7,
+            'bulan', 'month', 'months' => $value * 30,
+            'tahun', 'year', 'years' => $value * 360,
+            default => $value,
+        };
     }
 
     /**
@@ -72,6 +67,20 @@ class TimeConversionService
         };
 
         return __($key);
+    }
+
+    /**
+     * Format durasi hari menjadi label terjemahan ringkas (contoh: "3 bulan", "1 tahun", "7 hari").
+     */
+    public static function formatDays(int $days): ?string
+    {
+        if ($days <= 0) {
+            return null;
+        }
+
+        $human = self::dayToHuman($days);
+
+        return $human['value'].' '.self::translateUnit($human['unit']);
     }
 
     /**

@@ -40,7 +40,7 @@ class FinanceExpensesTable
 
                 TextColumn::make('amount')
                     ->label('Amount')
-                    ->money('IDR')
+                    ->money('IDR', locale: 'id', decimalPlaces: 0)
                     ->sortable(),
 
                 TextColumn::make('description')

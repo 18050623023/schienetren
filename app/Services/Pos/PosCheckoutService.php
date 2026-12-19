@@ -14,6 +14,7 @@ use App\Models\Tenant\SaleItemSerial;
 use App\Models\Tenant\Stock;
 use App\Models\Tenant\StockMovement;
 use App\Models\Tenant\Tax;
+use App\Services\TimeConversionService;
 use Exception;
 use Illuminate\Support\Facades\DB;
 
@@ -83,6 +84,16 @@ class PosCheckoutService
                 $variant = ProductVariant::with('product')->findOrFail($variantId);
                 $productId = $variant->product_id;
 
+                $serials = array_values(array_filter((array) ($row['serials'] ?? []), fn ($s) => filled($s)));
+                // Wajibkan serial/IMEI di sisi service untuk produk ber-SN agar tidak bisa checkout tanpa SN
+                if ((bool) ($variant->product?->has_sn ?? false) && count($serials) < $qty) {
+                    $prodName = $variant->product?->name ?? __('Product');
+                    $varName = $variant->name ? " ({$variant->name})" : '';
+                    throw new Exception(__('Please select a serial/IMEI number for item ":name" first', [
+                        'name' => $prodName.$varName,
+                    ]));
+                }
+
                 $unitPrice = isset($row['unit_price']) ? (float) $row['unit_price'] : (float) $variant->sale_price;
                 $discountAmount = max(0, (float) ($row['discount_amount'] ?? 0));
                 $itemSubtotal = max(0, ($unitPrice * $qty) - $discountAmount);
@@ -98,8 +109,13 @@ class PosCheckoutService
                     'unit_price' => $unitPrice,
                     'discount_amount' => $discountAmount,
                     'subtotal' => $itemSubtotal,
-                    'warranty_days' => (int) ($row['warranty_days'] ?? 0),
-                    'serials' => $row['serials'] ?? [],
+                    'warranty_days' => array_key_exists('warranty_days', $row)
+                        ? (int) $row['warranty_days']
+                        : TimeConversionService::humanToDay(
+                            $variant->product?->warranty_value ?? 0,
+                            $variant->product?->warranty_unit ?? 'day',
+                        ),
+                    'serials' => $serials,
                     'stock_model' => $stock,
                 ];
             }

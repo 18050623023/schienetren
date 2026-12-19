@@ -25,12 +25,14 @@ class ServiceReportService
         $dateFrom = $filters['date_from'] ?? null;
         $dateTo = $filters['date_to'] ?? null;
         $status = $filters['status'] ?? null;
+        $receivedBy = $filters['received_by'] ?? null;
         $technicianId = $filters['technician_id'] ?? null;
 
         $query = Repair::query()
             ->forBranch($branchId)
             ->betweenDates($dateFrom, $dateTo)
             ->status($status)
+            ->when($receivedBy, fn ($q) => $q->where('received_by', $receivedBy))
             ->forTechnician($technicianId)
             ->with([
                 'client',
@@ -160,6 +162,7 @@ class ServiceReportService
         $branchId = $filters['branch_id'] ?? null;
         $dateFrom = $filters['date_from'] ?? null;
         $dateTo = $filters['date_to'] ?? null;
+        $receivedBy = $filters['received_by'] ?? null;
         $technicianId = $filters['technician_id'] ?? null;
 
         $query = RepairTechnician::query()
@@ -170,7 +173,7 @@ class ServiceReportService
                 'employeeAssignment.employee.user',
                 'commissions',
             ])
-            ->whereHas('repairDevice.repair', function ($q) use ($branchId, $dateFrom, $dateTo) {
+            ->whereHas('repairDevice.repair', function ($q) use ($branchId, $dateFrom, $dateTo, $receivedBy) {
                 if ($branchId) {
                     $q->where('branch_id', $branchId);
                 }
@@ -179,6 +182,9 @@ class ServiceReportService
                 }
                 if ($dateTo) {
                     $q->whereDate('created_at', '<=', $dateTo);
+                }
+                if ($receivedBy) {
+                    $q->where('received_by', $receivedBy);
                 }
             });
 
@@ -387,10 +393,12 @@ class ServiceReportService
         $branchId = $filters['branch_id'] ?? null;
         $dateFrom = $filters['date_from'] ?? null;
         $dateTo = $filters['date_to'] ?? null;
+        $receivedBy = $filters['received_by'] ?? null;
 
         $repairsQuery = Repair::query()
             ->forBranch($branchId)
             ->betweenDates($dateFrom, $dateTo)
+            ->when($receivedBy, fn ($q) => $q->where('received_by', $receivedBy))
             ->with(['client', 'repairInvoice', 'repairDevices']);
 
         $repairs = $repairsQuery->get();
@@ -590,12 +598,7 @@ class ServiceReportService
             default => $this->getServiceOperationsReport($filters),
         };
 
-        return response()->streamDownload(function () use ($tab, $data) {
-            $handle = fopen('php://output', 'w');
-
-            // UTF-8 BOM untuk kompatibilitas instan dengan Microsoft Excel
-            fprintf($handle, chr(0xEF).chr(0xBB).chr(0xBF));
-
+        return ReportCsvExporter::stream($filename, function ($handle) use ($tab, $data): void {
             switch ($tab) {
                 case 'technicians':
                     fputcsv($handle, [__('Technician Name'), __('Branch'), __('Total Units Handled'), __('Completed'), __('In Progress'), __('Canceled'), __('Success Rate (%)'), __('Avg. Duration (Days)'), __('Total Commission (Rp)')]);
@@ -685,11 +688,6 @@ class ServiceReportService
                     }
                     break;
             }
-
-            fclose($handle);
-        }, $filename, [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
-        ]);
+        });
     }
 }

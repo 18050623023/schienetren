@@ -37,7 +37,7 @@ class PaymentConfirmationsTable
                     ->label('Amount')
                     ->numeric()
                     ->sortable()
-                    ->money('idr'),
+                    ->money('IDR', locale: 'id', decimalPlaces: 0),
                 TextColumn::make('status')
                     ->label('Status')
                     ->badge()

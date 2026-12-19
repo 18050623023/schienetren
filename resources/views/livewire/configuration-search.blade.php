@@ -1,4 +1,4 @@
-<div class="fi-global-search-ctn">
+<div @class(['fi-global-search-ctn' => $this->isAvailable, 'hidden' => ! $this->isAvailable])>
 @if ($this->isAvailable)
     <div
         x-data="{ open: false }"

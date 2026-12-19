@@ -118,7 +118,7 @@ class InventoryReportService
                 'product.brand',
                 'productVariant',
                 'branch',
-                'source',
+                // Jangan eager-load relasi morph `source` karena `source_type` juga menyimpan label string non-model (seperti manual_adjustment, purchase, stock_transfer_*)
             ]);
 
         $movements = $query->orderBy('created_at', 'desc')->get();
@@ -315,47 +315,40 @@ class InventoryReportService
         $report = $this->getStockValuationReport($filters);
         $fileName = __('stock-valuation-report').'-'.date('Ymd-His').'.csv';
 
-        return response()->streamDownload(function () use ($report) {
-            $handle = fopen('php://output', 'w');
-            fwrite($handle, "\xEF\xBB\xBF");
+        $no = 1;
+        $rows = array_map(function (array $r) use (&$no): array {
+            return [
+                $no++,
+                $r['sku'],
+                $r['product_name'],
+                $r['brand'],
+                $r['category'],
+                $r['branch'],
+                $r['stock'],
+                $r['unit'],
+                $r['purchase_price'],
+                $r['sale_price'],
+                $r['total_cost'],
+                $r['total_sale'],
+                $r['potential_margin'],
+            ];
+        }, $report['rows']);
 
-            fputcsv($handle, [
-                __('No'),
-                __('SKU'),
-                __('Product & Variant Name'),
-                __('Brand'),
-                __('Category'),
-                __('Branch'),
-                __('Remaining Stock'),
-                __('Unit'),
-                __('Cost Price (COGS)'),
-                __('Sale Price'),
-                __('Total Asset Cost Value'),
-                __('Total Potential Sale Value'),
-                __('Estimated Gross Profit'),
-            ]);
-
-            $no = 1;
-            foreach ($report['rows'] as $r) {
-                fputcsv($handle, [
-                    $no++,
-                    $r['sku'],
-                    $r['product_name'],
-                    $r['brand'],
-                    $r['category'],
-                    $r['branch'],
-                    $r['stock'],
-                    $r['unit'],
-                    $r['purchase_price'],
-                    $r['sale_price'],
-                    $r['total_cost'],
-                    $r['total_sale'],
-                    $r['potential_margin'],
-                ]);
-            }
-
-            fclose($handle);
-        }, $fileName, ['Content-Type' => 'text/csv; charset=UTF-8']);
+        return ReportCsvExporter::fromRows($fileName, [
+            __('No'),
+            __('SKU'),
+            __('Product & Variant Name'),
+            __('Brand'),
+            __('Category'),
+            __('Branch'),
+            __('Remaining Stock'),
+            __('Unit'),
+            __('Cost Price (COGS)'),
+            __('Sale Price'),
+            __('Total Asset Cost Value'),
+            __('Total Potential Sale Value'),
+            __('Estimated Gross Profit'),
+        ], $rows);
     }
 
     public function exportStockMovementCsv(array $filters): StreamedResponse
@@ -363,37 +356,30 @@ class InventoryReportService
         $report = $this->getStockMovementReport($filters);
         $fileName = __('stock-movement-report').'-'.date('Ymd-His').'.csv';
 
-        return response()->streamDownload(function () use ($report) {
-            $handle = fopen('php://output', 'w');
-            fwrite($handle, "\xEF\xBB\xBF");
+        $no = 1;
+        $rows = $report['movements']->map(function ($m) use (&$no): array {
+            return [
+                $no++,
+                $m->created_at?->format('d/m/Y H:i') ?? '-',
+                ($m->product?->name ?? __('Product')).' '.($m->productVariant?->name ?? ''),
+                $m->branch?->name ?? '-',
+                strtoupper($m->direction),
+                $m->quantity,
+                class_basename($m->source_type ?? 'Manual'),
+                $m->note ?? '-',
+            ];
+        });
 
-            fputcsv($handle, [
-                __('No'),
-                __('Date'),
-                __('Product & Variant'),
-                __('Branch'),
-                __('Direction'),
-                __('Quantity (Qty)'),
-                __('Transaction Source'),
-                __('Notes'),
-            ]);
-
-            $no = 1;
-            foreach ($report['movements'] as $m) {
-                fputcsv($handle, [
-                    $no++,
-                    $m->created_at?->format('d/m/Y H:i') ?? '-',
-                    ($m->product?->name ?? __('Product')).' '.($m->productVariant?->name ?? ''),
-                    $m->branch?->name ?? '-',
-                    strtoupper($m->direction),
-                    $m->quantity,
-                    class_basename($m->source_type ?? 'Manual'),
-                    $m->note ?? '-',
-                ]);
-            }
-
-            fclose($handle);
-        }, $fileName, ['Content-Type' => 'text/csv; charset=UTF-8']);
+        return ReportCsvExporter::fromRows($fileName, [
+            __('No'),
+            __('Date'),
+            __('Product & Variant'),
+            __('Branch'),
+            __('Direction'),
+            __('Quantity (Qty)'),
+            __('Transaction Source'),
+            __('Notes'),
+        ], $rows);
     }
 
     public function exportStockOpnameCsv(array $filters): StreamedResponse
@@ -401,47 +387,41 @@ class InventoryReportService
         $report = $this->getStockOpnameReport($filters);
         $fileName = __('stock-opname-report').'-'.date('Ymd-His').'.csv';
 
-        return response()->streamDownload(function () use ($report) {
-            $handle = fopen('php://output', 'w');
-            fwrite($handle, "\xEF\xBB\xBF");
-
-            fputcsv($handle, [
-                __('No'),
-                __('Audit Date'),
-                __('Opname Code'),
-                __('Branch'),
-                __('Product & Variant'),
-                __('System Stock'),
-                __('Physical Count'),
-                __('Difference (Qty)'),
-                __('Unit Cost Price'),
-                __('Estimated Difference Value'),
-                __('Status'),
-            ]);
-
-            $no = 1;
-            foreach ($report['opnames'] as $op) {
-                foreach ($op->items as $item) {
-                    $diff = (int) $item->difference;
-                    $cost = (float) ($item->productVariant?->purchase_price ?? 0);
-                    fputcsv($handle, [
-                        $no++,
-                        $op->date?->format('d/m/Y') ?? '-',
-                        $op->reference ?? '-',
-                        $op->branch?->name ?? '-',
-                        ($item->product?->name ?? '-') . ' ' . ($item->productVariant?->name ?? ''),
-                        $item->system_qty,
-                        $item->actual_qty,
-                        $diff,
-                        $cost,
-                        $diff * $cost,
-                        strtoupper($op->status),
-                    ]);
-                }
+        $rows = [];
+        $no = 1;
+        foreach ($report['opnames'] as $op) {
+            foreach ($op->items as $item) {
+                $diff = (int) $item->difference;
+                $cost = (float) ($item->productVariant?->purchase_price ?? 0);
+                $rows[] = [
+                    $no++,
+                    $op->date?->format('d/m/Y') ?? '-',
+                    $op->reference ?? '-',
+                    $op->branch?->name ?? '-',
+                    ($item->product?->name ?? '-').' '.($item->productVariant?->name ?? ''),
+                    $item->system_qty,
+                    $item->actual_qty,
+                    $diff,
+                    $cost,
+                    $diff * $cost,
+                    strtoupper($op->status),
+                ];
             }
+        }
 
-            fclose($handle);
-        }, $fileName, ['Content-Type' => 'text/csv; charset=UTF-8']);
+        return ReportCsvExporter::fromRows($fileName, [
+            __('No'),
+            __('Audit Date'),
+            __('Opname Code'),
+            __('Branch'),
+            __('Product & Variant'),
+            __('System Stock'),
+            __('Physical Count'),
+            __('Difference (Qty)'),
+            __('Unit Cost Price'),
+            __('Estimated Difference Value'),
+            __('Status'),
+        ], $rows);
     }
 
     public function exportStockTransferCsv(array $filters): StreamedResponse
@@ -449,37 +429,30 @@ class InventoryReportService
         $report = $this->getStockTransferReport($filters);
         $fileName = __('stock-transfer-report').'-'.date('Ymd-His').'.csv';
 
-        return response()->streamDownload(function () use ($report) {
-            $handle = fopen('php://output', 'w');
-            fwrite($handle, "\xEF\xBB\xBF");
+        $no = 1;
+        $rows = $report['transfers']->map(function ($t) use (&$no): array {
+            return [
+                $no++,
+                $t->code,
+                $t->date,
+                $t->fromBranch?->name ?? '-',
+                $t->toBranch?->name ?? '-',
+                $t->items->count(),
+                $t->items->sum('quantity'),
+                strtoupper($t->status),
+            ];
+        });
 
-            fputcsv($handle, [
-                __('No'),
-                __('Transfer Code'),
-                __('Date'),
-                __('Source Branch'),
-                __('Destination Branch'),
-                __('Total Item Types'),
-                __('Total Item Qty'),
-                __('Status'),
-            ]);
-
-            $no = 1;
-            foreach ($report['transfers'] as $t) {
-                fputcsv($handle, [
-                    $no++,
-                    $t->code,
-                    $t->date,
-                    $t->fromBranch?->name ?? '-',
-                    $t->toBranch?->name ?? '-',
-                    $t->items->count(),
-                    $t->items->sum('quantity'),
-                    strtoupper($t->status),
-                ]);
-            }
-
-            fclose($handle);
-        }, $fileName, ['Content-Type' => 'text/csv; charset=UTF-8']);
+        return ReportCsvExporter::fromRows($fileName, [
+            __('No'),
+            __('Transfer Code'),
+            __('Date'),
+            __('Source Branch'),
+            __('Destination Branch'),
+            __('Total Item Types'),
+            __('Total Item Qty'),
+            __('Status'),
+        ], $rows);
     }
 
     public function exportPurchasingCsv(array $filters): StreamedResponse
@@ -487,38 +460,31 @@ class InventoryReportService
         $report = $this->getPurchasingReport($filters);
         $fileName = __('purchasing-po-report').'-'.date('Ymd-His').'.csv';
 
-        return response()->streamDownload(function () use ($report) {
-            $handle = fopen('php://output', 'w');
-            fwrite($handle, "\xEF\xBB\xBF");
+        $no = 1;
+        $rows = $report['purchases']->map(function ($p) use (&$no): array {
+            return [
+                $no++,
+                $p->code,
+                $p->date,
+                $p->supplier?->name ?? '-',
+                $p->branch?->name ?? '-',
+                $p->total,
+                $p->paid_amount,
+                $p->remaining_amount,
+                strtoupper($p->status),
+            ];
+        });
 
-            fputcsv($handle, [
-                __('No'),
-                __('PO Code'),
-                __('Date'),
-                __('Supplier'),
-                __('Branch'),
-                __('Total Purchase'),
-                __('Paid'),
-                __('Remaining Payable'),
-                __('Status'),
-            ]);
-
-            $no = 1;
-            foreach ($report['purchases'] as $p) {
-                fputcsv($handle, [
-                    $no++,
-                    $p->code,
-                    $p->date,
-                    $p->supplier?->name ?? '-',
-                    $p->branch?->name ?? '-',
-                    $p->total,
-                    $p->paid_amount,
-                    $p->remaining_amount,
-                    strtoupper($p->status),
-                ]);
-            }
-
-            fclose($handle);
-        }, $fileName, ['Content-Type' => 'text/csv; charset=UTF-8']);
+        return ReportCsvExporter::fromRows($fileName, [
+            __('No'),
+            __('PO Code'),
+            __('Date'),
+            __('Supplier'),
+            __('Branch'),
+            __('Total Purchase'),
+            __('Paid'),
+            __('Remaining Payable'),
+            __('Status'),
+        ], $rows);
     }
 }

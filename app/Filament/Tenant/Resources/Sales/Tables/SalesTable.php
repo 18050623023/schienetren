@@ -5,10 +5,17 @@ namespace App\Filament\Tenant\Resources\Sales\Tables;
 use App\Models\Tenant\Branch;
 use App\Models\Tenant\PaymentMethod;
 use App\Models\Tenant\Sale;
+use App\Models\Tenant\SaleItem;
 use App\Services\Pos\PosCheckoutService;
+use App\Services\TimeConversionService;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
+use Filament\Infolists\Components\RepeatableEntry;
+use Filament\Infolists\Components\RepeatableEntry\TableColumn;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Section;
+use Filament\Support\Enums\Alignment;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -59,19 +66,19 @@ class SalesTable
 
                 TextColumn::make('discount_amount')
                     ->label('Discount')
-                    ->money('IDR', locale: 'id')
+                    ->money('IDR', locale: 'id', decimalPlaces: 0)
                     ->description(fn (Sale $record): ?string => $record->discount?->name)
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('tax_amount')
                     ->label('Tax')
-                    ->money('IDR', locale: 'id')
+                    ->money('IDR', locale: 'id', decimalPlaces: 0)
                     ->description(fn (Sale $record): ?string => $record->tax ? "{$record->tax->name} ({$record->tax->formattedRate()})" : null)
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('grand_total')
                     ->label('Transaction Total')
-                    ->money('IDR', locale: 'id')
+                    ->money('IDR', locale: 'id', decimalPlaces: 0)
                     ->weight('bold')
                     ->sortable(),
 
@@ -115,6 +122,96 @@ class SalesTable
                     ]),
             ])
             ->actions([
+                // Modal tengah read-only untuk melihat daftar produk, SN/IMEI, dan ringkasan pembayaran transaksi
+                Action::make('viewItems')
+                    ->label(fn (): string => __('Items'))
+                    ->icon(Heroicon::OutlinedEye)
+                    ->color('info')
+                    ->modalHeading(fn (Sale $record): string => __('Sale Details #:invoice', ['invoice' => $record->invoice_number]))
+                    ->modalWidth('3xl')
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel(fn (): string => __('Close'))
+                    ->schema([
+                        Section::make(fn (): string => __('Payment Summary'))
+                            ->compact()
+                            ->schema([
+                                TextEntry::make('subtotal')
+                                    ->label(fn (): string => __('Subtotal'))
+                                    ->money('IDR', locale: 'id', decimalPlaces: 0),
+                                TextEntry::make('discount_amount')
+                                    ->label(fn (): string => __('Discount'))
+                                    ->money('IDR', locale: 'id', decimalPlaces: 0),
+                                TextEntry::make('tax_amount')
+                                    ->label(fn (): string => __('Tax'))
+                                    ->money('IDR', locale: 'id', decimalPlaces: 0),
+                                TextEntry::make('grand_total')
+                                    ->label(fn (): string => __('Grand Total'))
+                                    ->money('IDR', locale: 'id', decimalPlaces: 0)
+                                    ->weight('bold'),
+                                TextEntry::make('paid_amount')
+                                    ->label(fn (): string => __('Paid'))
+                                    ->money('IDR', locale: 'id', decimalPlaces: 0),
+                                TextEntry::make('change_amount')
+                                    ->label(fn (): string => __('Change'))
+                                    ->money('IDR', locale: 'id', decimalPlaces: 0),
+                                TextEntry::make('notes')
+                                    ->label(fn (): string => __('Notes'))
+                                    ->visible(fn (Sale $record): bool => filled($record->notes))
+                                    ->columnSpan(2),
+                            ])
+                            ->columns(4),
+
+                        RepeatableEntry::make('items')
+                            ->label(fn (): string => __('Purchased Products'))
+                            ->getStateUsing(fn (Sale $record) => $record->loadMissing(['items.productVariant.product.brand', 'items.serials'])->items)
+                            ->table([
+                                TableColumn::make(__('Product')),
+                                TableColumn::make(__('Qty'))->alignment(Alignment::Center),
+                                TableColumn::make(__('Unit Price'))->alignment(Alignment::End),
+                                TableColumn::make(__('Discount'))->alignment(Alignment::End),
+                                TableColumn::make(__('Subtotal'))->alignment(Alignment::End),
+                            ])
+                            ->schema([
+                                TextEntry::make('product_name')
+                                    ->weight('bold')
+                                    ->state(function (SaleItem $record): string {
+                                        $brandName = $record->productVariant?->product?->brand?->name;
+                                        $productName = $record->productVariant?->product?->name ?? $record->product?->name ?? '-';
+                                        $variantName = $record->productVariant?->name;
+                                        $base = $variantName ? "{$productName} ({$variantName})" : $productName;
+
+                                        return $brandName ? "{$brandName} - {$base}" : $base;
+                                    })
+                                    ->helperText(function (SaleItem $record): ?string {
+                                        $meta = array_filter([
+                                            $record->productVariant?->sku ? 'SKU: '.$record->productVariant->sku : null,
+                                            $record->serials->isNotEmpty() ? 'SN: '.$record->serials->pluck('serial_number')->implode(', ') : null,
+                                            ($warrantyLabel = TimeConversionService::formatDays((int) ($record->warranty_days ?? 0))) ? __('Warranty').': '.$warrantyLabel : null,
+                                        ]);
+
+                                        return $meta !== [] ? implode(' · ', $meta) : null;
+                                    }),
+
+                                TextEntry::make('qty')
+                                    ->badge()
+                                    ->color('gray')
+                                    ->alignCenter(),
+
+                                TextEntry::make('unit_price')
+                                    ->money('IDR', locale: 'id', decimalPlaces: 0)
+                                    ->alignEnd(),
+
+                                TextEntry::make('discount_amount')
+                                    ->money('IDR', locale: 'id', decimalPlaces: 0)
+                                    ->alignEnd(),
+
+                                TextEntry::make('subtotal')
+                                    ->money('IDR', locale: 'id', decimalPlaces: 0)
+                                    ->weight('bold')
+                                    ->alignEnd(),
+                            ]),
+                    ]),
+
                 Action::make('print')
                     ->label(fn (): string => __('Print Receipt'))
                     ->icon(Heroicon::OutlinedPrinter)

@@ -70,7 +70,7 @@ class RepairWarrantyClaimsTable
                     }),
                 TextColumn::make('refund_amount')
                     ->label('Refund')
-                    ->money('IDR')
+                    ->money('IDR', locale: 'id', decimalPlaces: 0)
                     ->placeholder('-')
                     ->sortable(),
                 TextColumn::make('handledBy.name')

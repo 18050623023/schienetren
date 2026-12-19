@@ -640,12 +640,7 @@ class FinanceReportService
             default => $this->getCashFlowReport($filters),
         };
 
-        return response()->streamDownload(function () use ($tab, $data) {
-            $handle = fopen('php://output', 'w');
-
-            // UTF-8 BOM untuk kompatibilitas instan dengan Microsoft Excel
-            fprintf($handle, chr(0xEF).chr(0xBB).chr(0xBF));
-
+        return ReportCsvExporter::stream($filename, function ($handle) use ($tab, $data): void {
             switch ($tab) {
                 case 'profit_loss':
                     fputcsv($handle, [__('Profit & Loss Item'), __('Amount (Rp)'), __('Notes')]);
@@ -742,11 +737,6 @@ class FinanceReportService
                     }
                     break;
             }
-
-            fclose($handle);
-        }, $filename, [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
-        ]);
+        });
     }
 }

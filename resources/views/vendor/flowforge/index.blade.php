@@ -16,7 +16,9 @@
     })"
 >
 
-    @include('flowforge::components.filters')
+    @unless($config['headerToolbar'] ?? false)
+        @include('flowforge::components.filters')
+    @endunless
 
     <!-- Board Content: horizontal scroll di layar sempit (< lg), wrap multi-baris di desktop -->
     <div class="flex-1 overflow-x-auto lg:overflow-x-hidden overflow-y-auto h-full">

@@ -159,6 +159,9 @@
                 {{ $filters['date_to'] ? \Carbon\Carbon::parse($filters['date_to'])->format('d/m/Y') : __('End') }}
             </div>
             <div style="text-align: right;">
+                @if ($receivedBy ?? null)
+                    <strong>{{ __('Received By') }}:</strong> {{ $receivedBy->name }}<br>
+                @endif
                 @if ($technician)
                     <strong>{{ __('Technician') }}:</strong> {{ $technician->employee?->name ?? '-' }}<br>
                 @endif

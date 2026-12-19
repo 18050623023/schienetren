@@ -188,7 +188,7 @@ class RepairsTable
                                         ->label('Notes'),
                                     TextEntry::make('amount')
                                         ->label('Amount')
-                                        ->money('IDR'),
+                                        ->money('IDR', locale: 'id', decimalPlaces: 0),
                                 ])
                                 ->columns(4),
                         ]),
