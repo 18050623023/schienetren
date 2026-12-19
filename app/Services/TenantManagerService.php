@@ -123,6 +123,13 @@ class TenantManagerService
             $data['user_id'] = Auth::id();
         }
 
+        // 3b. Hanya role bypass (Admin Central) yang boleh menetapkan template landing page kustom
+        if ($authUser && ! User::isBypassSubscriptionUser($authUser)) {
+            $data['landing_template'] = TenantLandingPageService::DEFAULT_TEMPLATE;
+        } elseif (array_key_exists('landing_template', $data)) {
+            $data['landing_template'] = TenantLandingPageService::normalizeTemplate($data['landing_template']);
+        }
+
         // 4. Pastikan akun selain central_bypass_roles wajib memiliki subscription aktif
         $owner = ! empty($data['user_id']) ? User::find($data['user_id']) : null;
         if (empty($data['subscription_id']) && ! $owner?->canBypassSubscription()) {

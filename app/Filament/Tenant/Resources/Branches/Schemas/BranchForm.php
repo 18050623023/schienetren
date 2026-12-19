@@ -55,9 +55,11 @@ class BranchForm
                                 },
                             ]),
                     ]),
+                // Koordinat & peta cabang tampil untuk modul GPS Geofencing maupun Custom Landing Page (peta multi-cabang)
                 Section::make(__('Location'))
                     ->columns(2)
-                    ->visible(fn (): bool => tenant()?->hasFeatureCode(TenantFeature::ATTENDANCE_GEOFENCE) ?? false)
+                    ->visible(fn (): bool => (tenant()?->hasFeatureCode(TenantFeature::ATTENDANCE_GEOFENCE) ?? false)
+                        || (tenant()?->hasFeatureCode(TenantFeature::CUSTOM_LANDING_PAGE) ?? false))
                     ->schema([
                         TextInput::make('latitude')
                             ->label('Latitude')
@@ -75,12 +77,14 @@ class BranchForm
                             ->label('Attendance Radius (Meters)')
                             ->numeric()
                             ->default(fn () => (int) settingTenant('default_attendance_radius', 10))
+                            ->visible(fn (): bool => tenant()?->hasFeatureCode(TenantFeature::ATTENDANCE_GEOFENCE) ?? false)
                             ->required(fn (): bool => tenant()?->hasFeatureCode(TenantFeature::ATTENDANCE_GEOFENCE) ?? false),
                     ]),
 
                 GeofenceMap::make('map')
                     ->label('Map')
-                    ->visible(fn (): bool => tenant()?->hasFeatureCode(TenantFeature::ATTENDANCE_GEOFENCE) ?? false)
+                    ->visible(fn (): bool => (tenant()?->hasFeatureCode(TenantFeature::ATTENDANCE_GEOFENCE) ?? false)
+                        || (tenant()?->hasFeatureCode(TenantFeature::CUSTOM_LANDING_PAGE) ?? false))
                     ->columnSpanFull()
                     ->latitudeField('latitude')
                     ->longitudeField('longitude')

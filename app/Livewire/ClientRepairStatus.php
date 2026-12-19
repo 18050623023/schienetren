@@ -76,6 +76,12 @@ class ClientRepairStatus extends Component implements HasActions, HasForms, HasI
                     ->danger()
                     ->send();
             }
+        } else {
+            // Izinkan pre-fill kode nota dari form Cek Status di Landing Page (tetap wajib verifikasi No. HP)
+            $prefillCode = trim((string) request()->query('code', ''));
+            if ($prefillCode !== '') {
+                $this->data['code'] = mb_substr($prefillCode, 0, 64);
+            }
         }
 
         $this->form->fill($this->data);

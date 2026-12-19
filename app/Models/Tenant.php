@@ -30,12 +30,21 @@ class Tenant extends ModelsTenant implements TenantWithDatabase, HasName, Ownabl
         'is_active',
         'user_id',
         'subscription_id',
-        'version'
+        'version',
+        'landing_template',
     ];
 
     public function getOwnerId()
     {
         return $this->user_id;
+    }
+
+    /**
+     * Normalisasi template landing page agar hanya nilai pada whitelist yang tersimpan di kolom JSON `data`.
+     */
+    public function setLandingTemplateAttribute(?string $value): void
+    {
+        $this->attributes['landing_template'] = \App\Services\TenantLandingPageService::normalizeTemplate($value);
     }
 
     protected $casts = [

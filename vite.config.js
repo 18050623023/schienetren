@@ -12,6 +12,7 @@ export default defineConfig({
                 'resources/css/filament/admin/theme.css',
                 'resources/css/filament/portal/theme.css',
                 'resources/css/filament/tenant/theme.css',
+                'resources/css/themes/schienetren.css',
             ],
             refresh: true,
         }),

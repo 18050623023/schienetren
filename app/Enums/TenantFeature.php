@@ -42,6 +42,9 @@ enum TenantFeature: string implements HasLabel
     // Laporan & Analitik (Type: boolean)
     case ADVANCED_REPORTS = 'advanced_reports';
 
+    // Storefront & Branding (Type: boolean)
+    case CUSTOM_LANDING_PAGE = 'custom_landing_page';
+
     public function defaultLabel(): string
     {
         return match ($this) {
@@ -68,6 +71,7 @@ enum TenantFeature: string implements HasLabel
             self::ATTENDANCE_GEOFENCE => __('Geofencing Attendance (GPS)'),
             self::SKILL_MANAGEMENT => __('Technician Skill Management'),
             self::ADVANCED_REPORTS => __('Advanced Reports & Export'),
+            self::CUSTOM_LANDING_PAGE => __('Custom Landing Page'),
         };
     }
 
@@ -221,6 +225,8 @@ enum TenantFeature: string implements HasLabel
 
             self::ADVANCED_REPORTS => 'reports',
 
+            self::CUSTOM_LANDING_PAGE => 'storefront',
+
             self::TENANT,
             self::MAX_USER,
             self::MAX_BRANCH,
@@ -261,6 +267,11 @@ enum TenantFeature: string implements HasLabel
                 'description' => 'Centralized reports with print and CSV export capabilities.',
                 'icon' => 'heroicon-o-chart-bar',
             ],
+            'storefront' => [
+                'label' => 'Storefront & Branding',
+                'description' => 'Custom public landing page design, branding assets, official channels, testimonials, and FAQ.',
+                'icon' => 'heroicon-o-globe-alt',
+            ],
             'quotas' => [
                 'label' => 'Basic Quotas & Limits',
                 'description' => 'Maximum user accounts, branches, and product catalog limits according to your plan.',
@@ -295,6 +306,7 @@ enum TenantFeature: string implements HasLabel
             self::ATTENDANCE_GEOFENCE => __('Employee attendance validation based on GPS location and branch geofence radius.'),
             self::SKILL_MANAGEMENT => __('Service & Repair mode only: technician skill levels and specialization tracking.'),
             self::ADVANCED_REPORTS => __('Advanced analytical reports with print and data export capabilities.'),
+            self::CUSTOM_LANDING_PAGE => __('Unlock custom landing page templates, dedicated Landing Page settings tab, and branch map coordinates.'),
         };
     }
 

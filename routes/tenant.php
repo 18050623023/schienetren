@@ -27,7 +27,7 @@ Route::middleware([
 ])
 // ->domain(env('TENANCY_DOMAIN'))
 ->group(function () {
-    Route::get('/', fn (\App\Services\TenantLandingPageService $landingPage) => view('tenant.home', $landingPage->getPageData()))
+    Route::get('/', fn (\App\Services\TenantLandingPageService $landingPage) => view($landingPage->resolveView(), $landingPage->getPageData()))
         ->name('tenant.home');
 
     Route::get('/cek-status', App\Livewire\ClientRepairStatus::class)->name('client.repair.status')->middleware(['throttle:15,1']);

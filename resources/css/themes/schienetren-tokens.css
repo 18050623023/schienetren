@@ -1,0 +1,111 @@
+/*
+ * Shared Design Tokens — Schienetren Brand Theme (Dual Mode: Dark & Light).
+ * Dapat di-@import ulang oleh Landing Page, halaman /cek-status, maupun skin dashboard khusus Schienetren
+ * tanpa menggabungkan bundle CSS Filament ke halaman publik.
+ */
+
+:root {
+    color-scheme: light dark;
+
+    /* Brand Accent & Contrast-Safe Tokens */
+    --lp-accent: #B0FF14;
+    --lp-accent-hover: #C2FF47;
+    --lp-on-accent: #090C07;
+
+    /* Default: Light Mode (Crisp Neubrutalist) */
+    --lp-bg: #F8FAFC;
+    --lp-bg-subtle: #F1F5F9;
+    --lp-surface: #FFFFFF;
+    --lp-surface-elevated: #FFFFFF;
+    --lp-surface-muted: #F4F4F5;
+    --lp-nav-bg: rgba(255, 255, 255, 0.96);
+    --lp-border: #0A0A0A;
+    --lp-border-width: 2px;
+    --lp-border-soft: rgba(10, 10, 10, 0.14);
+    --lp-text: #0A0A0A;
+    --lp-muted: #3F3F46;
+    --lp-accent-ink: #3F6212; /* WCAG AA > 6.5:1 di atas putih */
+    --lp-shadow: 4px 4px 0 #0A0A0A;
+    --lp-shadow-hover: 6px 6px 0 #0A0A0A;
+    --lp-shadow-sm: 2px 2px 0 #0A0A0A;
+    --lp-glow: none;
+    --lp-surface-blur: none;
+    --lp-lanyard-header-bg: #B0FF14;
+    --lp-lanyard-header-text: #090C07;
+    --lp-lanyard-rail: #18181B;
+    --lp-barcode-color: #18181B;
+    --lp-map-filter: none;
+
+    /* Typography & Motion Tokens */
+    --lp-font-sans: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --lp-radius-card: 1rem;
+    --lp-radius-pill: 9999px;
+    --lp-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Mode Dark otomatis mengikuti OS jika tidak dipin ke Light */
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --lp-bg: #070907;
+        --lp-bg-subtle: #0C100C;
+        --lp-surface: rgba(17, 21, 17, 0.84);
+        --lp-surface-elevated: #121712;
+        --lp-surface-muted: rgba(255, 255, 255, 0.05);
+        --lp-nav-bg: rgba(12, 15, 12, 0.86);
+        --lp-border: rgba(176, 255, 20, 0.24);
+        --lp-border-width: 1px;
+        --lp-border-soft: rgba(255, 255, 255, 0.12);
+        --lp-text: #F4F4F5;
+        --lp-muted: #A1A1AA;
+        --lp-accent-ink: #B0FF14; /* WCAG AAA ~15.9:1 di atas hitam */
+        --lp-shadow: 0 10px 30px -14px rgba(0, 0, 0, 0.8), 0 0 24px rgba(176, 255, 20, 0.07);
+        --lp-shadow-hover: 0 14px 36px -12px rgba(0, 0, 0, 0.85), 0 0 28px rgba(176, 255, 20, 0.18);
+        --lp-shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.45);
+        --lp-glow: 0 0 36px rgba(176, 255, 20, 0.16);
+        --lp-surface-blur: blur(14px);
+        --lp-lanyard-header-bg: rgba(176, 255, 20, 0.12);
+        --lp-lanyard-header-text: #B0FF14;
+        --lp-lanyard-rail: rgba(176, 255, 20, 0.45);
+        --lp-barcode-color: #E4E4E7;
+        --lp-map-filter: grayscale(100%) invert(94%) contrast(92%) brightness(88%);
+    }
+}
+
+/* Pin eksplisit ke Light Mode (override preferensi OS) */
+:root[data-theme="light"] {
+    color-scheme: light;
+}
+
+/* Pin eksplisit ke Dark Mode (override preferensi OS) */
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --lp-bg: #070907;
+    --lp-bg-subtle: #0C100C;
+    --lp-surface: rgba(17, 21, 17, 0.84);
+    --lp-surface-elevated: #121712;
+    --lp-surface-muted: rgba(255, 255, 255, 0.05);
+    --lp-nav-bg: rgba(12, 15, 12, 0.86);
+    --lp-border: rgba(176, 255, 20, 0.24);
+    --lp-border-width: 1px;
+    --lp-border-soft: rgba(255, 255, 255, 0.12);
+    --lp-text: #F4F4F5;
+    --lp-muted: #A1A1AA;
+    --lp-accent-ink: #B0FF14;
+    --lp-shadow: 0 10px 30px -14px rgba(0, 0, 0, 0.8), 0 0 24px rgba(176, 255, 20, 0.07);
+    --lp-shadow-hover: 0 14px 36px -12px rgba(0, 0, 0, 0.85), 0 0 28px rgba(176, 255, 20, 0.18);
+    --lp-shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.45);
+    --lp-glow: 0 0 36px rgba(176, 255, 20, 0.16);
+    --lp-surface-blur: blur(14px);
+    --lp-lanyard-header-bg: rgba(176, 255, 20, 0.12);
+    --lp-lanyard-header-text: #B0FF14;
+    --lp-lanyard-rail: rgba(176, 255, 20, 0.45);
+    --lp-barcode-color: #E4E4E7;
+    --lp-map-filter: grayscale(100%) invert(94%) contrast(92%) brightness(88%);
+}
+
+/* Permukaan yang selalu gelap di Dark & Light Mode (Hero, Banner Gelap, Footer) */
+.lp-dark-surface {
+    color-scheme: only dark;
+    background-color: #070907;
+    color: #F4F4F5;
+}
