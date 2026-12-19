@@ -51,6 +51,8 @@ class SettingsPage extends Page implements HasForms, HasSearchableConfigurationS
             'central_bypass_roles' => settingCentral('central_bypass_roles', ['super_admin']),
             'central_technical_roles' => settingCentral('central_technical_roles', ['technician']),
             'color_primary' => settingCentral('color_primary', '#007bff'),
+            'admin_primary_color' => settingCentral('admin_primary_color', '#16a34a'),
+            'portal_primary_color' => settingCentral('portal_primary_color', '#9333ea'),
             'brand_name' => settingCentral('brand_name', 'Schienetren Central'),
             'default_locale' => settingCentral('default_locale', config('app.locale', 'en')),
             'global_admin_fee' => settingCentral('global_admin_fee', '0'),
@@ -68,6 +70,16 @@ class SettingsPage extends Page implements HasForms, HasSearchableConfigurationS
 
                 ColorPicker::make('color_primary')
                     ->label('Primary Website Color')
+                    ->nullable(),
+
+                ColorPicker::make('admin_primary_color')
+                    ->label('Admin Panel Primary Color')
+                    ->helperText(fn (): string => __('Primary theme & ambient glass color for the Admin panel.'))
+                    ->nullable(),
+
+                ColorPicker::make('portal_primary_color')
+                    ->label('Portal Panel Primary Color')
+                    ->helperText(fn (): string => __('Primary theme & ambient glass color for the Portal panel.'))
                     ->nullable(),
 
                 Select::make('default_locale')
@@ -106,6 +118,9 @@ class SettingsPage extends Page implements HasForms, HasSearchableConfigurationS
         }
 
         settingCentral('default_locale', null, true);
+        settingCentral('admin_primary_color', null, true);
+        settingCentral('portal_primary_color', null, true);
+        settingCentral('brand_name', null, true);
 
         Notification::make()
             ->title(__('Settings saved successfully'))

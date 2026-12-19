@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Search\ConfigurationSearchIndex;
 use App\Filament\Tenant\Pages\Auth\CustomEditProfile;
 use App\Filament\Tenant\Pages\Dashboard\Dashboard as PagesDashboard;
 use App\Filament\Tenant\Widgets\WelcomeTenantWidget;
@@ -56,6 +57,13 @@ class TenantPanelProvider extends PanelProvider
         return $panel
             ->id('tenant')
             ->path('admin')
+            ->spa()
+            // Kecualikan seluruh route print (nota, struk POS, laporan) agar tetap membuka full page normal
+            ->spaUrlExceptions([
+                '*/print',
+                '*/print?*',
+                '*/print/*',
+            ])
             // ->domain('{tenant}.'.env('TENANCY_CENTRAL_DOMAIN'))
             ->authGuard('tenant')
             ->databaseNotifications()
@@ -79,8 +87,7 @@ class TenantPanelProvider extends PanelProvider
                 Js::make('html5-qrcode', resource_path('/js/html5-qrcode.min.js')),
                 Js::make('qr-scanner', resource_path('/js/qr-scanner.js')),
             ])
-            // ->viteTheme('resources/css/app.css')
-            // ->viteTheme('resources/css/filament/tenant/theme.css')
+            ->viteTheme('resources/css/filament/tenant/theme.css')
             ->sidebarCollapsibleOnDesktop()
             ->sidebarWidth('18rem')
             ->globalSearch(false)
@@ -90,11 +97,10 @@ class TenantPanelProvider extends PanelProvider
             )
             ->renderHook(
                 PanelsRenderHook::SIDEBAR_NAV_START,
-                fn () => Blade::render('@livewire(\'configuration-search\')'),
-            )
-            ->renderHook(
-                PanelsRenderHook::STYLES_AFTER,
-                fn (): string => Blade::render('@vite([\'resources/css/app.css\'])'),
+                // Hanya render search jika user punya akses halaman konfigurasi agar tidak menyisakan space kosong di sidebar
+                fn (): string => app(ConfigurationSearchIndex::class)->hasAccessiblePages()
+                    ? Blade::render('@livewire(\'configuration-search\')')
+                    : '',
             )
             ->renderHook(
                 PanelsRenderHook::BODY_END,

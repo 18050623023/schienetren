@@ -17,12 +17,12 @@
     @dragenter="isCollapsed = false"
     @dragover="isCollapsed = false"
     :class="isCollapsed ? 'self-start opacity-75 hover:opacity-100 cursor-pointer' : ''"
-    class="flowforge-column w-[300px] min-w-[300px] flex-shrink-0 border border-gray-200 dark:border-gray-700 shadow-sm dark:shadow-md rounded-xl flex flex-col max-h-full overflow-hidden transition-all duration-300">
+    class="flowforge-column glass-surface w-[280px] min-w-[280px] sm:w-[300px] sm:min-w-[300px] flex-shrink-0 flex flex-col max-h-full overflow-hidden transition-all duration-300">
     <!-- Column Header -->
     <div 
         @click="isCollapsed = !isCollapsed"
         class="flowforge-column-header flex items-center justify-between py-3 px-4 border-b cursor-pointer"
-        :class="isCollapsed ? 'border-transparent' : 'border-gray-200 dark:border-gray-700'">
+        :class="isCollapsed ? 'border-transparent' : 'border-slate-900/10 dark:border-white/10'">
         <div class="flex items-center">
             @if ($column['icon'] ?? null)
                 <x-filament::icon :icon="$column['icon']" class="h-4 w-4 text-gray-500 dark:text-gray-400 me-2" />

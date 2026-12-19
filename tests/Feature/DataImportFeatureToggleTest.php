@@ -26,6 +26,7 @@ use Filament\Actions\ImportAction;
 use Filament\Actions\Imports\Exceptions\RowImportFailedException;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Features\SupportFileUploads\FileUploadConfiguration;
@@ -198,7 +199,7 @@ class DataImportFeatureToggleTest extends TestCase
             } finally {
                 $upload1->delete();
             }
-            auth()->forgetGuards();
+            Auth::forgetGuards();
             tenancy()->end();
 
             Artisan::call('queue:work', ['connection' => 'database', '--stop-when-empty' => true, '--sleep' => 0, '--tries' => 1]);
@@ -224,7 +225,7 @@ class DataImportFeatureToggleTest extends TestCase
             DB::table('tenant_feature_limits')
                 ->where('feature_code', TenantFeature::DATA_IMPORT->value)
                 ->update(['max_value' => '0']);
-            auth()->forgetGuards();
+            Auth::forgetGuards();
             tenancy()->end();
 
             // Worker memproses Job 2 pada proses PHP yang sama -> listener JobProcessing wajib flush cache sehingga Job 2 gagal bersih

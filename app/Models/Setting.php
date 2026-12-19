@@ -13,4 +13,17 @@ class Setting extends Model
     protected $casts = [
         'value' => 'json',
     ];
+
+    protected static function booted(): void
+    {
+        // Bersihkan cache central settings setiap kali ada perubahan agar nilai selalu sinkron
+        $flush = static function (): void {
+            if (function_exists('settingCentral')) {
+                settingCentral(null, null, true);
+            }
+        };
+
+        static::saved($flush);
+        static::deleted($flush);
+    }
 }

@@ -201,6 +201,9 @@
             @foreach($sale->items as $item)
                 <tr>
                     <td colspan="3" class="item-name">
+                        @if($item->productVariant?->product?->brand?->name)
+                            {{ $item->productVariant->product->brand->name }} -
+                        @endif
                         {{ $item->productVariant?->product?->name ?? __('Product') }}
                         @if($item->productVariant?->name)
                             ({{ $item->productVariant->name }})
@@ -224,10 +227,10 @@
                         </td>
                     </tr>
                 @endif
-                @if($item->warranty_days > 0)
+                @if($warrantyLabel = \App\Services\TimeConversionService::formatDays((int) ($item->warranty_days ?? 0)))
                     <tr>
                         <td colspan="3" class="item-warranty">
-                            🛡️ {{ __('Warranty') }}: {{ $item->warranty_days }} {{ __('Days') }}
+                            🛡️ {{ __('Warranty') }}: {{ $warrantyLabel }}
                         </td>
                     </tr>
                 @endif

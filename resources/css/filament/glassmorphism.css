@@ -1,0 +1,325 @@
+/*
+ * Shared Glassmorphism Theme Foundation untuk Panel Filament v5 (Dual Mode: Light & Dark).
+ *
+ * Arsitektur Hierarki Kaca & Optimasi GPU (Tier 0–4):
+ * - Tier 0 (Canvas)  : Ambient mesh fixed di belakang seluruh halaman tanpa re-paint saat scroll.
+ * - Tier 1 (Chrome)  : Topbar (dan sidebar drawer mobile) memakai backdrop-filter blur(8px) karena melayang di atas konten scroll.
+ * - Tier 2 (Hero)    : Kartu Auth/Login & Dashboard Widget semi-transparan di atas mesh halus (tanpa blur GPU tambahan).
+ * - Tier 3 (Dense)   : Tabel (.fi-ta-ctn) & Form Section (.fi-section) semi-transparan pekat tanpa backdrop-filter agar Livewire DOM morph & scroll tetap instan.
+ * - Tier 3b (Nested) : Input, header tabel, & sub-card memakai tint ringan tanpa backdrop-filter.
+ * - Tier 4 (Overlay) : Modal, Dropdown, Global Search, & Toast memakai blur(10px) + opacity 92% agar memblokir noise teks di belakangnya.
+ */
+
+:root {
+    --in-oklab: ;
+
+    /* Mode Light (Frosted Daylight Glass — kanvas & mesh otomatis mengikuti --primary-* Filament) */
+    --glass-canvas-base: color-mix(in oklab, #f8fafc 96%, var(--primary-100, #f1f5f9));
+    --glass-mesh:
+        radial-gradient(62% 54% at 10% 8%, color-mix(in oklab, var(--primary-500, #14b8a6) 20%, transparent), transparent 68%),
+        radial-gradient(56% 48% at 90% 12%, color-mix(in oklab, var(--primary-400, #38bdf8) 16%, transparent), transparent 66%),
+        radial-gradient(54% 52% at 80% 88%, color-mix(in oklab, var(--primary-600, #0ea5e9) 13%, transparent), transparent 68%),
+        radial-gradient(48% 44% at 16% 86%, color-mix(in oklab, var(--primary-300, #94a3b8) 14%, transparent), transparent 65%);
+
+    --glass-bg-chrome: rgba(255, 255, 255, 0.72);
+    --glass-bg-hero: rgba(255, 255, 255, 0.68);
+    --glass-bg-surface: rgba(255, 255, 255, 0.80);
+    --glass-bg-nested: rgba(15, 23, 42, 0.035);
+    --glass-bg-input: rgba(255, 255, 255, 0.72);
+    --glass-bg-overlay: rgba(255, 255, 255, 0.92);
+
+    --glass-border: rgba(15, 23, 42, 0.09);
+    --glass-border-strong: rgba(15, 23, 42, 0.14);
+    --glass-border-input: rgba(15, 23, 42, 0.18);
+    --glass-highlight-top: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+
+    --glass-shadow-sm:
+        0 1px 2px rgba(15, 23, 42, 0.04),
+        0 8px 24px -12px rgba(14, 116, 144, 0.16);
+    --glass-shadow-md:
+        0 2px 6px rgba(15, 23, 42, 0.05),
+        0 18px 40px -18px rgba(14, 116, 144, 0.22);
+    --glass-shadow-lg:
+        0 4px 12px rgba(15, 23, 42, 0.08),
+        0 24px 56px -16px rgba(15, 23, 42, 0.24);
+
+    --glass-blur-chrome: blur(8px);
+    --glass-blur-hero: none;
+    --glass-blur-surface: none;
+    --glass-blur-overlay: blur(10px);
+
+    --glass-radius-surface: 1.25rem;
+    --glass-radius-hero: 1.5rem;
+    --glass-radius-nested: 0.75rem;
+}
+
+@supports (background: linear-gradient(in oklab, white, black)) {
+    :root {
+        --in-oklab: in oklab;
+    }
+}
+
+/* Adaptasi browser UI (scrollbar, select native, form controls) mengikuti toggle Filament */
+html.fi {
+    color-scheme: light;
+    background-color: var(--glass-canvas-base);
+}
+
+/* Mode Dark (Tinted Dark Glass — hitam obsidian dengan ~12% tint --primary-900 agar selalu harmonis) */
+html.fi.dark {
+    color-scheme: dark;
+
+    --glass-tint-dark: color-mix(in oklab, #090a0e 88%, var(--primary-900, #18181b));
+    --glass-canvas-base: color-mix(in oklab, #07080c 92%, var(--primary-950, #0f172a));
+    --glass-mesh:
+        radial-gradient(62% 54% at 10% 10%, color-mix(in oklab, var(--primary-500, #0d9488) 26%, transparent), transparent 68%),
+        radial-gradient(56% 50% at 90% 12%, color-mix(in oklab, var(--primary-600, #1d4ed8) 20%, transparent), transparent 68%),
+        radial-gradient(54% 52% at 80% 88%, color-mix(in oklab, var(--primary-400, #0e7490) 18%, transparent), transparent 70%),
+        radial-gradient(48% 46% at 16% 86%, color-mix(in oklab, var(--primary-700, #334155) 18%, transparent), transparent 66%);
+
+    --glass-bg-chrome: color-mix(in oklab, var(--glass-tint-dark) 74%, transparent);
+    --glass-bg-hero: color-mix(in oklab, var(--glass-tint-dark) 64%, transparent);
+    --glass-bg-surface: color-mix(in oklab, var(--glass-tint-dark) 80%, transparent);
+    --glass-bg-nested: rgba(255, 255, 255, 0.045);
+    --glass-bg-input: rgba(255, 255, 255, 0.06);
+    --glass-bg-overlay: color-mix(in oklab, var(--glass-tint-dark) 92%, transparent);
+
+    --glass-border: rgba(255, 255, 255, 0.09);
+    --glass-border-strong: rgba(255, 255, 255, 0.15);
+    --glass-border-input: rgba(255, 255, 255, 0.20);
+    --glass-highlight-top: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+
+    --glass-shadow-sm:
+        0 1px 2px rgba(0, 0, 0, 0.28),
+        0 10px 28px -12px rgba(0, 0, 0, 0.45);
+    --glass-shadow-md:
+        0 2px 8px rgba(0, 0, 0, 0.32),
+        0 20px 44px -16px rgba(0, 0, 0, 0.55);
+    --glass-shadow-lg:
+        0 8px 20px rgba(0, 0, 0, 0.42),
+        0 28px 64px -16px rgba(0, 0, 0, 0.68);
+}
+
+/* ==========================================================================
+   Tier 0 — Ambient Mesh Canvas
+   ========================================================================== */
+.fi-body {
+    background-color: transparent !important;
+}
+
+.fi-body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: var(--glass-mesh);
+}
+
+/* ==========================================================================
+   Tier 1 — Navigation Chrome (Sidebar & Topbar)
+   ========================================================================== */
+.fi-topbar {
+    background-color: var(--glass-bg-chrome) !important;
+    backdrop-filter: var(--glass-blur-chrome);
+    -webkit-backdrop-filter: var(--glass-blur-chrome);
+    border-bottom: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow-sm), var(--glass-highlight-top) !important;
+    --tw-ring-color: transparent;
+}
+
+.fi-sidebar {
+    background-color: var(--glass-bg-chrome) !important;
+    border-inline-end: 1px solid var(--glass-border);
+}
+
+/* Terapkan blur sidebar hanya pada drawer mobile yang benar-benar menimpa konten halaman */
+@media (max-width: 1023px) {
+    .fi-sidebar {
+        backdrop-filter: var(--glass-blur-chrome);
+        -webkit-backdrop-filter: var(--glass-blur-chrome);
+    }
+}
+
+.fi-body-has-topbar .fi-sidebar-header {
+    background-color: transparent !important;
+    border-bottom: 1px solid var(--glass-border);
+    --tw-ring-color: transparent;
+}
+
+/* ==========================================================================
+   Tier 2 — Hero Cards (Auth / Login / Register & Dashboard KPI Widgets)
+   Berada langsung di atas radial-gradient halus, jadi tidak perlu backdrop-filter GPU
+   ========================================================================== */
+.fi-simple-main {
+    background-color: var(--glass-bg-hero) !important;
+    border: 1px solid var(--glass-border-strong);
+    border-radius: var(--glass-radius-hero) !important;
+    box-shadow: var(--glass-shadow-md), var(--glass-highlight-top) !important;
+    --tw-ring-color: transparent;
+}
+
+.fi-wi-stats-overview-stat {
+    background-color: var(--glass-bg-hero) !important;
+    border: 1px solid var(--glass-border);
+    border-radius: var(--glass-radius-surface) !important;
+    box-shadow: var(--glass-shadow-sm), var(--glass-highlight-top) !important;
+    --tw-ring-color: transparent;
+}
+
+/* ==========================================================================
+   Tier 3 — Dense Data Containers (Sections, Tables, Tabs)
+   Tanpa backdrop-filter agar update Livewire & scrolling tabel padat tetap 60fps
+   ========================================================================== */
+.fi-section:not(.fi-section-not-contained):not(.fi-aside),
+.fi-section:not(.fi-section-not-contained).fi-aside > .fi-section-content-ctn,
+.fi-ta-ctn,
+.fi-tabs:not(.fi-contained) {
+    background-color: var(--glass-bg-surface) !important;
+    border: 1px solid var(--glass-border);
+    border-radius: var(--glass-radius-surface) !important;
+    box-shadow: var(--glass-shadow-sm), var(--glass-highlight-top) !important;
+    --tw-ring-color: transparent;
+}
+
+/* Divider internal pada section & tabel tetap halus dan serasi dengan border kaca */
+.fi-section:not(.fi-section-not-contained).fi-section-has-header:not(.fi-collapsed) > .fi-section-content-ctn,
+.fi-section:not(.fi-section-not-contained) > .fi-section-content-ctn > .fi-section-footer,
+.fi-ta-ctn .fi-ta-header,
+.fi-ta-ctn .fi-ta-header-toolbar,
+.fi-ta-ctn .fi-pagination {
+    border-color: var(--glass-border) !important;
+}
+
+/* ==========================================================================
+   Tier 3b — Nested Surfaces (Inputs, Table Headers, Secondary Sections)
+   Tanpa backdrop-filter tambahan agar scrolling & interaksi tetap mulus di GPU
+   ========================================================================== */
+.fi-section:not(.fi-section-not-contained).fi-secondary,
+.fi-section:not(.fi-section-not-contained).fi-aside.fi-secondary > .fi-section-content-ctn {
+    background-color: var(--glass-bg-nested) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+}
+
+.fi-ta-table > thead > tr,
+.fi-ta-table > tfoot,
+.fi-ta-ctn .fi-ta-reorder-indicator,
+.fi-ta-ctn .fi-ta-selection-indicator,
+.fi-ta-ctn .fi-ta-filter-indicators {
+    background-color: var(--glass-bg-nested) !important;
+}
+
+.fi-input-wrp {
+    background-color: var(--glass-bg-input) !important;
+    border-radius: var(--glass-radius-nested);
+    --tw-ring-color: var(--glass-border-input);
+}
+
+/* ==========================================================================
+   Tier 4 — Overlays & Popovers (Modal, Slide-over, Dropdown, Search, Toast)
+   ========================================================================== */
+.fi-modal > .fi-modal-window-ctn > .fi-modal-window,
+.fi-dropdown-panel,
+.fi-global-search-results-ctn,
+.fi-no-notification:not(.fi-inline) {
+    background-color: var(--glass-bg-overlay) !important;
+    backdrop-filter: var(--glass-blur-overlay);
+    -webkit-backdrop-filter: var(--glass-blur-overlay);
+    border: 1px solid var(--glass-border-strong);
+    box-shadow: var(--glass-shadow-lg), var(--glass-highlight-top) !important;
+    --tw-ring-color: transparent;
+}
+
+.fi-modal:not(.fi-modal-slide-over):not(.fi-width-screen) > .fi-modal-window-ctn > .fi-modal-window,
+.fi-dropdown-panel,
+.fi-global-search-results-ctn,
+.fi-no-notification:not(.fi-inline) {
+    border-radius: var(--glass-radius-surface) !important;
+}
+
+.fi-modal.fi-modal-has-sticky-header > .fi-modal-window-ctn > .fi-modal-window > .fi-modal-header,
+.fi-modal.fi-modal-has-sticky-footer > .fi-modal-window-ctn > .fi-modal-window > .fi-modal-footer {
+    background-color: var(--glass-bg-overlay) !important;
+    border-color: var(--glass-border) !important;
+}
+
+/* Pertahankan aksen warna semantik pada toast berwarna (success/danger/warning/info) */
+.fi-no-notification.fi-color {
+    background-color: color-mix(in oklab, var(--glass-bg-overlay) 86%, var(--color-400)) !important;
+}
+
+/* ==========================================================================
+   Reusable Utility Classes untuk Custom Blade Views (Portal & Tenant)
+   ========================================================================== */
+.glass-card {
+    background-color: var(--glass-bg-hero);
+    border: 1px solid var(--glass-border-strong);
+    border-radius: var(--glass-radius-hero);
+    box-shadow: var(--glass-shadow-sm), var(--glass-highlight-top);
+}
+
+.glass-surface {
+    background-color: var(--glass-bg-surface);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--glass-radius-surface);
+    box-shadow: var(--glass-shadow-sm), var(--glass-highlight-top);
+}
+
+.glass-panel {
+    background-color: var(--glass-bg-overlay);
+    backdrop-filter: var(--glass-blur-overlay);
+    -webkit-backdrop-filter: var(--glass-blur-overlay);
+    border: 1px solid var(--glass-border-strong);
+    border-radius: var(--glass-radius-surface);
+    box-shadow: var(--glass-shadow-lg), var(--glass-highlight-top);
+}
+
+/* ==========================================================================
+   Aksesibilitas: Reduced Transparency & Windows Forced Colors Mode
+   ========================================================================== */
+@media (prefers-reduced-transparency: reduce) {
+    :root {
+        --glass-bg-chrome: #ffffff;
+        --glass-bg-hero: #ffffff;
+        --glass-bg-surface: #ffffff;
+        --glass-bg-input: #ffffff;
+        --glass-bg-overlay: #ffffff;
+        --glass-blur-chrome: none;
+        --glass-blur-hero: none;
+        --glass-blur-surface: none;
+        --glass-blur-overlay: none;
+    }
+
+    html.fi.dark {
+        --glass-bg-chrome: var(--glass-tint-dark);
+        --glass-bg-hero: var(--glass-tint-dark);
+        --glass-bg-surface: var(--glass-tint-dark);
+        --glass-bg-input: color-mix(in oklab, var(--glass-tint-dark) 88%, #ffffff);
+        --glass-bg-overlay: var(--glass-tint-dark);
+    }
+}
+
+@media (forced-colors: active) {
+    .fi-body::before {
+        display: none;
+    }
+
+    .fi-topbar,
+    .fi-sidebar,
+    .fi-simple-main,
+    .fi-wi-stats-overview-stat,
+    .fi-section:not(.fi-section-not-contained):not(.fi-aside),
+    .fi-ta-ctn,
+    .fi-modal > .fi-modal-window-ctn > .fi-modal-window,
+    .fi-dropdown-panel,
+    .glass-card,
+    .glass-surface,
+    .glass-panel {
+        background-color: Canvas !important;
+        border: 1px solid ButtonBorder !important;
+        backdrop-filter: none !important;
+        box-shadow: none !important;
+    }
+}

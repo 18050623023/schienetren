@@ -159,7 +159,7 @@ class RepairFormLogic
                                     'capture' => 'environment',
                                 ]),
                         ])
-                        ->grid(3)
+                        ->grid(['default' => 1, 'sm' => 2, 'lg' => 3])
                         ->addActionLabel(__('Add New Photo'))
                         ->collapsible(),
                 ])

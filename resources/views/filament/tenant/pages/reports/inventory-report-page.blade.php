@@ -10,11 +10,11 @@
         @php
             $availableTabs = \App\Filament\Tenant\Pages\Reports\InventoryReportPage::availableTabs();
         @endphp
-        <div class="flex flex-wrap items-center gap-1 bg-gray-100 dark:bg-gray-800 p-1 rounded-xl">
+        <div class="flex flex-wrap items-center gap-1 glass-surface p-1">
             <button
                 type="button"
                 wire:click="setTab('valuation')"
-                class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all {{ $activeTab === 'valuation' ? 'bg-white dark:bg-gray-900 text-primary-600 dark:text-primary-400 shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:white' }}"
+                class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all {{ $activeTab === 'valuation' ? 'bg-white/90 dark:bg-white/10 text-primary-600 dark:text-primary-400 shadow-xs' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:white' }}"
             >
                 <div class="flex items-center gap-1.5">
                     <x-filament::icon icon="heroicon-o-currency-dollar" class="w-4 h-4" />
@@ -25,7 +25,7 @@
             <button
                 type="button"
                 wire:click="setTab('movements')"
-                class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all {{ $activeTab === 'movements' ? 'bg-white dark:bg-gray-900 text-primary-600 dark:text-primary-400 shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:white' }}"
+                class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all {{ $activeTab === 'movements' ? 'bg-white/90 dark:bg-white/10 text-primary-600 dark:text-primary-400 shadow-xs' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:white' }}"
             >
                 <div class="flex items-center gap-1.5">
                     <x-filament::icon icon="heroicon-o-arrows-right-left" class="w-4 h-4" />
@@ -37,7 +37,7 @@
                 <button
                     type="button"
                     wire:click="setTab('opnames')"
-                    class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all {{ $activeTab === 'opnames' ? 'bg-white dark:bg-gray-900 text-primary-600 dark:text-primary-400 shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:white' }}"
+                    class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all {{ $activeTab === 'opnames' ? 'bg-white/90 dark:bg-white/10 text-primary-600 dark:text-primary-400 shadow-xs' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:white' }}"
                 >
                     <div class="flex items-center gap-1.5">
                         <x-filament::icon icon="heroicon-o-clipboard-document-check" class="w-4 h-4" />
@@ -50,7 +50,7 @@
                 <button
                     type="button"
                     wire:click="setTab('transfers')"
-                    class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all {{ $activeTab === 'transfers' ? 'bg-white dark:bg-gray-900 text-primary-600 dark:text-primary-400 shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:white' }}"
+                    class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all {{ $activeTab === 'transfers' ? 'bg-white/90 dark:bg-white/10 text-primary-600 dark:text-primary-400 shadow-xs' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:white' }}"
                 >
                     <div class="flex items-center gap-1.5">
                         <x-filament::icon icon="heroicon-o-truck" class="w-4 h-4" />
@@ -63,7 +63,7 @@
                 <button
                     type="button"
                     wire:click="setTab('purchases')"
-                    class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all {{ $activeTab === 'purchases' ? 'bg-white dark:bg-gray-900 text-primary-600 dark:text-primary-400 shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:white' }}"
+                    class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all {{ $activeTab === 'purchases' ? 'bg-white/90 dark:bg-white/10 text-primary-600 dark:text-primary-400 shadow-xs' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:white' }}"
                 >
                     <div class="flex items-center gap-1.5">
                         <x-filament::icon icon="heroicon-o-shopping-cart" class="w-4 h-4" />
@@ -105,7 +105,7 @@
         <div class="space-y-6">
             {{-- KPI Summary Cards --}}
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
                         <span>{{ __('Total Cost Asset Value') }}</span>
                         <x-filament::icon icon="heroicon-o-banknotes" class="w-5 h-5 text-primary-500" />
@@ -116,7 +116,7 @@
                     <p class="mt-1 text-xs text-gray-500">{{ __(':count total physical units', ['count' => number_format($kpi['total_units'] ?? 0)]) }}</p>
                 </div>
 
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
                         <span>{{ __('Potential Sales Revenue') }}</span>
                         <x-filament::icon icon="heroicon-o-arrow-trending-up" class="w-5 h-5 text-success-500" />
@@ -127,7 +127,7 @@
                     <p class="mt-1 text-xs text-gray-500">{{ __('Estimated sales value') }}</p>
                 </div>
 
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
                         <span>{{ __('Estimated Gross Profit') }}</span>
                         <x-filament::icon icon="heroicon-o-chart-bar" class="w-5 h-5 text-info-500" />
@@ -138,7 +138,7 @@
                     <p class="mt-1 text-xs text-gray-500">{{ __('Potential warehouse profit') }}</p>
                 </div>
 
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
                         <span>{{ __('Low Stock Alerts') }}</span>
                         <x-filament::icon icon="heroicon-o-exclamation-triangle" class="w-5 h-5 text-warning-500" />
@@ -151,7 +151,7 @@
             </div>
 
             {{-- Tabel Rincian Valuasi Stok --}}
-            <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden shadow-sm">
+            <div class="glass-surface overflow-hidden">
                 <div class="p-4 border-b border-gray-200 dark:border-gray-800 flex justify-between items-center">
                     <h3 class="text-base font-semibold text-gray-900 dark:text-white">{{ __('Inventory & Warehouse Asset Value List') }}</h3>
                     <span class="text-xs text-gray-500">{{ __('Total: :count Items', ['count' => count($reportData['rows'] ?? [])]) }}</span>
@@ -159,7 +159,7 @@
 
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm text-gray-600 dark:text-gray-300">
-                        <thead class="bg-gray-50 dark:bg-gray-800/50 text-xs uppercase text-gray-500 dark:text-gray-400 font-medium">
+                        <thead class="bg-slate-900/[0.03] dark:bg-white/[0.04] text-xs uppercase text-gray-500 dark:text-gray-400 font-medium">
                             <tr>
                                 <th class="px-4 py-3">{{ __('No.') }}</th>
                                 <th class="px-4 py-3">{{ __('SKU') }}</th>
@@ -209,7 +209,7 @@
     @if ($activeTab === 'movements')
         <div class="space-y-6">
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
                         <span>{{ __('Total Stock Movements') }}</span>
                         <x-filament::icon icon="heroicon-o-clipboard-document-list" class="w-5 h-5 text-primary-500" />
@@ -220,7 +220,7 @@
                     <p class="mt-1 text-xs text-gray-500">{{ __('Within filter period') }}</p>
                 </div>
 
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
                         <span>{{ __('Stock In (IN)') }}</span>
                         <x-filament::icon icon="heroicon-o-arrow-down-left" class="w-5 h-5 text-success-500" />
@@ -231,7 +231,7 @@
                     <p class="mt-1 text-xs text-gray-500">{{ __('PO procurement / goods receipts') }}</p>
                 </div>
 
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
                         <span>{{ __('Stock Out (OUT)') }}</span>
                         <x-filament::icon icon="heroicon-o-arrow-up-right" class="w-5 h-5 text-danger-500" />
@@ -242,7 +242,7 @@
                     <p class="mt-1 text-xs text-gray-500">{{ __('Used in repairs / sales') }}</p>
                 </div>
 
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
                         <span>{{ __('Net Flow') }}</span>
                         <x-filament::icon icon="heroicon-o-scale" class="w-5 h-5 text-info-500" />
@@ -254,14 +254,14 @@
                 </div>
             </div>
 
-            <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden shadow-sm">
+            <div class="glass-surface overflow-hidden">
                 <div class="p-4 border-b border-gray-200 dark:border-gray-800">
                     <h3 class="text-base font-semibold text-gray-900 dark:text-white">{{ __('Stock Card & Movement History') }}</h3>
                 </div>
 
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm text-gray-600 dark:text-gray-300">
-                        <thead class="bg-gray-50 dark:bg-gray-800/50 text-xs uppercase text-gray-500 dark:text-gray-400 font-medium">
+                        <thead class="bg-slate-900/[0.03] dark:bg-white/[0.04] text-xs uppercase text-gray-500 dark:text-gray-400 font-medium">
                             <tr>
                                 <th class="px-4 py-3">{{ __('No.') }}</th>
                                 <th class="px-4 py-3">{{ __('Transaction Time') }}</th>
@@ -311,7 +311,7 @@
     @if ($activeTab === 'opnames')
         <div class="space-y-6">
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
                         <span>{{ __('Completed Audits') }}</span>
                         <x-filament::icon icon="heroicon-o-document-check" class="w-5 h-5 text-primary-500" />
@@ -322,7 +322,7 @@
                     <p class="mt-1 text-xs text-gray-500">{{ __(':count items audited', ['count' => $kpi['total_items_audited'] ?? 0]) }}</p>
                 </div>
 
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
                         <span>{{ __('Missing / Shortage Items') }}</span>
                         <x-filament::icon icon="heroicon-o-minus-circle" class="w-5 h-5 text-danger-500" />
@@ -333,7 +333,7 @@
                     <p class="mt-1 text-xs text-gray-500">{{ __('Negative physical variance') }}</p>
                 </div>
 
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
                         <span>{{ __('Excess / Surplus Items') }}</span>
                         <x-filament::icon icon="heroicon-o-plus-circle" class="w-5 h-5 text-success-500" />
@@ -344,7 +344,7 @@
                     <p class="mt-1 text-xs text-gray-500">{{ __('Physical count exceeds system') }}</p>
                 </div>
 
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
                         <span>{{ __('Estimated Variance Loss') }}</span>
                         <x-filament::icon icon="heroicon-o-receipt-percent" class="w-5 h-5 text-warning-500" />
@@ -356,14 +356,14 @@
                 </div>
             </div>
 
-            <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden shadow-sm">
+            <div class="glass-surface overflow-hidden">
                 <div class="p-4 border-b border-gray-200 dark:border-gray-800">
                     <h3 class="text-base font-semibold text-gray-900 dark:text-white">{{ __('Stock Opname Discrepancy Audit Details') }}</h3>
                 </div>
 
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm text-gray-600 dark:text-gray-300">
-                        <thead class="bg-gray-50 dark:bg-gray-800/50 text-xs uppercase text-gray-500 dark:text-gray-400 font-medium">
+                        <thead class="bg-slate-900/[0.03] dark:bg-white/[0.04] text-xs uppercase text-gray-500 dark:text-gray-400 font-medium">
                             <tr>
                                 <th class="px-4 py-3">{{ __('Date') }}</th>
                                 <th class="px-4 py-3">{{ __('Reference No.') }}</th>
@@ -427,7 +427,7 @@
     @if ($activeTab === 'transfers')
         <div class="space-y-6">
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
                         <span>{{ __('Total Shipments') }}</span>
                         <x-filament::icon icon="heroicon-o-truck" class="w-5 h-5 text-primary-500" />
@@ -438,7 +438,7 @@
                     <p class="mt-1 text-xs text-gray-500">{{ __(':count units transferred', ['count' => $kpi['total_items_count'] ?? 0]) }}</p>
                 </div>
 
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
                         <span>{{ __('In Transit') }}</span>
                         <x-filament::icon icon="heroicon-o-clock" class="w-5 h-5 text-warning-500" />
@@ -449,7 +449,7 @@
                     <p class="mt-1 text-xs text-gray-500">{{ __('In transit between branches') }}</p>
                 </div>
 
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
                         <span>{{ __('Successfully Received') }}</span>
                         <x-filament::icon icon="heroicon-o-check-badge" class="w-5 h-5 text-success-500" />
@@ -460,7 +460,7 @@
                     <p class="mt-1 text-xs text-gray-500">{{ __('Received at destination branch') }}</p>
                 </div>
 
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
                         <span>{{ __('Canceled Transfers') }}</span>
                         <x-filament::icon icon="heroicon-o-x-circle" class="w-5 h-5 text-danger-500" />
@@ -472,14 +472,14 @@
                 </div>
             </div>
 
-            <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden shadow-sm">
+            <div class="glass-surface overflow-hidden">
                 <div class="p-4 border-b border-gray-200 dark:border-gray-800">
                     <h3 class="text-base font-semibold text-gray-900 dark:text-white">{{ __('Inter-Branch Transfer List') }}</h3>
                 </div>
 
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm text-gray-600 dark:text-gray-300">
-                        <thead class="bg-gray-50 dark:bg-gray-800/50 text-xs uppercase text-gray-500 dark:text-gray-400 font-medium">
+                        <thead class="bg-slate-900/[0.03] dark:bg-white/[0.04] text-xs uppercase text-gray-500 dark:text-gray-400 font-medium">
                             <tr>
                                 <th class="px-4 py-3">{{ __('No.') }}</th>
                                 <th class="px-4 py-3">{{ __('Transfer Code') }}</th>
@@ -525,7 +525,7 @@
     @if ($activeTab === 'purchases')
         <div class="space-y-6">
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
                         <span>{{ __('Total PO Spend') }}</span>
                         <x-filament::icon icon="heroicon-o-shopping-bag" class="w-5 h-5 text-primary-500" />
@@ -536,7 +536,7 @@
                     <p class="mt-1 text-xs text-gray-500">{{ __(':count PO Transactions', ['count' => $kpi['total_pos'] ?? 0]) }}</p>
                 </div>
 
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
                         <span>{{ __('Paid Amount') }}</span>
                         <x-filament::icon icon="heroicon-o-check-circle" class="w-5 h-5 text-success-500" />
@@ -547,7 +547,7 @@
                     <p class="mt-1 text-xs text-gray-500">{{ __('Settled to suppliers') }}</p>
                 </div>
 
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
                         <span>{{ __('Remaining Supplier Debt') }}</span>
                         <x-filament::icon icon="heroicon-o-clock" class="w-5 h-5 text-warning-500" />
@@ -558,7 +558,7 @@
                     <p class="mt-1 text-xs text-gray-500">{{ __('Payment obligation') }}</p>
                 </div>
 
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
                         <span>{{ __('Goods Received') }}</span>
                         <x-filament::icon icon="heroicon-o-archive-box-arrow-down" class="w-5 h-5 text-info-500" />
@@ -570,14 +570,14 @@
                 </div>
             </div>
 
-            <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden shadow-sm">
+            <div class="glass-surface overflow-hidden">
                 <div class="p-4 border-b border-gray-200 dark:border-gray-800">
                     <h3 class="text-base font-semibold text-gray-900 dark:text-white">{{ __('Supplier Procurement History') }}</h3>
                 </div>
 
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm text-gray-600 dark:text-gray-300">
-                        <thead class="bg-gray-50 dark:bg-gray-800/50 text-xs uppercase text-gray-500 dark:text-gray-400 font-medium">
+                        <thead class="bg-slate-900/[0.03] dark:bg-white/[0.04] text-xs uppercase text-gray-500 dark:text-gray-400 font-medium">
                             <tr>
                                 <th class="px-4 py-3">{{ __('No.') }}</th>
                                 <th class="px-4 py-3">{{ __('PO Code') }}</th>

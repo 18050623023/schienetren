@@ -62,7 +62,7 @@ class InventoryStockPicker extends Component implements HasActions, HasSchemas, 
 
                 TextColumn::make('productVariant.sale_price')
                     ->label('Sale Price')
-                    ->money('IDR')
+                    ->money('IDR', locale: 'id', decimalPlaces: 0)
                     ->sortable()
                     ->state(fn (Stock $record) => (int) ($record->productVariant?->sale_price ?? $record->product?->price ?? 0)),
 

@@ -45,22 +45,22 @@ class HrPayrollsTable
 
                 TextColumn::make('basic_salary')
                     ->label('Basic Salary')
-                    ->money('IDR')
+                    ->money('IDR', locale: 'id', decimalPlaces: 0)
                     ->sortable(),
 
                 TextColumn::make('total_allowance')
                     ->label('Allowances & Commissions')
-                    ->money('IDR')
+                    ->money('IDR', locale: 'id', decimalPlaces: 0)
                     ->sortable(),
 
                 TextColumn::make('total_deduction')
                     ->label('Deductions')
-                    ->money('IDR')
+                    ->money('IDR', locale: 'id', decimalPlaces: 0)
                     ->sortable(),
 
                 TextColumn::make('net_salary')
                     ->label('Net Salary')
-                    ->money('IDR')
+                    ->money('IDR', locale: 'id', decimalPlaces: 0)
                     ->weight('bold')
                     ->sortable(),
 

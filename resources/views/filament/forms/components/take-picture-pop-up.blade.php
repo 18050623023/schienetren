@@ -165,7 +165,7 @@
         </x-filament::modal>
 
         <template x-if="photoData ">
-            <div class="relative w-full rounded-lg bg-white dark:bg-gray-900 ring-1 ring-gray-950/5 dark:ring-white/10 shadow-sm overflow-hidden"
+            <div class="relative w-full glass-surface overflow-hidden"
                 @mouseenter="isHovering = true" @mouseleave="isHovering = false">
 
                 <div class="flex flex-col items-center gap-3 p-4 text-center">

@@ -59,7 +59,7 @@ class RepairTechnicianCommissionsRelationManager extends RelationManager
                     ->limit(50),
                 TextColumn::make('amount')
                     ->label('Amount')
-                    ->money('IDR')
+                    ->money('IDR', locale: 'id', decimalPlaces: 0)
                     ->sortable(),
             ])
             ->filters([

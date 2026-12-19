@@ -84,6 +84,11 @@ class GoodsReceiptsRelationManager extends RelationManager
                                 Forms\Components\TextInput::make('qty_received')
                                     ->label('Received Quantity')
                                     ->numeric(),
+
+                                Forms\Components\Textarea::make('serials_display')
+                                    ->label(__('Serial Numbers'))
+                                    ->rows(3)
+                                    ->formatStateUsing(fn ($record): string => $record?->serials?->pluck('serial_number')->implode("\n") ?: '-'),
                             ])
 
                             ->table([
@@ -91,6 +96,7 @@ class GoodsReceiptsRelationManager extends RelationManager
                                 TableColumn::make(__('Variant')),
                                 TableColumn::make(__('Received Quantity'))
                                     ->width('150px'),
+                                TableColumn::make(__('Serial Numbers')),
                             ])
                             ->required(),
                     ]),

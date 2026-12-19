@@ -23,7 +23,7 @@ class AddonsTable
                     ->searchable(),
                 TextColumn::make('price')
                     ->label('Price')
-                    ->money()
+                    ->money('IDR', locale: 'id', decimalPlaces: 0)
                     ->sortable(),
                 TextColumn::make('duration_in_days')
                     ->label('Duration (Days)')

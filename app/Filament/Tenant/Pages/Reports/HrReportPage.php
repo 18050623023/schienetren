@@ -3,6 +3,7 @@
 namespace App\Filament\Tenant\Pages\Reports;
 
 use App\Enums\TenantFeature;
+use App\Filament\Tenant\Pages\Reports\Concerns\InteractsWithReportBranch;
 use App\Models\Tenant\Branch;
 use App\Models\Tenant\Employee;
 use App\Services\Reports\HrReportService;
@@ -23,6 +24,7 @@ use UnitEnum;
 class HrReportPage extends Page implements HasForms
 {
     use InteractsWithForms;
+    use InteractsWithReportBranch;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentChartBar;
 
@@ -121,6 +123,8 @@ class HrReportPage extends Page implements HasForms
                                 ->options(Branch::pluck('name', 'id'))
                                 ->searchable()
                                 ->preload()
+                                ->disabled(fn (): bool => ! $this->canSwitchBranch())
+                                ->dehydrated()
                                 ->live(),
 
                             DatePicker::make('date_from')
@@ -172,7 +176,7 @@ class HrReportPage extends Page implements HasForms
     public function getReportDataProperty(): array
     {
         $service = app(HrReportService::class);
-        $filters = $this->data ?? [];
+        $filters = $this->resolvedFilters();
 
         return match ($this->activeTab) {
             'leave' => $service->getLeaveReport($filters),
@@ -187,7 +191,7 @@ class HrReportPage extends Page implements HasForms
     public function exportCsv()
     {
         $service = app(HrReportService::class);
-        $filters = $this->data ?? [];
+        $filters = $this->resolvedFilters();
 
         return match ($this->activeTab) {
             'leave' => $service->exportLeaveCsv($filters),
@@ -201,7 +205,7 @@ class HrReportPage extends Page implements HasForms
      */
     public function printReport(): void
     {
-        $params = array_merge($this->data ?? [], [
+        $params = array_merge($this->resolvedFilters(), [
             'tab' => $this->activeTab,
         ]);
 

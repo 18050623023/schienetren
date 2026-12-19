@@ -10,12 +10,12 @@
         @php
             $availableTabs = \App\Filament\Tenant\Pages\Reports\HrReportPage::availableTabs();
         @endphp
-        <div class="flex items-center space-x-1 sm:space-x-2 bg-gray-100 dark:bg-gray-800 p-1 rounded-xl">
+        <div class="flex items-center space-x-1 sm:space-x-2 glass-surface p-1">
             @if (in_array('attendance', $availableTabs, true))
                 <button
                     type="button"
                     wire:click="setTab('attendance')"
-                    class="px-4 py-2 text-sm font-medium rounded-lg transition-all {{ $activeTab === 'attendance' ? 'bg-white dark:bg-gray-900 text-primary-600 dark:text-primary-400 shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white' }}"
+                    class="px-4 py-2 text-sm font-medium rounded-lg transition-all {{ $activeTab === 'attendance' ? 'bg-white/90 dark:bg-white/10 text-primary-600 dark:text-primary-400 shadow-xs' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white' }}"
                 >
                     <div class="flex items-center gap-2">
                         <x-filament::icon icon="heroicon-o-clock" class="w-4 h-4" />
@@ -28,7 +28,7 @@
                 <button
                     type="button"
                     wire:click="setTab('leave')"
-                    class="px-4 py-2 text-sm font-medium rounded-lg transition-all {{ $activeTab === 'leave' ? 'bg-white dark:bg-gray-900 text-primary-600 dark:text-primary-400 shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white' }}"
+                    class="px-4 py-2 text-sm font-medium rounded-lg transition-all {{ $activeTab === 'leave' ? 'bg-white/90 dark:bg-white/10 text-primary-600 dark:text-primary-400 shadow-xs' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white' }}"
                 >
                     <div class="flex items-center gap-2">
                         <x-filament::icon icon="heroicon-o-calendar-days" class="w-4 h-4" />
@@ -41,7 +41,7 @@
                 <button
                     type="button"
                     wire:click="setTab('payroll')"
-                    class="px-4 py-2 text-sm font-medium rounded-lg transition-all {{ $activeTab === 'payroll' ? 'bg-white dark:bg-gray-900 text-primary-600 dark:text-primary-400 shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white' }}"
+                    class="px-4 py-2 text-sm font-medium rounded-lg transition-all {{ $activeTab === 'payroll' ? 'bg-white/90 dark:bg-white/10 text-primary-600 dark:text-primary-400 shadow-xs' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white' }}"
                 >
                     <div class="flex items-center gap-2">
                         <x-filament::icon icon="heroicon-o-banknotes" class="w-4 h-4" />
@@ -83,7 +83,7 @@
         <div class="space-y-6">
             {{-- KPI Summary Cards --}}
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
                         <span>{{ __('Effective Attendance') }}</span>
                         <x-filament::icon icon="heroicon-o-check-circle" class="w-5 h-5 text-success-500" />
@@ -94,7 +94,7 @@
                     <p class="mt-1 text-xs text-gray-500">{{ __('On Time: :count days', ['count' => $kpi['present_count'] ?? 0]) }}</p>
                 </div>
 
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
                         <span>{{ __('Total Late') }}</span>
                         <x-filament::icon icon="heroicon-o-exclamation-circle" class="w-5 h-5 text-warning-500" />
@@ -105,7 +105,7 @@
                     <p class="mt-1 text-xs text-gray-500">{{ __('Accumulated: :minutes minutes', ['minutes' => number_format($kpi['late_minutes'] ?? 0)]) }}</p>
                 </div>
 
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
                         <span>{{ __('Total Overtime (OT)') }}</span>
                         <x-filament::icon icon="heroicon-o-clock" class="w-5 h-5 text-primary-500" />
@@ -116,7 +116,7 @@
                     <p class="mt-1 text-xs text-gray-500">{{ __(':minutes overtime minutes', ['minutes' => number_format($kpi['overtime_minutes'] ?? 0)]) }}</p>
                 </div>
 
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
                         <span>{{ __('Leave & Absent') }}</span>
                         <x-filament::icon icon="heroicon-o-user-minus" class="w-5 h-5 text-danger-500" />
@@ -129,7 +129,7 @@
             </div>
 
             {{-- Tabel Rincian Kehadiran per Karyawan --}}
-            <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden shadow-sm">
+            <div class="glass-surface overflow-hidden">
                 <div class="p-4 border-b border-gray-200 dark:border-gray-800 flex justify-between items-center">
                     <h3 class="text-base font-semibold text-gray-900 dark:text-white">{{ __('Attendance Summary per Employee') }}</h3>
                     <span class="text-xs text-gray-500">{{ __('Total: :count Employees', ['count' => count($reportData['rows'] ?? [])]) }}</span>
@@ -137,7 +137,7 @@
 
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm text-gray-600 dark:text-gray-300">
-                        <thead class="bg-gray-50 dark:bg-gray-800/50 text-xs uppercase text-gray-500 dark:text-gray-400 font-medium">
+                        <thead class="bg-slate-900/[0.03] dark:bg-white/[0.04] text-xs uppercase text-gray-500 dark:text-gray-400 font-medium">
                             <tr>
                                 <th class="px-4 py-3">{{ __('No.') }}</th>
                                 <th class="px-4 py-3">{{ __('Employee Name') }}</th>
@@ -208,7 +208,7 @@
         <div class="space-y-6">
             {{-- KPI Summary Cards --}}
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
                         <span>{{ __('Total Requests') }}</span>
                         <x-filament::icon icon="heroicon-o-document-text" class="w-5 h-5 text-primary-500" />
@@ -219,7 +219,7 @@
                     <p class="mt-1 text-xs text-gray-500">{{ __('Within filter period') }}</p>
                 </div>
 
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
                         <span>{{ __('Approved') }}</span>
                         <x-filament::icon icon="heroicon-o-check-circle" class="w-5 h-5 text-success-500" />
@@ -230,7 +230,7 @@
                     <p class="mt-1 text-xs text-gray-500">{{ __('Total days: :days days', ['days' => number_format($kpi['total_days_used'] ?? 0)]) }}</p>
                 </div>
 
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
                         <span>{{ __('Pending Approval') }}</span>
                         <x-filament::icon icon="heroicon-o-clock" class="w-5 h-5 text-warning-500" />
@@ -241,7 +241,7 @@
                     <p class="mt-1 text-xs text-gray-500">{{ __('Needs follow-up') }}</p>
                 </div>
 
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
                         <span>{{ __('Remaining Team Leave Quota') }}</span>
                         <x-filament::icon icon="heroicon-o-ticket" class="w-5 h-5 text-info-500" />
@@ -254,14 +254,14 @@
             </div>
 
             {{-- Tabel Riwayat Pengajuan Cuti --}}
-            <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden shadow-sm">
+            <div class="glass-surface overflow-hidden">
                 <div class="p-4 border-b border-gray-200 dark:border-gray-800">
                     <h3 class="text-base font-semibold text-gray-900 dark:text-white">{{ __('Leave & Time Off Request History') }}</h3>
                 </div>
 
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm text-gray-600 dark:text-gray-300">
-                        <thead class="bg-gray-50 dark:bg-gray-800/50 text-xs uppercase text-gray-500 dark:text-gray-400 font-medium">
+                        <thead class="bg-slate-900/[0.03] dark:bg-white/[0.04] text-xs uppercase text-gray-500 dark:text-gray-400 font-medium">
                             <tr>
                                 <th class="px-4 py-3">{{ __('No.') }}</th>
                                 <th class="px-4 py-3">{{ __('Employee Name') }}</th>
@@ -310,14 +310,14 @@
             </div>
 
             {{-- Tabel Sisa Kuota Cuti Karyawan --}}
-            <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden shadow-sm">
+            <div class="glass-surface overflow-hidden">
                 <div class="p-4 border-b border-gray-200 dark:border-gray-800">
                     <h3 class="text-base font-semibold text-gray-900 dark:text-white">{{ __('Employee Leave Quota Status') }}</h3>
                 </div>
 
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm text-gray-600 dark:text-gray-300">
-                        <thead class="bg-gray-50 dark:bg-gray-800/50 text-xs uppercase text-gray-500 dark:text-gray-400 font-medium">
+                        <thead class="bg-slate-900/[0.03] dark:bg-white/[0.04] text-xs uppercase text-gray-500 dark:text-gray-400 font-medium">
                             <tr>
                                 <th class="px-4 py-3">{{ __('No.') }}</th>
                                 <th class="px-4 py-3">{{ __('Employee Name') }}</th>
@@ -362,7 +362,7 @@
         <div class="space-y-6">
             {{-- KPI Summary Cards --}}
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
                         <span>{{ __('Total Net Salary Expense') }}</span>
                         <x-filament::icon icon="heroicon-o-banknotes" class="w-5 h-5 text-primary-500" />
@@ -373,7 +373,7 @@
                     <p class="mt-1 text-xs text-gray-500">{{ __(':count Payslips generated', ['count' => $kpi['total_slips'] ?? 0]) }}</p>
                 </div>
 
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
                         <span>{{ __('Total Basic Salary') }}</span>
                         <x-filament::icon icon="heroicon-o-wallet" class="w-5 h-5 text-gray-500" />
@@ -384,7 +384,7 @@
                     <p class="mt-1 text-xs text-gray-500">{{ __('Base salary component') }}</p>
                 </div>
 
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
                         <span>{{ __('Allowances & Commissions') }}</span>
                         <x-filament::icon icon="heroicon-o-arrow-trending-up" class="w-5 h-5 text-success-500" />
@@ -395,7 +395,7 @@
                     <p class="mt-1 text-xs text-gray-500">{{ __('Includes technician commissions') }}</p>
                 </div>
 
-                <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 shadow-sm">
+                <div class="glass-surface p-4">
                     <div class="flex items-center justify-between text-gray-500 dark:text-gray-400 text-xs font-medium uppercase">
                         <span>{{ __('Payment Status') }}</span>
                         <x-filament::icon icon="heroicon-o-credit-card" class="w-5 h-5 text-info-500" />
@@ -409,14 +409,14 @@
             </div>
 
             {{-- Tabel Slip Gaji --}}
-            <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden shadow-sm">
+            <div class="glass-surface overflow-hidden">
                 <div class="p-4 border-b border-gray-200 dark:border-gray-800">
                     <h3 class="text-base font-semibold text-gray-900 dark:text-white">{{ __('Employee Payslip Details') }}</h3>
                 </div>
 
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm text-gray-600 dark:text-gray-300">
-                        <thead class="bg-gray-50 dark:bg-gray-800/50 text-xs uppercase text-gray-500 dark:text-gray-400 font-medium">
+                        <thead class="bg-slate-900/[0.03] dark:bg-white/[0.04] text-xs uppercase text-gray-500 dark:text-gray-400 font-medium">
                             <tr>
                                 <th class="px-4 py-3">{{ __('No.') }}</th>
                                 <th class="px-4 py-3">{{ __('Period') }}</th>

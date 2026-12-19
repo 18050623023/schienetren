@@ -5,6 +5,7 @@ namespace App\Filament\Tenant\Resources\Products\Schemas;
 use App\Filament\Actions\GenerateCodeAction;
 use App\Filament\Actions\QrScannerAction;
 use App\Models\Tenant\Category;
+use App\Models\Tenant\Product;
 use App\Services\DatabaseService;
 use Closure;
 use Filament\Forms\Components\FileUpload;
@@ -46,6 +47,10 @@ class ProductForm
                         'service' => __('Service'),
                     ])
                     ->hidden(fn (): bool => tenant_is_retail())
+                    ->disabled(fn (?Product $record): bool => (bool) $record?->hasInventoryTrackingHistory())
+                    ->helperText(fn (?Product $record): ?string => $record?->hasInventoryTrackingHistory()
+                        ? __('Locked because this product already has stock, movements, or serial number history.')
+                        : null)
                     ->dehydrated(true),
                 FileUpload::make('image')
                     ->columnSpan(2)
@@ -183,7 +188,12 @@ class ProductForm
                             ->boolean()
                             ->inline()
                             ->reactive()
-                            ->hidden(fn ($get) => $get('type') == 'service'),
+                            ->hidden(fn ($get) => $get('type') == 'service')
+                            ->disabled(fn (?Product $record): bool => (bool) $record?->hasInventoryTrackingHistory())
+                            ->helperText(fn (?Product $record): ?string => $record?->hasInventoryTrackingHistory()
+                                ? __('Locked because this product already has stock, movements, or serial number history.')
+                                : null)
+                            ->dehydrated(true),
                     ]),
 
                 Section::make()

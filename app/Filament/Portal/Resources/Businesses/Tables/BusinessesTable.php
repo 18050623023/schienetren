@@ -28,8 +28,9 @@ class BusinessesTable
                 TextColumn::make('store_mode')
                     ->label('Store Mode')
                     ->badge()
+                    ->icon(fn (?string $state): string => $state === 'retail' ? 'heroicon-m-shopping-bag' : 'heroicon-m-wrench-screwdriver')
                     ->formatStateUsing(fn (?string $state): string => $state === 'retail' ? __('Retail') : __('Service'))
-                    ->color(fn (?string $state): string => $state === 'retail' ? 'info' : 'warning')
+                    ->color(fn (?string $state): string => $state === 'retail' ? 'info' : 'primary')
                     ->sortable(),
                 TextColumn::make('domain.domain')
                     ->label('Domain'),

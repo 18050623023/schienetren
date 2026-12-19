@@ -91,7 +91,10 @@ class AttendanceCorrectionForm
                 Textarea::make('reason')
                     ->label('Reason')
                     // ->hidden(fn () => Auth::user()->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin'])))
-                    ->columnSpan(fn () => ! Auth::user()->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin'])) ? 2 : 1)
+                    ->columnSpan(fn () => [
+                        'default' => 1,
+                        'lg' => ! Auth::user()->hasRole(settingTenant('tenant_bypass_roles', ['super_admin', 'owner', 'admin'])) ? 2 : 1,
+                    ])
                     ->required(),
                 Textarea::make('review_notes')
                     ->label('Review Notes')

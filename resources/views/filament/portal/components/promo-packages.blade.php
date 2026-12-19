@@ -4,7 +4,7 @@
         grid-template-columns: repeat(1, minmax(0, 1fr));
         gap: 2rem;
         padding-top: 1rem;
-        padding-right: 1rem;
+        padding-right: 0.5rem;
     }
     @media (min-width: 768px) {
         .pricing-grid {
@@ -14,16 +14,19 @@
     .pricing-card {
         display: flex;
         flex-direction: column;
-        border-radius: 1.5rem;
-        border: 1px solid #e5e7eb;
-        background-color: #ffffff;
+        border-radius: var(--glass-radius-hero, 1.5rem);
+        border: 1px solid var(--glass-border-strong, #e5e7eb);
+        background-color: var(--glass-bg-hero, #ffffff);
+        backdrop-filter: var(--glass-blur-hero, blur(14px));
+        -webkit-backdrop-filter: var(--glass-blur-hero, blur(14px));
         padding: 2rem;
-        transition: box-shadow 0.2s ease-in-out;
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        transition: box-shadow 0.2s ease-in-out, border-color 0.2s ease-in-out, transform 0.2s ease-in-out;
+        box-shadow: var(--glass-shadow-sm, 0 4px 6px -1px rgba(0, 0, 0, 0.1)), var(--glass-highlight-top, inset 0 1px 0 rgba(255, 255, 255, 0.5));
         position: relative;
     }
     .pricing-card:hover {
-        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        box-shadow: var(--glass-shadow-md, 0 20px 25px -5px rgba(0, 0, 0, 0.1)), var(--glass-highlight-top, inset 0 1px 0 rgba(255, 255, 255, 0.5));
+        transform: translateY(-2px);
     }
     .pricing-header {
         margin-bottom: 1rem;
@@ -72,12 +75,12 @@
     }
     .promo-badge {
         position: absolute;
-        top: -1rem;
-        right: -1rem;
+        top: -0.875rem;
+        right: -0.5rem;
         background: linear-gradient(135deg, #10b981 0%, #059669 100%);
         color: #ffffff;
         font-weight: 800;
-        padding: 0.5rem 1.25rem;
+        padding: 0.375rem 1rem;
         border-radius: 9999px;
         box-shadow: 0 10px 15px -3px rgba(16, 185, 129, 0.4), 0 4px 6px -2px rgba(16, 185, 129, 0.2);
         font-size: 1.125rem;
@@ -86,14 +89,10 @@
         z-index: 10;
     }
     
-    /* Dark mode support */
-    .dark .pricing-card {
-        background-color: #18181b;
-        border-color: #27272a;
-    }
+    /* Dark mode support: permukaan card otomatis mengikuti token --glass-* di html.dark */
     .dark .pricing-title { color: #f9fafb; }
-    .dark .pricing-desc, .dark .pricing-features-list { color: #9ca3af; }
-    .dark .promo-badge { border-color: #18181b; }
+    .dark .pricing-desc, .dark .pricing-features-list { color: #cbd5e1; }
+    .dark .promo-badge { border-color: rgba(12, 30, 44, 0.9); }
 </style>
 
 <div class="pricing-grid">

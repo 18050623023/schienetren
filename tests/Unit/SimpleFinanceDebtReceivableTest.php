@@ -68,7 +68,7 @@ class SimpleFinanceDebtReceivableTest extends TestCase
     public function test_resource_and_widget_structure(): void
     {
         $this->assertEquals(RepairInvoice::class, CustomerReceivableResource::getModel());
-        $this->assertEquals('Piutang Pelanggan', CustomerReceivableResource::getNavigationLabel());
+        $this->assertEquals('Customer Receivables', CustomerReceivableResource::getNavigationLabel());
         $this->assertEquals('Finance', CustomerReceivableResource::getNavigationGroup());
 
         $this->assertTrue(class_exists(PaySupplierDebtAction::class));

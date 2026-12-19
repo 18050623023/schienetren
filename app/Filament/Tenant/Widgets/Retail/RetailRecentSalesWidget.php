@@ -84,7 +84,7 @@ class RetailRecentSalesWidget extends BaseWidget
 
                 TextColumn::make('grand_total')
                     ->label('Total')
-                    ->money('IDR', locale: 'id')
+                    ->money('IDR', locale: 'id', decimalPlaces: 0)
                     ->weight('bold'),
 
                 TextColumn::make('status')

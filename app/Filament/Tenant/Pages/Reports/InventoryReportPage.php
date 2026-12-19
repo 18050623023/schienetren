@@ -3,6 +3,7 @@
 namespace App\Filament\Tenant\Pages\Reports;
 
 use App\Enums\TenantFeature;
+use App\Filament\Tenant\Pages\Reports\Concerns\InteractsWithReportBranch;
 use App\Models\Tenant\Branch;
 use App\Models\Tenant\Product;
 use App\Services\Reports\InventoryReportService;
@@ -23,6 +24,7 @@ use UnitEnum;
 class InventoryReportPage extends Page implements HasForms
 {
     use InteractsWithForms;
+    use InteractsWithReportBranch;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArchiveBox;
 
@@ -90,6 +92,8 @@ class InventoryReportPage extends Page implements HasForms
                                 ->options(Branch::pluck('name', 'id'))
                                 ->searchable()
                                 ->preload()
+                                ->disabled(fn (): bool => ! $this->canSwitchBranch())
+                                ->dehydrated()
                                 ->live(),
 
                             DatePicker::make('date_from')
@@ -153,7 +157,7 @@ class InventoryReportPage extends Page implements HasForms
     public function getReportDataProperty(): array
     {
         $service = app(InventoryReportService::class);
-        $filters = $this->data ?? [];
+        $filters = $this->resolvedFilters();
 
         return match ($this->activeTab) {
             'movements' => $service->getStockMovementReport($filters),
@@ -167,7 +171,7 @@ class InventoryReportPage extends Page implements HasForms
     public function exportCsv()
     {
         $service = app(InventoryReportService::class);
-        $filters = $this->data ?? [];
+        $filters = $this->resolvedFilters();
 
         return match ($this->activeTab) {
             'movements' => $service->exportStockMovementCsv($filters),
@@ -180,7 +184,7 @@ class InventoryReportPage extends Page implements HasForms
 
     public function printReport(): void
     {
-        $params = array_merge($this->data ?? [], [
+        $params = array_merge($this->resolvedFilters(), [
             'tab' => $this->activeTab,
         ]);
 

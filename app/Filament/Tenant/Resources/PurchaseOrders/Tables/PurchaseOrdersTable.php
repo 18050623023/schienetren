@@ -40,15 +40,15 @@ class PurchaseOrdersTable
                     ->searchable(),
                 TextColumn::make('total')
                     ->label('PO Total')
-                    ->money('IDR', locale: 'id')
+                    ->money('IDR', locale: 'id', decimalPlaces: 0)
                     ->sortable(),
                 TextColumn::make('paid_amount')
                     ->label('Paid Amount')
-                    ->money('IDR', locale: 'id')
+                    ->money('IDR', locale: 'id', decimalPlaces: 0)
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('remaining_amount')
                     ->label('Remaining Debt')
-                    ->money('IDR', locale: 'id')
+                    ->money('IDR', locale: 'id', decimalPlaces: 0)
                     ->badge()
                     ->color(fn ($state): string => (float) $state > 0 ? 'danger' : 'success')
                     ->sortable(),

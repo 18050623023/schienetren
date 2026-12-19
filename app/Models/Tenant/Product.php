@@ -3,9 +3,11 @@
 namespace App\Models\Tenant;
 
 use App\Models\Concerns\HasTenantLimits;
+use DomainException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Schema;
 
 class Product extends Model
 {
@@ -89,7 +91,53 @@ class Product extends Model
 
     public function serials()
     {
-        return $this->hasMany(ProductSerial::class);
+        return $this->hasManyThrough(ProductSerial::class, ProductVariant::class);
+    }
+
+    /**
+     * Cek apakah produk sudah memiliki riwayat stok, mutasi, opname, atau serial number.
+     * Dipakai bersama oleh ProductForm, ProductImporter, dan Product::updating() untuk mengunci
+     * perubahan type & has_sn agar saldo angka dan daftar serial tidak menjadi inkonsisten.
+     */
+    public function hasInventoryTrackingHistory(): bool
+    {
+        if (! $this->exists) {
+            return false;
+        }
+
+        $schema = Schema::connection($this->getConnectionName());
+
+        if ($schema->hasTable('stocks') && $this->stocks()->where('stock', '>', 0)->exists()) {
+            return true;
+        }
+
+        if ($schema->hasTable('stock_movements') && $this->stockMovements()->exists()) {
+            return true;
+        }
+
+        if ($schema->hasTable('stock_opname_items') && $this->stockOpnameItems()->exists()) {
+            return true;
+        }
+
+        $variantIds = $this->variants()->withTrashed()->select('id');
+
+        if ($schema->hasTable('product_serials') && ProductSerial::whereIn('product_variant_id', $variantIds)->exists()) {
+            return true;
+        }
+
+        if (
+            $schema->hasTable('goods_receipt_item_serials')
+            && $schema->hasTable('goods_receipts_items')
+            && $schema->hasTable('purchase_order_items')
+            && GoodsReceiptItemSerial::whereHas(
+                'goodsReceiptItem.purchaseOrderItem',
+                fn (Builder $q) => $q->whereIn('product_variant_id', $variantIds)
+            )->exists()
+        ) {
+            return true;
+        }
+
+        return false;
     }
 
     public function purcahases()
@@ -122,6 +170,23 @@ class Product extends Model
             $check = static::checkProductLimit();
             if (!$check->passed) {
                 throw new \Exception($check->message);
+            }
+        });
+
+        static::saving(function (self $product): void {
+            // Mode toko ritel tidak mendukung produk bertipe jasa (selaras dengan ProductForm).
+            if (function_exists('tenant_is_retail') && tenant_is_retail() && $product->type === 'service') {
+                throw new DomainException(__('Service items are not allowed in Retail Store mode.'));
+            }
+        });
+
+        static::updating(function (self $product): void {
+            // Jaga integritas stok & serial: larang perubahan type atau has_sn setelah ada riwayat inventori.
+            $typeChanged = $product->isDirty('type') && $product->getOriginal('type') !== $product->type;
+            $hasSnChanged = $product->isDirty('has_sn') && (bool) $product->getOriginal('has_sn') !== (bool) $product->has_sn;
+
+            if (($typeChanged || $hasSnChanged) && $product->hasInventoryTrackingHistory()) {
+                throw new DomainException(__('Cannot change product type or serial tracking after stock, movements, or serial numbers exist.'));
             }
         });
 

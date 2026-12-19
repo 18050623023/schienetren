@@ -17,15 +17,23 @@
     .pricing-card {
         display: flex;
         flex-direction: column;
-        border-radius: 1.5rem;
-        border: 1px solid #e5e7eb;
-        background-color: #ffffff;
-        padding: 2rem;
-        transition: box-shadow 0.2s ease-in-out;
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        border-radius: var(--glass-radius-hero, 1.5rem);
+        border: 1px solid var(--glass-border-strong, #e5e7eb);
+        background-color: var(--glass-bg-hero, #ffffff);
+        backdrop-filter: var(--glass-blur-hero, blur(14px));
+        -webkit-backdrop-filter: var(--glass-blur-hero, blur(14px));
+        padding: 1.5rem;
+        transition: box-shadow 0.2s ease-in-out, border-color 0.2s ease-in-out, transform 0.2s ease-in-out;
+        box-shadow: var(--glass-shadow-sm, 0 4px 6px -1px rgba(0, 0, 0, 0.1)), var(--glass-highlight-top, inset 0 1px 0 rgba(255, 255, 255, 0.5));
+    }
+    @media (min-width: 640px) {
+        .pricing-card {
+            padding: 2rem;
+        }
     }
     .pricing-card:hover {
-        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        box-shadow: var(--glass-shadow-md, 0 20px 25px -5px rgba(0, 0, 0, 0.1)), var(--glass-highlight-top, inset 0 1px 0 rgba(255, 255, 255, 0.5));
+        transform: translateY(-2px);
     }
     .pricing-header {
         margin-bottom: 1rem;
@@ -44,16 +52,23 @@
     }
     .pricing-price {
         display: flex;
+        flex-wrap: wrap;
         align-items: baseline;
         gap: 0.25rem;
         margin-top: 1.5rem;
     }
     .pricing-price-amount {
-        font-size: 2.25rem;
-        line-height: 2.5rem;
+        font-size: 1.875rem;
+        line-height: 2.25rem;
         font-weight: 700;
         letter-spacing: -0.025em;
         color: #111827;
+    }
+    @media (min-width: 640px) {
+        .pricing-price-amount {
+            font-size: 2.25rem;
+            line-height: 2.5rem;
+        }
     }
     .pricing-price-duration {
         font-size: 0.875rem;
@@ -79,13 +94,9 @@
     }
     
     
-    /* Dark mode support */
-    .dark .pricing-card {
-        background-color: #18181b;
-        border-color: #27272a;
-    }
+    /* Dark mode support: permukaan card otomatis mengikuti token --glass-* di html.dark */
     .dark .pricing-title, .dark .pricing-price-amount { color: #f9fafb; }
-    .dark .pricing-desc, .dark .pricing-price-duration, .dark .pricing-features-list { color: #9ca3af; }
+    .dark .pricing-desc, .dark .pricing-price-duration, .dark .pricing-features-list { color: #cbd5e1; }
 </style>
 
 <div class="pricing-grid">

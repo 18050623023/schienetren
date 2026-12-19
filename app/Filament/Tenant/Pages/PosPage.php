@@ -12,6 +12,7 @@ use App\Models\Tenant\ProductVariant;
 use App\Models\Tenant\Stock;
 use App\Models\Tenant\Tax;
 use App\Services\Pos\PosCheckoutService;
+use App\Services\TimeConversionService;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -92,6 +93,9 @@ class PosPage extends Page
     public string $newClientName = '';
 
     public string $newClientPhone = '';
+
+    /** @var list<string> Daftar peringatan SN kosong/duplikat untuk ditampilkan di modal kasir */
+    public array $snWarningItems = [];
 
     public static function canAccess(): bool
     {
@@ -237,7 +241,8 @@ class PosPage extends Page
                     ->orWhere('sku', 'like', $term)
                     ->orWhereHas('product', function ($pq) use ($term) {
                         $pq->where('name', 'like', $term)
-                            ->orWhere('code', 'like', $term);
+                            ->orWhere('code', 'like', $term)
+                            ->orWhereHas('brand', fn ($bq) => $bq->where('name', 'like', $term));
                     });
             });
         }
@@ -258,7 +263,7 @@ class PosPage extends Page
             return;
         }
 
-        $variant = ProductVariant::with(['product'])->findOrFail($variantId);
+        $variant = ProductVariant::with(['product.brand'])->findOrFail($variantId);
         if ($variant->product?->type !== 'product') {
             Notification::make()->title(__('Service-type products cannot be sold in POS cashier'))->warning()->send();
 
@@ -315,20 +320,26 @@ class PosPage extends Page
         } else {
             // Jika produk serial (has_sn = true), SELALU buat baris baru di keranjang (menumpuk) dengan qty = 1
             $unitPrice = (float) $variant->sale_price;
+            $brandName = $variant->product?->brand?->name;
             $prodName = $variant->product?->name ?? 'Produk';
             $varName = $variant->name ? " ({$variant->name})" : '';
+            $displayName = $brandName ? "{$brandName} - {$prodName}{$varName}" : "{$prodName}{$varName}";
 
             $this->cart[] = [
                 'variant_id' => $variantId,
                 'product_id' => $variant->product_id,
-                'name' => "{$prodName}{$varName}",
+                'name' => $displayName,
                 'sku' => $variant->sku ?: '-',
                 'unit_price' => $unitPrice,
                 'qty' => $hasSerial ? 1 : $qty,
                 'max_stock' => $currentStock,
                 'discount_amount' => 0,
                 'subtotal' => $unitPrice * ($hasSerial ? 1 : $qty),
-                'warranty_days' => (int) ($variant->product?->warranty_value ?? 0),
+                // Konversi warranty_value + warranty_unit (day/month/year) ke total hari agar konsisten dengan kolom sale_items.warranty_days
+                'warranty_days' => TimeConversionService::humanToDay(
+                    $variant->product?->warranty_value ?? 0,
+                    $variant->product?->warranty_unit ?? 'day',
+                ),
                 'has_serial' => $hasSerial,
                 'available_serials' => $availableSerials,
                 'selected_serials' => $serialId ? [$serialId] : [],
@@ -498,11 +509,54 @@ class PosPage extends Page
         return max(0, $this->paidAmount - $this->grandTotal);
     }
 
+    protected function validateCartSerials(): bool
+    {
+        $usedSerials = [];
+        $issues = [];
+
+        foreach ($this->cart as $line) {
+            if (empty($line['has_serial'])) {
+                continue;
+            }
+
+            $selectedSerial = $line['selected_serials'][0] ?? null;
+            if (blank($selectedSerial)) {
+                $issues[] = __('Please select a serial/IMEI number for item ":name" first', ['name' => $line['name']]);
+                continue;
+            }
+
+            $serialKey = (string) $selectedSerial;
+            if (isset($usedSerials[$serialKey])) {
+                $issues[] = __('Duplicate serial/IMEI number selected for item ":name"', ['name' => $line['name']]);
+                continue;
+            }
+
+            $usedSerials[$serialKey] = true;
+        }
+
+        if ($issues !== []) {
+            $this->snWarningItems = $issues;
+            // Tampilkan modal peringatan di tengah layar agar kasir tidak melewatkan item ber-SN yang belum dipilih
+            $this->dispatch('open-modal', id: 'pos-sn-warning-modal');
+
+            return false;
+        }
+
+        $this->snWarningItems = [];
+
+        return true;
+    }
+
     public function openPaymentModal(): void
     {
         if (empty($this->cart)) {
             Notification::make()->title(__('Shopping cart is empty'))->warning()->send();
 
+            return;
+        }
+
+        // Validasi SN sejak klik Pay Now agar kasir langsung mendapat peringatan sebelum modal pembayaran terbuka
+        if (! $this->validateCartSerials()) {
             return;
         }
 
@@ -596,15 +650,8 @@ class PosPage extends Page
             return;
         }
 
-        foreach ($this->cart as $line) {
-            if (! empty($line['has_serial']) && empty($line['selected_serials'][0])) {
-                Notification::make()
-                    ->title(__('Please select a serial/IMEI number for item ":name" first', ['name' => $line['name']]))
-                    ->danger()
-                    ->send();
-
-                return;
-            }
+        if (! $this->validateCartSerials()) {
+            return;
         }
 
         try {

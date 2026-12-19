@@ -233,49 +233,38 @@ class HrReportService
         $report = $this->getAttendanceReport($filters);
         $fileName = __('attendance-report').'-'.date('Ymd-His').'.csv';
 
-        return response()->streamDownload(function () use ($report) {
-            $handle = fopen('php://output', 'w');
-            // Tambahkan UTF-8 BOM untuk kompatibilitas Excel
-            fwrite($handle, "\xEF\xBB\xBF");
+        $no = 1;
+        $rows = array_map(function (array $row) use (&$no): array {
+            return [
+                $no++,
+                $row['name'],
+                $row['code_pegawai'],
+                $row['branch_name'],
+                $row['present_days'],
+                $row['late_days'],
+                $row['late_minutes'],
+                $row['early_minutes'],
+                $row['overtime_minutes'],
+                $row['leave_days'],
+                $row['absent_days'],
+                $row['attendance_rate'].'%',
+            ];
+        }, $report['rows']);
 
-            // Header Kolom CSV
-            fputcsv($handle, [
-                __('No'),
-                __('Employee Name'),
-                __('Employee Code'),
-                __('Branch'),
-                __('On-Time Present (Days)'),
-                __('Late (Days)'),
-                __('Total Late Minutes'),
-                __('Total Early Leave Minutes'),
-                __('Total Overtime Minutes'),
-                __('Leave / Permission (Days)'),
-                __('Absent (Days)'),
-                __('Attendance Rate (%)'),
-            ]);
-
-            $no = 1;
-            foreach ($report['rows'] as $row) {
-                fputcsv($handle, [
-                    $no++,
-                    $row['name'],
-                    $row['code_pegawai'],
-                    $row['branch_name'],
-                    $row['present_days'],
-                    $row['late_days'],
-                    $row['late_minutes'],
-                    $row['early_minutes'],
-                    $row['overtime_minutes'],
-                    $row['leave_days'],
-                    $row['absent_days'],
-                    $row['attendance_rate'] . '%',
-                ]);
-            }
-
-            fclose($handle);
-        }, $fileName, [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-        ]);
+        return ReportCsvExporter::fromRows($fileName, [
+            __('No'),
+            __('Employee Name'),
+            __('Employee Code'),
+            __('Branch'),
+            __('On-Time Present (Days)'),
+            __('Late (Days)'),
+            __('Total Late Minutes'),
+            __('Total Early Leave Minutes'),
+            __('Total Overtime Minutes'),
+            __('Leave / Permission (Days)'),
+            __('Absent (Days)'),
+            __('Attendance Rate (%)'),
+        ], $rows);
     }
 
     /**
@@ -286,41 +275,32 @@ class HrReportService
         $report = $this->getLeaveReport($filters);
         $fileName = __('leave-report').'-'.date('Ymd-His').'.csv';
 
-        return response()->streamDownload(function () use ($report) {
-            $handle = fopen('php://output', 'w');
-            fwrite($handle, "\xEF\xBB\xBF");
+        $no = 1;
+        $rows = $report['requests']->map(function ($req) use (&$no): array {
+            return [
+                $no++,
+                $req->employee?->user?->name ?? 'N/A',
+                $req->leaveType?->name ?? '-',
+                $req->start_date,
+                $req->end_date,
+                $req->total_days,
+                ucfirst($req->status),
+                $req->reason,
+                $req->approvedBy?->name ?? $req->rejectedBy?->name ?? '-',
+            ];
+        });
 
-            fputcsv($handle, [
-                __('No'),
-                __('Employee Name'),
-                __('Leave Type'),
-                __('Start Date'),
-                __('End Date'),
-                __('Duration (Days)'),
-                __('Status'),
-                __('Reason'),
-                __('Approved / Rejected By'),
-            ]);
-
-            $no = 1;
-            foreach ($report['requests'] as $req) {
-                fputcsv($handle, [
-                    $no++,
-                    $req->employee?->user?->name ?? 'N/A',
-                    $req->leaveType?->name ?? '-',
-                    $req->start_date,
-                    $req->end_date,
-                    $req->total_days,
-                    ucfirst($req->status),
-                    $req->reason,
-                    $req->approvedBy?->name ?? $req->rejectedBy?->name ?? '-',
-                ]);
-            }
-
-            fclose($handle);
-        }, $fileName, [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-        ]);
+        return ReportCsvExporter::fromRows($fileName, [
+            __('No'),
+            __('Employee Name'),
+            __('Leave Type'),
+            __('Start Date'),
+            __('End Date'),
+            __('Duration (Days)'),
+            __('Status'),
+            __('Reason'),
+            __('Approved / Rejected By'),
+        ], $rows);
     }
 
     /**
@@ -331,42 +311,33 @@ class HrReportService
         $report = $this->getPayrollReport($filters);
         $fileName = __('payroll-report').'-'.($filters['period'] ?? date('Y-m')).'.csv';
 
-        return response()->streamDownload(function () use ($report) {
-            $handle = fopen('php://output', 'w');
-            fwrite($handle, "\xEF\xBB\xBF");
+        $no = 1;
+        $rows = $report['payrolls']->map(function ($p) use (&$no): array {
+            return [
+                $no++,
+                $p->period,
+                $p->employee?->user?->name ?? 'N/A',
+                $p->branch?->name ?? '-',
+                $p->basic_salary,
+                $p->total_allowance,
+                $p->total_deduction,
+                $p->net_salary,
+                $p->paymentMethod?->name ?? '-',
+                strtoupper($p->status),
+            ];
+        });
 
-            fputcsv($handle, [
-                __('No'),
-                __('Period'),
-                __('Employee Name'),
-                __('Branch'),
-                __('Basic Salary'),
-                __('Allowances & Commissions'),
-                __('Deductions'),
-                __('Net Salary'),
-                __('Payment Method'),
-                __('Status'),
-            ]);
-
-            $no = 1;
-            foreach ($report['payrolls'] as $p) {
-                fputcsv($handle, [
-                    $no++,
-                    $p->period,
-                    $p->employee?->user?->name ?? 'N/A',
-                    $p->branch?->name ?? '-',
-                    $p->basic_salary,
-                    $p->total_allowance,
-                    $p->total_deduction,
-                    $p->net_salary,
-                    $p->paymentMethod?->name ?? '-',
-                    strtoupper($p->status),
-                ]);
-            }
-
-            fclose($handle);
-        }, $fileName, [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-        ]);
+        return ReportCsvExporter::fromRows($fileName, [
+            __('No'),
+            __('Period'),
+            __('Employee Name'),
+            __('Branch'),
+            __('Basic Salary'),
+            __('Allowances & Commissions'),
+            __('Deductions'),
+            __('Net Salary'),
+            __('Payment Method'),
+            __('Status'),
+        ], $rows);
     }
 }

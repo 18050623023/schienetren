@@ -29,7 +29,7 @@ class UsersTable
                     }),
                 TextColumn::make('wallet.balance')
                     ->label('Wallet Balance')
-                    ->money('IDR')
+                    ->money('IDR', locale: 'id', decimalPlaces: 0)
                     ->sortable(),
                 TextColumn::make('email_verified_at')
                     ->label('Email Verified At')

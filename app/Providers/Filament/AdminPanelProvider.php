@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Filament\Admin\Pages\Dashboard as PagesDashboard;
 use App\Filament\Admin\Widgets\UserRoleWidget;
 use App\Filament\Pages\Auth\CentralEditProfile;
+use App\Filament\Search\ConfigurationSearchIndex;
 use App\Http\Middleware\SetLocale;
 use Filament\Actions\Action;
 use Filament\Http\Middleware\Authenticate;
@@ -41,6 +42,9 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
+            ->spa()
+            ->brandName(fn (): string => settingCentral('brand_name') ?: config('app.name', 'Schienetren'))
+            ->viteTheme('resources/css/filament/admin/theme.css')
             ->domain(config('tenancy.main_domain'))
             ->login()
             ->profile(CentralEditProfile::class)
@@ -49,13 +53,16 @@ class AdminPanelProvider extends PanelProvider
                 ...SetLocale::userMenuItems(),
             ])
             // ->registration() // Dinonaktifkan untuk keamanan (admin central dibuat via CLI / seeder)
-            ->colors([
-                'primary' => Color::Green,
+            ->colors(fn (): array => [
+                'primary' => admin_primary_color(),
             ])
             ->globalSearch(false)
             ->renderHook(
                 PanelsRenderHook::SIDEBAR_NAV_START,
-                fn () => Blade::render('@livewire(\'configuration-search\')'),
+                // Hanya render search jika user punya akses halaman konfigurasi agar tidak menyisakan space kosong di sidebar
+                fn (): string => app(ConfigurationSearchIndex::class)->hasAccessiblePages()
+                    ? Blade::render('@livewire(\'configuration-search\')')
+                    : '',
             )
             ->discoverResources(in: app_path('Filament/Admin/Resources'), for: 'App\Filament\Admin\Resources')
             ->discoverPages(in: app_path('Filament/Admin/Pages'), for: 'App\Filament\Admin\Pages')

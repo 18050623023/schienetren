@@ -42,7 +42,7 @@ class FinanceJournalsTable
                 TextColumn::make('items_sum_debit')
                     ->label('Total Debit')
                     ->sum('items', 'debit')
-                    ->money('IDR')
+                    ->money('IDR', locale: 'id', decimalPlaces: 0)
                     ->sortable(),
 
                 TextColumn::make('created_at')

@@ -34,6 +34,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
@@ -57,7 +58,20 @@ class TechnicianBoard extends BoardPage
 
     public function getTitle(): string
     {
-        return __('Technician Kanban Board');
+        return __('Technician Board');
+    }
+
+    /**
+     * Kosongkan heading & header bawaan Filament/Flowforge karena judul, tab, filter, dan search digabung 1 baris di view.
+     */
+    public function getHeading(): string
+    {
+        return '';
+    }
+
+    public function getHeader(): ?View
+    {
+        return null;
     }
 
     protected string $view = 'filament.tenant.pages.technician-board';
@@ -142,12 +156,9 @@ class TechnicianBoard extends BoardPage
     public function board(Board $board): Board
     {
         return $board
-            ->searchable(['model', 'brand'])
-            ->filters([
-                SelectFilter::make('brand')
-                    ->label('Brand')
-                    ->relationship('brand', 'name'),
-            ])
+            ->headerToolbar()
+            // Pencarian mencakup model, brand, kode tiket, dan nama pelanggan sehingga tidak perlu dropdown filter terpisah
+            ->searchable(['model', 'brand.name', 'repair.code', 'repair.client.name'])
             ->query($this->getEloquentQuery())
             ->recordTitleAttribute('brand_model')
             ->columnIdentifier('status')
@@ -664,7 +675,7 @@ class TechnicianBoard extends BoardPage
 
                                             return $invoice?->grand_total ?? 0;
                                         })
-                                        ->money('IDR'),
+                                        ->money('IDR', locale: 'id', decimalPlaces: 0),
                                     TextEntry::make('dp_terbayar')
                                         ->label('DP / Paid')
                                         ->state(function (?Model $record) {
@@ -674,7 +685,7 @@ class TechnicianBoard extends BoardPage
 
                                             return $invoice?->paid_amount ?? 0;
                                         })
-                                        ->money('IDR'),
+                                        ->money('IDR', locale: 'id', decimalPlaces: 0),
                                     TextEntry::make('sisa_bayar')
                                         ->label('Remaining Balance')
                                         ->state(function (?Model $record) {
@@ -684,7 +695,7 @@ class TechnicianBoard extends BoardPage
 
                                             return $invoice?->remaining_amount ?? 0;
                                         })
-                                        ->money('IDR'),
+                                        ->money('IDR', locale: 'id', decimalPlaces: 0),
                                 ]),
 
                             Textarea::make('problems')

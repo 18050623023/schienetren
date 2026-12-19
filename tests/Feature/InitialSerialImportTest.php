@@ -23,6 +23,7 @@ use Filament\Actions\ImportAction;
 use Filament\Facades\Filament;
 use Filament\Support\Exceptions\Halt;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
@@ -160,7 +161,7 @@ class InitialSerialImportTest extends TestCase
                     $upload->delete();
                 }
 
-                auth()->forgetGuards();
+                Auth::forgetGuards();
                 tenancy()->end();
             }
 
