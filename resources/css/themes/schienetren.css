@@ -1,0 +1,557 @@
+@import "tailwindcss";
+@import "./schienetren-tokens.css";
+@source "../../views/tenant/themes/schienetren.blade.php";
+
+/* Base document styling */
+html {
+    scroll-behavior: smooth;
+    font-family: var(--lp-font-sans);
+    background-color: var(--lp-bg);
+    color: var(--lp-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+}
+
+body.lp-body {
+    background-color: var(--lp-bg);
+    color: var(--lp-text);
+    font-family: var(--lp-font-sans);
+    overflow-x: clip;
+}
+
+/* Fokus keyboard yang jelas & konsisten (WCAG) */
+.lp-body :is(a, button, input, summary, [tabindex]):focus-visible {
+    outline: 3px solid var(--lp-accent);
+    outline-offset: 2px;
+}
+
+/* Floating Pill Navbar */
+.lp-nav-pill {
+    background-color: var(--lp-nav-bg);
+    border: var(--lp-border-width) solid var(--lp-border);
+    box-shadow: var(--lp-shadow);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+}
+
+/* Toggle tampilan logo otomatis berdasarkan mode aktif (CSS-only, aman saat JS lambat) */
+.lp-logo-for-light {
+    display: inline-flex;
+}
+
+.lp-logo-for-dark {
+    display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .lp-logo-for-light {
+        display: none;
+    }
+
+    :root:not([data-theme="light"]) .lp-logo-for-dark {
+        display: inline-flex;
+    }
+}
+
+:root[data-theme="dark"] .lp-logo-for-light {
+    display: none;
+}
+
+:root[data-theme="dark"] .lp-logo-for-dark {
+    display: inline-flex;
+}
+
+/* Kartu generik yang adaptif antara Glassmorphism (Dark) dan Neubrutalism (Light) */
+.lp-card {
+    background-color: var(--lp-surface);
+    border: var(--lp-border-width) solid var(--lp-border);
+    border-radius: var(--lp-radius-card);
+    box-shadow: var(--lp-shadow);
+    backdrop-filter: var(--lp-surface-blur);
+    -webkit-backdrop-filter: var(--lp-surface-blur);
+    transition: transform 200ms var(--lp-ease), box-shadow 200ms var(--lp-ease), border-color 200ms var(--lp-ease);
+}
+
+.lp-card-interactive:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--lp-shadow-hover);
+}
+
+.lp-btn-accent {
+    background-color: var(--lp-accent);
+    color: var(--lp-on-accent);
+    border: 2px solid #0A0A0A;
+    box-shadow: var(--lp-shadow-sm);
+    transition: background-color 180ms var(--lp-ease), transform 180ms var(--lp-ease), box-shadow 180ms var(--lp-ease);
+}
+
+.lp-btn-accent:hover {
+    background-color: var(--lp-accent-hover);
+    transform: translateY(-1px);
+}
+
+.lp-btn-accent:active {
+    transform: translateY(0);
+}
+
+.lp-btn-outline {
+    background-color: var(--lp-surface-elevated);
+    color: var(--lp-text);
+    border: var(--lp-border-width) solid var(--lp-border);
+    transition: background-color 180ms var(--lp-ease), border-color 180ms var(--lp-ease), transform 180ms var(--lp-ease);
+}
+
+.lp-btn-outline:hover {
+    border-color: var(--lp-accent-ink);
+    transform: translateY(-1px);
+}
+
+/* Badge section pill (#B0FF14 di Light Mode dengan teks hitam, tinted lime di Dark Mode) */
+.lp-section-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.3rem 0.9rem;
+    border-radius: 9999px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    background-color: var(--lp-accent);
+    color: var(--lp-on-accent);
+    border: 1.5px solid #0A0A0A;
+}
+
+:root[data-theme="dark"] .lp-section-pill {
+    background-color: rgba(176, 255, 20, 0.14);
+    color: #B0FF14;
+    border-color: rgba(176, 255, 20, 0.35);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .lp-section-pill {
+        background-color: rgba(176, 255, 20, 0.14);
+        color: #B0FF14;
+        border-color: rgba(176, 255, 20, 0.35);
+    }
+}
+
+/* Ambient glow + grid teknikal halus pada Hero dan CTA gelap */
+.lp-hero-bg {
+    background-image:
+        radial-gradient(50% 54% at 72% 45%, rgba(176, 255, 20, 0.20), transparent 68%),
+        radial-gradient(38% 42% at 14% 18%, rgba(176, 255, 20, 0.11), transparent 72%);
+}
+
+.lp-hero-grid {
+    background-image:
+        linear-gradient(to right, rgba(176, 255, 20, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(176, 255, 20, 0.08) 1px, transparent 1px);
+    background-size: 44px 44px;
+    mask-image: radial-gradient(75% 70% at 62% 45%, #000 18%, transparent 80%);
+    -webkit-mask-image: radial-gradient(75% 70% at 62% 45%, #000 18%, transparent 80%);
+}
+
+/* Efek tipografi wide-display metalik + ekstrusi 3D tegas seperti "JAGONYA SERVICE LAPTOP" */
+.sch-heading-slash {
+    font-family: 'Unbounded', var(--lp-font-sans);
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 0.96;
+    text-transform: uppercase;
+    transform: skewX(-9deg);
+    transform-origin: left center;
+}
+
+.sch-heading-chrome {
+    background: linear-gradient(
+        180deg,
+        #FFFFFF 0%,
+        #F5FAF3 44%,
+        #C9D9C4 76%,
+        #93B08A 100%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-stroke: 0.5px rgba(255, 255, 255, 0.25);
+    filter:
+        drop-shadow(0 3px 0 #0B120B)
+        drop-shadow(0 8px 20px rgba(176, 255, 20, 0.22));
+}
+
+.sch-heading-chrome-accent {
+    background: linear-gradient(
+        180deg,
+        #FFFFFF 0%,
+        #EEFFCC 46%,
+        #C7F57A 78%,
+        #9AD63C 100%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-stroke: 0.5px rgba(176, 255, 20, 0.22);
+    filter:
+        drop-shadow(0 3px 0 #0B120B)
+        drop-shadow(0 8px 22px rgba(176, 255, 20, 0.30));
+}
+
+.sch-slash-blade {
+    filter:
+        drop-shadow(0 0 6px rgba(255, 255, 255, 0.85))
+        drop-shadow(0 0 14px rgba(176, 255, 20, 0.95));
+}
+
+/* Animasi melayang (idle float) halus pada <img> ornamen (terpisah dari wrapper [data-parallax]) */
+@keyframes sch-float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-10px); }
+}
+
+.sch-float-slow { animation: sch-float 5.5s ease-in-out infinite; }
+.sch-float-med  { animation: sch-float 4.2s ease-in-out infinite; }
+.sch-float-fast { animation: sch-float 3.6s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+    .sch-float-slow,
+    .sch-float-med,
+    .sch-float-fast {
+        animation: none !important;
+    }
+}
+
+/* Pecahan segitiga geometris neon lime di Hero */
+.lp-shard {
+    clip-path: polygon(50% 0%, 100% 100%, 14% 82%);
+    background: linear-gradient(145deg, #D4FF70 0%, #B0FF14 60%, #65A30D 100%);
+    box-shadow: 0 0 18px rgba(176, 255, 20, 0.35);
+}
+
+/* Aksen slash diagonal khas stiker garansi Schienetren */
+.lp-slash-corner {
+    background: linear-gradient(135deg, #B0FF14 0%, #B0FF14 48%, transparent 48%, transparent 56%, #B0FF14 56%, #B0FF14 64%, transparent 64%);
+}
+
+/* Marquee keluhan: GPU compositor translateX + hormati prefers-reduced-motion */
+.lp-marquee {
+    background-color: #B0FF14;
+    color: #090C07;
+    border-top: 2px solid #0A0A0A;
+    border-bottom: 2px solid #0A0A0A;
+}
+
+.lp-marquee-track {
+    display: flex;
+    width: max-content;
+    will-change: transform;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .lp-marquee-track {
+        animation: lp-marquee-scroll 30s linear infinite;
+    }
+
+    .lp-marquee:hover .lp-marquee-track,
+    .lp-marquee:focus-within .lp-marquee-track,
+    .lp-marquee.is-paused .lp-marquee-track {
+        animation-play-state: paused;
+    }
+}
+
+@keyframes lp-marquee-scroll {
+    from {
+        transform: translate3d(0, 0, 0);
+    }
+
+    to {
+        transform: translate3d(-50%, 0, 0);
+    }
+}
+
+/* Official Channel: Rel Gantung & ID Card Fisik (Dual Mode: Light Neubrutalist vs Dark Charcoal Glass) */
+.lp-lanyard-rail {
+    height: 4px;
+    border-radius: 9999px;
+    background: #0A0A0A;
+    box-shadow: none;
+}
+
+.lp-id-card {
+    background: #FFFFFF;
+    border: 2px solid #000000;
+    box-shadow: 5px 5px 0 #000000;
+    color: #0A0A0A;
+    transition: transform 300ms var(--lp-ease), border-color 220ms var(--lp-ease), box-shadow 220ms var(--lp-ease);
+}
+
+.lp-id-header-light {
+    display: block;
+    background-color: #B0FF14;
+    border-bottom: 2px solid #000000;
+}
+
+.lp-id-slash-dark {
+    display: none;
+}
+
+.lp-id-slot {
+    background-color: #FFFFFF;
+    box-shadow: 0 0 0 2px #000000, inset 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+.lp-id-icon-box {
+    background-color: #F4F4F5;
+    border: 2px solid #000000;
+    color: #0A0A0A;
+}
+
+.lp-id-qr-box {
+    background-color: #FFFFFF;
+    border: 1.5px solid #000000;
+}
+
+.lp-id-cta {
+    background-color: #F4F4F5;
+    border: 2px solid #000000;
+    color: #0A0A0A;
+    transition: background-color 180ms var(--lp-ease), border-color 180ms var(--lp-ease), color 180ms var(--lp-ease);
+}
+
+.group:hover .lp-id-cta,
+.group:focus-visible .lp-id-cta {
+    background-color: #B0FF14;
+    border-color: #000000;
+    color: #090C07;
+}
+
+/* Override Dark Mode untuk Official Channel (baik pin data-theme="dark" maupun Auto saat OS dark) */
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .lp-lanyard-rail {
+        background: linear-gradient(90deg, transparent 0%, #71717A 18%, #A1A1AA 50%, #71717A 82%, transparent 100%);
+        box-shadow: 0 0 16px rgba(176, 255, 20, 0.45);
+    }
+    :root:not([data-theme="light"]) .lp-id-card {
+        background: linear-gradient(180deg, rgba(24, 24, 27, 0.96) 0%, #0B0F0C 100%);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        box-shadow: 0 18px 38px rgba(0, 0, 0, 0.72);
+        color: #FFFFFF;
+    }
+    :root:not([data-theme="light"]) .group:hover .lp-id-card {
+        border-color: rgba(176, 255, 20, 0.6);
+    }
+    :root:not([data-theme="light"]) .lp-id-header-light {
+        display: none;
+    }
+    :root:not([data-theme="light"]) .lp-id-slash-dark {
+        display: block;
+    }
+    :root:not([data-theme="light"]) .lp-id-slot {
+        background-color: #060907;
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18), inset 0 2px 4px rgba(0, 0, 0, 0.8);
+    }
+    :root:not([data-theme="light"]) .lp-id-icon-box {
+        background-color: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        color: #B0FF14;
+    }
+    :root:not([data-theme="light"]) .lp-id-qr-box {
+        border-color: transparent;
+    }
+    :root:not([data-theme="light"]) .lp-id-cta {
+        background-color: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        color: #E4E4E7;
+    }
+    :root:not([data-theme="light"]) .group:hover .lp-id-cta,
+    :root:not([data-theme="light"]) .group:focus-visible .lp-id-cta {
+        background-color: #B0FF14;
+        border-color: #B0FF14;
+        color: #090C07;
+    }
+}
+
+:root[data-theme="dark"] .lp-lanyard-rail {
+    background: linear-gradient(90deg, transparent 0%, #71717A 18%, #A1A1AA 50%, #71717A 82%, transparent 100%);
+    box-shadow: 0 0 16px rgba(176, 255, 20, 0.45);
+}
+:root[data-theme="dark"] .lp-id-card {
+    background: linear-gradient(180deg, rgba(24, 24, 27, 0.96) 0%, #0B0F0C 100%);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 18px 38px rgba(0, 0, 0, 0.72);
+    color: #FFFFFF;
+}
+:root[data-theme="dark"] .group:hover .lp-id-card {
+    border-color: rgba(176, 255, 20, 0.6);
+}
+:root[data-theme="dark"] .lp-id-header-light {
+    display: none;
+}
+:root[data-theme="dark"] .lp-id-slash-dark {
+    display: block;
+}
+:root[data-theme="dark"] .lp-id-slot {
+    background-color: #060907;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18), inset 0 2px 4px rgba(0, 0, 0, 0.8);
+}
+:root[data-theme="dark"] .lp-id-icon-box {
+    background-color: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #B0FF14;
+}
+:root[data-theme="dark"] .lp-id-qr-box {
+    border-color: transparent;
+}
+:root[data-theme="dark"] .lp-id-cta {
+    background-color: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #E4E4E7;
+}
+:root[data-theme="dark"] .group:hover .lp-id-cta,
+:root[data-theme="dark"] .group:focus-visible .lp-id-cta {
+    background-color: #B0FF14;
+    border-color: #B0FF14;
+    color: #090C07;
+}
+
+/* Matikan micro-interaction ayunan kartu bagi pengguna prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+    .lp-id-card {
+        transition: none !important;
+        transform: none !important;
+    }
+}
+
+/* Kartu Cabang Horizontal (ID Card / Access Pass) */
+.lp-branch-card {
+    position: relative;
+    overflow: hidden;
+    background-color: var(--lp-surface);
+    border: var(--lp-border-width) solid var(--lp-border);
+    border-radius: var(--lp-radius-card);
+    box-shadow: var(--lp-shadow);
+    transition: transform 180ms var(--lp-ease), box-shadow 180ms var(--lp-ease), border-color 180ms var(--lp-ease);
+}
+
+.lp-branch-card.is-selected {
+    border-color: var(--lp-accent-ink);
+    box-shadow: 0 0 0 2px var(--lp-accent), var(--lp-shadow-hover);
+}
+
+.lp-branch-stripe {
+    background: repeating-linear-gradient(-55deg,
+            #B0FF14 0px,
+            #B0FF14 9px,
+            #0A0A0A 9px,
+            #0A0A0A 14px);
+}
+
+/* Barcode dekoratif super ringan (0 KB gambar eksternal) */
+.lp-barcode-deco {
+    height: 22px;
+    width: 82px;
+    background-image: repeating-linear-gradient(90deg,
+            var(--lp-barcode-color) 0px,
+            var(--lp-barcode-color) 2px,
+            transparent 2px,
+            transparent 4px,
+            var(--lp-barcode-color) 4px,
+            var(--lp-barcode-color) 5px,
+            transparent 5px,
+            transparent 8px,
+            var(--lp-barcode-color) 8px,
+            var(--lp-barcode-color) 11px,
+            transparent 11px,
+            transparent 13px);
+    opacity: 0.78;
+}
+
+/* Peta Leaflet adaptif Dark/Light Mode dengan tinggi eksplisit (tidak kalah oleh unlayered leaflet.css) */
+.lp-map-shell {
+    height: 360px;
+}
+
+@media (min-width: 640px) {
+    .lp-map-shell {
+        height: 440px;
+    }
+}
+
+#branch-interactive-map {
+    height: 100%;
+    width: 100%;
+}
+
+.lp-map-shell .leaflet-tile-pane {
+    filter: var(--lp-map-filter);
+}
+
+.lp-map-shell .leaflet-control-attribution {
+    font-size: 10px;
+}
+
+/* FAQ Accordion Native <details> + Animasi Halus Modern */
+.lp-faq-item {
+    background-color: var(--lp-surface);
+    border: var(--lp-border-width) solid var(--lp-border);
+    border-radius: 0.875rem;
+    box-shadow: var(--lp-shadow-sm);
+    overflow: hidden;
+}
+
+.lp-faq-item>summary {
+    list-style: none;
+    cursor: pointer;
+    min-height: 52px;
+}
+
+.lp-faq-item>summary::-webkit-details-marker {
+    display: none;
+}
+
+.lp-faq-icon {
+    transition: transform 220ms var(--lp-ease);
+}
+
+.lp-faq-item[open] .lp-faq-icon {
+    transform: rotate(45deg);
+}
+
+.lp-faq-item::details-content {
+    interpolate-size: allow-keywords;
+    overflow: clip;
+    contain: layout;
+}
+
+.lp-faq-item:not([open])::details-content {
+    block-size: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .lp-faq-item::details-content {
+        transition: block-size 260ms var(--lp-ease), content-visibility 260ms allow-discrete;
+    }
+}
+
+/* Popover Toggle Tema 3-State */
+.lp-theme-menu {
+    background-color: var(--lp-surface-elevated);
+    color: var(--lp-text);
+    border: var(--lp-border-width) solid var(--lp-border);
+    box-shadow: var(--lp-shadow);
+}
+
+.lp-theme-option {
+    min-height: 44px;
+    transition: background-color 150ms var(--lp-ease), color 150ms var(--lp-ease);
+}
+
+.lp-theme-option[aria-checked="true"] {
+    background-color: var(--lp-accent);
+    color: var(--lp-on-accent);
+    font-weight: 700;
+}

@@ -85,7 +85,8 @@ if (! function_exists('settingTenant')) {
         if ($fresh) {
             unset($settingsCache[$tenantId]);
             try {
-                Cache::forget($cacheKey);
+                // Pakai Cache::store() agar melewati wrapper tagging CacheTenancyBootstrapper (tidak didukung driver database/file)
+                Cache::store()->forget($cacheKey);
             } catch (Throwable) {
             }
 
@@ -96,7 +97,7 @@ if (! function_exists('settingTenant')) {
 
         if (! isset($settingsCache[$tenantId])) {
             try {
-                $settingsCache[$tenantId] = Cache::remember($cacheKey, 3600, function (): array {
+                $settingsCache[$tenantId] = Cache::store()->remember($cacheKey, 3600, function (): array {
                     return App\Models\Tenant\Setting::query()->pluck('value', 'key')->all();
                 });
             } catch (Throwable) {
@@ -231,7 +232,8 @@ if (! function_exists('settingCentral')) {
         if ($fresh) {
             $settingsCache = null;
             try {
-                Cache::forget($cacheKey);
+                // Pakai Cache::store() agar tetap aman saat dipanggil dari dalam konteks tenant
+                Cache::store()->forget($cacheKey);
             } catch (Throwable) {
             }
 
@@ -242,7 +244,7 @@ if (! function_exists('settingCentral')) {
 
         if ($settingsCache === null) {
             try {
-                $settingsCache = Cache::remember($cacheKey, 3600, function (): array {
+                $settingsCache = Cache::store()->remember($cacheKey, 3600, function (): array {
                     return Setting::query()->pluck('value', 'key')->all();
                 });
             } catch (Throwable) {

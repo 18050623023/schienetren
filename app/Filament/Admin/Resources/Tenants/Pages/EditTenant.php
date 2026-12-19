@@ -4,6 +4,7 @@ namespace App\Filament\Admin\Resources\Tenants\Pages;
 
 use App\Filament\Admin\Resources\Tenants\TenantResource;
 use App\Models\User;
+use App\Services\TenantLandingPageService;
 use App\Services\TenantManagerService;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ForceDeleteAction;
@@ -11,6 +12,7 @@ use Filament\Actions\RestoreAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Support\Exceptions\Halt;
+use Illuminate\Support\Facades\Auth;
 
 class EditTenant extends EditRecord
 {
@@ -30,6 +32,7 @@ class EditTenant extends EditRecord
     protected function mutateFormDataBeforeFill(array $data): array
     {
         $data['custom_features'] = TenantManagerService::getTenantFeatureFormState($this->record);
+        $data['landing_template'] = TenantLandingPageService::normalizeTemplate($this->record->landing_template);
 
         return $data;
     }
@@ -40,6 +43,11 @@ class EditTenant extends EditRecord
             ? $data['custom_features']
             : null;
         unset($data['custom_features']);
+
+        // Pastikan hanya role bypass (Admin Central) yang dapat mengubah template landing page
+        if (! User::isBypassSubscriptionUser(Auth::user())) {
+            unset($data['landing_template']);
+        }
 
         $ownerId = $data['user_id'] ?? $this->record->user_id;
         $owner = $ownerId ? User::find($ownerId) : null;
