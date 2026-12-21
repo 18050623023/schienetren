@@ -11,7 +11,6 @@ use App\Filament\Tenant\Pages\Settings\Forms\DocumentPrefixForm;
 use App\Filament\Tenant\Pages\Settings\Forms\FeatureModuleForm;
 use App\Filament\Tenant\Pages\Settings\Forms\FinanceAccountForm;
 use App\Filament\Tenant\Pages\Settings\Forms\GeneralSettingsForm;
-use App\Filament\Tenant\Pages\Settings\Forms\LandingPageForm;
 use App\Filament\Tenant\Pages\Settings\Forms\ReceiptAndNotificationForm;
 use App\Http\Middleware\SetLocale;
 use BackedEnum;
@@ -62,7 +61,6 @@ class SettingsPage extends Page implements HasForms, HasSearchableConfigurationS
 
         $tabs = array_values(array_filter([
             GeneralSettingsForm::make(),
-            LandingPageForm::make(),
             DocumentPrefixForm::make(),
             FinanceAccountForm::make($loader->financeAccountOptionsResolver()),
             AccessAndLocationForm::make($loader->roleOptionsResolver()),

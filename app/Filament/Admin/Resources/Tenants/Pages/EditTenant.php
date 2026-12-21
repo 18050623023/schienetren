@@ -4,7 +4,7 @@ namespace App\Filament\Admin\Resources\Tenants\Pages;
 
 use App\Filament\Admin\Resources\Tenants\TenantResource;
 use App\Models\User;
-use App\Services\TenantLandingPageService;
+use App\Services\Cms\LandingTemplateResolver;
 use App\Services\TenantManagerService;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ForceDeleteAction;
@@ -32,7 +32,7 @@ class EditTenant extends EditRecord
     protected function mutateFormDataBeforeFill(array $data): array
     {
         $data['custom_features'] = TenantManagerService::getTenantFeatureFormState($this->record);
-        $data['landing_template'] = TenantLandingPageService::normalizeTemplate($this->record->landing_template);
+        $data['landing_template'] = LandingTemplateResolver::normalizeTemplate($this->record->landing_template);
 
         return $data;
     }

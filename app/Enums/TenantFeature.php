@@ -44,6 +44,7 @@ enum TenantFeature: string implements HasLabel
 
     // Storefront & Branding (Type: boolean)
     case CUSTOM_LANDING_PAGE = 'custom_landing_page';
+    case CMS_PORTFOLIO = 'cms_portfolio';
 
     public function defaultLabel(): string
     {
@@ -72,6 +73,7 @@ enum TenantFeature: string implements HasLabel
             self::SKILL_MANAGEMENT => __('Technician Skill Management'),
             self::ADVANCED_REPORTS => __('Advanced Reports & Export'),
             self::CUSTOM_LANDING_PAGE => __('Custom Landing Page'),
+            self::CMS_PORTFOLIO => __('Website Portfolio & Showcase'),
         };
     }
 
@@ -225,7 +227,8 @@ enum TenantFeature: string implements HasLabel
 
             self::ADVANCED_REPORTS => 'reports',
 
-            self::CUSTOM_LANDING_PAGE => 'storefront',
+            self::CUSTOM_LANDING_PAGE,
+            self::CMS_PORTFOLIO => 'storefront',
 
             self::TENANT,
             self::MAX_USER,
@@ -306,7 +309,8 @@ enum TenantFeature: string implements HasLabel
             self::ATTENDANCE_GEOFENCE => __('Employee attendance validation based on GPS location and branch geofence radius.'),
             self::SKILL_MANAGEMENT => __('Service & Repair mode only: technician skill levels and specialization tracking.'),
             self::ADVANCED_REPORTS => __('Advanced analytical reports with print and data export capabilities.'),
-            self::CUSTOM_LANDING_PAGE => __('Unlock custom landing page templates, dedicated Landing Page settings tab, and branch map coordinates.'),
+            self::CUSTOM_LANDING_PAGE => __('Unlock custom landing page templates, Website & CMS Landing Page editor, and branch map coordinates.'),
+            self::CMS_PORTFOLIO => __('Publish and showcase project or service portfolios on your public website with category filtering and photo galleries.'),
         };
     }
 

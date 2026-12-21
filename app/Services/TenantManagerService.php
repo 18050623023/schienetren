@@ -7,6 +7,7 @@ use App\Jobs\SetupTenant;
 use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Cms\LandingTemplateResolver;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -125,9 +126,9 @@ class TenantManagerService
 
         // 3b. Hanya role bypass (Admin Central) yang boleh menetapkan template landing page kustom
         if ($authUser && ! User::isBypassSubscriptionUser($authUser)) {
-            $data['landing_template'] = TenantLandingPageService::DEFAULT_TEMPLATE;
+            $data['landing_template'] = LandingTemplateResolver::DEFAULT_TEMPLATE;
         } elseif (array_key_exists('landing_template', $data)) {
-            $data['landing_template'] = TenantLandingPageService::normalizeTemplate($data['landing_template']);
+            $data['landing_template'] = LandingTemplateResolver::normalizeTemplate($data['landing_template']);
         }
 
         // 4. Pastikan akun selain central_bypass_roles wajib memiliki subscription aktif

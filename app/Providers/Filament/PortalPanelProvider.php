@@ -40,7 +40,7 @@ class PortalPanelProvider extends PanelProvider
             ->id('portal')
             ->path('portal')
             ->spa()
-            ->brandName(fn (): string => settingCentral('brand_name') ?: config('app.name', 'Schienetren'))
+            ->brandName(fn(): string => settingCentral('brand_name') ?: config('app.name', 'Schienetren'))
             ->viteTheme('resources/css/filament/portal/theme.css')
             ->domain(config('tenancy.main_domain'))
             ->login()
@@ -48,10 +48,10 @@ class PortalPanelProvider extends PanelProvider
             ->passwordReset()
             ->profile(CentralEditProfile::class)
             ->userMenuItems([
-                'profile' => fn (Action $action) => $action->label(fn () => filament()->auth()->user()->name),
+                'profile' => fn(Action $action) => $action->label(fn() => filament()->auth()->user()->name),
                 ...SetLocale::userMenuItems(),
             ])
-            ->colors(fn (): array => [
+            ->colors(fn(): array => [
                 'primary' => portal_primary_color(),
             ])
             ->globalSearch(false)
@@ -82,7 +82,7 @@ class PortalPanelProvider extends PanelProvider
             ])
             ->renderHook(
                 PanelsRenderHook::GLOBAL_SEARCH_BEFORE,
-                fn (): string => Blade::render('@include("filament.portal.components.wallet-topbar")')
+                fn(): string => Blade::render('@include("filament.portal.components.wallet-topbar")')
             );
     }
 }

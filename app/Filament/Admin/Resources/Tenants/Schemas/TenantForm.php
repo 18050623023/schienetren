@@ -4,7 +4,7 @@ namespace App\Filament\Admin\Resources\Tenants\Schemas;
 
 use App\Enums\TenantFeature;
 use App\Models\User;
-use App\Services\TenantLandingPageService;
+use App\Services\Cms\LandingTemplateResolver;
 use App\Services\TenantManagerService;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -297,8 +297,8 @@ class TenantForm
                 // Pemilihan template landing page eksklusif hanya tersedia untuk Admin Central (role bypass)
                 Select::make('landing_template')
                     ->label(__('Landing Page Template'))
-                    ->options(fn (): array => TenantLandingPageService::templateOptions())
-                    ->default(TenantLandingPageService::DEFAULT_TEMPLATE)
+                    ->options(fn (): array => LandingTemplateResolver::templateOptions())
+                    ->default(LandingTemplateResolver::DEFAULT_TEMPLATE)
                     ->required()
                     ->native(false)
                     ->visible(fn () => User::isBypassSubscriptionUser(Auth::user()))

@@ -2,9 +2,8 @@
 
 declare(strict_types=1);
 
-namespace App\Services;
+namespace App\Services\Cms;
 
-use App\Enums\TenantFeature;
 use App\Models\Tenant;
 use App\Models\Tenant\Branch;
 use App\Models\Tenant\Brand;
@@ -12,51 +11,14 @@ use App\Models\Tenant\Category;
 use App\Models\Tenant\DeviceType;
 use App\Models\Tenant\Product;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 
-class TenantLandingPageService
+/**
+ * Merakit data halaman depan publik tenant (toko, navigasi, katalog, cabang, garansi, dan data tema kustom).
+ * Siap diperluas untuk menyuplai section Portfolio & Blog pada modul CMS berikutnya.
+ */
+class LandingPageDataService
 {
-    public const DEFAULT_TEMPLATE = 'default';
-
-    public const LANDING_SETTINGS_KEY = 'landing_settings';
-
-    /**
-     * Daftar preset ikon SVG internal untuk kartu layanan & keunggulan (bebas XSS upload SVG).
-     *
-     * @var array<string, string>
-     */
-    public const PRESET_ICONS = [
-        'screen' => 'Screen / LCD',
-        'fan' => 'Cooling / Repasta',
-        'cpu' => 'RAM & SSD Upgrade',
-        'chip' => 'Mainboard / IC',
-        'battery' => 'Battery & Power',
-        'keyboard' => 'Keyboard & Input',
-        'wrench' => 'General Repair',
-        'search' => 'Free Check & Diagnosis',
-        'bolt' => 'Fast Service',
-        'shield' => 'Official Warranty',
-    ];
-
-    /**
-     * Daftar template landing page tenant yang diizinkan (whitelist).
-     * Pilihan disimpan di atribut virtual `landing_template` pada model Tenant (kolom JSON `data`)
-     * sehingga hanya dikelola dari Admin Central tanpa migration baru.
-     *
-     * @var array<string, array{label: string, view: string}>
-     */
-    public const TEMPLATES = [
-        'default' => [
-            'label' => 'Default Tenant Template',
-            'view' => 'tenant.home',
-        ],
-        'schienetren' => [
-            'label' => 'Schienetren Custom Template',
-            'view' => 'tenant.themes.schienetren',
-        ],
-    ];
-
     private const WARRANTY_UNIT_LABELS = [
         'day' => 'Day',
         'days' => 'Day',
@@ -68,267 +30,21 @@ class TenantLandingPageService
         'years' => 'Year',
     ];
 
-    /**
-     * Opsi pilihan template untuk form Filament Admin Central.
-     *
-     * @return array<string, string>
-     */
-    public static function templateOptions(): array
-    {
-        return array_map(
-            fn (array $meta): string => __($meta['label']),
-            self::TEMPLATES
-        );
-    }
+    public function __construct(
+        private readonly LandingTemplateResolver $templateResolver = new LandingTemplateResolver,
+        private readonly LandingSettingsService $settingsService = new LandingSettingsService,
+        private readonly PortfolioPageDataService $portfolioService = new PortfolioPageDataService,
+    ) {}
 
-    /**
-     * Label tampilan untuk sebuah key template landing page.
-     */
-    public static function templateLabel(?string $template): string
-    {
-        $key = self::normalizeTemplate($template);
-
-        return __(self::TEMPLATES[$key]['label']);
-    }
-
-    /**
-     * Normalisasi key template terhadap whitelist agar nilai tidak valid selalu jatuh ke default.
-     */
-    public static function normalizeTemplate(?string $template): string
-    {
-        if (is_string($template) && array_key_exists($template, self::TEMPLATES)) {
-            return $template;
-        }
-
-        return self::DEFAULT_TEMPLATE;
-    }
-
-    /**
-     * Opsi preset ikon untuk dropdown di form Landing Page Settings.
-     *
-     * @return array<string, string>
-     */
-    public static function presetIconOptions(): array
-    {
-        return array_map(
-            fn (string $label): string => __($label),
-            self::PRESET_ICONS
-        );
-    }
-
-    /**
-     * Cek apakah tenant memiliki hak akses fitur Custom Landing Page.
-     */
-    public static function canCustomizeLandingPage(?Tenant $tenant = null): bool
-    {
-        $tenant ??= tenant();
-        if (! $tenant) {
-            return false;
-        }
-
-        return $tenant->hasFeatureCode(TenantFeature::CUSTOM_LANDING_PAGE);
-    }
-
-    /**
-     * Tentukan nama Blade view landing page untuk tenant aktif (atau tenant yang diberikan).
-     * Otomatis fallback ke template default jika fitur CUSTOM_LANDING_PAGE nonaktif atau file view belum tersedia.
-     */
     public function resolveView(?Tenant $tenant = null): string
     {
-        $tenant ??= tenant();
-        if (! self::canCustomizeLandingPage($tenant)) {
-            return self::TEMPLATES[self::DEFAULT_TEMPLATE]['view'];
-        }
-
-        $templateKey = self::normalizeTemplate($tenant?->landing_template);
-        $viewName = self::TEMPLATES[$templateKey]['view'];
-
-        if (view()->exists($viewName)) {
-            return $viewName;
-        }
-
-        return self::TEMPLATES[self::DEFAULT_TEMPLATE]['view'];
-    }
-
-    /**
-     * Struktur bawaan pengaturan tab Landing Page (disimpan di key JSON `landing_settings`).
-     *
-     * @return array<string, mixed>
-     */
-    public static function defaultLandingSettings(): array
-    {
-        return [
-            'hero_eyebrow' => 'Surabaya • Cek & Konsultasi GRATIS',
-            'hero_headline' => 'Solusi Cepat',
-            'hero_headline_accent' => 'Masalah Laptop & PC',
-            'hero_subheadline' => 'Laptop lemot, layar pecah, mati total, atau overheat? Ditangani langsung oleh teknisi ahli — cepat, transparan, dan bergaransi resmi.',
-            'hero_cta_label' => 'Konsultasi GRATIS',
-            'hero_badge_primary' => 'Pengerjaan 2 Jam',
-            'hero_badge_secondary' => 'Garansi 5 Tahun',
-            'logo_dark' => null,
-            'logo_light' => null,
-            'hero_image' => null,
-            'stats' => [
-                ['value' => '5.200+', 'label' => 'Pelanggan', 'has_star' => false],
-                ['value' => '4.9', 'label' => 'Ulasan', 'has_star' => true],
-                ['value' => '100%', 'label' => 'Bergaransi', 'has_star' => false],
-            ],
-            'marquee_items' => [
-                'LCD PECAH',
-                'MATI TOTAL',
-                'OVERHEAT',
-                'BOOTLOOP',
-                'NO DISPLAY',
-                'UPGRADE SSD & RAM',
-            ],
-            'services' => [
-                [
-                    'icon' => 'screen',
-                    'title' => 'Ganti LCD',
-                    'description' => 'Layar pecah, blank, bergaris, berkedip. Suku cadang original.',
-                ],
-                [
-                    'icon' => 'fan',
-                    'title' => 'Cleaning & Repasta',
-                    'description' => 'Atasi laptop overheat & lemot. Ganti thermal paste premium.',
-                ],
-                [
-                    'icon' => 'cpu',
-                    'title' => 'Upgrade SSD & RAM',
-                    'description' => 'Performa laptop lebih kencang dengan komponen original bergaransi.',
-                ],
-                [
-                    'icon' => 'chip',
-                    'title' => 'Servis Mainboard',
-                    'description' => 'Laptop mati total, korsleting, IC reball, & perbaikan BIOS.',
-                ],
-            ],
-            'advantages' => [
-                [
-                    'icon' => 'search',
-                    'title' => 'Cek & Konsultasi GRATIS',
-                    'description' => 'Diagnosa kerusakan transparan tanpa biaya awal.',
-                ],
-                [
-                    'icon' => 'bolt',
-                    'title' => 'Pengerjaan Cepat & Jujur',
-                    'description' => 'Pengerjaan kilat mulai 2 jam dengan estimasi biaya jelas.',
-                ],
-                [
-                    'icon' => 'shield',
-                    'title' => 'Garansi Segel Resmi',
-                    'description' => 'Dilindungi segel garansi resmi dengan cakupan hingga 5 tahun.',
-                ],
-            ],
-            'channels' => [
-                'whatsapp_caption' => 'Fast Response 24/7',
-                'instagram_handle' => '',
-                'instagram_label' => 'Update & Portfolio',
-                'instagram_url' => '',
-                'tokopedia_name' => '',
-                'tokopedia_label' => 'Spareparts & Servis',
-                'tokopedia_url' => '',
-                'website_label' => '',
-                'website_caption' => 'Lacak Status Service',
-                'website_url' => '',
-            ],
-            'testimonials' => [
-                [
-                    'name' => 'Andi Pratama',
-                    'role' => 'Surabaya',
-                    'rating' => 5,
-                    'quote' => 'Servis cepat, diagnosa transparan sebelum dikerjakan, dan hasilnya rapi bergaransi.',
-                ],
-                [
-                    'name' => 'Rina Kartika',
-                    'role' => 'Surabaya',
-                    'rating' => 5,
-                    'quote' => 'Laptop sempat mati total, dicek gratis dulu dan dijelaskan kerusakannya dengan jelas.',
-                ],
-                [
-                    'name' => 'Budi Santoso',
-                    'role' => 'Surabaya',
-                    'rating' => 5,
-                    'quote' => 'Upgrade SSD dan cleaning selesai di hari yang sama, teknisi ramah dan profesional.',
-                ],
-            ],
-            'faqs' => [
-                [
-                    'question' => 'Berapa lama estimasi pengecekan?',
-                    'answer' => 'Pengecekan awal dilakukan langsung di cabang secara gratis. Estimasi kerusakan ringan umumnya 15–30 menit.',
-                ],
-                [
-                    'question' => 'Apakah ada biaya jika tidak jadi diservis?',
-                    'answer' => 'Tidak ada. Cek dan konsultasi kerusakan gratis tanpa kewajiban servis.',
-                ],
-                [
-                    'question' => 'Apakah suku cadang bergaransi?',
-                    'answer' => 'Ya, setiap penggantian komponen dan pengerjaan dilengkapi segel garansi resmi sesuai jenis layanan.',
-                ],
-                [
-                    'question' => 'Bagaimana cara klaim garansi?',
-                    'answer' => 'Cukup bawa unit beserta nomor nota servis ke cabang terdekat dengan segel garansi yang masih utuh.',
-                ],
-            ],
-            'closing_cta' => [
-                'title' => 'Kunjungi Cabang Kami',
-                'subtitle' => 'Bawa laptop Anda ke cabang terdekat untuk pengecekan gratis hari ini!',
-            ],
-        ];
-    }
-
-    /**
-     * Gabungkan nilai tersimpan dengan default struktur.
-     * Array list (stats, testimonials, faqs, dll.) dipertahankan walau kosong bila admin sengaja mengosongkannya.
-     *
-     * @param  array<string, mixed>|null  $saved
-     * @return array<string, mixed>
-     */
-    public static function mergedLandingSettings(?array $saved = null): array
-    {
-        $defaults = self::defaultLandingSettings();
-        if (! is_array($saved) || $saved === []) {
-            return $defaults;
-        }
-
-        $merged = $defaults;
-        foreach ($defaults as $key => $defaultValue) {
-            if (! array_key_exists($key, $saved)) {
-                continue;
-            }
-
-            if (in_array($key, ['channels', 'closing_cta'], true) && is_array($defaultValue)) {
-                $merged[$key] = array_merge($defaultValue, is_array($saved[$key]) ? $saved[$key] : []);
-            } else {
-                $merged[$key] = $saved[$key];
-            }
-        }
-
-        return $merged;
-    }
-
-    /**
-     * Hapus cache QR WhatsApp milik tenant agar langsung diperbarui saat pengaturan disimpan.
-     */
-    public static function forgetWhatsappQrCache(?Tenant $tenant = null): void
-    {
-        $tenant ??= tenant();
-        if (! $tenant) {
-            return;
-        }
-
-        $pointerKey = 'landing_wa_qr_pointer_'.$tenant->id;
-        // Pakai Cache::store() agar melewati wrapper tagging CacheTenancyBootstrapper (tidak didukung driver database/file)
-        $cache = Cache::store();
-        $lastCacheKey = $cache->get($pointerKey);
-        if (is_string($lastCacheKey) && $lastCacheKey !== '') {
-            $cache->forget($lastCacheKey);
-        }
-        $cache->forget($pointerKey);
+        return $this->templateResolver->resolveView($tenant);
     }
 
     /**
      * Ambil seluruh data landing page tenant dalam bentuk array terstruktur siap render di Blade.
+     *
+     * @return array<string, mixed>
      */
     public function getPageData(): array
     {
@@ -341,16 +57,18 @@ class TenantLandingPageService
         $primaryWhatsapp = $this->resolvePrimaryWhatsapp($branches);
         $store = $this->getStoreInfo($isRetail, $primaryWhatsapp);
         $catalog = $this->getCatalogData($store['brand_name'], $primaryWhatsapp, $isRetail);
+        $portfolios = $this->portfolioService->getLandingShowcase($store['brand_name'], $primaryWhatsapp);
         $branchData = $this->getBranchesData($branches, $store['brand_name'], $store['operating_hours'], $isRetail);
         $warrantyTerms = $this->getWarrantyTerms($isRetail);
 
         $hasCatalog = ! empty($catalog['items']);
+        $hasPortfolios = ! empty($portfolios['items']);
         $hasBranches = ! empty($branchData['items']);
         $hasWarranty = ! empty($warrantyTerms);
 
         return [
             'store' => $store,
-            'nav' => $this->getNavigationData($isRetail, $store['whatsapp_url'], $hasCatalog, $hasBranches, $hasWarranty),
+            'nav' => $this->getNavigationData($isRetail, $store['whatsapp_url'], $hasCatalog, $hasBranches, $hasWarranty, $hasPortfolios),
             'hero' => $this->getHeroData(
                 $isRetail,
                 $store['whatsapp_url'],
@@ -363,13 +81,24 @@ class TenantLandingPageService
             ),
             'highlights' => $this->getHighlightsData($isRetail, $deviceTypes, $categories, $brands),
             'catalog' => $catalog,
+            'portfolios' => $portfolios,
             'branches' => $branchData,
             'warranty_terms' => $warrantyTerms,
             'cta' => $this->getClosingCtaData($isRetail, $store['brand_name'], $store['whatsapp_url'], $hasCatalog),
-            'custom' => self::canCustomizeLandingPage()
-                ? $this->getCustomLandingData($store, $branchData)
+            'custom' => LandingTemplateResolver::canCustomizeLandingPage()
+                ? $this->settingsService->getCustomLandingData($store, $branchData)
                 : null,
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $store
+     * @param  array<string, mixed>  $branchData
+     * @return array<string, mixed>
+     */
+    public function getCustomLandingData(array $store, array $branchData): array
+    {
+        return $this->settingsService->getCustomLandingData($store, $branchData);
     }
 
     public function isRetailMode(): bool
@@ -379,6 +108,8 @@ class TenantLandingPageService
 
     /**
      * Informasi utama toko, branding, palet warna, dan tautan WhatsApp utama.
+     *
+     * @return array<string, mixed>
      */
     public function getStoreInfo(?bool $isRetail = null, ?string $primaryWhatsapp = null): array
     {
@@ -418,6 +149,8 @@ class TenantLandingPageService
 
     /**
      * Data katalog produk/jasa serta daftar tombol filter (Jasa/Produk atau Kategori).
+     *
+     * @return array<string, mixed>
      */
     public function getCatalogData(string $brandName, ?string $primaryWhatsapp, bool $isRetail): array
     {
@@ -517,6 +250,9 @@ class TenantLandingPageService
 
     /**
      * Daftar cabang aktif beserta tautan WhatsApp & Google Maps siap tampil.
+     *
+     * @param  Collection<int, Branch>  $branches
+     * @return array<string, mixed>
      */
     public function getBranchesData(Collection $branches, string $brandName, string $operatingHours, bool $isRetail): array
     {
@@ -565,6 +301,8 @@ class TenantLandingPageService
 
     /**
      * Ketentuan garansi & pengambilan unit (kosong pada mode ritel).
+     *
+     * @return array<int, string>
      */
     public function getWarrantyTerms(bool $isRetail): array
     {
@@ -604,13 +342,19 @@ class TenantLandingPageService
         return $digits;
     }
 
-    private function getNavigationData(bool $isRetail, ?string $waUrl, bool $hasCatalog, bool $hasBranches, bool $hasWarranty): array
+    /**
+     * @return array<string, mixed>
+     */
+    private function getNavigationData(bool $isRetail, ?string $waUrl, bool $hasCatalog, bool $hasBranches, bool $hasWarranty, bool $hasPortfolios = false): array
     {
         $links = [
             ['label' => $isRetail ? __('Highlights') : __('Services'), 'href' => '#layanan'],
         ];
         if ($hasCatalog) {
             $links[] = ['label' => __('Catalog'), 'href' => '#katalog'];
+        }
+        if ($hasPortfolios) {
+            $links[] = ['label' => __('Portfolio'), 'href' => '#portofolio'];
         }
         if ($hasBranches) {
             $links[] = ['label' => __('Branch Locations'), 'href' => '#cabang'];
@@ -624,6 +368,14 @@ class TenantLandingPageService
         ];
         if ($hasCatalog) {
             $footerLinks[] = ['label' => __('Catalog'), 'href' => '#katalog'];
+        }
+        if ($hasPortfolios) {
+            $footerLinks[] = [
+                'label' => __('Portfolio'),
+                'href' => \Illuminate\Support\Facades\Route::has('tenant.portfolio.index')
+                    ? route('tenant.portfolio.index')
+                    : url('/portfolio'),
+            ];
         }
         if ($hasBranches) {
             $footerLinks[] = ['label' => __('Branches'), 'href' => '#cabang'];
@@ -664,6 +416,9 @@ class TenantLandingPageService
         ];
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     private function getHeroData(
         bool $isRetail,
         ?string $waUrl,
@@ -752,6 +507,12 @@ class TenantLandingPageService
         ];
     }
 
+    /**
+     * @param  Collection<int, DeviceType>  $deviceTypes
+     * @param  Collection<int, Category>  $categories
+     * @param  Collection<int, Brand>  $brands
+     * @return array<string, mixed>
+     */
     private function getHighlightsData(bool $isRetail, Collection $deviceTypes, Collection $categories, Collection $brands): array
     {
         $promises = $isRetail
@@ -822,6 +583,9 @@ class TenantLandingPageService
         ];
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     private function getClosingCtaData(bool $isRetail, string $brandName, ?string $waUrl, bool $hasCatalog): array
     {
         if ($isRetail) {
@@ -849,7 +613,10 @@ class TenantLandingPageService
         ];
     }
 
-    private function resolvePrimaryWhatsapp(?Collection $branches = null): ?string
+    /**
+     * @param  Collection<int, Branch>|null  $branches
+     */
+    public function resolvePrimaryWhatsapp(?Collection $branches = null): ?string
     {
         $fromSetting = $this->normalizeWhatsapp((string) settingTenant('store_whatsapp', ''));
         if ($fromSetting !== null) {
@@ -863,226 +630,13 @@ class TenantLandingPageService
             ->first(fn (?string $w) => $w !== null);
     }
 
-    private function buildWhatsappUrl(?string $number, string $message): ?string
+    public function buildWhatsappUrl(?string $number, string $message): ?string
     {
         if (! $number) {
             return null;
         }
 
         return 'https://wa.me/'.$number.'?text='.rawurlencode($message);
-    }
-
-    /**
-     * Kontrak data terstruktur untuk template Landing Page kustom (termasuk Schienetren & tema premium).
-     *
-     * @param  array<string, mixed>  $store
-     * @param  array<string, mixed>  $branchData
-     * @return array<string, mixed>
-     */
-    public function getCustomLandingData(array $store, array $branchData): array
-    {
-        $rawSaved = settingTenant(self::LANDING_SETTINGS_KEY);
-        $settings = self::mergedLandingSettings(is_array($rawSaved) ? $rawSaved : null);
-
-        $logoDarkUrl = $this->resolveLandingAssetUrl($settings['logo_dark'] ?? null) ?? $store['brand_logo_url'];
-        $logoLightUrl = $this->resolveLandingAssetUrl($settings['logo_light'] ?? null) ?? $logoDarkUrl;
-        $heroImageUrl = $this->resolveLandingAssetUrl($settings['hero_image'] ?? null);
-
-        $whatsappUrl = $store['whatsapp_url'] ?? null;
-        $whatsappQrSvg = null;
-        if (is_string($whatsappUrl) && $whatsappUrl !== '') {
-            $tenantId = (string) (tenant()?->id ?? 'global');
-            $qrCacheKey = 'landing_wa_qr_svg_'.$tenantId.'_'.sha1($whatsappUrl);
-            // Pakai Cache::store() agar melewati wrapper tagging CacheTenancyBootstrapper (key sudah scoped per tenant)
-            Cache::store()->forever('landing_wa_qr_pointer_'.$tenantId, $qrCacheKey);
-
-            $whatsappQrSvg = app(CodeGeneratorService::class)->cachedQrSvg(
-                cacheKey: $qrCacheKey,
-                payload: $whatsappUrl,
-                ariaLabel: __('WhatsApp QR Code for :brand', ['brand' => $store['brand_name']]),
-            );
-        }
-
-        $channelsCfg = is_array($settings['channels'] ?? null) ? $settings['channels'] : [];
-        $displayPhone = $this->formatWhatsappDisplay($store['whatsapp'] ?? null);
-        $trackingUrl = route('client.repair.status');
-        $websiteUrl = trim((string) ($channelsCfg['website_url'] ?? '')) ?: $trackingUrl;
-        $websiteLabel = trim((string) ($channelsCfg['website_label'] ?? '')) ?: request()->getHost();
-
-        $officialChannels = array_values(array_filter([
-            $whatsappUrl ? [
-                'type' => 'whatsapp',
-                'title' => 'WhatsApp Chat',
-                'value' => $displayPhone ?: $store['brand_name'],
-                'caption' => trim((string) ($channelsCfg['whatsapp_caption'] ?? 'Fast Response 24/7')),
-                'url' => $whatsappUrl,
-                'qr_svg' => $whatsappQrSvg,
-            ] : null,
-            trim((string) ($channelsCfg['instagram_url'] ?? '')) !== '' ? [
-                'type' => 'instagram',
-                'title' => 'Instagram',
-                'value' => trim((string) ($channelsCfg['instagram_handle'] ?? '@instagram')),
-                'caption' => trim((string) ($channelsCfg['instagram_label'] ?? 'Update & Portfolio')),
-                'url' => trim((string) $channelsCfg['instagram_url']),
-                'qr_svg' => null,
-            ] : null,
-            trim((string) ($channelsCfg['tokopedia_url'] ?? '')) !== '' ? [
-                'type' => 'tokopedia',
-                'title' => 'Tokopedia',
-                'value' => trim((string) ($channelsCfg['tokopedia_name'] ?? $store['brand_name'])),
-                'caption' => trim((string) ($channelsCfg['tokopedia_label'] ?? 'Spareparts & Servis')),
-                'url' => trim((string) $channelsCfg['tokopedia_url']),
-                'qr_svg' => null,
-            ] : null,
-            [
-                'type' => 'website',
-                'title' => 'Website',
-                'value' => $websiteLabel,
-                'caption' => trim((string) ($channelsCfg['website_caption'] ?? 'Lacak Status Service')),
-                'url' => $websiteUrl,
-                'qr_svg' => null,
-            ],
-        ]));
-
-        // 4 langkah servis baku tanpa layanan antar-jemput
-        $steps = [
-            [
-                'number' => '01',
-                'title' => 'Konsultasi via WhatsApp',
-                'description' => 'Tanyakan keluhan laptop atau PC Anda secara online untuk estimasi awal.',
-            ],
-            [
-                'number' => '02',
-                'title' => 'Datang ke Cabang Terdekat',
-                'description' => 'Bawa perangkat Anda langsung ke lokasi cabang pilihan Anda.',
-            ],
-            [
-                'number' => '03',
-                'title' => 'Cek & Estimasi Gratis',
-                'description' => 'Diagnosa langsung oleh teknisi transparan tanpa biaya pengecekan.',
-            ],
-            [
-                'number' => '04',
-                'title' => 'Selesai & Bergaransi',
-                'description' => 'Perangkat selesai diperbaiki, diuji menyeluruh, dan dilengkapi segel garansi resmi.',
-            ],
-        ];
-
-        $validIcons = array_keys(self::PRESET_ICONS);
-        $services = collect(is_array($settings['services'] ?? null) ? $settings['services'] : [])
-            ->filter(fn ($item): bool => is_array($item) && trim((string) ($item['title'] ?? '')) !== '')
-            ->map(fn (array $item): array => [
-                'icon' => in_array($item['icon'] ?? '', $validIcons, true) ? $item['icon'] : 'wrench',
-                'title' => trim((string) $item['title']),
-                'description' => trim((string) ($item['description'] ?? '')),
-            ])
-            ->values()
-            ->all();
-
-        $advantages = collect(is_array($settings['advantages'] ?? null) ? $settings['advantages'] : [])
-            ->filter(fn ($item): bool => is_array($item) && trim((string) ($item['title'] ?? '')) !== '')
-            ->map(fn (array $item): array => [
-                'icon' => in_array($item['icon'] ?? '', $validIcons, true) ? $item['icon'] : 'shield',
-                'title' => trim((string) $item['title']),
-                'description' => trim((string) ($item['description'] ?? '')),
-            ])
-            ->values()
-            ->all();
-
-        $stats = collect(is_array($settings['stats'] ?? null) ? $settings['stats'] : [])
-            ->filter(fn ($item): bool => is_array($item) && trim((string) ($item['value'] ?? '')) !== '' && trim((string) ($item['label'] ?? '')) !== '')
-            ->map(fn (array $item): array => [
-                'value' => trim((string) $item['value']),
-                'label' => trim((string) $item['label']),
-                'has_star' => (bool) ($item['has_star'] ?? false),
-            ])
-            ->values()
-            ->all();
-
-        $marqueeItems = collect(is_array($settings['marquee_items'] ?? null) ? $settings['marquee_items'] : [])
-            ->map(fn ($item): string => strtoupper(trim((string) $item)))
-            ->filter()
-            ->values()
-            ->all();
-
-        $testimonials = collect(is_array($settings['testimonials'] ?? null) ? $settings['testimonials'] : [])
-            ->filter(fn ($item): bool => is_array($item) && trim((string) ($item['quote'] ?? '')) !== '' && trim((string) ($item['name'] ?? '')) !== '')
-            ->map(fn (array $item): array => [
-                'name' => trim((string) $item['name']),
-                'role' => trim((string) ($item['role'] ?? '')),
-                'rating' => max(1, min(5, (int) ($item['rating'] ?? 5))),
-                'quote' => trim((string) $item['quote']),
-            ])
-            ->values()
-            ->all();
-
-        $faqs = collect(is_array($settings['faqs'] ?? null) ? $settings['faqs'] : [])
-            ->filter(fn ($item): bool => is_array($item) && trim((string) ($item['question'] ?? '')) !== '' && trim((string) ($item['answer'] ?? '')) !== '')
-            ->map(fn (array $item): array => [
-                'question' => trim((string) $item['question']),
-                'answer' => trim((string) $item['answer']),
-            ])
-            ->values()
-            ->all();
-
-        $closingCfg = is_array($settings['closing_cta'] ?? null) ? $settings['closing_cta'] : [];
-
-        return [
-            'assets' => [
-                'logo_dark_url' => $logoDarkUrl,
-                'logo_light_url' => $logoLightUrl,
-                'hero_image_url' => $heroImageUrl,
-            ],
-            'hero' => [
-                'eyebrow' => trim((string) ($settings['hero_eyebrow'] ?? '')),
-                'headline' => trim((string) ($settings['hero_headline'] ?? 'Solusi Cepat')),
-                'headline_accent' => trim((string) ($settings['hero_headline_accent'] ?? 'Masalah Laptop & PC')),
-                'subheadline' => trim((string) ($settings['hero_subheadline'] ?? $store['description'])),
-                'cta_label' => trim((string) ($settings['hero_cta_label'] ?? 'Konsultasi GRATIS')),
-                'badge_primary' => trim((string) ($settings['hero_badge_primary'] ?? '')),
-                'badge_secondary' => trim((string) ($settings['hero_badge_secondary'] ?? '')),
-                'tracking_url' => $trackingUrl,
-                'stats' => $stats,
-            ],
-            'marquee_items' => $marqueeItems,
-            'services' => $services,
-            'advantages' => $advantages,
-            'official_channels' => $officialChannels,
-            'steps' => $steps,
-            'testimonials' => $testimonials,
-            'faqs' => $faqs,
-            'closing_cta' => [
-                'title' => trim((string) ($closingCfg['title'] ?? 'Kunjungi Cabang Kami')),
-                'subtitle' => trim((string) ($closingCfg['subtitle'] ?? 'Bawa laptop Anda ke cabang terdekat untuk pengecekan gratis hari ini!')),
-                'branch_count' => (int) ($branchData['count'] ?? count($branchData['items'] ?? [])),
-            ],
-        ];
-    }
-
-    private function resolveLandingAssetUrl(mixed $path): ?string
-    {
-        if (! is_string($path) || trim($path) === '') {
-            return null;
-        }
-
-        $path = trim($path);
-
-        return Storage::disk('public')->exists($path)
-            ? tenant_asset($path)
-            : null;
-    }
-
-    private function formatWhatsappDisplay(?string $normalized): ?string
-    {
-        if (! $normalized) {
-            return null;
-        }
-
-        if (str_starts_with($normalized, '62')) {
-            return '+62 '.substr($normalized, 2);
-        }
-
-        return '+'.$normalized;
     }
 
     private function resolveProductImageUrl(?string $path): ?string

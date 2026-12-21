@@ -27,8 +27,45 @@ Route::middleware([
 ])
 // ->domain(env('TENANCY_DOMAIN'))
 ->group(function () {
-    Route::get('/', fn (\App\Services\TenantLandingPageService $landingPage) => view($landingPage->resolveView(), $landingPage->getPageData()))
+    // Rute halaman publik modul CMS tenant (Landing Page, Portfolio, & siap diperluas untuk Blog)
+    Route::get('/', fn (\App\Services\Cms\LandingPageDataService $landingPage) => view($landingPage->resolveView(), $landingPage->getPageData()))
         ->name('tenant.home');
+
+    Route::get('/portfolio', function (
+        \Illuminate\Http\Request $request,
+        \App\Services\Cms\LandingTemplateResolver $resolver,
+        \App\Services\Cms\PortfolioPageDataService $portfolioPage
+    ) {
+        abort_unless($portfolioPage->isFeatureEnabled(), 404);
+
+        return view(
+            $resolver->resolvePageView('portfolio.index'),
+            $portfolioPage->getIndexPageData(
+                is_string($request->query('category')) ? $request->query('category') : null,
+                is_string($request->query('q')) ? $request->query('q') : null,
+            )
+        );
+    })->name('tenant.portfolio.index');
+
+    Route::get('/portfolio/{slug}', function (
+        string $slug,
+        \App\Services\Cms\LandingTemplateResolver $resolver,
+        \App\Services\Cms\PortfolioPageDataService $portfolioPage
+    ) {
+        abort_unless($portfolioPage->isFeatureEnabled(), 404);
+
+        return view(
+            $resolver->resolvePageView('portfolio.show'),
+            $portfolioPage->getShowPageData($slug)
+        );
+    })->where('slug', '[A-Za-z0-9\-]+')->name('tenant.portfolio.show');
+
+    // Aset PWA panel staff (/admin): manifest & ikon dinamis per tenant (tanpa auth agar dapat diambil browser/iOS)
+    Route::get('/pwa/manifest.webmanifest', [\App\Http\Controllers\TenantPwaController::class, 'manifest'])
+        ->name('tenant.pwa.manifest');
+    Route::get('/pwa/icon-{size}.png', [\App\Http\Controllers\TenantPwaController::class, 'icon'])
+        ->whereIn('size', ['192', '512'])
+        ->name('tenant.pwa.icon');
 
     Route::get('/cek-status', App\Livewire\ClientRepairStatus::class)->name('client.repair.status')->middleware(['throttle:15,1']);
     

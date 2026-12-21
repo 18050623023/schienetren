@@ -1,6 +1,44 @@
 @import "tailwindcss";
 @import "./schienetren-tokens.css";
-@source "../../views/tenant/themes/schienetren.blade.php";
+@source "../../views/tenant/cms/**/*.blade.php";
+
+/* Dialog modal containment & backdrop (Modern Web Guidance) */
+dialog:modal {
+    overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background-color: rgba(9, 12, 7, 0.84);
+    backdrop-filter: blur(6px);
+}
+
+/* Tipografi konten RichEditor untuk Portfolio & Blog pada tema Schienetren */
+.lp-prose > * + * { margin-top: 1rem; }
+.lp-prose h2 { font-size: 1.4rem; font-weight: 800; line-height: 1.3; margin-top: 1.75rem; letter-spacing: -0.02em; }
+.lp-prose h3 { font-size: 1.15rem; font-weight: 800; line-height: 1.35; margin-top: 1.5rem; }
+.lp-prose p { line-height: 1.78; }
+.lp-prose ul { list-style: disc; padding-left: 1.5rem; }
+.lp-prose ol { list-style: decimal; padding-left: 1.5rem; }
+.lp-prose li + li { margin-top: 0.4rem; }
+.lp-prose blockquote {
+    border-left: 4px solid var(--lp-accent);
+    padding: 0.65rem 1rem;
+    background-color: var(--lp-surface-muted);
+    border-radius: 0 0.75rem 0.75rem 0;
+    font-style: italic;
+}
+.lp-prose a { color: var(--lp-accent-ink); text-decoration: underline; font-weight: 700; }
+.lp-prose pre {
+    padding: 1rem 1.15rem;
+    border-radius: 1rem;
+    overflow-x: auto;
+    background: #090C07;
+    color: #F4F7F0;
+    border: 1.5px solid rgba(176, 255, 20, 0.28);
+    font-size: 0.875rem;
+}
 
 /* Base document styling */
 html {
@@ -282,9 +320,9 @@ body.lp-body {
 }
 
 .lp-id-card {
-    background: #FFFFFF;
+    background: linear-gradient(160deg, #FFFFFF 0%, #F8FAFC 100%);
     border: 2px solid #000000;
-    box-shadow: 5px 5px 0 #000000;
+    box-shadow: 5px 5px 0 #000000, inset 0 1px 0 rgba(255, 255, 255, 0.9);
     color: #0A0A0A;
     transition: transform 300ms var(--lp-ease), border-color 220ms var(--lp-ease), box-shadow 220ms var(--lp-ease);
 }
@@ -295,8 +333,25 @@ body.lp-body {
     border-bottom: 2px solid #000000;
 }
 
-.lp-id-slash-dark {
+.lp-id-inner-stroke {
+    stroke: rgba(10, 10, 10, 0.16);
+}
+
+.lp-id-corner-dark {
     display: none;
+}
+
+/* Efek lapisan plastik/laminasi diagonal di atas permukaan kartu ID */
+.lp-id-plastic-sheen {
+    background:
+        linear-gradient(124deg, rgba(255, 255, 255, 0.58) 0%, rgba(255, 255, 255, 0.14) 37%, rgba(255, 255, 255, 0) 38.5%),
+        linear-gradient(304deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 24%);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.7), inset 0 -1px 1px rgba(0, 0, 0, 0.06);
+    transition: opacity 260ms var(--lp-ease);
+}
+
+.group:hover .lp-id-plastic-sheen {
+    opacity: 0.92;
 }
 
 .lp-id-slot {
@@ -316,8 +371,8 @@ body.lp-body {
 }
 
 .lp-id-cta {
-    background-color: #F4F4F5;
-    border: 2px solid #000000;
+    background-color: transparent;
+    border: 2px solid transparent;
     color: #0A0A0A;
     transition: background-color 180ms var(--lp-ease), border-color 180ms var(--lp-ease), color 180ms var(--lp-ease);
 }
@@ -336,23 +391,45 @@ body.lp-body {
         box-shadow: 0 0 16px rgba(176, 255, 20, 0.45);
     }
     :root:not([data-theme="light"]) .lp-id-card {
-        background: linear-gradient(180deg, rgba(24, 24, 27, 0.96) 0%, #0B0F0C 100%);
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        box-shadow: 0 18px 38px rgba(0, 0, 0, 0.72);
+        background: linear-gradient(162deg, rgba(42, 46, 43, 0.92) 0%, rgba(19, 22, 20, 0.96) 54%, rgba(10, 13, 11, 0.98) 100%);
+        border: 1.5px solid rgba(255, 255, 255, 0.34);
+        box-shadow:
+            0 18px 38px rgba(0, 0, 0, 0.78),
+            0 0 24px rgba(176, 255, 20, 0.14),
+            inset 0 1px 0 rgba(255, 255, 255, 0.28),
+            inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
         color: #FFFFFF;
     }
     :root:not([data-theme="light"]) .group:hover .lp-id-card {
-        border-color: rgba(176, 255, 20, 0.6);
+        border-color: rgba(176, 255, 20, 0.7);
+        box-shadow:
+            0 20px 42px rgba(0, 0, 0, 0.84),
+            0 0 30px rgba(176, 255, 20, 0.26),
+            inset 0 1px 0 rgba(255, 255, 255, 0.36),
+            inset 0 -1px 0 rgba(176, 255, 20, 0.14);
     }
     :root:not([data-theme="light"]) .lp-id-header-light {
         display: none;
     }
-    :root:not([data-theme="light"]) .lp-id-slash-dark {
+    :root:not([data-theme="light"]) .lp-id-inner-stroke {
+        stroke: rgba(255, 255, 255, 0.24);
+    }
+    :root:not([data-theme="light"]) .lp-id-corner-dark {
         display: block;
+        filter: drop-shadow(0 0 6px rgba(176, 255, 20, 0.55));
+    }
+    :root:not([data-theme="light"]) .lp-id-plastic-sheen {
+        background:
+            linear-gradient(124deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.05) 39%, rgba(255, 255, 255, 0) 40.5%),
+            radial-gradient(circle at 82% 10%, rgba(255, 255, 255, 0.12) 0%, transparent 44%),
+            linear-gradient(304deg, rgba(176, 255, 20, 0.08) 0%, transparent 24%);
+        box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.26), inset 0 -1px 1px rgba(255, 255, 255, 0.08);
     }
     :root:not([data-theme="light"]) .lp-id-slot {
         background-color: #060907;
-        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18), inset 0 2px 4px rgba(0, 0, 0, 0.8);
+        box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.28), inset 0 2px 4px rgba(0, 0, 0, 0.85);
     }
     :root:not([data-theme="light"]) .lp-id-icon-box {
         background-color: rgba(255, 255, 255, 0.05);
@@ -360,11 +437,12 @@ body.lp-body {
         color: #B0FF14;
     }
     :root:not([data-theme="light"]) .lp-id-qr-box {
-        border-color: transparent;
+        border: 2px solid #B0FF14;
+        box-shadow: 0 0 14px rgba(176, 255, 20, 0.26);
     }
     :root:not([data-theme="light"]) .lp-id-cta {
-        background-color: rgba(255, 255, 255, 0.06);
-        border: 1px solid rgba(255, 255, 255, 0.16);
+        background-color: transparent;
+        border: 1px solid transparent;
         color: #E4E4E7;
     }
     :root:not([data-theme="light"]) .group:hover .lp-id-cta,
@@ -380,23 +458,45 @@ body.lp-body {
     box-shadow: 0 0 16px rgba(176, 255, 20, 0.45);
 }
 :root[data-theme="dark"] .lp-id-card {
-    background: linear-gradient(180deg, rgba(24, 24, 27, 0.96) 0%, #0B0F0C 100%);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    box-shadow: 0 18px 38px rgba(0, 0, 0, 0.72);
+    background: linear-gradient(162deg, rgba(42, 46, 43, 0.92) 0%, rgba(19, 22, 20, 0.96) 54%, rgba(10, 13, 11, 0.98) 100%);
+    border: 1.5px solid rgba(255, 255, 255, 0.34);
+    box-shadow:
+        0 18px 38px rgba(0, 0, 0, 0.78),
+        0 0 24px rgba(176, 255, 20, 0.14),
+        inset 0 1px 0 rgba(255, 255, 255, 0.28),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     color: #FFFFFF;
 }
 :root[data-theme="dark"] .group:hover .lp-id-card {
-    border-color: rgba(176, 255, 20, 0.6);
+    border-color: rgba(176, 255, 20, 0.7);
+    box-shadow:
+        0 20px 42px rgba(0, 0, 0, 0.84),
+        0 0 30px rgba(176, 255, 20, 0.26),
+        inset 0 1px 0 rgba(255, 255, 255, 0.36),
+        inset 0 -1px 0 rgba(176, 255, 20, 0.14);
 }
 :root[data-theme="dark"] .lp-id-header-light {
     display: none;
 }
-:root[data-theme="dark"] .lp-id-slash-dark {
+:root[data-theme="dark"] .lp-id-inner-stroke {
+    stroke: rgba(255, 255, 255, 0.24);
+}
+:root[data-theme="dark"] .lp-id-corner-dark {
     display: block;
+    filter: drop-shadow(0 0 6px rgba(176, 255, 20, 0.55));
+}
+:root[data-theme="dark"] .lp-id-plastic-sheen {
+    background:
+        linear-gradient(124deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.05) 39%, rgba(255, 255, 255, 0) 40.5%),
+        radial-gradient(circle at 82% 10%, rgba(255, 255, 255, 0.12) 0%, transparent 44%),
+        linear-gradient(304deg, rgba(176, 255, 20, 0.08) 0%, transparent 24%);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.26), inset 0 -1px 1px rgba(255, 255, 255, 0.08);
 }
 :root[data-theme="dark"] .lp-id-slot {
     background-color: #060907;
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18), inset 0 2px 4px rgba(0, 0, 0, 0.8);
+    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.28), inset 0 2px 4px rgba(0, 0, 0, 0.85);
 }
 :root[data-theme="dark"] .lp-id-icon-box {
     background-color: rgba(255, 255, 255, 0.05);
@@ -404,11 +504,12 @@ body.lp-body {
     color: #B0FF14;
 }
 :root[data-theme="dark"] .lp-id-qr-box {
-    border-color: transparent;
+    border: 2px solid #B0FF14;
+    box-shadow: 0 0 14px rgba(176, 255, 20, 0.26);
 }
 :root[data-theme="dark"] .lp-id-cta {
-    background-color: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.16);
+    background-color: transparent;
+    border: 1px solid transparent;
     color: #E4E4E7;
 }
 :root[data-theme="dark"] .group:hover .lp-id-cta,

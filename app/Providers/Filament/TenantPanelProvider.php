@@ -95,16 +95,28 @@ class TenantPanelProvider extends PanelProvider
             ->sidebarWidth('18rem')
             ->globalSearch(false)
             ->renderHook(
+                PanelsRenderHook::HEAD_END,
+                fn(): string => tenancy()->initialized
+                    ? view('filament.tenant.partials.pwa-head')->render()
+                    : '',
+            )
+            ->renderHook(
+                PanelsRenderHook::USER_MENU_BEFORE,
+                fn(): string => tenancy()->initialized
+                    ? view('filament.tenant.partials.pwa-install-button')->render()
+                    : '',
+            )
+            ->renderHook(
                 PanelsRenderHook::GLOBAL_SEARCH_BEFORE,
                 fn() => Blade::render('@livewire(\'branch-switcher\')'), // Filament::renderComponent(BranchSwitcher::class),
             )
-            ->renderHook(
-                PanelsRenderHook::SIDEBAR_NAV_START,
-                // Hanya render search jika user punya akses halaman konfigurasi agar tidak menyisakan space kosong di sidebar
-                fn(): string => app(ConfigurationSearchIndex::class)->hasAccessiblePages()
-                    ? Blade::render('@livewire(\'configuration-search\')')
-                    : '',
-            )
+            // ->renderHook(
+            //     PanelsRenderHook::SIDEBAR_NAV_START,
+            //     // Hanya render search jika user punya akses halaman konfigurasi agar tidak menyisakan space kosong di sidebar
+            //     fn(): string => app(ConfigurationSearchIndex::class)->hasAccessiblePages()
+            //         ? Blade::render('@livewire(\'configuration-search\')')
+            //         : '',
+            // )
             ->renderHook(
                 PanelsRenderHook::BODY_END,
                 fn(): string => Blade::render('<x-qr-scanner-modal />'),
@@ -116,7 +128,6 @@ class TenantPanelProvider extends PanelProvider
                 PagesDashboard::class,
             ])
             ->discoverWidgets(in: app_path('Filament/Tenant/Widgets'), for: 'App\Filament\Tenant\Widgets')
-            // ->discoverClusters(in: app_path('Filament/Clusters'), for: 'App\\Filament\\Clusters')
             ->widgets([
                 AccountWidget::class,
                 WelcomeTenantWidget::class,

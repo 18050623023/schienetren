@@ -44,7 +44,7 @@ class Tenant extends ModelsTenant implements TenantWithDatabase, HasName, Ownabl
      */
     public function setLandingTemplateAttribute(?string $value): void
     {
-        $this->attributes['landing_template'] = \App\Services\TenantLandingPageService::normalizeTemplate($value);
+        $this->attributes['landing_template'] = \App\Services\Cms\LandingTemplateResolver::normalizeTemplate($value);
     }
 
     protected $casts = [

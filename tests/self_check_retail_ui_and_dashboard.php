@@ -17,8 +17,8 @@ use App\Filament\Tenant\Widgets\Retail\RetailSalesChartWidget;
 use App\Models\Tenant;
 use App\Models\Tenant\User as TenantUser;
 use App\Policies\Tenant\ClientPolicy;
+use App\Services\Cms\LandingPageDataService;
 use App\Services\PermissionService;
-use App\Services\TenantLandingPageService;
 use App\Services\TenantManagerService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -46,9 +46,9 @@ try {
     assert($tenantUser !== null, 'Minimal satu user tenant harus tersedia.');
     Auth::setUser($tenantUser);
 
-    // 1a. TenantLandingPageService::isRetailMode() otomatis true
-    $landing = app(TenantLandingPageService::class);
-    assert($landing->isRetailMode() === true, 'TenantLandingPageService::isRetailMode() harus true di retail mode.');
+    // 1a. LandingPageDataService::isRetailMode() otomatis true
+    $landing = app(LandingPageDataService::class);
+    assert($landing->isRetailMode() === true, 'LandingPageDataService::isRetailMode() harus true di retail mode.');
     $pageData = $landing->getPageData();
     assert(($pageData['store']['is_retail'] ?? false) === true, 'Landing page data harus dalam mode retail.');
 
@@ -136,7 +136,7 @@ try {
     tenancy()->initialize($serviceTenant);
     Auth::setUser($tenantUser);
 
-    assert(app(TenantLandingPageService::class)->isRetailMode() === false, 'Landing page harus mode service.');
+    assert(app(LandingPageDataService::class)->isRetailMode() === false, 'Landing page harus mode service.');
     $serviceAvailable = (new SettingsPage())->getAvailableFeatureLimits()->pluck('feature_code')->all();
     assert(in_array(TenantFeature::SKILL_MANAGEMENT->value, $serviceAvailable, true), 'SKILL_MANAGEMENT harus muncul di SettingsPage mode service.');
     assert(!in_array(TenantFeature::CLIENT->value, $serviceAvailable, true), 'Toggle CLIENT harus disembunyikan di SettingsPage mode service.');

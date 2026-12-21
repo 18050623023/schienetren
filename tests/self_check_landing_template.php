@@ -3,19 +3,29 @@
 declare(strict_types=1);
 
 use App\Enums\TenantFeature;
+use App\Filament\Search\ConfigurationSearchIndex;
+use App\Filament\Tenant\Pages\Cms\Forms\LandingPageForm;
+use App\Filament\Tenant\Pages\Cms\LandingPage;
 use App\Models\Tenant;
+use App\Services\Cms\LandingPageDataService;
+use App\Services\Cms\LandingSettingsService;
+use App\Services\Cms\LandingTemplateResolver;
 use App\Services\CodeGeneratorService;
-use App\Services\TenantLandingPageService;
 use App\Services\TenantManagerService;
+use Filament\Schemas\Schema;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 require __DIR__.'/../vendor/autoload.php';
 
 $app = require_once __DIR__.'/../bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
 
-$service = app(TenantLandingPageService::class);
+$dataService = app(LandingPageDataService::class);
+$settingsService = app(LandingSettingsService::class);
+$templateResolver = app(LandingTemplateResolver::class);
 $codeGenerator = app(CodeGeneratorService::class);
 
 $assert = static function (bool $condition, string $message): void {
@@ -32,14 +42,14 @@ $assert(TenantFeature::CUSTOM_LANDING_PAGE->moduleGroup() === 'storefront', 'CUS
 $assert(array_key_exists('storefront', TenantFeature::moduleGroups()), 'Grup modul storefront terdaftar pada moduleGroups()');
 $assert(in_array(TenantFeature::CUSTOM_LANDING_PAGE, TenantManagerService::getManagedTenantFeatures(), true), 'CUSTOM_LANDING_PAGE termasuk dalam managed tenant features');
 
-// 2. Normalisasi whitelist template
-$assert(TenantLandingPageService::normalizeTemplate(null) === 'default', 'null jatuh ke default');
-$assert(TenantLandingPageService::normalizeTemplate('') === 'default', 'string kosong jatuh ke default');
-$assert(TenantLandingPageService::normalizeTemplate('unknown-theme') === 'default', 'nilai di luar whitelist jatuh ke default');
-$assert(TenantLandingPageService::normalizeTemplate('schienetren') === 'schienetren', 'template schienetren diterima');
+// 2. Normalisasi whitelist template pada LandingTemplateResolver
+$assert(LandingTemplateResolver::normalizeTemplate(null) === 'default', 'null jatuh ke default');
+$assert(LandingTemplateResolver::normalizeTemplate('') === 'default', 'string kosong jatuh ke default');
+$assert(LandingTemplateResolver::normalizeTemplate('unknown-theme') === 'default', 'nilai di luar whitelist jatuh ke default');
+$assert(LandingTemplateResolver::normalizeTemplate('schienetren') === 'schienetren', 'template schienetren diterima');
 
-// 3. View untuk seluruh template terdaftar benar-benar ada
-foreach (TenantLandingPageService::TEMPLATES as $key => $meta) {
+// 3. View untuk seluruh template terdaftar di resources/views/tenant/cms/ benar-benar ada
+foreach (LandingTemplateResolver::TEMPLATES as $key => $meta) {
     $assert(view()->exists($meta['view']), "Blade view '{$meta['view']}' untuk template '{$key}' tersedia");
 }
 
@@ -60,19 +70,45 @@ $featureTenant = new class(['id' => 'schienetren', 'business_name' => 'Schienetr
 };
 
 $assert($featureTenant->landing_template === 'schienetren', 'Mutator & fillable menyimpan landing_template=schienetren');
-$assert($service->resolveView($featureTenant) === 'tenant.home', 'Jika fitur CUSTOM_LANDING_PAGE OFF, tetap fallback aman ke tenant.home');
+$assert($templateResolver->resolveView($featureTenant) === 'tenant.cms.home', 'Jika fitur CUSTOM_LANDING_PAGE OFF, tetap fallback aman ke tenant.cms.home');
 
 $featureTenant->allowCustomLanding = true;
-$assert($service->resolveView($featureTenant) === 'tenant.themes.schienetren', 'Jika fitur CUSTOM_LANDING_PAGE ON, tenant schienetren me-resolve ke tenant.themes.schienetren');
+$assert($templateResolver->resolveView($featureTenant) === 'tenant.cms.themes.schienetren', 'Jika fitur CUSTOM_LANDING_PAGE ON, tenant schienetren me-resolve ke tenant.cms.themes.schienetren');
+$assert($dataService->resolveView($featureTenant) === 'tenant.cms.themes.schienetren', 'LandingPageDataService mendelegasikan resolveView dengan benar');
 
 $forgedTenant = new Tenant(['id' => 'toko-nakal', 'business_name' => 'Toko Nakal', 'landing_template' => '../../etc/passwd']);
 $assert($forgedTenant->landing_template === 'default', 'Mutator menolak input path traversal dan menormalisasi ke default');
 
-// 5. Merge pengaturan landing_settings mempertahankan list kosong yang disengaja admin
-$mergedEmptyStats = TenantLandingPageService::mergedLandingSettings(['stats' => [], 'channels' => ['instagram_handle' => '@schienetren']]);
-$assert($mergedEmptyStats['stats'] === [], 'mergedLandingSettings mempertahankan stats=[] jika dikosongkan admin');
-$assert($mergedEmptyStats['channels']['instagram_handle'] === '@schienetren', 'mergedLandingSettings menggabungkan channels dengan benar');
-$assert($mergedEmptyStats['channels']['whatsapp_caption'] === 'Fast Response 24/7', 'mergedLandingSettings mempertahankan default key channels lainnya');
+// 5. Merge pengaturan landing_settings mempertahankan list kosong yang disengaja admin & migrasi legacy channels
+$mergedLegacy = LandingSettingsService::mergedLandingSettings([
+    'stats' => [],
+    'channels' => [
+        'instagram_handle' => '@schienetren',
+        'instagram_url' => 'https://instagram.com/schienetren',
+        'tokopedia_name' => 'Schienetren Official',
+        'tokopedia_url' => 'https://tokopedia.com/schienetren',
+    ],
+]);
+$assert($mergedLegacy['stats'] === [], 'mergedLandingSettings mempertahankan stats=[] jika dikosongkan admin');
+$assert(count($mergedLegacy['channels']['items']) === 2, 'mergedLandingSettings memigrasikan format legacy flat channels ke repeater items');
+$assert($mergedLegacy['channels']['items'][0]['icon'] === 'instagram' && $mergedLegacy['channels']['items'][0]['value'] === '@schienetren', 'item migrasi legacy Instagram terbentuk dengan benar');
+
+$mergedRepeaterEmpty = LandingSettingsService::mergedLandingSettings([
+    'channels' => ['items' => []],
+]);
+$assert($mergedRepeaterEmpty['channels']['items'] === [], 'mergedLandingSettings mempertahankan channels.items=[] jika dikosongkan admin');
+
+$mergedCapped = LandingSettingsService::mergedLandingSettings([
+    'channels' => [
+        'items' => [
+            ['platform' => 'Instagram', 'icon' => 'instagram', 'value' => '@a', 'url' => 'https://instagram.com/a'],
+            ['platform' => 'TikTok', 'icon' => 'tiktok', 'value' => '@b', 'url' => 'https://tiktok.com/@b'],
+            ['platform' => 'Shopee', 'icon' => 'shopee', 'value' => 'Toko C', 'url' => 'https://shopee.co.id/c'],
+            ['platform' => 'Extra', 'icon' => 'website', 'value' => 'Extra', 'url' => 'https://example.com'],
+        ],
+    ],
+]);
+$assert(count($mergedCapped['channels']['items']) === LandingSettingsService::MAX_CUSTOM_CHANNELS, 'channels.items dibatasi maksimal 3 item (+ 1 WhatsApp paten = 4 kartu)');
 
 // 6. CodeGeneratorService menghasilkan inline SVG QR valid & ter-cache
 $qrSvg = $codeGenerator->qrSvg('https://wa.me/6281234567890', ariaLabel: 'QR WA Test');
@@ -86,10 +122,10 @@ $cachedSvg = $codeGenerator->cachedQrSvg($testCacheKey, 'https://wa.me/628123456
 $assert($cachedSvg !== '' && Cache::store()->has($testCacheKey), 'cachedQrSvg menyimpan hasil SVG ke Cache');
 Cache::store()->forget($testCacheKey);
 
-// 6b. Cache QR & invalidasi tetap aman di dalam konteks tenant aktif (saat CacheTenancyBootstrapper aktif pada store non-taggable)
+// 6b. Cache QR, penyimpanan LandingSettingsService::save(), & pembersihan aset dalam konteks tenant aktif
 $realTenant = Tenant::first();
 if ($realTenant) {
-    $realTenant->run(function () use ($realTenant, $codeGenerator, $assert): void {
+    $realTenant->run(function () use ($realTenant, $codeGenerator, $settingsService, $assert): void {
         $pointerKey = 'landing_wa_qr_pointer_'.$realTenant->id;
         $qrKey = 'landing_wa_qr_svg_'.$realTenant->id.'_self_check_'.uniqid();
 
@@ -97,19 +133,68 @@ if ($realTenant) {
         $svg = $codeGenerator->cachedQrSvg($qrKey, 'https://wa.me/6281234567890', ariaLabel: 'Tenant QR');
         $assert($svg !== '' && Cache::store()->has($qrKey), 'cachedQrSvg bekerja di dalam konteks tenant tanpa error tagging');
 
-        TenantLandingPageService::forgetWhatsappQrCache($realTenant);
+        LandingSettingsService::forgetWhatsappQrCache($realTenant);
         $assert(! Cache::store()->has($qrKey) && ! Cache::store()->has($pointerKey), 'forgetWhatsappQrCache menghapus QR & pointer di konteks tenant tanpa error tagging');
+
+        // Verifikasi round-trip LandingSettingsService::save() & cleanup file logo lama
+        $originalRows = DB::table('settings')->where('key', LandingSettingsService::LANDING_SETTINGS_KEY)->get()->map(fn ($r) => (array) $r)->all();
+        $oldAsset = 'images/landing/self-check-old-'.uniqid().'.png';
+        $newAsset = 'images/landing/self-check-new-'.uniqid().'.png';
+        $tinyPng = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=');
+
+        try {
+            Storage::disk('public')->put($oldAsset, $tinyPng);
+            Storage::disk('public')->put($newAsset, $tinyPng);
+
+            $payload = LandingSettingsService::defaultLandingSettings();
+            $payload['logo_dark'] = $oldAsset;
+            $settingsService->save($payload);
+
+            $payload['logo_dark'] = $newAsset;
+            $payload['hero_headline'] = 'CMS Refactor Headline';
+            $payload['channels']['items'] = [
+                ['platform' => 'Instagram', 'icon' => 'instagram', 'custom_icon' => 'should-be-cleared.png', 'value' => '@cms', 'url' => 'https://instagram.com/cms'],
+            ];
+            $settingsService->save($payload);
+
+            $reloaded = $settingsService->loadForForm();
+            $assert($reloaded['hero_headline'] === 'CMS Refactor Headline', 'LandingSettingsService::save() menyimpan dan me-refresh cache landing_settings');
+            $assert($reloaded['channels']['items'][0]['custom_icon'] === null, 'LandingSettingsService::save() membersihkan custom_icon jika ikon bukan other');
+            $assert(! Storage::disk('public')->exists($oldAsset), 'LandingSettingsService::save() menghapus file logo_dark lama yang diganti');
+            $assert(Storage::disk('public')->exists($newAsset), 'LandingSettingsService::save() mempertahankan file logo_dark baru');
+        } finally {
+            Storage::disk('public')->delete([$oldAsset, $newAsset]);
+            DB::table('settings')->where('key', LandingSettingsService::LANDING_SETTINGS_KEY)->delete();
+            if ($originalRows !== []) {
+                DB::table('settings')->insert($originalRows);
+            }
+            settingTenant(LandingSettingsService::LANDING_SETTINGS_KEY, null, true);
+        }
     });
 }
 
-// 7. Opsi preset ikon, opsi template, & ketersediaan feature di DB central
-$assert(array_keys(TenantLandingPageService::templateOptions()) === ['default', 'schienetren'], 'templateOptions mengembalikan key default dan schienetren');
-$assert(count(TenantLandingPageService::presetIconOptions()) >= 10, 'presetIconOptions menyediakan daftar ikon preset SVG');
+// 7. Grup navigasi CMS, halaman LandingPage, ConfigurationSearchIndex, & ketersediaan feature di DB central
+$assert(array_keys(LandingTemplateResolver::templateOptions()) === ['default', 'schienetren'], 'templateOptions mengembalikan key default dan schienetren');
+$assert(count(LandingSettingsService::presetIconOptions()) >= 10, 'presetIconOptions menyediakan daftar ikon preset SVG');
+$channelIconOpts = LandingSettingsService::channelIconOptions();
+$assert(array_key_exists(LandingSettingsService::CHANNEL_ICON_OTHER, $channelIconOpts), 'channelIconOptions menyertakan opsi other untuk upload ikon kustom');
+$assert(array_key_exists('tiktok', $channelIconOpts) && array_key_exists('shopee', $channelIconOpts), 'channelIconOptions menyediakan preset platform populer');
 $assert(\App\Models\Feature::where('code', TenantFeature::CUSTOM_LANDING_PAGE->value)->exists(), 'Feature custom_landing_page tercatat di tabel central features');
-$assert(class_exists(\App\Filament\Tenant\Pages\Settings\Forms\LandingPageForm::class), 'LandingPageForm dapat di-autoload');
-$assert(\App\Filament\Tenant\Pages\Settings\Forms\LandingPageForm::make() === null, 'LandingPageForm mengembalikan null saat di luar konteks tenant / tanpa fitur');
 
-// 8. Render Blade schienetren.blade.php dengan data sintetis lengkap
+$assert(class_exists(LandingPage::class) && class_exists(LandingPageForm::class), 'LandingPage dan LandingPageForm dapat di-autoload');
+$assert(LandingPage::getNavigationGroup() === 'CMS', 'LandingPage menggunakan navigationGroup CMS (tanpa Cluster)');
+$assert(LandingPage::canAccess() === false, 'LandingPage::canAccess() menolak akses di luar konteks tenant / tanpa fitur');
+
+$tenantPanel = filament()->getPanel('tenant');
+$assert(in_array(LandingPage::class, $tenantPanel->getPages(), true), 'LandingPage ter-discover otomatis pada panel tenant');
+
+$landingPageInstance = new LandingPage;
+$landingSchema = $landingPageInstance->form(Schema::make($landingPageInstance));
+$searchEntries = (new ConfigurationSearchIndex)->entriesForSchema($landingSchema, 'Landing Page', '/admin/cms/landing-page');
+$heroEntry = collect($searchEntries)->firstWhere('label', __('Hero Headline (Main Line)'));
+$assert($heroEntry !== null && str_contains($heroEntry['description'], 'Landing Page'), 'ConfigurationSearchIndex mengindeks field pada Pages\\Cms\\LandingPage');
+
+// 8. Render Blade tenant.cms.themes.schienetren dengan data sintetis lengkap
 $sampleStore = [
     'mode' => 'service',
     'is_retail' => false,
@@ -154,8 +239,29 @@ $sampleBranches = [
         ],
     ],
 ];
-$sampleCustom = $service->getCustomLandingData($sampleStore, $sampleBranches);
-$renderedHtml = view('tenant.themes.schienetren', [
+$sampleCustom = $dataService->getCustomLandingData($sampleStore, $sampleBranches);
+$assert(($sampleCustom['official_channels'][0]['type'] ?? null) === 'whatsapp' && ($sampleCustom['official_channels'][0]['caption'] ?? null) === '', 'kartu WhatsApp paten tampil tanpa caption');
+$sampleCustom['official_channels'][] = [
+    'type' => 'tiktok',
+    'icon' => 'tiktok',
+    'custom_icon_url' => null,
+    'title' => 'TikTok',
+    'value' => '@schienetren.id',
+    'caption' => 'Video Tips Servis',
+    'url' => 'https://tiktok.com/@schienetren.id',
+    'qr_svg' => null,
+];
+$sampleCustom['official_channels'][] = [
+    'type' => 'other',
+    'icon' => 'other',
+    'custom_icon_url' => 'https://example.test/custom-channel-logo.png',
+    'title' => 'Blibli Official',
+    'value' => 'Schienetren Store',
+    'caption' => 'Sparepart Original',
+    'url' => 'https://blibli.com/merchant/schienetren',
+    'qr_svg' => null,
+];
+$renderedHtml = view('tenant.cms.themes.schienetren', [
     'store' => $sampleStore,
     'branches' => $sampleBranches,
     'custom' => $sampleCustom,
@@ -167,5 +273,6 @@ $assert(str_contains($renderedHtml, 'id="issue-marquee"'), 'schienetren.blade.ph
 $assert(str_contains($renderedHtml, 'id="branch-interactive-map"'), 'schienetren.blade.php merender wadah peta multi-cabang Leaflet');
 $assert(str_contains($renderedHtml, '<details class="lp-faq-item">'), 'schienetren.blade.php merender FAQ native <details>');
 $assert(str_contains($renderedHtml, 'role="img" aria-label='), 'schienetren.blade.php menyertakan QR WhatsApp SVG dengan role=img');
+$assert(str_contains($renderedHtml, '@schienetren.id') && str_contains($renderedHtml, 'https://example.test/custom-channel-logo.png'), 'schienetren.blade.php merender kartu kanal preset & custom uploaded icon');
 
-echo "\nAll Phase 1 & 2 landing page checks passed.\n";
+echo "\nAll CMS module & landing page refactor checks passed.\n";

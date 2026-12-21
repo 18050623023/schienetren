@@ -1,5 +1,5 @@
 @php
-    $customData = $custom ?? app(\App\Services\TenantLandingPageService::class)->getCustomLandingData($store, $branches);
+    $customData = $custom ?? app(\App\Services\Cms\LandingSettingsService::class)->getCustomLandingData($store, $branches);
     $assets = $customData['assets'] ?? [];
     $heroData = $customData['hero'] ?? [];
     $marqueeItems = $customData['marquee_items'] ?? [];
@@ -16,7 +16,6 @@
 
     $logoDarkUrl = $assets['logo_dark_url'] ?? $store['brand_logo_url'] ?? null;
     $logoLightUrl = $assets['logo_light_url'] ?? $logoDarkUrl;
-    $heroImageUrl = $assets['hero_image_url'] ?? null;
     $themeAssetUrl = static function (string $filename): ?string {
         $relative = 'images/themes/schienetren/'.$filename;
 
@@ -48,8 +47,13 @@
         'shield' => '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" /><path d="m9 12 2 2 4-4" />',
     ];
 
+    $portfolioItems = $portfolios['items'] ?? [];
+    $portfolioCategories = $portfolios['categories'] ?? [];
+    $portfolioIndexUrl = $portfolios['index_url'] ?? (Route::has('tenant.portfolio.index') ? route('tenant.portfolio.index') : url('/portfolio'));
+
     $navLinks = array_values(array_filter([
         ! empty($services) ? ['href' => '#layanan', 'label' => 'Layanan'] : null,
+        ! empty($portfolioItems) ? ['href' => '#portofolio', 'label' => 'Portofolio'] : null,
         ! empty($branchItems) ? ['href' => '#cabang', 'label' => 'Cabang'] : null,
         ['href' => '#cara-servis', 'label' => 'Cara Servis'],
         ! empty($testimonials) ? ['href' => '#testimoni', 'label' => 'Testimoni'] : null,
@@ -436,19 +440,9 @@
                                     </div>
                                 @endif
 
-                                {{-- Layer 1: Laptop Utama (tengah, z-20, fetchpriority=high untuk LCP, mendukung override dari Tenant Setting) --}}
-                                <div data-parallax="22" class="relative z-20 w-[84%] sm:w-[82%] max-w-[460px] will-change-transform">
-                                    @if ($heroImageUrl)
-                                        <img
-                                            src="{{ $heroImageUrl }}"
-                                            alt="Layanan servis laptop, mainboard, upgrade RAM dan SSD di {{ $brandName }}"
-                                            fetchpriority="high"
-                                            decoding="async"
-                                            width="920"
-                                            height="760"
-                                            class="w-full h-auto object-contain drop-shadow-[0_28px_45px_rgba(176,255,20,0.16)]"
-                                        >
-                                    @elseif ($curatedHeroLayers['laptop'])
+                                {{-- Layer 1: Laptop Utama (tengah, z-20, fetchpriority=high untuk LCP) --}}
+                                @if ($curatedHeroLayers['laptop'])
+                                    <div data-parallax="22" class="relative z-20 w-[84%] sm:w-[82%] max-w-[460px] will-change-transform">
                                         <img
                                             src="{{ $curatedHeroLayers['laptop'] }}"
                                             alt="Service Laptop &amp; Komputer {{ $brandName }}"
@@ -458,8 +452,8 @@
                                             height="760"
                                             class="w-full h-auto object-contain -scale-x-100 drop-shadow-[0_28px_45px_rgba(176,255,20,0.16)]"
                                         >
-                                    @endif
-                                </div>
+                                    </div>
+                                @endif
 
                                 {{-- Layer 2: RAM SODIMM (kiri bawah, z-30, diputar 45deg searah jarum jam) --}}
                                 @if ($curatedHeroLayers['ram'])
@@ -695,35 +689,107 @@
                                         >
                                     </div>
 
-                                    {{-- 2. Bodi ID Card Fisik (poros ayunan di lubang slot atas) --}}
+                                    {{-- 2. Bodi ID Card Fisik (efek plastik akrilik + bingkai dalam chamfer + poros ayunan di slot atas) --}}
                                     <a
                                         href="{{ $channel['url'] }}"
                                         @if (str_starts_with($channel['url'], 'http')) target="_blank" rel="noopener noreferrer" @endif
-                                        class="lp-id-card relative z-10 flex flex-1 w-full min-h-[290px] flex-col items-center justify-between overflow-hidden rounded-2xl px-5 pt-9 pb-5 origin-top group-hover:-rotate-1 group-hover:translate-y-0.5"
+                                        class="lp-id-card relative z-10 flex flex-1 w-full min-h-[296px] flex-col items-center justify-between overflow-hidden rounded-2xl px-6 pt-9 pb-6 origin-top group-hover:-rotate-1 group-hover:translate-y-0.5"
                                     >
                                         {{-- Strip Header Hijau Neon Khusus Light Mode --}}
-                                        <div class="lp-id-header-light absolute top-0 inset-x-0 h-10" aria-hidden="true"></div>
+                                        <div class="lp-id-header-light absolute top-0 inset-x-0 h-10 z-10" aria-hidden="true"></div>
 
-                                        {{-- Aksen Diagonal Slash Neon Lime di Sudut Khusus Dark Mode --}}
-                                        <span class="lp-id-slash-dark pointer-events-none absolute -top-2 -left-4 h-4 w-16 -rotate-45 bg-[#B0FF14]" aria-hidden="true"></span>
-                                        <span class="lp-id-slash-dark pointer-events-none absolute -bottom-2 -right-4 h-4 w-16 -rotate-45 bg-[#B0FF14]" aria-hidden="true"></span>
+                                        {{-- Bingkai Border Dalam ID Card (chamfer 45° + aksen sudut neon lime pada dark mode) --}}
+                                        <svg
+                                            class="lp-id-inner-frame pointer-events-none absolute inset-0 z-10 h-full w-full"
+                                            viewBox="0 0 238 296"
+                                            preserveAspectRatio="none"
+                                            fill="none"
+                                            aria-hidden="true"
+                                        >
+                                            {{-- Garis border dalam kartu dengan sudut chamfer kiri-atas & kanan-bawah --}}
+                                            <path
+                                                class="lp-id-inner-stroke"
+                                                d="M 22 32 L 220 32 Q 230 32 230 42 L 230 262 L 204 288 L 18 288 Q 8 288 8 278 L 8 46 Z"
+                                                stroke-width="1.25"
+                                                vector-effect="non-scaling-stroke"
+                                            />
+                                            {{-- Aksen sudut chamfer neon lime + garis sejajar khusus Dark Mode --}}
+                                            <g class="lp-id-corner-dark">
+                                                <path d="M 8 16 Q 8 8 16 8 L 30 8 L 8 30 Z" fill="#B0FF14" />
+                                                <path d="M 38 8 L 8 38" stroke="#B0FF14" stroke-opacity="0.72" stroke-width="1.25" vector-effect="non-scaling-stroke" />
+                                                <path d="M 230 269 L 211 288" stroke="#B0FF14" stroke-opacity="0.72" stroke-width="1.25" vector-effect="non-scaling-stroke" />
+                                                <path d="M 231 274 L 231 281 Q 231 289 223 289 L 216 289 Z" fill="#B0FF14" />
+                                            </g>
+                                        </svg>
+
+                                        {{-- Lapisan Kilau Plastik / Akrilik Diagonal (di atas konten, bebas klik) --}}
+                                        <div class="lp-id-plastic-sheen pointer-events-none absolute inset-0 z-30 rounded-2xl" aria-hidden="true"></div>
 
                                         {{-- Lubang Punched Slot Oval (tempat ujung pengait logam mencantol) --}}
                                         <div class="lp-id-slot relative z-20 -mt-5 mb-3 h-2.5 w-11 rounded-full" aria-hidden="true"></div>
 
                                         {{-- Konten Tengah ID Card --}}
-                                        <div class="flex flex-1 w-full flex-col items-center justify-center text-center">
-                                            {{-- Ikon Platform Berbingkai Rapi (48x48px) --}}
-                                            <div class="lp-id-icon-box mb-3 flex h-12 w-12 items-center justify-center rounded-xl">
-                                                @if ($channel['type'] === 'instagram')
+                                        <div class="relative z-20 flex flex-1 w-full flex-col items-center justify-center text-center">
+                                            {{-- Ikon Platform Berbingkai Rapi (48x48px): custom upload atau preset SVG --}}
+                                            @php
+                                                $channelIcon = $channel['icon'] ?? $channel['type'] ?? 'website';
+                                            @endphp
+                                            <div class="lp-id-icon-box mb-3 flex h-12 w-12 items-center justify-center rounded-xl overflow-hidden">
+                                                @if (! empty($channel['custom_icon_url']))
+                                                    <img
+                                                        src="{{ $channel['custom_icon_url'] }}"
+                                                        alt=""
+                                                        width="28"
+                                                        height="28"
+                                                        loading="lazy"
+                                                        decoding="async"
+                                                        class="h-7 w-7 object-contain"
+                                                    >
+                                                @elseif ($channelIcon === 'instagram')
                                                     <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                                         <rect x="2" y="2" width="20" height="20" rx="5" /><circle cx="12" cy="12" r="4" /><path d="M17.5 6.5h.01" />
                                                     </svg>
-                                                @elseif ($channel['type'] === 'tokopedia')
+                                                @elseif ($channelIcon === 'tiktok')
+                                                    <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                        <path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5" />
+                                                    </svg>
+                                                @elseif ($channelIcon === 'tokopedia')
                                                     <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                                         <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" /><path d="M3 6h18" /><path d="M16 10a4 4 0 0 1-8 0" />
                                                     </svg>
-                                                @elseif ($channel['type'] === 'whatsapp')
+                                                @elseif ($channelIcon === 'shopee')
+                                                    <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                        <path d="M5 7h14l-1.2 13a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 7Z" /><path d="M9 7V6a3 3 0 0 1 6 0v1" /><path d="M14.2 11.8c-.4-.5-1.2-.8-2.1-.8-1.2 0-2.1.6-2.1 1.5 0 1 1 1.3 2.2 1.6 1.2.3 2.1.7 2.1 1.7 0 1-1 1.7-2.3 1.7-1.1 0-2-.4-2.5-1" />
+                                                    </svg>
+                                                @elseif ($channelIcon === 'youtube')
+                                                    <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                        <rect x="2" y="5" width="20" height="14" rx="4" /><path d="m10 9 5 3-5 3V9Z" fill="currentColor" stroke="none" />
+                                                    </svg>
+                                                @elseif ($channelIcon === 'facebook')
+                                                    <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                        <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+                                                    </svg>
+                                                @elseif ($channelIcon === 'x')
+                                                    <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                        <path d="M4 4l16 16M20 4 4 20" />
+                                                    </svg>
+                                                @elseif ($channelIcon === 'telegram')
+                                                    <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                        <path d="m22 2-7 20-4-9-9-4Z" /><path d="M22 2 11 13" />
+                                                    </svg>
+                                                @elseif ($channelIcon === 'linkedin')
+                                                    <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                        <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6Z" /><rect x="2" y="9" width="4" height="12" /><circle cx="4" cy="4" r="2" />
+                                                    </svg>
+                                                @elseif ($channelIcon === 'maps')
+                                                    <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                        <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" />
+                                                    </svg>
+                                                @elseif ($channelIcon === 'email')
+                                                    <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                        <rect x="2" y="4" width="20" height="16" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                                                    </svg>
+                                                @elseif ($channelIcon === 'whatsapp')
                                                     <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                                         <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z" />
                                                     </svg>
@@ -750,17 +816,139 @@
                                             @endif
                                         </div>
 
-                                        {{-- Footer CTA Ringkas (menyala #B0FF14 saat hover) --}}
-                                        <span class="lp-id-cta mt-4 inline-flex min-h-10 w-full items-center justify-center gap-1 rounded-lg px-3 py-2 text-xs font-extrabold">
-                                            <span>{{ $channel['type'] === 'whatsapp' ? 'Chat Sekarang' : 'Kunjungi' }}</span>
-                                            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                <path d="M7 17 17 7M7 7h10v10" />
-                                            </svg>
-                                        </span>
+                                        {{-- Footer CTA Ringkas (menyala #B0FF14 saat hover; disembunyikan pada WhatsApp karena seluruh kartu + QR sudah klikable) --}}
+                                        @if ($channel['type'] !== 'whatsapp')
+                                            <div class="relative z-20 mt-4 w-full border-t pt-2" style="border-color: var(--lp-border-soft);">
+                                                <span class="lp-id-cta inline-flex min-h-10 w-full items-center justify-center gap-1 rounded-lg px-3 py-2 text-xs font-extrabold">
+                                                    <span>Kunjungi</span>
+                                                    <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                        <path d="M7 17 17 7M7 7h10v10" />
+                                                    </svg>
+                                                </span>
+                                            </div>
+                                        @endif
                                     </a>
                                 </div>
                             @endforeach
                         </div>
+                    </div>
+                </div>
+            </section>
+        @endif
+
+        {{-- =====================================================================
+             SECTION 6B: SHOWCASE PORTOFOLIO & KARYA PILIHAN
+             ===================================================================== --}}
+        @if (! empty($portfolioItems))
+            <section id="portofolio" class="py-16 sm:py-20 scroll-mt-24" style="background-color: var(--lp-bg-subtle);">
+                <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-8">
+                    <div class="flex flex-col md:flex-row md:items-end justify-between gap-5">
+                        <div class="space-y-2.5 max-w-2xl">
+                            <span class="lp-section-pill">Portofolio</span>
+                            <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight">
+                                Karya &amp; Studi Kasus Pilihan
+                            </h2>
+                            <p class="text-sm sm:text-base leading-relaxed" style="color: var(--lp-muted);">
+                                Dokumentasi proyek dan hasil pengerjaan nyata yang telah diselesaikan oleh tim {{ $brandName }}.
+                            </p>
+                        </div>
+
+                        @if (count($portfolioCategories) > 1)
+                            <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Filter Kategori Portofolio">
+                                <button
+                                    type="button"
+                                    data-sch-portfolio-filter="all"
+                                    class="lp-btn-accent rounded-full px-4 py-2 text-xs font-extrabold cursor-pointer"
+                                >
+                                    Semua
+                                </button>
+                                @foreach ($portfolioCategories as $cat)
+                                    <button
+                                        type="button"
+                                        data-sch-portfolio-filter="{{ $cat['slug'] }}"
+                                        class="lp-btn-outline rounded-full px-4 py-2 text-xs font-bold cursor-pointer"
+                                    >
+                                        {{ $cat['name'] }}
+                                    </button>
+                                @endforeach
+                            </div>
+                        @endif
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                        @foreach ($portfolioItems as $work)
+                            <article
+                                data-sch-portfolio-category="{{ $work['category_slug'] ?? '' }}"
+                                class="lp-card lp-card-interactive overflow-hidden flex flex-col justify-between"
+                            >
+                                <div>
+                                    <a href="{{ $work['url'] }}" class="block relative aspect-[16/10] overflow-hidden border-b" style="border-color: var(--lp-border-soft); background-color: var(--lp-surface-muted);">
+                                        @if ($work['thumbnail_url'])
+                                            <img src="{{ $work['thumbnail_url'] }}" alt="{{ $work['title'] }}" class="h-full w-full object-cover transition-transform duration-300 hover:scale-105" loading="lazy" decoding="async">
+                                        @else
+                                            <div class="h-full w-full flex items-center justify-center font-extrabold text-lg">
+                                                {{ $brandInitials }}
+                                            </div>
+                                        @endif
+
+                                        @if ($work['category_name'])
+                                            <span class="absolute top-3 left-3 rounded-full bg-[#B0FF14] px-3 py-1 text-[11px] font-extrabold text-[#090C07] border border-[#0A0A0A]">
+                                                {{ $work['category_name'] }}
+                                            </span>
+                                        @endif
+                                    </a>
+
+                                    <div class="p-5 space-y-2.5">
+                                        @if ($work['client_name'])
+                                            <p class="text-xs font-bold uppercase tracking-wider" style="color: var(--lp-accent-ink);">
+                                                {{ $work['client_name'] }}
+                                            </p>
+                                        @endif
+
+                                        <h3 class="text-base sm:text-lg font-extrabold leading-snug line-clamp-2">
+                                            <a href="{{ $work['url'] }}" class="hover:underline">
+                                                {{ $work['title'] }}
+                                            </a>
+                                        </h3>
+
+                                        @if ($work['summary'] !== '')
+                                            <p class="text-sm leading-relaxed line-clamp-2" style="color: var(--lp-muted);">
+                                                {{ $work['summary'] }}
+                                            </p>
+                                        @endif
+
+                                        @if (! empty($work['tags']))
+                                            <div class="pt-1 flex flex-wrap gap-1.5">
+                                                @foreach (array_slice($work['tags'], 0, 3) as $tag)
+                                                    <span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold border" style="border-color: var(--lp-border-soft); background-color: var(--lp-surface-muted);">
+                                                        {{ $tag }}
+                                                    </span>
+                                                @endforeach
+                                            </div>
+                                        @endif
+                                    </div>
+                                </div>
+
+                                <div class="px-5 py-3.5 border-t flex items-center justify-between gap-3" style="border-color: var(--lp-border-soft);">
+                                    <span class="text-xs font-medium" style="color: var(--lp-muted);">{{ $work['published_date'] }}</span>
+                                    <a href="{{ $work['url'] }}" class="inline-flex items-center gap-1.5 text-xs font-extrabold" style="color: var(--lp-accent-ink);">
+                                        <span>Lihat Detail</span>
+                                        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M5 12h14M13 6l6 6-6 6" />
+                                        </svg>
+                                    </a>
+                                </div>
+                            </article>
+                        @endforeach
+                    </div>
+
+                    <div class="flex justify-center pt-2">
+                        <a href="{{ $portfolioIndexUrl }}" class="lp-btn-outline inline-flex min-h-11 items-center gap-2 rounded-full px-6 text-sm font-extrabold">
+                            <span>Lihat Semua Portofolio</span>
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M5 12h14M13 6l6 6-6 6" />
+                            </svg>
+                        </a>
                     </div>
                 </div>
             </section>
@@ -1200,6 +1388,24 @@
             }
 
             /* 3. Marquee Pause/Play Control (WCAG 2.2.2) */
+            var schPortfolioBtns = document.querySelectorAll('[data-sch-portfolio-filter]');
+            var schPortfolioCards = document.querySelectorAll('[data-sch-portfolio-category]');
+            if (schPortfolioBtns.length > 0) {
+                schPortfolioBtns.forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        var target = btn.getAttribute('data-sch-portfolio-filter');
+                        schPortfolioBtns.forEach(function (b) {
+                            var active = b.getAttribute('data-sch-portfolio-filter') === target;
+                            b.classList.toggle('lp-btn-accent', active);
+                            b.classList.toggle('lp-btn-outline', !active);
+                        });
+                        schPortfolioCards.forEach(function (card) {
+                            var cat = card.getAttribute('data-sch-portfolio-category') || '';
+                            card.classList.toggle('hidden', target !== 'all' && cat !== target);
+                        });
+                    });
+                });
+            }
             var marquee = document.getElementById('issue-marquee');
             var marqueeBtn = document.getElementById('marquee-toggle-btn');
             var marqueeBtnText = document.getElementById('marquee-toggle-text');

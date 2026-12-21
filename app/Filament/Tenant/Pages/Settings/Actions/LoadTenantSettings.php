@@ -4,7 +4,6 @@ namespace App\Filament\Tenant\Pages\Settings\Actions;
 
 use App\Models\Tenant\FinanceAccount;
 use App\Models\Tenant\Tax;
-use App\Services\TenantLandingPageService;
 use Closure;
 use Illuminate\Support\Collection;
 use Spatie\Permission\Models\Role;
@@ -48,9 +47,6 @@ class LoadTenantSettings
             'store_description' => settingTenant('store_description', ''),
             'store_whatsapp' => settingTenant('store_whatsapp', ''),
             'store_operating_hours' => settingTenant('store_operating_hours', ''),
-            TenantLandingPageService::LANDING_SETTINGS_KEY => TenantLandingPageService::mergedLandingSettings(
-                is_array($rawLanding = settingTenant(TenantLandingPageService::LANDING_SETTINGS_KEY)) ? $rawLanding : null
-            ),
 
             // Nota & Notifikasi
             'default_client_name' => settingTenant('default_client_name', 'Pelanggan Umum'),

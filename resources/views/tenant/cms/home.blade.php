@@ -472,6 +472,123 @@
                 </section>
             @endif
 
+            <!-- Portfolio Showcase Section -->
+            @if (! empty($portfolios['items']))
+                <section id="portofolio" class="py-16 sm:py-20 border-t border-zinc-200 dark:border-white/10">
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div class="flex flex-col md:flex-row md:items-end justify-between gap-5">
+                            <div class="max-w-2xl">
+                                <span class="inline-flex items-center rounded-md bg-primary-50 px-2.5 py-1 text-xs font-medium text-primary-700 ring-1 ring-inset ring-primary-600/20 dark:bg-primary-400/10 dark:text-primary-400 dark:ring-primary-400/30">
+                                    {{ __('Our Portfolio') }}
+                                </span>
+                                <h2 class="mt-3 text-2xl sm:text-3xl font-bold tracking-tight text-zinc-950 dark:text-white">
+                                    {{ __('Featured Works & Case Studies') }}
+                                </h2>
+                                <p class="mt-2 text-sm sm:text-base text-zinc-600 dark:text-zinc-400">
+                                    {{ __('Explore recent projects and documented work completed by :brand.', ['brand' => $store['brand_name']]) }}
+                                </p>
+                            </div>
+
+                            @if (count($portfolios['categories'] ?? []) > 1)
+                                <div class="inline-flex flex-wrap self-start md:self-auto gap-1 rounded-xl bg-white dark:bg-zinc-900 p-1.5 ring-1 ring-zinc-950/5 dark:ring-white/10 shadow-xs" role="tablist" aria-label="{{ __('Filter Portfolio Categories') }}">
+                                    <button
+                                        type="button"
+                                        data-portfolio-filter="all"
+                                        class="rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors bg-primary-50 text-primary-600 dark:bg-primary-400/10 dark:text-primary-400"
+                                    >
+                                        {{ __('All') }}
+                                    </button>
+                                    @foreach ($portfolios['categories'] as $cat)
+                                        <button
+                                            type="button"
+                                            data-portfolio-filter="{{ $cat['slug'] }}"
+                                            class="rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white"
+                                        >
+                                            {{ $cat['name'] }}
+                                        </button>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </div>
+
+                        <div class="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                            @foreach ($portfolios['items'] as $work)
+                                <article data-portfolio-category="{{ $work['category_slug'] ?? '' }}" class="group flex flex-col justify-between rounded-xl bg-white dark:bg-zinc-900 ring-1 ring-zinc-950/5 dark:ring-white/10 shadow-xs hover:ring-primary-600/30 dark:hover:ring-primary-400/30 overflow-hidden transition-all">
+                                    <div>
+                                        <a href="{{ $work['url'] }}" class="block relative aspect-[16/10] bg-zinc-100 dark:bg-zinc-800/70 overflow-hidden border-b border-zinc-200/70 dark:border-white/5">
+                                            @if ($work['thumbnail_url'])
+                                                <img src="{{ $work['thumbnail_url'] }}" alt="{{ $work['title'] }}" class="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" decoding="async">
+                                            @else
+                                                <div class="h-full w-full flex items-center justify-center text-primary-600 dark:text-primary-400">
+                                                    <svg class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" aria-hidden="true">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 14.15v4.25c0 1.094-.787 2.036-1.872 2.18-2.087.277-4.216.42-6.378.42s-4.291-.143-6.378-.42c-1.085-.144-1.872-1.086-1.872-2.18v-4.25m16.5 0a2.18 2.18 0 0 0 .75-1.661V8.706c0-1.081-.768-2.015-1.837-2.175a48.114 48.114 0 0 0-3.413-.387m4.5 8.006c-.194.165-.42.295-.673.38A23.978 23.978 0 0 1 12 15.75c-2.648 0-5.195-.429-7.577-1.22a2.016 2.016 0 0 1-.673-.38m0 0A2.18 2.18 0 0 1 3 12.489V8.706c0-1.081.768-2.015 1.837-2.175a48.111 48.111 0 0 1 3.413-.387m7.5 0V5.25A2.25 2.25 0 0 0 13.5 3h-3a2.25 2.25 0 0 0-2.25 2.25v.894m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+                                                    </svg>
+                                                </div>
+                                            @endif
+
+                                            @if ($work['category_name'])
+                                                <span class="absolute top-3 left-3 rounded-md bg-zinc-900/85 dark:bg-zinc-950/90 px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                                                    {{ $work['category_name'] }}
+                                                </span>
+                                            @endif
+                                        </a>
+
+                                        <div class="p-5">
+                                            @if ($work['client_name'])
+                                                <p class="text-xs font-medium text-primary-600 dark:text-primary-400">{{ $work['client_name'] }}</p>
+                                            @endif
+
+                                            <h3 class="mt-1 text-base font-bold text-zinc-950 dark:text-white line-clamp-2">
+                                                <a href="{{ $work['url'] }}" class="hover:text-primary-600 dark:hover:text-primary-400 transition-colors">
+                                                    {{ $work['title'] }}
+                                                </a>
+                                            </h3>
+
+                                            @if ($work['summary'] !== '')
+                                                <p class="mt-2 text-sm text-zinc-600 dark:text-zinc-400 line-clamp-2 leading-relaxed">
+                                                    {{ $work['summary'] }}
+                                                </p>
+                                            @endif
+
+                                            @if (! empty($work['tags']))
+                                                <div class="mt-3 flex flex-wrap gap-1.5">
+                                                    @foreach (array_slice($work['tags'], 0, 3) as $tag)
+                                                        <span class="inline-flex items-center rounded-md bg-zinc-100 dark:bg-white/5 px-2 py-0.5 text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
+                                                            {{ $tag }}
+                                                        </span>
+                                                    @endforeach
+                                                </div>
+                                            @endif
+                                        </div>
+                                    </div>
+
+                                    <div class="px-5 py-3.5 border-t border-zinc-200 dark:border-white/10 bg-zinc-50/50 dark:bg-white/[0.02] flex items-center justify-between gap-3">
+                                        <span class="text-xs text-zinc-500 dark:text-zinc-400">{{ $work['published_date'] }}</span>
+                                        <a href="{{ $work['url'] }}" class="inline-flex items-center gap-1 text-xs font-semibold text-primary-600 dark:text-primary-400 hover:underline">
+                                            {{ __('View Case Study') }}
+                                            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
+                                            </svg>
+                                        </a>
+                                    </div>
+                                </article>
+                            @endforeach
+                        </div>
+
+                        @if (! empty($portfolios['index_url']))
+                            <div class="mt-10 text-center">
+                                <a href="{{ $portfolios['index_url'] }}" class="inline-flex items-center gap-2 rounded-lg bg-white dark:bg-zinc-900 px-4 py-2.5 text-sm font-semibold text-zinc-900 dark:text-white ring-1 ring-zinc-950/10 dark:ring-white/15 shadow-xs hover:bg-zinc-50 dark:hover:bg-white/5 transition-colors">
+                                    {{ __('View All Portfolios') }}
+                                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
+                                    </svg>
+                                </a>
+                            </div>
+                        @endif
+                    </div>
+                </section>
+            @endif
+
             <!-- Branches Location Section -->
             @if (! empty($branches['items']))
                 <section id="cabang" class="py-16 sm:py-20 border-t border-zinc-200 dark:border-white/10 bg-white dark:bg-zinc-900/40">
@@ -683,6 +800,25 @@
                     catalogCards.forEach((card) => {
                         const tags = (card.dataset.catalogTags || '').split(' ').filter(Boolean);
                         const show = filter === 'all' || tags.includes(filter);
+                        card.classList.toggle('hidden', !show);
+                    });
+                });
+            });
+
+            const portfolioFilterBtns = document.querySelectorAll('[data-portfolio-filter]');
+            const portfolioCards = document.querySelectorAll('[data-portfolio-category]');
+
+            portfolioFilterBtns.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const filter = btn.dataset.portfolioFilter;
+                    portfolioFilterBtns.forEach((b) => {
+                        const isActive = b.dataset.portfolioFilter === filter;
+                        b.classList.remove(...(isActive ? inactiveBtnClasses : activeBtnClasses));
+                        b.classList.add(...(isActive ? activeBtnClasses : inactiveBtnClasses));
+                    });
+                    portfolioCards.forEach((card) => {
+                        const cat = card.dataset.portfolioCategory || '';
+                        const show = filter === 'all' || cat === filter;
                         card.classList.toggle('hidden', !show);
                     });
                 });
