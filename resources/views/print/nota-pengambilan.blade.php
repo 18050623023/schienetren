@@ -88,17 +88,19 @@
     $primaryColor = tenant_primary_color() ?? '#f59e0b';
 @endphp
 <body onload="window.print()">
+{{-- <body > --}}
     <div class="container">
         <div class="no-print" style="margin-bottom: 20px;">
             <button onclick="window.print()" style="padding: 10px 20px; cursor: pointer; background: {{ $primaryColor }}; color: #fff; border: none; border-radius: 4px; font-weight: bold;">{{ __('Print Note') }}</button>
         </div>
 
         <div class="header">
+            {{-- @dd() --}}
             @if ($brandLogoUrl)
                 <img src="{{ $brandLogoUrl }}" alt="{{ settingTenant('brand_name', 'Logo') }}" style="max-height: 52px; max-width: 180px; object-fit: contain; margin-bottom: 6px;">
             @endif
             <h1>{{ __('Pickup & Warranty Note') }}</h1>
-            <p>{{ $repair->branch?->name ?? settingTenant('brand_name', 'Cabang Utama') }}</p>
+            <p>{{settingTenant("brand_name", "Schienetren") }} Cabang {{ $repair->branch?->name ?? settingTenant('brand_name', 'Cabang Utama') }}</p>
         </div>
 
         <div class="row">
@@ -130,9 +132,10 @@
             </thead>
             <tbody>
                 @foreach($repair->repairDevices as $index => $device)
+                {{-- @dd($device) --}}
                 <tr>
                     <td>{{ $index + 1 }}</td>
-                    <td>{{ $device->deviceType?->name ?? __('Device') }}</td>
+                    <td>{{ $device->deviceType?->name." ". $device->brand?->name. " ". $device->model ?? __('Device') }}</td>
                     <td>{{ $device->serial_number ?? '-' }}</td>
                     <td>{{ $device->accessories ?? '-' }}</td>
                     <td>{{ $device->complaint ?? '-' }}</td>
