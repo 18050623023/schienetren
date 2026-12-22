@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 foreach (config('tenancy.central_domains', []) as $domain) {
@@ -7,15 +8,15 @@ foreach (config('tenancy.central_domains', []) as $domain) {
         Route::get('/', function () {
             $rawPlans = \App\Models\Plan::with('planFeatures.feature')
                 ->withCount([
-                    'subscriptions' => fn ($query) => $query->whereNotIn('status', ['pending', 'cancelled']),
+                    'subscriptions' => fn($query) => $query->whereNotIn('status', ['pending', 'cancelled']),
                 ])
                 ->where('is_active', true)
                 ->get();
             $plans = \App\Services\BillingService::formatPlansForCards($rawPlans, false);
 
             $popularPlanId = $rawPlans
-                ->filter(fn ($plan) => $plan->subscriptions_count > 0)
-                ->sortByDesc(fn ($plan) => [$plan->subscriptions_count, (float) $plan->price])
+                ->filter(fn($plan) => $plan->subscriptions_count > 0)
+                ->sortByDesc(fn($plan) => [$plan->subscriptions_count, (float) $plan->price])
                 ->first()
                 ?->id;
 
@@ -25,7 +26,7 @@ foreach (config('tenancy.central_domains', []) as $domain) {
             $primaryPalette = is_string($portalPrimary)
                 ? \Filament\Support\Colors\Color::generatePalette($portalPrimary)
                 : array_map(
-                    fn ($shade) => is_string($shade) ? \Filament\Support\Colors\Color::convertToOklch($shade) : $shade,
+                    fn($shade) => is_string($shade) ? \Filament\Support\Colors\Color::convertToOklch($shade) : $shade,
                     $portalPrimary
                 );
 
@@ -37,7 +38,27 @@ foreach (config('tenancy.central_domains', []) as $domain) {
     });
 }
 
-Route::redirect('/login', '/portal/login')->name('login');
+// Route::redirect('/login', '/portal/login')->name('login');
+
+Route::get('/login', function (Request $request) {
+    $isCentral = in_array($request->getHost(), config('tenancy.central_domains', []), true);
+
+    if ($isCentral) {
+        $intended = (string) session('url.intended', '');
+        $path = ltrim((string) parse_url($intended, PHP_URL_PATH), '/');
+
+        if ($path === 'admin' || str_starts_with($path, 'admin/')) {
+            return redirect('/admin/login');
+        }
+
+        return redirect('/portal/login');
+    }
+
+    // Subdomain tenant
+    return redirect('/admin/login');
+})->name('login');
+
+
 Route::redirect('/register', '/portal/register')->name('register');
 Route::get('/portal/logout', fn() => redirect('/portal/login'));
 Route::get('/admin/logout', fn() => redirect('/admin/login'));
